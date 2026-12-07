@@ -1,33 +1,57 @@
 import { build } from "esbuild";
-import { cp, mkdir, readdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.dirname(new URL(import.meta.url).pathname);
+const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, "dist");
-await mkdir(output, { recursive: true });
-for (const entry of await readdir(root, { withFileTypes: true })) {
-  if (
-    entry.name === "assets" ||
-    (/\.(html|css|mjs|js|svg|webmanifest)$/.test(entry.name) &&
-      !["build.mjs"].includes(entry.name))
-  ) {
-    await cp(path.join(root, entry.name), path.join(output, entry.name), {
-      recursive: true,
-    });
-  }
+
+// Start clean so deleted/renamed source files cannot survive in a stale bundle.
+await rm(output, { recursive: true, force: true });
+await mkdir(path.join(output, "assets"), { recursive: true });
+
+// Explicit runtime allow-list: keep legacy prototypes, tests and source-only files
+// out of the deployed bundle while preserving the separate research page.
+const runtimeFiles = [
+  "index.html",
+  "research.html",
+  "style.css",
+  "phase1.css",
+  "research.css",
+  "research.mjs",
+  "research-data.mjs",
+  "research-core.mjs",
+  "risk.mjs",
+  "learning.mjs",
+  "sw.js",
+  "manifest.webmanifest",
+  "icon.svg",
+];
+const runtimeAssets = ["icons.css", "phosphor.woff2", "study.jpg"];
+
+for (const file of runtimeFiles) {
+  await cp(path.join(root, file), path.join(output, file));
 }
+for (const file of runtimeAssets) {
+  await cp(
+    path.join(root, "assets", file),
+    path.join(output, "assets", file),
+  );
+}
+
 await build({
   entryPoints: [path.join(root, "src/main.js")],
   outfile: path.join(output, "phase1.js"),
   bundle: true,
   format: "esm",
   target: ["es2022"],
-  minify: false,
+  minify: true,
 });
+
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
-    version: "phase1-1",
+    version: "phase1-2",
     commit: process.env.VERCEL_GIT_COMMIT_SHA || "local",
   }),
 );
