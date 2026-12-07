@@ -1,8 +1,29 @@
-# Phase 1 deployment
+# Phase 1 — cloud student application
 
-The student app uses Supabase Auth and PostgreSQL in the existing shared project `howlgoylhbuorzlojpaj`. Student tables and RPCs use the `asikon_` prefix. Vercel serves the existing `docs` project, builds the browser bundle, and hosts authenticated API endpoints. The six pages share one cloud record. Chat handles guided check-ins; AI Chat is a separate, authenticated tutor. Dashboard combines Overview, Planning and Progress in top tabs. The older browser and research-pilot records remain separate and can be imported explicitly as demo notes.
+## Product navigation
+
+The student application has **five navigation destinations**:
+
+1. **Home** — daily focus, check-in entry point and next tasks.
+2. **Learning** — courses, topics, scored practice and notes.
+3. **Chat** — the single chat page. Daily Check-in and AI Tutor are modes within this page; Study Tutor and Academic Help are options inside the AI Tutor mode.
+4. **Dashboard** — one page with Overview, Planning and Progress tabs.
+5. **Profile** — account details, study routine, reminders, export, sign-out and Asikon-only learning-data deletion.
+
+The navigation is at the top on desktop and in a five-item bottom bar on mobile. Do not add a separate AI Chat navigation destination.
+
+## Architecture and data boundary
+
+- The active student app source is in `docs/src/`; `docs/build.mjs` bundles it into `docs/dist/phase1.js`.
+- Vercel's project root is `docs/`. API functions are in `docs/api/`; shared server helpers are in `docs/lib/`.
+- Student sign-in uses the existing shared Supabase project. All Asikon learning tables and RPCs use the `asikon_` prefix.
+- Authenticated records are owned by the signed-in user and protected by Supabase policies. The deletion flow removes only Asikon learning records; it does not delete shared Auth identities or other applications' records.
+- The separate Research Workspace at `/research.html` uses synthetic browser-local state and aggregate benchmark evidence. It is not the same database or identity as a real student account.
+- The private Android university pilot in `pilot/` is a separate system.
 
 ## Local checks
+
+Use Node.js 22:
 
 ```bash
 cd docs
@@ -11,26 +32,32 @@ npm test
 npm run build
 ```
 
-The database integration test runs the actual migration in embedded PostgreSQL with two authenticated roles. It checks ownership, protected writes, retries, transactional check-in completion, and deletion cascades. It does not verify hosted email delivery or the AI provider.
+The app test suite covers the student routes, UI behavior, database migration/isolation and research browser-model modules. The build produces a clean `dist/` directory using an explicit runtime allow-list; legacy prototypes and source-only files are not shipped.
 
 ## Cloud setup
 
-1. Use the existing shared Supabase project. The Asikon migrations under `supabase/migrations` create separate student tables, ownership policies and transactional functions.
-2. Keep the shared project's current Site URL. Add `https://asikon.vercel.app/` and `https://asikon.vercel.app/#recovery` to its additional redirect destinations. For preview testing, allow only the specific preview hostname being tested. Email registration and email confirmation are enabled in this project.
-3. Configure a sender and SMTP service in Supabase Auth before enrolling real students. The default sender has restricted recipients and rate limits. Verify both confirmation and password-reset messages with actual test inboxes.
-4. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Vercel. Add `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY` and optionally `OPENAI_MODEL` for tutoring. Privileged keys belong only in the encrypted server environment. Never commit key values. The profile data-deletion operation uses the student's verified session and deletes only Asikon records.
-5. The Vercel root remains `docs`. Its build command is `npm run build` and output is `dist`, declared in `docs/vercel.json`. Push a preview branch first and verify the complete journey before merging to `main`.
+1. Use the existing shared Supabase project. The migrations in `supabase/migrations/` create Asikon-only tables, ownership policies and transactional functions.
+2. Keep the shared project's current Site URL. Add `https://asikon.vercel.app/` and `https://asikon.vercel.app/#recovery` to the additional redirect destinations. For preview testing, allow only the exact preview hostname being tested.
+3. Configure a verified sender and SMTP service in Supabase Auth before enrolling real students. Test both confirmation and password-reset emails with real inboxes.
+4. Configure the following encrypted Vercel environment variables:
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
+   - `OPENAI_API_KEY` (server only; required for live AI tutoring)
+   - `OPENAI_MODEL` (optional)
+5. Keep Vercel's project root set to `docs`, build command `npm run build`, and output directory `dist`.
+6. Deploy a preview branch first. Complete the acceptance checks below before merging the draft PR to `main`.
 
 ## Acceptance checks
 
-- Register, verify email, sign in, reset password, sign out, and sign in on another device.
-- Create courses/topics, generate the daily plan twice, complete/reschedule tasks, and confirm the same cloud records on both devices.
-- Submit correct/incorrect practice, reload halfway through a check-in, confirm its summary, and verify exactly one next task.
-- Use two accounts to verify isolation. Confirm a token from one account cannot modify the other account’s task or session.
-- Test AI unavailable, provider timeout, session expiry, offline saves and retry messages. AI failures must not produce a fabricated response.
-- Export records, import old demo records once, and delete a test student's Asikon data. Verify cloud learning records are removed, the shared login and other apps' records are retained, and sign-out clears the screen.
-- Open a previously cached app to verify migration to the new shell. Authenticated responses and Supabase requests must remain outside the service-worker cache.
+- Register, verify email, sign in, reset password, sign out and sign in on another device.
+- Create courses/topics, generate the daily plan twice, complete/reschedule tasks, and confirm cloud records on two devices.
+- Submit correct/incorrect practice, reload during a check-in, confirm its summary and verify exactly one next task.
+- Use two accounts to verify isolation. Confirm one account's token cannot modify another account's task, session or messages.
+- Test AI unavailable, provider timeout, session expiry, offline saves and retry messages. AI failures must not produce fabricated responses.
+- Export records, import legacy demo notes once, and delete a test student's Asikon learning data. Verify shared Auth identities and other apps' records remain intact.
+- Open a previously cached app to verify service-worker migration. Authenticated API responses and Supabase requests must never enter the service-worker cache.
 
-## Product limits
+## Known release gates and limits
 
-Reminder delivery happens while the app is open. Topic statuses describe observed practice and are provisional. Research-model results stay in the research workspace. Research contact preference is separate from participation in an approved study. No student enrollment or teacher evaluation is implied by a successful build.
+A passing preview build does not prove hosted email delivery, production credentials or a successful real-account journey. Reminder delivery is browser-open only; background push notifications are not implemented. Topic status is provisional practice evidence, not a validated mastery diagnosis. Research risk estimates are not used for automated student decisions. Real student recruitment, teacher audits and learning-impact claims require separately approved and completed research procedures.
