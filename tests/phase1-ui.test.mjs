@@ -10,8 +10,9 @@ const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta
   }
 }]});
 
-test('student can navigate, practise, resume check-in and sign out without private content remaining',async()=>{
+test('student can navigate, practise, resume check-in and sign out without private content remaining',{timeout:60000},async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  t.after(() => dom.window.close());
   const window=dom.window;window.scrollTo=()=>{};
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
@@ -66,5 +67,4 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="signout"]');
   assert.match(window.document.body.textContent,/Welcome back/);
   assert.doesNotMatch(window.document.body.textContent,/student@example.test|Response 1/);
-  dom.window.close();
 });
