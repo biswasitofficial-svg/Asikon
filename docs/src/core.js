@@ -7,11 +7,11 @@ export const CHECKIN_QUESTIONS = [
   "How confident do you feel, from 1 to 5?",
   "What is a realistic task for your next study session?",
 ];
-export const ROUTES = ["home", "learn", "chat", "ai-chat", "dashboard", "profile"];
+export const ROUTES = ["home", "learn", "chat", "dashboard", "profile"];
 export function routeName(hash) {
   const name = hash.replace(/^#/, "").split("/")[0];
   return (
-    { learning: "learn", insight: "dashboard" }[name] ||
+    { learning: "learn", insight: "dashboard", "ai-chat": "chat" }[name] ||
     (ROUTES.includes(name) ? name : "home")
   );
 }
