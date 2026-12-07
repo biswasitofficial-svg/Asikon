@@ -57,6 +57,7 @@ const title = {
   dashboard: "Dashboard",
   profile: "Profile",
 };
+const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
 const navIcon = (route) => {
   const shapes = {
     home: '<path class="icon-fill" d="M3.25 10.6 12 3.45l8.75 7.15v9.05a1.35 1.35 0 0 1-1.35 1.35H4.6a1.35 1.35 0 0 1-1.35-1.35z"/><path class="icon-cutout" d="M9.15 21v-6.15h5.7V21"/>',
