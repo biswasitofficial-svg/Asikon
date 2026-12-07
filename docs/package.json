@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test ../tests/phase1.test.mjs ../tests/phase1-ui.test.mjs"
+    "test": "node --test ../tests/phase1.test.mjs ../tests/phase1-ui.test.mjs ../tests/student_navigation.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0"
