@@ -545,3 +545,17 @@ textarea { min-height:110px; }
   html { scroll-behavior:auto; }
   .bottom-nav::before { transition:none; }
 }
+
+
+/* One unified Chat destination: check-in and AI tutor are modes within the page. */
+.bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.bottom-nav::before { width:calc((100% - 12px)/5); }
+.bottom-nav:has(#nav-learn[aria-current])::before { transform:translateX(100%); }
+.bottom-nav:has(#nav-chat[aria-current])::before { transform:translateX(200%); }
+.bottom-nav:has(#nav-dashboard[aria-current])::before { transform:translateX(300%); }
+.bottom-nav:has(#nav-profile[aria-current])::before { transform:translateX(400%); }
+.ai-tutor-panel { display:grid; gap:14px; }
+.ai-tutor-panel > .top-tabs { position:static; }
+@media (max-width:460px) {
+  .bottom-nav::before { width:calc((100% - 10px)/5); }
+}
