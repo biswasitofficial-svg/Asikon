@@ -108,10 +108,13 @@ function shell(content) {
         '>' + icon(icons[route]) + '<span>' + title[route] + '</span></a>').join("") +
       '</nav>'
     : "";
+  const profileButton = user && data?.profile
+    ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
+    : "";
   root.innerHTML =
     '<div class="shell"><header class="topbar">' +
     '<a class="brand" href="#home" aria-label="Asikon home">Asikon<span class="brand-dot">.</span></a>' +
-    button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon") +
+    profileButton +
     '</header>' + navigation + '<main id="main">' + content + '</main></div>';
 }
 function authScreen() {
