@@ -17,6 +17,8 @@ on:
       - "docs/student-app.js"
       - "docs/index.html"
       - "tests/student_app.test.mjs"
+      - "tests/student_navigation.test.mjs"
+      - "api/ai-chat.js"
       - ".github/workflows/student-app-tests.yml"
 
 jobs:
