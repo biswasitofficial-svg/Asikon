@@ -61,6 +61,7 @@ cd docs
 npm ci
 npm test
 npm run build
+npm run verify:build
 ```
 
 The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To run the complete cloud-backed app locally, use Vercel's local development server with the required environment variables:
