@@ -1,7 +1,8 @@
-const CACHE_NAME = 'asikon-student-shell-v3';
+const CACHE_NAME = 'asikon-student-shell-v4';
 const APP_SHELL = [
-  './', './index.html', './student-app.css', './student-extra.css', './student-app.js',
-  './student-core.mjs', './manifest.webmanifest', './icon.svg', './assets/study.jpg'
+  './', './index.html', './style.css', './app.js', './demo.js', './parameters.js',
+  './manifest.webmanifest', './icon.svg', './assets/study.jpg', './assets/library.jpg',
+  './assets/icons.css', './assets/phosphor.woff2'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -15,10 +16,10 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+  event.respondWith((event.request.mode === 'navigate' ? fetch(event.request).catch(() => caches.match('./index.html')) : caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
     if (response.ok && response.type === 'basic') {
       const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : new Response('', {status: 503, statusText: 'Offline'}))));
+  }).catch(() => new Response('', {status: 503, statusText: 'Offline'})))));
 });

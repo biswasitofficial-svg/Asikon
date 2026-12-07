@@ -1,231 +1,112 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101a15">
-  <meta name="description" content="A focused student workspace for learning, study conversations, planning and progress.">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./student-app.css">
-  <link rel="stylesheet" href="./student-extra.css">
-  <title>Asikon — Your study space</title>
-  <script type="module" src="./student-app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11150d">
+<meta name="description" content="Practice, follow up on learning gaps, and check your progress with Asikon.">
+<title>Asikon · Study Check-in</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/parameters.js" defer></script>
+<script src="/demo.js" defer></script>
+<script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#home" aria-label="Asikon home"><span class="brand-mark">A</span><span>asikon<span class="brand-period">.</span></span></a>
-      <div class="topbar-actions">
-        <span class="local-badge"><span class="status-dot"></span> Student workspace</span>
-        <button class="avatar-button" type="button" data-route="profile" aria-label="Open profile"><span id="avatar-initial">S</span></button>
-      </div>
-    </header>
-
-    <main id="main-content">
-      <section class="page" id="home" aria-labelledby="home-heading">
-        <div class="welcome-row">
-          <div>
-            <p class="eyebrow" id="today-label">YOUR STUDY SPACE</p>
-            <h1 id="home-heading">Good day, <span id="greeting-name">Student</span>.</h1>
-            <p class="muted">Small, consistent steps make progress.</p>
-          </div>
-          <div class="date-chip" id="today-date"></div>
-        </div>
-
-        <article class="hero-card">
-          <div class="hero-copy">
-            <p class="eyebrow light">YOUR NEXT GOOD SESSION</p>
-            <h2>Make today<br><em>count.</em></h2>
-            <p>Choose one concept, practise with purpose, and keep your learning moving.</p>
-            <button class="button button-lime" id="hero-start" type="button">Continue learning <span aria-hidden="true">↗</span></button>
-          </div>
-          <div class="hero-art" aria-hidden="true">
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="book-illustration"><span></span><span></span><span></span></div>
-            <div class="spark spark-one">✳</div><div class="spark spark-two">✦</div>
-          </div>
-        </article>
-
-        <div class="section-heading">
-          <div><p class="eyebrow">YOUR ROUTINE</p><h2>Today's focus</h2></div>
-          <button class="text-button" type="button" data-route="dashboard" data-dashboard-open="planning">Open planner <span aria-hidden="true">→</span></button>
-        </div>
-
-        <article class="goal-card">
-          <div class="goal-topline">
-            <div><span class="goal-label">DAILY STUDY GOAL</span><strong id="goal-time">0 / 30 min</strong></div>
-            <span class="goal-percent" id="goal-percent">0%</span>
-          </div>
-          <div class="progress-track"><span id="goal-progress"></span></div>
-          <p id="goal-caption">A little focused time is a great place to start.</p>
-        </article>
-
-        <div class="stat-grid">
-          <article class="stat-card"><span class="stat-icon">✓</span><strong id="stat-answers">0</strong><span>Answers attempted</span></article>
-          <article class="stat-card"><span class="stat-icon">↗</span><strong id="stat-streak">0 days</strong><span>Current streak</span></article>
-          <article class="stat-card"><span class="stat-icon">◷</span><strong id="stat-accuracy">—</strong><span>Answer accuracy</span></article>
-        </div>
-
-        <div class="section-heading">
-          <div><p class="eyebrow">A GOOD NEXT STEP</p><h2>Pick up where you left off</h2></div>
-        </div>
-        <article class="recommend-card">
-          <div class="recommend-icon" id="recommend-icon">½</div>
-          <div class="recommend-copy"><span class="mini-label" id="recommend-level">FOUNDATION</span><h3 id="recommend-title">Fraction addition</h3><p id="recommend-description">Practise a concept and build confidence one question at a time.</p></div>
-          <button class="icon-button" id="recommend-start" type="button" aria-label="Start recommended topic">→</button>
-        </article>
-
-        <div class="section-heading">
-          <div><p class="eyebrow">KEEP EXPLORING</p><h2>Your learning library</h2></div>
-          <button class="text-button" type="button" data-route="learn">All topics <span aria-hidden="true">→</span></button>
-        </div>
-        <div class="topic-preview-grid" id="home-topics"></div>
-
-        <article class="research-card">
-          <div><span class="mini-label">FOR RESEARCH & REVIEW</span><h3>Asikon Research Workspace</h3><p>Explore the separate research dashboard, model evidence and evaluation views.</p></div>
-          <a href="./research.html" class="button button-outline">Open research ↗</a>
-        </article>
-      </section>
-
-      <section class="page" id="learn" aria-labelledby="learn-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">BUILD YOUR UNDERSTANDING</p><h1 id="learn-heading">Learning library</h1><p class="muted">Choose a topic and work through a short practice question.</p></div>
-        <div class="topic-grid" id="topic-grid"></div>
-        <article class="practice-card" id="practice-card">
-          <div class="practice-top"><div><p class="eyebrow">GUIDED PRACTICE</p><span class="mini-label" id="practice-category">NUMBER SKILLS</span></div><span class="level-pill" id="practice-level">FOUNDATION</span></div>
-          <h2 id="practice-title">Fraction addition</h2>
-          <p class="muted" id="practice-description"></p>
-          <div class="question-box"><span class="question-label">YOUR QUESTION</span><p id="question-prompt"></p></div>
-          <button class="hint-toggle" id="hint-toggle" type="button" aria-expanded="false">Need a hint? <span aria-hidden="true">＋</span></button>
-          <p class="hint-box" id="hint-box" hidden></p>
-          <form id="answer-form" class="answer-form">
-            <label for="answer-input">Your answer</label>
-            <div class="answer-row"><input id="answer-input" name="answer" maxlength="120" autocomplete="off" placeholder="Type your answer here" required><button class="button button-lime" type="submit">Check answer</button></div>
-          </form>
-          <div class="answer-feedback" id="answer-feedback" role="status" aria-live="polite" hidden></div>
-          <div class="practice-footer"><span id="topic-progress">Your practice history starts here.</span><button class="text-button" id="next-question" type="button">Another question ↗</button></div>
-        </article>
-      </section>
-
-      <section class="page" id="chat" aria-labelledby="chat-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">YOUR STUDY CONVERSATION</p><h1 id="chat-heading">Chat</h1><p class="muted">Practise a topic or ask the AI tutor for an explanation.</p></div>
-        <div class="chat-tabs" role="tablist" aria-label="Chat modes"><button type="button" role="tab" data-chat-mode="practice" aria-selected="true">Practice</button><button type="button" role="tab" data-chat-mode="ai" aria-selected="false">Ask AI</button></div>
-        <div id="practice-chat" class="chat-panel" role="tabpanel">
-        <article class="chat-card">
-          <div class="chat-card-head"><div><span class="online-indicator"></span><strong>Guided practice partner</strong><small>Practice mode · saved on this device</small></div><button class="button button-outline-dark button-small" id="chat-clear" type="button">New session</button></div>
-          <div class="chat-controls"><label for="chat-topic">Choose a topic<select id="chat-topic"></select></label><span class="mode-tag">GUIDED PRACTICE</span></div>
-          <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Guided study conversation"></div>
-          <form class="chat-composer" id="chat-form"><label class="sr-only" for="chat-input">Your answer</label><input id="chat-input" maxlength="300" autocomplete="off" placeholder="Type your answer or ask for a hint…" required><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
-          <p class="chat-disclaimer">This is a guided, rule-based practice conversation. It is not a live teacher or AI chat.</p>
-        </article></div>
-        <div id="ai-chat-panel" class="chat-panel" role="tabpanel" hidden>
-        <div class="ai-connection" id="ai-status" role="status"><span class="status-dot"></span><span>Checking AI tutor connection…</span></div>
-        <article class="chat-card ai-chat-card">
-          <div class="chat-card-head"><div class="ai-avatar">✳</div><div class="ai-head-copy"><strong>Asikon AI Tutor</strong><small>Academic support · concise explanations</small></div><span class="mode-tag">AI TUTOR</span></div>
-          <div class="ai-suggestions" id="ai-suggestions"><button type="button" data-ai-prompt="Explain fractions with a simple real-life example.">Explain a concept</button><button type="button" data-ai-prompt="Make me a 30-minute study plan for today.">Build a study plan</button><button type="button" data-ai-prompt="Quiz me with three beginner questions about percentages.">Quiz me</button></div>
-          <div class="chat-messages ai-messages" id="ai-chat-messages" role="log" aria-live="polite" aria-label="AI tutor conversation"></div>
-          <form class="chat-composer" id="ai-chat-form"><label class="sr-only" for="ai-chat-input">Message the AI tutor</label><input id="ai-chat-input" maxlength="1500" autocomplete="off" placeholder="Ask your study question…" required><button class="send-button" id="ai-chat-send" type="submit" aria-label="Send to AI tutor" disabled>↑</button></form>
-          <p class="chat-disclaimer">Your chat history is stored in this browser. When connected, your message is sent to OpenAI through Asikon's server; do not enter passwords or sensitive personal information.</p>
-        </article></div>
-      </section>
-
-      <section class="page" id="dashboard" aria-labelledby="dashboard-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">YOUR LEARNING AT A GLANCE</p><h1 id="dashboard-heading">Dashboard</h1><p class="muted">Plan your next session and review your progress in one calm, organised space.</p></div>
-        <div class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-          <button type="button" role="tab" id="dash-tab-overview" data-dashboard-tab="overview" aria-selected="true">Overview</button>
-          <button type="button" role="tab" id="dash-tab-planning" data-dashboard-tab="planning" aria-selected="false">Planning</button>
-          <button type="button" role="tab" id="dash-tab-progress" data-dashboard-tab="progress" aria-selected="false">Progress</button>
-        </div>
-
-        <div class="dashboard-panel" id="dashboard-overview" role="tabpanel" aria-labelledby="dash-tab-overview">
-          <div class="progress-summary-grid">
-            <article class="summary-tile"><span>Answers attempted</span><strong id="dash-total">0</strong></article>
-            <article class="summary-tile"><span>Answer accuracy</span><strong id="dash-accuracy">—</strong></article>
-            <article class="summary-tile"><span>Study streak</span><strong id="dash-streak">0 days</strong></article>
-            <article class="summary-tile"><span>Time studied today</span><strong id="dash-today-time">0 min</strong></article>
-          </div>
-          <article class="goal-card dashboard-goal">
-            <div class="goal-topline"><div><span class="goal-label">TODAY'S STUDY GOAL</span><strong id="dashboard-goal-time">0 / 30 min</strong></div><span class="goal-percent" id="dashboard-goal-percent">0%</span></div>
-            <div class="progress-track"><span id="dashboard-goal-progress"></span></div>
-            <p id="dashboard-goal-caption">A little focused time is a great place to start.</p>
-          </article>
-          <div class="dashboard-overview-grid">
-            <article class="content-card"><div class="section-heading compact"><div><p class="eyebrow">YOUR NEXT STEPS</p><h2>Planned tasks</h2></div><button class="text-button" type="button" data-dashboard-open="planning">Manage →</button></div><div id="dashboard-task-preview"></div></article>
-            <article class="content-card"><div class="section-heading compact"><div><p class="eyebrow">KEEP MOVING</p><h2>Quick actions</h2></div></div><div class="quick-action-list"><button type="button" data-dashboard-open="planning"><span>◷</span><span><strong>Start a focus session</strong><small>Make time for one task</small></span><b>→</b></button><button type="button" data-dashboard-open="progress"><span>↗</span><span><strong>Review your progress</strong><small>See your recent activity</small></span><b>→</b></button><a href="#learn"><span>▤</span><span><strong>Continue learning</strong><small>Practise a topic</small></span><b>→</b></a></div></article>
-          </div>
-        </div>
-
-        <div class="dashboard-panel" id="dashboard-planning" role="tabpanel" aria-labelledby="dash-tab-planning" hidden>
-          <div class="focus-card">
-            <div class="focus-heading"><div><p class="eyebrow light">FOCUS SESSION</p><h2>One thing at a time.</h2></div><span class="focus-symbol">◷</span></div>
-            <div class="timer-display" id="timer-display">25:00</div>
-            <p class="timer-caption" id="timer-caption">A focused 25-minute session. Your progress is saved on this device.</p>
-            <div class="timer-actions"><button class="button button-lime" id="timer-start" type="button">Start focus</button><button class="button button-ghost" id="timer-finish" type="button" disabled>Finish & save</button></div>
-          </div>
-          <article class="content-card">
-            <div class="section-heading compact"><div><p class="eyebrow">STAY ON TRACK</p><h2>Study tasks</h2></div><span class="count-pill" id="task-count">0 open</span></div>
-            <form id="task-form" class="task-form"><label for="task-title">What would you like to work on?</label><input id="task-title" maxlength="120" placeholder="e.g. Revise lecture notes" required><div class="task-form-bottom"><label for="task-due">Due date <input id="task-due" type="date"></label><button class="button button-dark" type="submit">Add task +</button></div></form>
-            <ul class="task-list" id="task-list"></ul>
-          </article>
-          <article class="content-card">
-            <div class="section-heading compact"><div><p class="eyebrow">PAUSE & THINK</p><h2>Learning reflection</h2></div><span class="reflection-mark">✎</span></div>
-            <form id="reflection-form"><label for="reflection-learned">What did you learn today?</label><textarea id="reflection-learned" maxlength="400" rows="3" placeholder="Write a short note about what became clearer…"></textarea><label for="reflection-challenge">What was challenging?</label><textarea id="reflection-challenge" maxlength="400" rows="3" placeholder="Note anything you want to revisit…"></textarea><button class="button button-dark" type="submit">Save reflection</button></form>
-            <div class="reflection-list" id="reflection-list"></div>
-          </article>
-        </div>
-
-        <div class="dashboard-panel" id="dashboard-progress" role="tabpanel" aria-labelledby="dash-tab-progress" hidden>
-          <div class="progress-summary-grid">
-            <article class="summary-tile"><span>Total answers</span><strong id="progress-total">0</strong></article>
-            <article class="summary-tile"><span>Correct answers</span><strong id="progress-correct">0</strong></article>
-            <article class="summary-tile"><span>Total study time</span><strong id="progress-time">0 min</strong></article>
-            <article class="summary-tile"><span>Study streak</span><strong id="progress-streak">0 days</strong></article>
-          </div>
-          <article class="content-card"><div class="section-heading compact"><div><p class="eyebrow">LAST SEVEN DAYS</p><h2>Your activity</h2></div></div><div class="weekly-chart" id="weekly-chart" aria-label="Study activity over the last seven days"></div></article>
-          <article class="content-card"><div class="section-heading compact"><div><p class="eyebrow">TOPIC BY TOPIC</p><h2>Practice summary</h2></div></div><div class="topic-progress-list" id="topic-progress-list"></div></article>
-          <article class="content-card"><div class="section-heading compact"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Your latest practice</h2></div></div><ul class="activity-list" id="activity-list"></ul></article>
-        </div>
-      </section>
-
-      <section class="page" id="profile" aria-labelledby="profile-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">YOUR SPACE, YOUR PACE</p><h1 id="profile-heading">My profile</h1><p class="muted">Personalise your learning space and manage your study data.</p></div>
-        <article class="profile-hero">
-          <div class="profile-identity"><div class="profile-avatar" id="profile-avatar">S</div><div><span class="mini-label">STUDENT PROFILE</span><h2 id="profile-name-heading">Student</h2><p id="profile-level-heading">University learner</p><span class="profile-local-tag"><span class="status-dot"></span> Local profile</span></div></div>
-          <div class="profile-stats"><div><strong id="profile-stat-streak">0</strong><span>Day streak</span></div><div><strong id="profile-stat-accuracy">—</strong><span>Accuracy</span></div><div><strong id="profile-stat-time">0m</strong><span>Study time</span></div></div>
-        </article>
-        <article class="content-card">
-          <div class="section-heading compact"><div><p class="eyebrow">PERSONAL DETAILS</p><h2>Learning preferences</h2></div></div>
-          <form id="profile-form"><label for="profile-name">Display name<input id="profile-name" maxlength="40" required></label><label for="profile-level">Study level<select id="profile-level"><option>School</option><option>College</option><option>University</option><option>Self-study</option></select></label><label for="daily-goal">Daily study goal<select id="daily-goal"><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label><button class="button button-dark" type="submit">Save preferences</button></form>
-        </article>
-        <article class="content-card">
-          <div class="section-heading compact"><div><p class="eyebrow">STUDY ROUTINE</p><h2>Daily reminder</h2></div><span class="reflection-mark">◷</span></div>
-          <p class="muted">This reminder appears while Asikon is open. Background push notifications are not connected yet.</p>
-          <form id="reminder-form" class="reminder-form"><label class="switch-row" for="reminder-enabled"><span>Enable daily reminder</span><input id="reminder-enabled" type="checkbox"></label><label for="reminder-time">Reminder time<input id="reminder-time" type="time" value="19:00"></label><button class="button button-dark" type="submit">Save reminder</button></form><p class="form-note" id="reminder-status" role="status"></p>
-        </article>
-        <article class="content-card account-card">
-          <div class="section-heading compact"><div><p class="eyebrow">ACCOUNT & SYNC</p><h2>Personal workspace</h2></div><span class="count-pill">Preview</span></div>
-          <p class="muted">This version does not have student sign-in or cloud sync yet. Your study data stays in this browser on this device. Do not use a shared or public device for private study notes.</p>
-        </article>
-        <article class="content-card data-card">
-          <div class="section-heading compact"><div><p class="eyebrow">YOUR DATA</p><h2>Backup & privacy</h2></div><span class="reflection-mark">⌁</span></div>
-          <p class="muted">Export a backup before changing devices. Importing a backup replaces the current local profile and activity.</p>
-          <div class="data-actions"><button class="button button-outline-dark" id="export-data" type="button">Export backup ↓</button><label class="button button-outline-dark import-label" for="import-data">Import backup ↑</label><input id="import-data" type="file" accept="application/json,.json" hidden></div>
-          <button class="text-danger" id="reset-data" type="button">Delete my local study data</button>
-        </article>
-        <a href="./research.html" class="research-inline">Open Asikon Research Workspace ↗</a>
-      </section>
-
-      <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
-    </main>
-
-    <nav class="bottom-nav" aria-label="Main navigation">
-      <a href="#home" data-nav="home"><span>⌂</span><small>Home</small></a>
-      <a href="#learn" data-nav="learn"><span>▤</span><small>Learning</small></a>
-      <a href="#chat" data-nav="chat"><span>◌</span><small>Chat</small></a>
-      <a href="#dashboard" data-nav="dashboard"><span>▦</span><small>Dashboard</small></a>
-      <a href="#profile" data-nav="profile"><span>◎</span><small>Profile</small></a>
-    </nav>
-    <footer class="app-footer"><span>ASIKON</span><span>Study with intention.</span><a href="./research.html">Research workspace</a></footer>
-  </div>
+<div class="shell">
+<header class="topbar">
+<a class="brand" href="#home">Asikon<span class="brand-dot">.</span></a>
+<button class="profile-icon" type="button" data-go="profile" aria-label="Open profile"><i class="icon i-user-circle" aria-hidden="true"></i></button>
+</header>
+<main id="main">
+<section id="home" class="page" aria-labelledby="home-title">
+<p class="eyebrow" id="today"></p>
+<h1 id="home-title">Your study <em>space.</em></h1>
+<article class="hero">
+<div class="study-art" aria-hidden="true">
+<img src="/assets/study.jpg" alt="" width="180" height="260">
+<img src="/assets/library.jpg" alt="" width="160" height="220">
+</div>
+<div class="hero-content"><p class="hero-meta"><i class="icon i-notebook" aria-hidden="true"></i> Guided practice</p><h2>Your daily<br><em>check-in.</em></h2>
+<p id="home-summary">Start with a short practice question and build on what you know.</p>
+<button type="button" class="primary peach" data-go="chat"><i class="icon i-play" aria-hidden="true"></i>Start check-in</button></div>
+</article>
+<div class="section-head"><h2>Learning at a glance</h2><button class="quiet" type="button" data-go="learning">Open learning</button></div>
+<article class="card task"><span class="tile"><i class="icon i-notebook" aria-hidden="true"></i></span><div class="task-copy"><h3 id="next-topic">Practice a concept</h3><p id="next-detail">Choose a topic in Chat.</p></div><button type="button" class="quiet" data-go="learning">View plan</button></article>
+</section>
+<section id="learning" class="page" aria-labelledby="learning-title" hidden>
+<p class="eyebrow">Your learning space</p><h1 id="learning-title">Learn with <em>purpose.</em></h1>
+<div class="top-tabs" role="tablist" aria-label="Learning sections"><button type="button" class="top-tab active" data-panel="plan" role="tab" aria-selected="true">Plan</button><button type="button" class="top-tab" data-panel="progress" role="tab" aria-selected="false">Progress</button><button type="button" class="top-tab" data-panel="notes" role="tab" aria-selected="false">Notes</button></div>
+<div id="learn-plan" class="learn-panel" role="tabpanel"><article class="card task"><span class="tile"><i class="icon i-notebook" aria-hidden="true"></i></span><div class="task-copy"><h2>Next practice</h2><p>Start with a topic that needs another look.</p></div><button type="button" class="primary" data-go="chat">Practice now</button></article><article class="card progress-card"><div class="section-head"><h2>Follow-up list</h2><button class="quiet" data-go="chat">Practice</button></div><ul id="followup"></ul></article></div>
+<div id="learn-progress" class="learn-panel" role="tabpanel" hidden><article class="card coverage">
+<div class="section-head"><h2>Practice progress</h2><strong id="coverage-percent">0%</strong></div>
+<div class="progress-track" role="progressbar" aria-label="Practice topics attempted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+<p id="coverage-detail"></p>
+</article><article class="card practice-chart"><h2>Practice by topic</h2><div id="activity-bars"></div></article></div>
+<div id="learn-notes" class="learn-panel" role="tabpanel" hidden><article class="card progress-card"><h2>Study notes</h2><ul id="history"></ul></article></div>
+</section>
+<section id="profile" class="page" aria-labelledby="profile-title" hidden><p class="eyebrow">Your space</p><h1 id="profile-title">Profile<span class="brand-dot">.</span></h1><article class="card profile-card"><div class="profile-avatar"><i class="icon i-user-circle" aria-hidden="true"></i></div><div><h2>Asikon student</h2><p>Learning demo profile</p></div></article><h2 class="group-heading">Preferences</h2>
+<details class="card reminder">
+<summary><i class="icon i-alarm" aria-hidden="true"></i>Study reminder<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<p>Set a local time for an in-app reminder while this browser is open.</p>
+<form id="reminder-form" class="inline-form">
+<label for="time">Local time</label><input id="time" type="time" value="19:00" required>
+<button class="primary">Save</button><button class="quiet" type="button" id="pause">Pause</button>
+</form>
+<p id="reminder-status" role="status"></p></details>
+<details class="card privacy"><summary><i class="icon i-database" aria-hidden="true"></i>Demo data<i class="icon i-caret-down" aria-hidden="true"></i></summary><p>Your practice and notes are stored in this browser.</p><button class="danger" type="button" id="reset">Clear demo data</button></details>
+</section>
+<section id="chat" class="page" aria-labelledby="chat-title" hidden>
+<h1 id="chat-title">Chat</h1>
+<p class="subtitle">Practice a concept or ask for study guidance.</p>
+<div class="top-tabs chat-tabs" role="tablist" aria-label="Chat mode"><button type="button" class="top-tab active" data-chat-mode="practice" role="tab" aria-selected="true">Practice</button><button type="button" class="top-tab" data-chat-mode="guide" role="tab" aria-selected="false">Ask AI</button></div>
+<div id="practice-chat" class="chat-mode"><div class="card topic-card"><label for="topic">Practice topic</label><select id="topic"></select></div>
+<div class="chat-room"><div class="chat-header"><i class="icon i-chat-centered-text" aria-hidden="true"></i> Practice chat</div><div class="conversation" id="conversation" aria-live="polite" aria-label="Practice conversation"></div>
+<form class="composer" id="answer-form">
+<label for="answer" class="sr-only">Your answer</label>
+<input id="answer" maxlength="200" placeholder="Type your answer" required>
+<button type="submit" class="primary" aria-label="Send answer"><i class="icon i-paper-plane-tilt" aria-hidden="true"></i></button></form></div>
+<details class="card note">
+<summary><i class="icon i-pencil-simple" aria-hidden="true"></i>Save a study note<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<form id="notes-form"><label for="notes">What should you revisit next time?</label><textarea id="notes" maxlength="600" required></textarea><button class="primary">Save note</button></form>
+</details>
+</div>
+<div id="guide-chat" class="chat-mode" hidden><div class="chat-room"><div class="chat-header"><i class="icon i-chats-circle" aria-hidden="true"></i> Study guide</div><div class="conversation" id="ai-conversation" aria-live="polite"><p class="bubble">What would you like to work on today?</p></div><form class="composer" id="ai-form"><label class="sr-only" for="ai-input">Your question</label><input id="ai-input" maxlength="300" placeholder="Ask about your learning plan" required><button type="submit" class="primary" aria-label="Send question"><i class="icon i-paper-plane-tilt" aria-hidden="true"></i></button></form></div><p class="ai-disclosure">When connected, questions go to Asikon AI. If it is unavailable, this guide suggests practice topics.</p></div>
+</section>
+<section id="dashboard" class="page" aria-labelledby="dashboard-title" hidden>
+<p class="eyebrow">Your study activity</p>
+<h1 id="dashboard-title">Student <em>Dashboard</em></h1>
+<div class="metric-grid">
+<article class="card metric lavender"><i class="icon i-check-circle" aria-hidden="true"></i><strong id="attempt-count">0</strong><span>Answers submitted</span></article>
+<article class="card metric peach"><i class="icon i-arrow-counter-clockwise" aria-hidden="true"></i><strong id="due-count">0</strong><span>Topics to revisit</span></article>
+</div>
+<article class="card task"><h2>Learning progress</h2><p>Your plan, topic activity and notes are together on the Learning page.</p><button class="quiet" type="button" data-go="learning">Open learning</button></article>
+<details class="card risk-card">
+<summary><i class="icon i-chart-line" aria-hidden="true"></i>Academic risk estimate<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<p>Check a research estimate from the OULAD-trained model. Example inputs are available for the demo.</p>
+<button type="button" class="quiet" id="sample">Use sample data</button>
+<form id="risk-form">
+<label for="window">Observation window</label><select id="window" name="window"><option value="14">First 14 days</option><option value="28">First 28 days</option></select>
+<div class="risk-grid">
+<label>Total clicks<input type="number" name="clicks" min="0" step="1" required></label>
+<label>Active days<input type="number" name="active_days" min="0" max="28" step="1" required></label>
+<label>Resources visited<input type="number" name="sites" min="0" step="1" required></label>
+<label>Submissions<input type="number" name="submitted" min="0" step="1" required></label></div>
+<label>Last submission day (-1 if none)<input type="number" name="last_submission_day" min="-1" max="27" step="1" value="-1" required></label>
+<button class="primary">Estimate risk</button></form>
+<div id="risk-result" aria-live="polite"></div>
+</details>
+</section>
+<p id="status" class="status" role="status" hidden></p>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation">
+<a href="#home" id="nav-home"><i class="icon i-house" aria-hidden="true"></i>Home</a>
+<a href="#learning" id="nav-learning"><i class="icon i-notebook" aria-hidden="true"></i>Learning</a>
+<a href="#chat" id="nav-chat"><i class="icon i-chats-circle" aria-hidden="true"></i>Chat</a>
+<a href="#dashboard" id="nav-dashboard"><i class="icon i-chart-bar" aria-hidden="true"></i>Dashboard</a>
+<a href="#profile" id="nav-profile"><i class="icon i-user-circle" aria-hidden="true"></i>Profile</a>
+</nav>
+</div>
 </body>
 </html>

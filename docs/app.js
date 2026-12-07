@@ -1,7 +1,7 @@
 "use strict";
 
 const element = id => document.getElementById(id);
-const pages = ["home", "chat", "dashboard"];
+const pages = ["home", "learning", "chat", "dashboard", "profile"];
 const demoToken = "study-token";
 const reminderKey = "study-browser-reminder";
 const seenReminder = "study-browser-reminder-day";
@@ -9,6 +9,8 @@ const conversationKey = "asikon-chat-history";
 let token = localStorage.getItem(demoToken);
 let conversation = JSON.parse(localStorage.getItem(conversationKey) || "{}");
 let questions = [];
+let activePage = "home";
+const aiHistory = [];
 
 const api = (path, method = "GET", data) => browserDemoApi(path, method, data, token);
 
@@ -18,8 +20,11 @@ function status(message) {
 }
 
 function route() {
-    const requested = location.hash.slice(1);
+    const requested = location.hash.slice(1) === "ai-chat" ? "chat" : location.hash.slice(1);
     const selected = pages.includes(requested) ? requested : "home";
+    const direction = pages.indexOf(selected) >= pages.indexOf(activePage) ? 1 : -1;
+    element(selected).style.setProperty("--entry-x", direction * 12 + "px");
+    activePage = selected;
     for (const page of pages) {
         element(page).hidden = page !== selected;
         const link = element("nav-" + page);
@@ -56,9 +61,38 @@ function renderChat() {
     target.scrollTop = target.scrollHeight;
 }
 
+function updateProgress(topics) {
+    const total = questions.length;
+    const attempts = new Map(topics.map(topic => [topic.topic, topic.attempts]));
+    const visited = questions.filter(item => attempts.get(item.topic) > 0).length;
+    const percent = total ? Math.round(100 * visited / total) : 0;
+    element("coverage-percent").textContent = percent + "%";
+    element("coverage-detail").textContent = visited + " of " + total + " topics attempted";
+    const track = document.querySelector(".progress-track");
+    track.setAttribute("aria-valuenow", percent);
+    track.style.setProperty("--fill", percent / 100);
+
+    const chart = element("activity-bars");
+    const maximum = Math.max(1, ...attempts.values());
+    const bars = questions.map(({topic}) => {
+        const count = attempts.get(topic) || 0;
+        const row = document.createElement("div");
+        row.className = "activity-row";
+        addText(row, "span", topic);
+        addText(row, "strong", count + (count === 1 ? " answer" : " answers"));
+        const bar = document.createElement("div");
+        bar.className = "activity-track";
+        bar.style.setProperty("--fill", count / maximum);
+        row.append(bar);
+        return row;
+    });
+    chart.replaceChildren(...bars);
+}
+
 async function refresh() {
     const profile = await api("profile");
     questions = await api("questions");
+    updateProgress(profile.topics);
     const current = element("topic").value;
     element("topic").replaceChildren(...questions.map(item => new Option(
         item.follow_up ? "Follow-up · " + item.topic : item.topic, item.topic)));
@@ -98,6 +132,66 @@ document.querySelectorAll("[data-go]").forEach(button => {
     };
 });
 
+document.querySelectorAll("[data-panel]").forEach(button => {
+    button.addEventListener("click", () => {
+        const selected = button.dataset.panel;
+        document.querySelectorAll("[data-panel]").forEach(tab => {
+            tab.classList.toggle("active", tab === button);
+            tab.setAttribute("aria-selected", tab === button ? "true" : "false");
+        });
+        for (const panel of ["plan", "progress", "notes"]) {
+            element("learn-" + panel).hidden = panel !== selected;
+        }
+    });
+});
+
+document.querySelectorAll("[data-chat-mode]").forEach(button => {
+    button.addEventListener("click", () => {
+        const selected = button.dataset.chatMode;
+        document.querySelectorAll("[data-chat-mode]").forEach(tab => {
+            tab.classList.toggle("active", tab === button);
+            tab.setAttribute("aria-selected", tab === button ? "true" : "false");
+        });
+        element("practice-chat").hidden = selected !== "practice";
+        element("guide-chat").hidden = selected !== "guide";
+    });
+});
+
+form("ai-form", async () => {
+    const input = element("ai-input");
+    const message = input.value.trim();
+    if (!message) return;
+    const room = element("ai-conversation");
+    addText(room, "p", message, "bubble mine sent-answer");
+    aiHistory.push({role: "user", content: message});
+    let reply;
+    try {
+        const response = await fetch("/api/ai-chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "Accept": "application/json"},
+            body: JSON.stringify({messages: aiHistory.slice(-12)})
+        });
+        if (response.status === 404 || response.status === 503) {
+            const named = questions.find(item => message.toLowerCase().includes(item.topic.toLowerCase()));
+            const suggestion = named || questions[0];
+            reply = suggestion
+                ? "Study guide suggestion: let's work on " + suggestion.topic + ". " + suggestion.question + " Open Practice chat to answer and get feedback."
+                : "Study guide suggestion: start a practice check-in to build a plan from your answers.";
+        } else {
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "The AI tutor could not answer right now.");
+            reply = result.reply;
+        }
+    } catch (error) {
+        reply = "The AI tutor could not answer right now. " + error.message;
+    }
+    aiHistory.push({role: "assistant", content: reply});
+    aiHistory.splice(0, Math.max(0, aiHistory.length - 20));
+    addText(room, "p", reply, "bubble new-reply");
+    input.value = "";
+    room.scrollTop = room.scrollHeight;
+});
+
 form("answer-form", async () => {
     const answer = element("answer").value.trim();
     if (!answer) return;
@@ -110,7 +204,9 @@ form("answer-form", async () => {
     localStorage.setItem(conversationKey, JSON.stringify(conversation));
     element("answer").value = "";
     await refresh();
-    element("conversation").lastElementChild?.classList.add("new-reply");
+    const reply = element("conversation").lastElementChild;
+    reply?.previousElementSibling?.classList.add("sent-answer");
+    reply?.classList.add("new-reply");
 });
 form("notes-form", async () => {
     await api("summary", "POST", {summary: element("notes").value});
@@ -182,6 +278,9 @@ async function initialize() {
     window.addEventListener("hashchange", route);
     setInterval(showReminder, 15000);
     showReminder();
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
 }
 
 initialize().catch(error => status(error.message));
