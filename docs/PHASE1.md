@@ -1,6 +1,6 @@
 # Phase 1 deployment
 
-The student app uses Supabase Auth and PostgreSQL in the existing shared project `howlgoylhbuorzlojpaj`. Student tables and RPCs use the `asikon_` prefix. Vercel serves the existing `docs` project, builds the browser bundle, and hosts authenticated API endpoints. The five pages share one cloud record. The older browser and research-pilot records remain separate and can be imported explicitly as demo notes.
+The student app uses Supabase Auth and PostgreSQL in the existing shared project `howlgoylhbuorzlojpaj`. Student tables and RPCs use the `asikon_` prefix. Vercel serves the existing `docs` project, builds the browser bundle, and hosts authenticated API endpoints. The six pages share one cloud record. Chat handles guided check-ins; AI Chat is a separate, authenticated tutor. Dashboard combines Overview, Planning and Progress in top tabs. The older browser and research-pilot records remain separate and can be imported explicitly as demo notes.
 
 ## Local checks
 
