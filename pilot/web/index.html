@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#202944">
+<title>Study Check-in</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="/">Study Check-in</a><button id="connection" hidden>Server</button></header>
+<main>
+<section id="enrollment" class="panel">
+<h1>আপনার স্টাডি পাইলট</h1>
+<p>গবেষকের কাছ থেকে পাওয়া আমন্ত্রণ কোড দিয়ে শুরু করুন।</p>
+<form id="enroll">
+<label>আমন্ত্রণ কোড<input id="invite" required autocomplete="off"></label>
+<label class="check"><input type="checkbox" id="consent" required>আমার বয়স ১৮ বা তার বেশি। আমি এই গবেষণা পাইলটে অংশ নিতে সম্মত।</label>
+<p class="muted">শেখার সারাংশ, অনুশীলনের ফল এবং দেওয়া কার্যকলাপের তথ্য সংরক্ষণ হবে। ভয়েস সেশনে AI সেবায় অডিও পাঠানো হবে। অ্যাপের সেটিংস থেকে অংশগ্রহণ প্রত্যাহার করা যাবে।</p>
+<button type="submit">যোগ দিন</button>
+</form>
+</section>
+<div id="student" hidden>
+<div class="hero">
+<p class="muted" id="alias"></p>
+<h1>আজ কী শিখবেন?</h1>
+<p>আগের দুর্বল বিষয় নিয়ে একটু অনুশীলন করুন, তারপর আজকের সমস্যায় এগিয়ে যান।</p>
+<div class="actions"><button id="join">ভয়েস চেক-ইন</button><button class="soft" id="practice-link">প্রশ্ন অনুশীলন</button></div>
+<p id="voice-status" class="muted"></p>
+</div>
+<section id="voice-panel" class="panel" hidden>
+<h2>ভয়েস সেশন <span id="elapsed">00:00</span></h2>
+<p id="voice-state">সংযোগ করা হচ্ছে…</p>
+<button class="danger" id="hangup">কল শেষ করুন</button>
+</section>
+<nav aria-label="Student pages">
+<button data-tab="progress">অগ্রগতি</button><button data-tab="questions">অনুশীলন</button><button data-tab="risk">ঝুঁকি</button><button data-tab="settings">সেটিংস</button>
+</nav>
+<section id="progress" class="panel tab">
+<h2>ফলো-আপ তালিকা</h2><div id="shortlist"></div>
+<h2>শেখার সারাংশ</h2>
+<form id="save-summary"><label>আজকে কোথায় আটকে গেলেন?<textarea id="summary" maxlength="600" required></textarea></label><button type="submit">মনে রাখুন</button></form>
+<ul id="history"></ul>
+</section>
+<section id="questions" class="panel tab" hidden>
+<h2>ধারণা অনুশীলন</h2>
+<form id="practice"><label>বিষয়<select id="topic"></select></label><p id="prompt"></p><label>আপনার উত্তর<input id="answer" required maxlength="200"></label><button type="submit">উত্তর যাচাই</button></form>
+<p id="practice-result" aria-live="polite"></p>
+</section>
+<section id="risk" class="panel tab" hidden>
+<h2>কোর্সের ঝুঁকি অনুমান</h2><p class="muted">শুধু কোর্সের শুরুর নির্ধারিত দিনের কার্যকলাপ ব্যবহার করুন। এটি OULAD-এ ট্রেন করা গবেষণা মডেলের অনুমান।</p>
+<form id="predict">
+<label>সময়সীমা<select name="window"><option value="14">প্রথম ১৪ দিন</option><option value="28">প্রথম ২৮ দিন</option></select></label>
+<div class="grid">
+<label>মোট ক্লিক<input type="number" name="clicks" min="0" required></label>
+<label>সক্রিয় দিন<input type="number" name="active_days" min="0" max="28" required></label>
+<label>ব্যবহৃত রিসোর্স<input type="number" name="sites" min="0" required></label>
+<label>জমা দেওয়া অ্যাসাইনমেন্ট<input type="number" name="submitted" min="0" required></label>
+</div>
+<label>শেষ জমার দিন (জমা না দিলে -1)<input type="number" name="last_submission_day" min="-1" max="27" required value="-1"></label>
+<button type="submit">অনুমান দেখুন</button>
+</form><div id="risk-result"></div>
+</section>
+<section id="settings" class="panel tab" hidden>
+<h2>দৈনিক চেক-ইন</h2>
+<label>স্থানীয় সময়<input type="time" id="schedule" value="19:00"></label>
+<div class="actions"><button id="save-schedule">সময় সক্রিয় করুন</button><button class="soft" id="pause">বিরতি দিন</button></div>
+<p id="schedule-state" class="muted"></p>
+<label>কথোপকথনের ভাষা<select id="language"><option value="bn">বাংলা দিয়ে শুরু</option><option value="en">English first</option></select></label>
+<label class="check"><input type="checkbox" id="sharing">নির্ধারিত শিক্ষককে ফলো-আপ তালিকা দেখান</label>
+<button class="danger" id="withdraw">পাইলট থেকে সরে যান ও তথ্য মুছুন</button>
+</section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<a class="muted" href="/teacher.html">Teacher access</a>
+</main>
+</body></html>

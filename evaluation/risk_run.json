@@ -1,0 +1,14 @@
+{
+  "seed": 37,
+  "archive_sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+  "enrollments": 27322,
+  "students": 24660,
+  "train_enrollments": 21865,
+  "test_enrollments": 5457,
+  "start_of_course_registered": true,
+  "cutoffs_exclusive": [
+    14,
+    28
+  ],
+  "source": "https://doi.org/10.24432/C5KK69"
+}

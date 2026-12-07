@@ -1,0 +1,66 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from src.common import ROOT, metrics
+from src.feedback import RUBRIC, answer_topic, report, reviews
+from src.kt import trace
+from src.risk import KEY, build_window
+
+
+class ResearchTests(unittest.TestCase):
+    def test_cutoff_excludes_future_and_banked_events(self):
+        cohort = pd.DataFrame([("A", "B", 1)], columns=KEY)
+        activity = pd.DataFrame([("A", "B", 1, 13, 2, 99), ("A", "B", 1, 14, 50, 100)],
+                                columns=KEY + ["date", "sum_click", "id_site"])
+        submissions = pd.DataFrame([("A", "B", 1, 12, 1, 8), ("A", "B", 1, 14, 0, 9)],
+                                   columns=KEY + ["date_submitted", "is_banked", "id_assessment"])
+        early = build_window(cohort, activity, submissions, 14).iloc[0]
+        later = build_window(cohort, activity, submissions, 28).iloc[0]
+        self.assertEqual((early.clicks, early.submitted), (2, 0))
+        self.assertEqual((later.clicks, later.submitted), (52, 1))
+
+    def test_bkt_current_response_cannot_change_its_prediction(self):
+        observed = [(1, ("skill",), 1), (2, ("skill",), 0)]
+        counterfactual = [(1, ("skill",), 0), (2, ("skill",), 0)]
+        params = [0.3, 0.1, 0.2, 0.1]
+        a, b = list(trace(observed, params)), list(trace(counterfactual, params))
+        self.assertEqual(a[0][0], b[0][0])
+        self.assertGreater(a[1][0], b[1][0])
+
+    def test_saved_experiments_are_grouped_and_reproducible(self):
+        kt = pd.read_csv(ROOT / "evaluation/kt_split.csv")
+        self.assertTrue(kt.groupby(["fold", "dialogue"]).partition.nunique().eq(1).all())
+        risk = pd.read_csv(ROOT / "evaluation/risk_split.csv")
+        self.assertTrue(risk.groupby("id_student").split.nunique().eq(1).all())
+        predictions = pd.read_csv(ROOT / "evaluation/risk_predictions.csv")
+        keys = KEY + ["target"]
+        a = predictions.query("window == 14 and model == 'XGBoost'")[keys].reset_index(drop=True)
+        b = predictions.query("window == 28 and model == 'XGBoost'")[keys].reset_index(drop=True)
+        pd.testing.assert_frame_equal(a, b)
+        scores = pd.read_csv(ROOT / "evaluation/risk_metrics.csv")
+        for row in scores.itertuples():
+            held_out = predictions.query("model == @row.model and window == @row.window")
+            actual = metrics(held_out.target, held_out.probability)
+            self.assertTrue(np.isclose(actual["roc_auc"], row.roc_auc))
+
+    def test_two_days_and_persisted_review(self):
+        shortlist, success = answer_topic([], "Fraction addition", "1/2")
+        self.assertFalse(success)
+        self.assertEqual(shortlist, ["Fraction addition"])
+        feedback = report(shortlist)
+        self.assertEqual(feedback["items"][0]["topic"], shortlist[0])
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "review.sqlite3"
+            reviews(path, (feedback, "test reviewer", dict.fromkeys(RUBRIC, 2), "fixture"))
+            self.assertEqual(reviews(path)[0][0], feedback["id"])
+        shortlist, success = answer_topic(shortlist, "Fraction addition", "5/6")
+        self.assertTrue(success)
+        self.assertEqual(shortlist, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

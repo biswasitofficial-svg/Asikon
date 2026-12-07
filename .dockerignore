@@ -1,0 +1,14 @@
+data/
+evaluation/
+figures/
+notebooks/
+thesis/
+presentation/
+tests/
+.venv/
+.private/
+**/__pycache__/
+pilot/tests/
+pilot/android/
+pilot/.env
+pilot/*.sqlite3*

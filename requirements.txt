@@ -1,0 +1,11 @@
+pandas==2.2.3
+numpy>=1.26,<3
+scipy>=1.13,<2
+scikit-learn==1.8.0
+joblib>=1.4,<2
+xgboost==3.4.1
+matplotlib>=3.9,<4
+streamlit==1.68.0
+python-docx==1.2.0
+python-pptx==1.0.2
+reportlab==4.4.9

@@ -1,0 +1,6 @@
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.apk binary
+*.joblib binary
+data/COMTA_LICENSE.txt -whitespace

@@ -1,0 +1,19 @@
+{
+  "seed": 37,
+  "revision": "c61f335f89005161b6ef439872cc1735bee26745",
+  "sha256": "fdfebc0108bec3f6eab0839a5ccc8b58f24ba4c0e55e2511e67c7116845de9e1",
+  "fitted": false,
+  "neural_fitted": false,
+  "fixed_bkt_parameters": [
+    0.3,
+    0.1,
+    0.2,
+    0.1
+  ],
+  "dialogues_loaded": 153,
+  "usable_dialogues": 151,
+  "usable_turns": 624,
+  "excluded_turns": 285,
+  "concepts": 164,
+  "source": "https://github.com/umass-ml4ed/dialogue-kt"
+}
