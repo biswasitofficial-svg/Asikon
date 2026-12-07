@@ -1,6 +1,6 @@
-const CACHE_NAME = 'asikon-student-shell-v4';
+const CACHE_NAME = 'asikon-student-shell-v6';
 const APP_SHELL = [
-  './', './index.html', './style.css', './app.js', './demo.js', './parameters.js',
+  './', './index.html', './style.css?v=6', './app.js?v=6', './demo.js', './parameters.js',
   './manifest.webmanifest', './icon.svg', './assets/study.jpg', './assets/library.jpg',
   './assets/icons.css', './assets/phosphor.woff2'
 ];
@@ -9,8 +9,13 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('asikon-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await self.clients.claim();
+    const windows = await self.clients.matchAll({type:'window'});
+    await Promise.all(windows.map(client => client.navigate(client.url)));
+  })());
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;

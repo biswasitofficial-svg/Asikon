@@ -8,10 +8,10 @@
 <title>Asikon · Study Check-in</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=6">
 <script src="/parameters.js" defer></script>
 <script src="/demo.js" defer></script>
-<script src="/app.js" defer></script>
+<script src="/app.js?v=6" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -22,7 +22,7 @@
 <main id="main">
 <section id="home" class="page" aria-labelledby="home-title">
 <p class="eyebrow" id="today"></p>
-<h1 id="home-title">Your study <em>space.</em></h1>
+<h1 id="home-title">A little focus.<br><em>A brighter future.</em></h1>
 <article class="hero">
 <div class="study-art" aria-hidden="true">
 <img src="/assets/study.jpg" alt="" width="180" height="260">
@@ -33,7 +33,8 @@
 <button type="button" class="primary peach" data-go="chat"><i class="icon i-play" aria-hidden="true"></i>Start check-in</button></div>
 </article>
 <div class="section-head"><h2>Learning at a glance</h2><button class="quiet" type="button" data-go="learning">Open learning</button></div>
-<article class="card task"><span class="tile"><i class="icon i-notebook" aria-hidden="true"></i></span><div class="task-copy"><h3 id="next-topic">Practice a concept</h3><p id="next-detail">Choose a topic in Chat.</p></div><button type="button" class="quiet" data-go="learning">View plan</button></article>
+<article class="card task next-session"><span class="tile"><i class="icon i-notebook" aria-hidden="true"></i></span><div class="task-copy"><h3 id="next-topic">Practice a concept</h3><p id="next-detail">Choose a topic in Chat.</p></div><button type="button" class="quiet" data-go="learning">View plan</button></article>
+<div class="home-shortcuts"><button type="button" class="card shortcut" data-go="chat"><i class="icon i-chats-circle" aria-hidden="true"></i><strong>Talk it through</strong><span>Practice &amp; study support</span></button><button type="button" class="card shortcut" data-go="dashboard"><i class="icon i-chart-bar" aria-hidden="true"></i><strong>See your progress</strong><span>Your learning overview</span></button></div>
 </section>
 <section id="learning" class="page" aria-labelledby="learning-title" hidden>
 <p class="eyebrow">Your learning space</p><h1 id="learning-title">Learn with <em>purpose.</em></h1>

@@ -279,7 +279,9 @@ async function initialize() {
     setInterval(showReminder, 15000);
     showReminder();
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
+        navigator.serviceWorker.register("/sw.js", {updateViaCache: "none"})
+            .then(registration => registration.update())
+            .catch(() => {});
     }
 }
 
