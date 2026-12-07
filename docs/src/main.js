@@ -960,6 +960,8 @@ async function start() {
       user = null;
       data = null;
       messages = [];
+      aiStatusUser = "";
+      aiStatus = "checking";
       selectedSession = "";
       activeCheckin = null;
       revision++;
