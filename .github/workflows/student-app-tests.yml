@@ -1,0 +1,28 @@
+name: Asikon student app tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/student-core.mjs"
+      - "docs/student-app.js"
+      - "docs/index.html"
+      - "tests/student_app.test.mjs"
+      - ".github/workflows/student-app-tests.yml"
+  pull_request:
+    paths:
+      - "docs/student-core.mjs"
+      - "docs/student-app.js"
+      - "docs/index.html"
+      - "tests/student_app.test.mjs"
+      - ".github/workflows/student-app-tests.yml"
+
+jobs:
+  student-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/student_app.test.mjs
