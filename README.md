@@ -53,3 +53,24 @@ The backup archive omits raw datasets, the local review database, and row-level 
 ## Android university study pilot
 
 The Android app, model-serving backend, and private HTTPS deployment are documented in [pilot/README.md](pilot/README.md).
+
+## Asikon web-first research preview
+
+**[Open the deployed web preview](https://asikon-study-check-in.meshedazure64.chatgpt.site)** — owner-only demonstration snapshot. GitHub Pages or Vercel can provide automatic deployments after initial hosting setup.
+
+The responsive web dashboard in [docs/](docs/) is designed for individual synthetic demonstrations before the Android release. It includes guided check-ins, user-approved study summaries, BKT practice, same-browser teacher-sharing controls, an open-page reminder preference, and local 14/28-day OULAD inference for all three saved classifiers. Browser model exports are derived from the repository's saved estimators, not from private participant records. Live AI voice, cross-device enrollment and durable research storage still need the private HTTPS backend described in [pilot/README.md](pilot/README.md).
+
+Run the web preview locally:
+
+```bash
+python -m http.server 8000 --directory docs
+# Open http://localhost:8000
+node tests/web_models.test.mjs
+```
+
+### GitHub Pages / Vercel
+
+- GitHub Pages: under Settings → Pages, select **Deploy from a branch**, **main**, **/docs**, and Save. The site will rebuild automatically on future pushes to main. The actual URL appears in the Pages settings after deployment completes.
+- Vercel: import this GitHub repository, set Root Directory to `docs`, choose the **Other** framework preset, leave the build command empty, and use the root directory as static output. Enable GitHub automatic deployments. No environment secrets are needed for the static demo.
+
+These hosting options provide a synthetic demonstration only. Do not collect real learner records in a public static deployment.
