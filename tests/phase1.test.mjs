@@ -20,7 +20,7 @@ test("local day, provisional estimates and reminder controls", () => {
   );
   assert.equal(routeName("#dashboard"), "dashboard");
   assert.equal(routeName("#insight"), "dashboard");
-  assert.equal(routeName("#ai-chat"), "ai-chat");
+  assert.equal(routeName("#ai-chat"), "chat");
   const topic = { id: "a" };
   assert.equal(
     topicEvidence(topic, [
