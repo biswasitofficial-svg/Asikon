@@ -27,6 +27,7 @@ Use Node.js 22:
 npm ci
 npm test
 npm run build
+npm run verify:build
 ```
 
 The build removes the previous `dist/` directory and copies only the runtime files required by the student app and research page. It deliberately excludes source modules, old prototype scripts, test files, raw datasets, model training files, credentials and documentation. Vercel discovers API functions from `api/` and bundles their imports from `lib/`.
