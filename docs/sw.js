@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asikon-student-shell-v1';
+const CACHE_NAME = 'asikon-student-shell-v2';
 const APP_SHELL = [
   './', './index.html', './student-app.css', './student-app.js',
   './student-core.mjs', './manifest.webmanifest', './icon.svg', './assets/study.jpg'
