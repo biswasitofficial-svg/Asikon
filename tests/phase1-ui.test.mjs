@@ -40,7 +40,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const click=async(selector)=>{const node=window.document.querySelector(selector);assert.ok(node,selector);node.click();await pause();};
   await pause();
   assert.match(window.document.body.textContent,/Hello, Alex/);
-  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,6);
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5);
   await click('a[href="#learn"]');
   await click('[data-action="topic"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
@@ -59,7 +59,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('a[href="#dashboard"]');assert.match(window.document.body.textContent,/Your dashboard/);
   await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Make a plan that works/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
-  await click('a[href="#ai-chat"]');assert.match(window.document.body.textContent,/Ask\. Explore\./);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
+  await click('a[href="#chat"]');assert.equal(window.document.querySelectorAll('.bottom-nav a[href="#chat"]').length,1);assert.match(window.document.body.textContent,/Daily Check-in/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Ask\. Explore\./);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
+  await click('[data-action="chat-mode"][data-value="checkin"]');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   await click('[data-action="signout"]');
   assert.match(window.document.body.textContent,/Welcome back/);
