@@ -1,28 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ROUTES } from "../docs/src/core.js";
-const html = readFileSync(
-  new URL("../docs/index.html", import.meta.url),
-  "utf8",
-);
-const app = readFileSync(
-  new URL("../docs/src/main.js", import.meta.url),
-  "utf8",
-);
-const api = readFileSync(
-  new URL("../docs/api/ai-chat.js", import.meta.url),
-  "utf8",
-);
-assert.match(html, /id="app-root"/);
-assert.match(html, /src="\/phase1.js/);
-assert.deepEqual(ROUTES, ["home", "learn", "chat", "insight", "profile"]);
-for (const name of ["home", "learn", "chat", "insight", "profile"])
-  assert.match(app, new RegExp("function " + name + "\\("));
-assert.match(app, /function checkinView\(/);
-assert.match(app, /data-form="ai"/);
-assert.match(api, /authenticate\(req\)/);
-assert.match(api, /process\.env\.OPENAI_API_KEY/);
-assert.doesNotMatch(api, /sk-[A-Za-z0-9]{20,}/);
-console.log(
-  "Phase 1 five-tab navigation and authenticated AI endpoint checks passed.",
-);
+import { ROUTES, routeName } from "../docs/src/core.js";
+const html=readFileSync(new URL("../docs/index.html",import.meta.url),"utf8");
+const app=readFileSync(new URL("../docs/src/main.js",import.meta.url),"utf8");
+const api=readFileSync(new URL("../docs/api/ai-chat.js",import.meta.url),"utf8");
+assert.deepEqual(ROUTES,["home","learn","chat","ai-chat","dashboard","profile"]);
+assert.equal(routeName("#insight"),"dashboard");
+assert.equal(routeName("#ai-chat"),"ai-chat");
+assert.match(html,/id="app-root"/);
+assert.match(app,/function aiChat\(/);
+assert.match(app,/function dashboard\(/);
+assert.match(app,/function chat\(/);
+assert.match(app,/data-value="planning"/);
+assert.match(app,/data-value="progress"/);
+assert.match(app,/id="nav-/);
+assert.match(api,/authenticate\(req\)/);
+assert.match(api,/process\.env\.OPENAI_API_KEY/);
+assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
+console.log("Asikon six-page navigation, dashboard tabs and authenticated AI endpoint checks passed.");
