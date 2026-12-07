@@ -1,5 +1,7 @@
 # Early Academic Risk Research
 
+**Live web app: [https://asikon.vercel.app/](https://asikon.vercel.app/)**
+
 An OULAD training pipeline, a CoMTA evaluation pipeline and a Streamlit research prototype for proactive academic support in higher education.
 
 ## Start here
@@ -56,7 +58,7 @@ The Android app, model-serving backend, and private HTTPS deployment are documen
 
 ## Asikon web-first research preview
 
-**[Open the deployed web preview](https://asikon-study-check-in.meshedazure64.chatgpt.site)** — owner-only demonstration snapshot. GitHub Pages or Vercel can provide automatic deployments after initial hosting setup.
+**[Open the public Vercel web app](https://asikon.vercel.app/)** — live synthetic research demonstration. The [private preview snapshot](https://asikon-study-check-in.meshedazure64.chatgpt.site) remains available to the owner.
 
 The responsive web dashboard in [docs/](docs/) is designed for individual synthetic demonstrations before the Android release. It includes guided check-ins, user-approved study summaries, BKT practice, same-browser teacher-sharing controls, an open-page reminder preference, and local 14/28-day OULAD inference for all three saved classifiers. Browser model exports are derived from the repository's saved estimators, not from private participant records. Live AI voice, cross-device enrollment and durable research storage still need the private HTTPS backend described in [pilot/README.md](pilot/README.md).
 
