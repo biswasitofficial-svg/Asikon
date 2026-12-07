@@ -18,8 +18,9 @@ test("local day, provisional estimates and reminder controls", () => {
     localDate("Asia/Dhaka", new Date("2026-12-07T20:00Z")),
     "2026-12-08",
   );
-  assert.equal(routeName("#dashboard"), "insight");
-  assert.equal(routeName("#ai-chat"), "chat");
+  assert.equal(routeName("#dashboard"), "dashboard");
+  assert.equal(routeName("#insight"), "dashboard");
+  assert.equal(routeName("#ai-chat"), "ai-chat");
   const topic = { id: "a" };
   assert.equal(
     topicEvidence(topic, [
