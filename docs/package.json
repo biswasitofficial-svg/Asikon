@@ -3,8 +3,15 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test:app": "node ../tests/phase1.test.mjs && node ../tests/phase1-ui.test.mjs && node ../tests/student_navigation.test.mjs",
-    "test:research": "node ../tests/web_models.test.mjs && node ../tests/original_web_demo.test.mjs && node ../tests/research_workspace.test.mjs",
+    "verify:build": "node verify-build.mjs",
+    "test:database": "node ../tests/phase1.test.mjs",
+    "test:ui": "node ../tests/phase1-ui.test.mjs",
+    "test:navigation": "node ../tests/student_navigation.test.mjs",
+    "test:models": "node ../tests/web_models.test.mjs",
+    "test:legacy-demo": "node ../tests/original_web_demo.test.mjs",
+    "test:research-workspace": "node ../tests/research_workspace.test.mjs",
+    "test:app": "npm run test:database && npm run test:ui && npm run test:navigation",
+    "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
     "test": "npm run test:app && npm run test:research"
   },
   "dependencies": {
