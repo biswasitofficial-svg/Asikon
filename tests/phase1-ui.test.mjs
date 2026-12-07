@@ -61,7 +61,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Make a plan that works/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
   await click('a[href="#chat"]');assert.equal(window.document.querySelectorAll('.bottom-nav a[href="#chat"]').length,1);assert.match(window.document.body.textContent,/Daily Check-in/);
-  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Ask\. Explore\./);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/What would you like to understand\?/);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
   await click('[data-action="chat-mode"][data-value="checkin"]');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   await click('[data-action="signout"]');
