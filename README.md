@@ -62,9 +62,9 @@ The Android app, model-serving backend, and private HTTPS deployment are documen
 
 [Original public design reference](https://asikon-study-checkin.meshedazure64.chatgpt.site/)
 
-The English, mobile-first browser demo in [docs/](docs/) restores Asikon's original three-screen design. The separate Man Pro project served only as a visual reference. Home provides a daily practice check-in and an open-browser reminder; Chat offers curated questions, answer feedback and saved study notes; Student Dashboard shows attempts, topics to revisit, notes and 14/28-day OULAD logistic regression risk estimates. The interface uses local browser storage and does not require sign-in. This is a research demonstration, not a validated clinical assessment or an automated academic decision system. No live AI voice, teacher portal, real participant enrollment or cross-device synchronization is included in this public web demo.
+The English, mobile-first browser demo in [docs/](docs/) retains Asikon's original three student screens and adds a separate [Research Workspace](https://asikon.vercel.app/research.html) with nine views following the supplied execution pack. The separate Man Pro project served only as a visual reference. Home provides a daily practice check-in and an open-browser reminder; Chat offers curated questions, answer feedback and saved study notes; Student Dashboard shows attempts, topics to revisit, notes and 14/28-day OULAD logistic regression risk estimates. The interface uses local browser storage and does not require sign-in. This is a research demonstration, not a validated clinical assessment or an automated academic decision system. No live AI voice, teacher portal, real participant enrollment or cross-device synchronization is included in this public web demo.
 
-The research code, evaluation outputs, six trained OULAD model artifacts, thesis, presentation and private Android pilot remain separate and unchanged. CoMTA evaluation and neural model limitations are documented above. Existing browser model exports for all three OULAD classifiers are retained for reproducibility, while the restored UI uses Logistic Regression as originally specified.
+The six trained OULAD model artifacts, evaluation evidence, figures, thesis, presentation and Android pilot remain preserved. The web workspace runs all three risk models, displays CoMTA aggregate evidence, and supports synthetic BKT, transparent feedback, simulated check-ins, progress tracking and an explicitly unverified teacher rubric. The private Streamlit prototype also includes the task/progress view and updated rubric. See [Research Workspace instructions](docs/RESEARCH_WORKSPACE.md) and [teacher validation protocol](research_protocol/teacher_review_protocol.md). CoMTA evaluation and neural model limitations are documented above. Existing browser model exports for all three OULAD classifiers are retained for reproducibility, while the restored UI uses Logistic Regression as originally specified.
 
 Run locally from the repository root:
 
@@ -73,6 +73,8 @@ python -m http.server 8000 --directory docs
 # Open http://localhost:8000
 node tests/web_models.test.mjs
 node tests/original_web_demo.test.mjs
+node tests/research_workspace.test.mjs
+# Optional: python tests/research_browser_smoke.py
 ```
 
 Vercel is connected to GitHub and deploys the static `docs/` directory on pushes to the production branch. GitHub Pages can likewise serve `main` → `/docs`. See [deployment notes](docs/DEPLOYMENT.md). Do not collect real learner records in this public static deployment.

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101210">
+<title>Asikon Research · Evidence &amp; Methods</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./research.css">
+<script src="./research.mjs" type="module"></script>
+</head>
+<body>
+<div class="research-shell">
+<header class="research-header">
+<a class="brand" href="./index.html#home">Asikon<span class="brand-dot">.</span></a>
+<span class="workspace-label">Research workspace</span>
+<a class="quiet research-link" href="./index.html#home">Student app</a>
+</header>
+<div class="workspace">
+<aside class="research-nav" aria-label="Research navigation">
+<div class="navigation-label">RESEARCH MODULES</div>
+<nav id="research-nav">
+<a href="#overview">Project Overview</a>
+<a href="#student">Student Dashboard</a>
+<a href="#kt">Knowledge Tracing</a>
+<a href="#risk">Academic Risk</a>
+<a href="#feedback">Personalized Feedback</a>
+<a href="#checkin">Daily Check-in</a>
+<a href="#progress">Task &amp; Progress Log</a>
+<a href="#teacher">Teacher Validation</a>
+<a href="#evaluation">Evaluation Results</a>
+</nav>
+<div class="nav-note">Research prototype<br>Two distinct datasets<br>No real student records</div>
+</aside>
+<main id="research-main" tabindex="-1">
+<div class="research-banner"><span class="dot"></span><strong>Demonstration mode</strong><span>Separate populations · browser-local synthetic profile</span></div>
+<section class="research-page" id="overview">
+<p class="eyebrow">Responsible AI · Higher Education</p>
+<h1>Research overview</h1>
+<p class="lead">Early Academic Risk Prediction and Personalized Proactive Feedback Through Conversational Knowledge Tracing</p>
+<div class="stats-grid" id="overview-metrics"></div>
+<div class="research-grid">
+<article class="card"><p class="eyebrow">TRACK A · CoMTA</p><h2>Conversational knowledge tracing</h2><p>Dialogue turns → knowledge components → correctness → estimated knowledge state.</p><p class="status-chip">Fixed BKT evaluated</p><p>DKT, full AKT and LLMKT are planned, not completed on CoMTA. Its license permits internal evaluation only; training and redistribution are prohibited.</p><a href="#kt" class="quiet research-link">Open tracing</a></article>
+<article class="card"><p class="eyebrow">TRACK B · OULAD</p><h2>Early academic risk</h2><p>Learning activity → 14/28 day feature windows → probability of Fail or Withdrawn.</p><p class="status-chip">Six trained classifiers</p><p>Student-group separation and exclusive feature cutoffs; Pass/Distinction is the negative outcome.</p><a href="#risk" class="quiet research-link">Run prediction</a></article>
+</div>
+<article class="card"><h2>Research objectives</h2><ul><li>Develop a conversational knowledge tracing approach.</li><li>Develop and evaluate an early academic-risk prediction model.</li><li>Design and evaluate personalized proactive feedback.</li></ul><h2>Research questions</h2><ol><li>How effectively can conversational knowledge tracing identify students’ knowledge states and learning gaps from tutor-student dialogues?</li><li>To what extent does integrating dialogue-derived knowledge states with LMS activity and assessment data improve early academic-risk prediction?</li><li>How effectively can personalized proactive feedback address students’ identified learning gaps and predicted academic risks?</li></ol><p class="small">The second question requires matched data, and the third requires genuine learner/teacher validation. Neither is answered by the synthetic profile.</p></article>
+<article class="card"><h2>System architecture</h2><div class="architecture"><div><strong>CoMTA evaluation</strong><small>Independent BKT evidence</small></div><div><strong>OULAD evaluation</strong><small>Independent risk evidence</small></div><div class="arch-full"><strong>Synthetic student profile</strong><small>Illustrative integration only — not matched records</small></div><div><strong>Personalized feedback</strong><small>Curated exercises and rules</small></div><div><strong>Teacher review</strong><small>Human assessment, not automated validation</small></div></div></article>
+<article class="card"><h2>Reproducibility and deliverables</h2><p>Source, trained OULAD models, evaluation tables, figures, thesis drafts and defense slides are preserved in the repository.</p><div class="links"><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/models" target="_blank" rel="noopener">Models</a><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/evaluation" target="_blank" rel="noopener">Evidence</a><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/thesis" target="_blank" rel="noopener">Thesis</a><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/presentation" target="_blank" rel="noopener">Presentation</a></div></article>
+</section>
+<section class="research-page" id="student" hidden>
+<p class="eyebrow">Unified profile · synthetic</p><h1>Student dashboard</h1><p class="lead">Practice progress and selected risk output are displayed together for demonstration, not as a prediction about a matched real person.</p>
+<div class="stats-grid" id="student-metrics"></div>
+<div class="research-grid"><article class="card"><h2>Concept mastery</h2><div id="mastery-list"></div><p class="small">Fixed BKT applied to this browser's curated exercises; not a CoMTA-trained model.</p></article><article class="card"><h2>Follow-up priorities</h2><ul id="student-followup"></ul><a class="quiet research-link" href="#feedback">View recommendation</a></article></div>
+<article class="card"><h2>Selected OULAD estimate</h2><div id="student-risk"></div><a href="#risk" class="quiet research-link">Run a risk estimate</a></article>
+<article class="card"><h2>Study notes</h2><ul id="student-notes"></ul><a href="./index.html#chat" class="quiet research-link">Open student chat</a></article>
+</section>
+<section class="research-page" id="kt" hidden>
+<p class="eyebrow">TRACK A · CoMTA only</p><h1>Knowledge tracing</h1><p class="lead">Evaluate next-response correctness with fixed Bayesian Knowledge Tracing. The demonstration below uses authored practice questions, not released dialogue records.</p>
+<div class="stats-grid" id="kt-metrics"></div>
+<article class="card"><h2>Live BKT illustration</h2><p>Choose an authored concept and record whether the simulated response was correct or incorrect. Each event updates the posterior mastery and the next-response prediction.</p><label for="kt-topic">Practice concept</label><select id="kt-topic"><option>Fraction addition</option><option>Decimal multiplication</option></select><div class="button-row"><button class="quiet" data-bkt="false">Incorrect response</button><button class="primary" data-bkt="true">Correct response</button></div><div id="kt-state"></div><div class="button-row"><button class="quiet" id="kt-reset" type="button">Reset illustration</button><a href="./index.html#chat" class="quiet research-link">Practice in Chat</a></div></article>
+<article class="card"><h2>CoMTA evaluation protocol</h2><p>Five dialogue-level evaluation folds, fixed parameters, no fitting. The publicly visible aggregate metrics are taken directly from committed evaluation outputs. Dialogue content, row-level predictions and annotations are not included.</p><div id="kt-folds"></div><p class="small">DKT / full AKT / LLMKT: pending; no fabricated metrics.</p><a class="quiet research-link" href="https://github.com/biswasitofficial-svg/Asikon/blob/main/evaluation/Run_Status.md" target="_blank" rel="noopener">Experiment status</a></article>
+</section>
+<section class="research-page" id="risk" hidden>
+<p class="eyebrow">TRACK B · OULAD</p><h1>Academic risk</h1><p class="lead">Run the trained Logistic Regression, Random Forest and XGBoost models on an illustrative activity window. This is not a decision about a real student.</p>
+<div class="research-grid"><article class="card"><h2>Observation window</h2><form id="research-risk-form">
+<label for="risk-window">Window</label><select name="window" id="risk-window"><option value="14">First 14 days</option><option value="28">First 28 days</option></select>
+<div class="risk-grid"><label>Total clicks<input name="clicks" type="number" min="0" max="10000000" required></label><label>Active days<input name="active_days" type="number" min="0" max="14" required></label><label>Resources visited<input name="sites" type="number" min="0" max="10000" required></label><label>Submissions<input name="submitted" type="number" min="0" max="1000" required></label></div>
+<label>Last submission day (-1 if none)<input name="last_submission_day" type="number" min="-1" max="13" value="-1" required></label>
+<div class="button-row"><button type="button" class="quiet" id="risk-sample">Use sample input</button><button class="primary" id="run-risk">Run all models</button></div>
+<p role="status" id="risk-status"></p></form></article><article class="card"><h2>Estimated at-risk probability</h2><div id="risk-outputs"><p>No estimate yet. Run an activity window.</p></div><div id="risk-select" hidden><label for="select-model">Model for synthetic profile</label><select id="select-model"><option value="logistic">Logistic Regression</option><option value="forest">Random Forest</option><option value="boost">XGBoost</option></select><button class="primary" id="save-risk">Add to profile</button></div><p class="small">A probability is a research model estimate, not an academic decision or guarantee of future outcomes.</p></article></div>
+<article class="card"><h2>Method and leakage controls</h2><p>At risk = Fail/Withdrawn; lower risk = Pass/Distinction. Student IDs are disjoint across splits. Only features available before day 14 or 28 are included. Both windows use a common cohort of enrollments active through the start of day 28.</p><a href="#evaluation" class="quiet research-link">Compare held-out metrics</a></article>
+</section>
+<section class="research-page" id="feedback" hidden>
+<p class="eyebrow">Rules + curated references</p><h1>Personalized feedback</h1><p class="lead">Generate a report from the synthetic profile's actual practice attempts and selected risk estimate. Feedback is deterministic, not an LLM-generated response.</p>
+<article class="card"><h2>Current recommendation</h2><div id="feedback-report"></div><div class="button-row"><a href="./index.html#chat" class="quiet research-link">Practice a concept</a><a href="#teacher" class="primary research-link">Review this report</a></div></article>
+<article class="card"><h2>Responsible AI</h2><p>References are curated learning materials; instructor approval is required for institutional use. Do not include personal records in the public demo. Research estimates should support, not replace, human judgment.</p></article>
+</section>
+<section class="research-page" id="checkin" hidden>
+<p class="eyebrow">Text simulation</p><h1>Daily learning check-in</h1><p class="lead">Simulate a study conversation, practice a concept and carry an unresolved topic into the next check-in. This is not a real phone call.</p>
+<article class="card"><h2>Next study conversation</h2><div id="checkin-next"></div><a href="./index.html#chat" class="primary research-link">Start check-in</a><a href="./index.html#home" class="quiet research-link">Set study reminder</a></article>
+<article class="card"><h2>15-minute check-in simulation</h2><p>Start an optional 15-minute study window; this does not initiate a call or run in the background.</p><div class="button-row"><button id="start-timer" type="button" class="quiet">Start timer</button><strong id="timer-display" role="timer">15:00</strong><button type="button" id="stop-timer" class="quiet" hidden>Stop</button></div><form id="checkin-form"><label>What did you study?<textarea name="study" maxlength="300" required placeholder="Use a synthetic example, not personal data"></textarea></label><label>What was difficult?<textarea name="challenge" maxlength="300" required placeholder="Example: Finding a common denominator"></textarea></label><label>Confidence<select name="confidence"><option value="1">1 · Very low</option><option value="2">2 · Low</option><option value="3" selected>3 · Moderate</option><option value="4">4 · High</option><option value="5">5 · Very high</option></select></label><label>Progress on last task<select name="progress"><option>Not started</option><option>In progress</option><option>Completed</option></select></label><button class="primary">Save simulated check-in</button><p id="checkin-status" role="status"></p></form></article>
+<article class="card"><h2>Activity history</h2><div id="checkin-log"></div><p class="small">New answers are recorded locally with timestamps. Older demo answers may lack event-level history. In-app reminders work while the browser is open.</p></article>
+</section>
+<section class="research-page" id="progress" hidden>
+<p class="eyebrow">Follow-through</p><h1>Task and progress log</h1><p class="lead">Keep track of the next practice task and check-in progress for the synthetic profile. Local completion reports are not evidence of improved learning outcomes.</p>
+<article class="card"><h2>Current recommended task</h2><div id="progress-task"></div><button id="track-task" class="primary">Add task to progress log</button></article>
+<article class="card"><h2>Saved task log</h2><div id="task-log"></div><a class="quiet research-link" href="#checkin">Continue next check-in</a></article>
+<article class="card"><h2>Check-in summaries</h2><div id="summary-log"></div></article>
+</section>
+<section class="research-page" id="teacher" hidden>
+<p class="eyebrow">Human-in-the-loop</p><h1>Teacher validation</h1><p class="lead">A five-criterion, ten-point rubric for feedback review. Public demo submissions are explicitly local, unverified testing records — not real audits.</p>
+<div class="research-grid"><article class="card"><h2>Current synthetic report</h2><div id="teacher-report"></div><p class="small">The real review workflow is in the private Streamlit prototype.</p></article><article class="card"><h2>Test rubric</h2><form id="rubric-form"><p>0 = incorrect/irrelevant/unsafe; 1 = partial or needs major revision; 2 = correct, relevant and appropriate.</p><div id="rubric-fields"></div><label>Optional test comment<textarea name="comment" maxlength="500" placeholder="Do not include personal information"></textarea></label><p>Total: <strong id="rubric-total">0</strong>/10</p><button class="primary">Save local test review</button><p role="status" id="review-status"></p></form></article></div>
+<article class="card"><div class="section-head"><h2>Local test records</h2><span class="status-chip" id="review-count">0</span></div><div id="review-history"></div><p class="small">No verified teacher audit is claimed by this public application. Save real assessments in the approved private environment.</p><a class="quiet research-link" href="https://github.com/biswasitofficial-svg/Asikon/blob/main/README.md" target="_blank" rel="noopener">Private research setup</a></article>
+</section>
+<section class="research-page" id="evaluation" hidden>
+<p class="eyebrow">Saved experimental outputs</p><h1>Evaluation results</h1><p class="lead">Real held-out metrics from the committed CSVs, not values generated by the web demo.</p>
+<article class="card"><h2>OULAD comparison</h2><label for="metric-name">Chart metric</label><select id="metric-name"><option value="roc_auc">ROC AUC</option><option value="pr_auc_ap">Average precision</option><option value="accuracy">Accuracy</option><option value="f1">F1-score</option><option value="precision">Precision</option><option value="recall">Recall</option></select><div id="risk-chart" class="chart"></div><div id="risk-table"></div></article>
+<article class="card"><h2>CoMTA fixed BKT</h2><div id="eval-kt"></div><p class="small">Pooled metrics summarize the held-out turns across five dialogue-level folds. Fixed model only.</p></article>
+<article class="card"><h2>Research status</h2><ul><li>OULAD: Logistic Regression, Random Forest and XGBoost for both windows — completed.</li><li>CoMTA fixed BKT evaluation — completed.</li><li>DKT, full AKT, LLMKT — pending authorized training/evaluation.</li><li>Real teacher audits, scheduled calls and measured learning improvement — not completed or claimed.</li></ul><div class="links"><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/evaluation" target="_blank" rel="noopener">Original metrics</a><a href="https://github.com/biswasitofficial-svg/Asikon/tree/main/figures" target="_blank" rel="noopener">ROC, PR and confusion-matrix figures</a></div></article>
+</section>
+<footer>Asikon research prototype · No real learner records · No verified human validation</footer>
+</main>
+</div></div>
+</body></html>

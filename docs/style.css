@@ -95,3 +95,5 @@ label { display:block;font-size:.9rem;font-weight:650 }
 @media(hover:hover) { .quiet:hover,.profile-icon:hover { background:#364439;border-color:#20e87577 }.primary:hover { background:#73f29b }.task { transition:transform .22s var(--ease),border-color .22s ease }.task:hover { transform:translateY(-3px);border-color:#20e87555 } }
 @media(max-width:440px) { .hero { min-height:285px }.home-grid { gap:9px }.task { padding:13px }.task .quiet { padding-inline:.75rem }.page { gap:12px } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important;scroll-behavior:auto!important } }
+
+.research-entry {display:flex; gap:12px; align-items:center; flex-wrap:wrap;} .research-entry>div{flex:1;min-width:130px} .research-entry p{font-size:.85rem;margin-top:.25rem} .research-link{border:1px solid #ffffff28;border-radius:99px;padding:.55rem 1.05rem;min-height:44px;font-weight:720;display:inline-flex;align-items:center;justify-content:center;}

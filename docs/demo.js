@@ -48,6 +48,7 @@ async function browserDemoApi(path, method, data, token) {
         } else {
             profile.topics.push({topic: data.topic, attempts: 1, needs_practice: !correct});
         }
+        profile.attemptLog = [...(profile.attemptLog || []), {topic: data.topic, correct, at: new Date().toISOString()}];
         result = {correct, guidance: exercise.practice};
     } else if (path === "risk") {
         profile.risks[data.window] = {logistic: predictRisk(data)};
