@@ -2,72 +2,93 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#183d39">
-<meta name="description" content="Asikon — a research demonstration of early academic support, daily study check-ins and personalized practice.">
-<title>Asikon · Your study companion</title>
-<link rel="stylesheet" href="style.css">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<script src="app.mjs" type="module"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101210">
+<meta name="description" content="Practice, follow up on learning gaps, and check your progress with Asikon.">
+<title>Asikon · Study Check-in</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./parameters.js" defer></script>
+<script src="./demo.js" defer></script>
+<script src="./app.js" defer></script>
 </head>
 <body>
 <div class="shell">
-<aside class="sidebar">
-<a href="#home" class="brand"><span class="brand-icon">a<span>.</span></span><span>asikon<small>STUDY COMPANION</small></span></a>
-<div class="workspace"><span class="avatar">S</span><div><strong>Demo student</strong><small>Research workspace</small></div></div>
-<p class="nav-heading">WORKSPACE</p>
-<nav aria-label="Main navigation">
-<button data-page="home" class="active"><span>⌂</span> Overview</button>
-<button data-page="checkin"><span>◉</span> Daily check-in</button>
-<button data-page="practice"><span>▤</span> Practice</button>
-<button data-page="risk"><span>▥</span> Academic risk</button>
-<button data-page="progress"><span>↗</span> Progress</button>
-</nav>
-<p class="nav-heading">PILOT</p>
-<nav aria-label="Pilot navigation"><button data-page="teacher"><span>◎</span> Teacher view</button><button data-page="settings"><span>⚙</span> Settings</button></nav>
-<div class="side-bottom"><span class="status-dot"></span><div><strong>Web preview</strong><small>Research demo · local data</small></div></div>
-</aside>
-<main>
-<header class="topbar"><div><span class="eyebrow">ASIKON / STUDENT SPACE</span><h1 id="page-title">Overview</h1></div><span class="demo-badge"><span class="status-dot"></span> Demo mode</span></header>
-<div class="demo-notice"><strong>Research preview.</strong> Explore using fictional entries only. Changes stay in this browser, not a research server.</div>
-<section class="page" id="home">
-<div class="hero">
-<div class="hero-copy"><span class="hero-label">YOUR LEARNING, ONE DAY AT A TIME</span><h2>Small steps.<br>Stronger understanding<span>.</span></h2><p>Check in, identify what's holding you back, and build a plan to move forward with confidence.</p><button class="primary light" data-go="checkin">Start today's check-in <span>›</span></button><div class="hero-foot">বাংলা ও English guided sessions · 15-minute check-in</div></div>
-<div class="hero-art" aria-hidden="true"><svg viewBox="0 0 300 260" fill="none"><circle cx="160" cy="128" r="108" fill="#68a88d" opacity=".2"/><circle cx="160" cy="128" r="85" stroke="#b8ddc1" stroke-width="1.2" stroke-dasharray="5 7"/><rect x="64" y="57" width="172" height="144" rx="22" fill="#ecf5da" transform="rotate(-8 64 57)"/><rect x="77" y="75" width="172" height="144" rx="22" fill="#fffdf3"/><rect x="96" y="98" width="59" height="8" rx="4" fill="#183d39"/><rect x="96" y="116" width="95" height="6" rx="3" fill="#a2b6a3"/><path d="M99 172l26-18 27 9 27-35 37 10" stroke="#42826d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="216" cy="138" r="8" fill="#dcab55"/><rect x="96" y="192" width="42" height="8" rx="4" fill="#d8e7cb"/><rect x="146" y="192" width="51" height="8" rx="4" fill="#d8e7cb"/><path d="M244 34v28m-14-14h28M43 173v20m-10-10h20" stroke="#d5edbf" stroke-width="3" stroke-linecap="round"/></svg></div>
+<header class="topbar">
+<a class="brand" href="#home">Asikon<span class="brand-dot">.</span></a>
+<button class="profile-icon" type="button" data-go="dashboard" aria-label="Student dashboard"><i class="icon i-user-circle" aria-hidden="true"></i></button>
+</header>
+<main id="main">
+<section id="home" class="page" aria-labelledby="home-title">
+<p class="eyebrow" id="today"></p>
+<h1 id="home-title">Study space</h1>
+<article class="hero">
+<div class="hero-photo" aria-hidden="true"></div>
+<div class="hero-content"><p class="hero-meta"><i class="icon i-notebook" aria-hidden="true"></i> Guided practice</p><h2>Your daily<br><em>check-in.</em></h2>
+<p id="home-summary">Start with a short practice question and build on what you know.</p>
+<button type="button" class="primary peach" data-go="chat"><i class="icon i-play" aria-hidden="true"></i>Start check-in</button></div>
+</article>
+<div class="section-head"><h2>Your workspace</h2></div><div class="home-grid">
+<article class="card task">
+<span class="tile"><i class="icon i-chats-circle" aria-hidden="true"></i></span><div class="task-copy"><h3 id="next-topic">Practice a concept</h3><p id="next-detail">Choose a topic in Chat.</p></div>
+<button type="button" class="quiet" data-go="chat">Open chat</button>
+</article>
+<article class="card task"><span class="tile"><i class="icon i-chart-bar" aria-hidden="true"></i></span><div class="task-copy"><h3>Student dashboard</h3><p>Review your progress and saved notes.</p></div><button class="quiet" type="button" data-go="dashboard">View dashboard</button></article></div>
+<details class="card reminder">
+<summary><i class="icon i-alarm" aria-hidden="true"></i>Study reminder<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<p>Set a local time for an in-app reminder while this browser is open.</p>
+<form id="reminder-form" class="inline-form">
+<label for="time">Local time</label><input id="time" type="time" value="19:00" required>
+<button class="primary">Save</button><button class="quiet" type="button" id="pause">Pause</button>
+</form>
+<p id="reminder-status" role="status"></p></details>
+</section>
+<section id="chat" class="page" aria-labelledby="chat-title" hidden>
+<h1 id="chat-title">Chat</h1>
+<p class="subtitle">Practice a concept and get feedback on your answer.</p>
+<div class="card topic-card"><label for="topic">Practice topic</label><select id="topic"></select></div>
+<div class="chat-room"><div class="chat-header"><i class="icon i-chat-centered-text" aria-hidden="true"></i> Practice chat</div><div class="conversation" id="conversation" aria-live="polite" aria-label="Practice conversation"></div>
+<form class="composer" id="answer-form">
+<label for="answer" class="sr-only">Your answer</label>
+<input id="answer" maxlength="200" placeholder="Type your answer" required>
+<button type="submit" class="primary" aria-label="Send answer"><i class="icon i-paper-plane-tilt" aria-hidden="true"></i></button></form></div>
+<details class="card note">
+<summary><i class="icon i-pencil-simple" aria-hidden="true"></i>Save a study note<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<form id="notes-form"><label for="notes">What should you revisit next time?</label><textarea id="notes" maxlength="600" required></textarea><button class="primary">Save note</button></form>
+</details>
+</section>
+<section id="dashboard" class="page" aria-labelledby="dashboard-title" hidden>
+<p class="eyebrow">Your study activity</p>
+<h1 id="dashboard-title">Student Dashboard</h1>
+<div class="metric-grid">
+<article class="card metric lavender"><i class="icon i-check-circle" aria-hidden="true"></i><strong id="attempt-count">0</strong><span>Answers submitted</span></article>
+<article class="card metric peach"><i class="icon i-arrow-counter-clockwise" aria-hidden="true"></i><strong id="due-count">0</strong><span>Topics to revisit</span></article>
 </div>
-<div class="section-title"><div><span class="eyebrow">YOUR LEARNING PULSE</span><h2>At a glance</h2></div><button class="text-button" data-go="progress">View progress ›</button></div>
-<div class="stats"><article class="stat"><span class="stat-icon green">▤</span><small>Topics to revisit</small><strong id="stat-weak">0</strong><span>Personalized follow-up</span></article><article class="stat"><span class="stat-icon ochre">✓</span><small>Practice accuracy</small><strong id="stat-accuracy">—</strong><span>From this demo's attempts</span></article><article class="stat"><span class="stat-icon blue">◉</span><small>Study summaries</small><strong id="stat-summaries">0</strong><span>Recently saved check-ins</span></article></div>
-<div class="two-col">
-<article class="card"><div class="section-title"><div><span class="eyebrow">NEXT STEPS</span><h2>Focus for today</h2></div><span class="pill">Adaptive</span></div><div id="home-focus"></div><button class="secondary" data-go="practice">Open practice</button></article>
-<article class="card"><span class="eyebrow">EARLY SUPPORT</span><h2>Understand your academic risk</h2><p>Explore trained research models using early course activity from the first 14 or 28 days.</p><div class="mini-chart" aria-hidden="true"><i style="height:39%"></i><i style="height:55%"></i><i style="height:45%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:89%"></i><i style="height:76%"></i></div><button class="secondary" data-go="risk">Explore risk models</button></article>
-</div>
+<article class="card progress-card"><div class="section-head"><h2>Follow-up list</h2><button class="quiet" data-go="chat">Practice</button></div><ul id="followup"></ul></article>
+<article class="card progress-card"><h2>Study notes</h2><ul id="history"></ul></article>
+<details class="card risk-card">
+<summary><i class="icon i-chart-line" aria-hidden="true"></i>Academic risk estimate<i class="icon i-caret-down" aria-hidden="true"></i></summary>
+<p>Check a research estimate from the OULAD-trained model. Example inputs are available for the demo.</p>
+<button type="button" class="quiet" id="sample">Use sample data</button>
+<form id="risk-form">
+<label for="window">Observation window</label><select id="window" name="window"><option value="14">First 14 days</option><option value="28">First 28 days</option></select>
+<div class="risk-grid">
+<label>Total clicks<input type="number" name="clicks" min="0" step="1" required></label>
+<label>Active days<input type="number" name="active_days" min="0" max="28" step="1" required></label>
+<label>Resources visited<input type="number" name="sites" min="0" step="1" required></label>
+<label>Submissions<input type="number" name="submitted" min="0" step="1" required></label></div>
+<label>Last submission day (-1 if none)<input type="number" name="last_submission_day" min="-1" max="27" step="1" value="-1" required></label>
+<button class="primary">Estimate risk</button></form>
+<div id="risk-result" aria-live="polite"></div>
+</details>
+<details class="card privacy"><summary><i class="icon i-database" aria-hidden="true"></i>Demo data<i class="icon i-caret-down" aria-hidden="true"></i></summary><p>Your practice and notes are stored in this browser.</p><button class="danger" type="button" id="reset">Clear demo data</button></details>
 </section>
-<section class="page" id="checkin" hidden>
-<div class="intro"><span class="eyebrow">DAILY LEARNING REFLECTION</span><h2>How is your study going today?</h2><p>Guided reflection helps you identify challenges and decide what to review next.</p></div>
-<div class="two-col">
-<article class="card session"><span class="pill">Guided demo · not live AI</span><div class="session-orb"><span>◉</span></div><h2 id="session-state">Ready to check in</h2><div class="timer" id="timer">15:00</div><p>Use the guided prompts below. You can optionally hear them read aloud by your browser.</p><label>Prompt language<select id="language"><option value="bn">বাংলা</option><option value="en">English</option></select></label><div class="button-row"><button class="primary" id="start-session">Start session</button><button class="secondary" id="hear">Read prompt aloud</button><button class="secondary" id="end-session" disabled>End session</button></div><p class="small" id="voice-feedback" role="status">Live AI conversation needs a private HTTPS backend with an API key.</p></article>
-<article class="card"><span class="eyebrow">YOUR REFLECTION</span><h2 id="prompt-title">Tell us about your learning</h2><p id="prompt-text"></p><form id="checkin-form"><label>What did you study?<textarea id="studied" rows="3" maxlength="200" placeholder="Example: Fraction addition"></textarea></label><label>Where did you get stuck?<textarea id="challenge" rows="3" maxlength="200" placeholder="Example: Finding the common denominator"></textarea></label><label>Your next step<textarea id="next-step" rows="2" maxlength="160" placeholder="Example: Practice five fraction problems"></textarea></label><button class="primary" type="submit">Prepare summary</button></form><div id="draft-panel" hidden><label>Review and edit your draft<textarea id="draft" rows="5" maxlength="600"></textarea></label><button class="primary" id="save-draft">Save approved summary</button></div></article>
-</div><article class="card"><h2>Previous check-ins</h2><div id="checkin-history" class="stack"></div></article>
-</section>
-<section class="page" id="practice" hidden>
-<div class="intro"><span class="eyebrow">PERSONALIZED PRACTICE</span><h2>Master concepts, one at a time.</h2><p>Incorrect responses create follow-up recommendations. Correct answers resolve them.</p></div><div class="two-col"><article class="card"><span class="eyebrow">CURRENT QUESTION</span><form id="practice-form"><label>Topic<select id="topic"></select></label><h2 id="question"></h2><label>Your answer<input id="answer" autocomplete="off" maxlength="200" required placeholder="Type your answer"></label><button class="primary">Check answer</button></form><div id="practice-result" class="feedback" aria-live="polite" hidden></div></article><article class="card"><h2>Concept mastery</h2><p class="small">Fixed Bayesian Knowledge Tracing (BKT) parameters · illustrative practice items</p><div id="mastery-list"></div></article></div>
-</section>
-<section class="page" id="risk" hidden>
-<div class="intro"><span class="eyebrow">EARLY ACADEMIC RISK</span><h2>Identify where early support may help.</h2><p>All three models run in your browser from the repository's saved OULAD estimators. Predictions are research estimates, not diagnoses or decisions.</p></div>
-<div class="two-col"><article class="card"><h2>Activity window</h2><form id="risk-form"><label>Course days<select name="window"><option value="14">Day 0–13 (14 days)</option><option value="28">Day 0–27 (28 days)</option></select></label><div class="form-grid"><label>Total VLE clicks<input name="clicks" type="number" min="0" max="10000000" value="48" required></label><label>Active days<input name="active_days" type="number" min="0" max="14" value="6" required></label><label>Sites accessed<input name="sites" type="number" min="0" max="10000" value="8" required></label><label>Submitted assignments<input name="submitted" type="number" min="0" max="1000" value="1" required></label></div><label>Last submission day (−1 if none)<input name="last_submission_day" type="number" min="-1" max="13" value="12" required></label><p class="small">Use synthetic data only. No activity after the chosen observation window.</p><button class="primary" id="run-risk">Calculate research estimates</button><p id="risk-status" role="status" class="small"></p></form></article><article class="card"><span class="pill">OULAD-trained models</span><h2>Model outputs</h2><div id="risk-results"><p>Choose an observation window and calculate estimates to compare the models.</p></div><div class="callout">These probabilities describe the model's estimated risk of fail/withdrawal for the features provided. Local institutional validation is required before any use with real students.</div></article></div><article class="card"><h2>Held-out evaluation</h2><p>Shared participant-disjoint test cohort (n = 5,457 per window). Fixed model hyperparameters.</p><div class="table-wrap"><table><thead><tr><th>Model</th><th>14-day ROC-AUC</th><th>28-day ROC-AUC</th></tr></thead><tbody><tr><td>Logistic Regression</td><td>0.655</td><td>0.672</td></tr><tr><td>Random Forest</td><td>0.647</td><td>0.684</td></tr><tr><td>XGBoost</td><td>0.643</td><td>0.678</td></tr></tbody></table></div></article>
-</section>
-<section class="page" id="progress" hidden>
-<div class="intro"><span class="eyebrow">LEARNING JOURNEY</span><h2>See your progress over time.</h2><p>Review your attempts, recent reflections, and concepts needing attention.</p></div><div class="two-col"><article class="card"><h2>Practice history</h2><div id="attempt-history" class="stack"></div></article><article class="card"><h2>Follow-up list</h2><div id="progress-focus"></div></article></div><article class="card"><h2>Approved learning summaries</h2><div id="progress-history" class="stack"></div></article>
-</section>
-<section class="page" id="teacher" hidden>
-<div class="intro"><span class="eyebrow">TEACHER PERSPECTIVE</span><h2>Support, not surveillance.</h2><p>Simulated teacher view. Only shared follow-up topics are displayed. This demo has no teacher authentication or cross-device access.</p></div><article class="card"><div class="section-title"><h2>Shared student shortlist</h2><span class="pill">Same-browser simulation</span></div><div id="teacher-list"></div><button class="secondary" data-go="settings">Manage sharing preference</button></article>
-</section>
-<section class="page" id="settings" hidden>
-<div class="intro"><span class="eyebrow">YOUR PREFERENCES</span><h2>Make Asikon work for you.</h2><p>Set your check-in time and control what the simulated teacher can see.</p></div><div class="two-col"><article class="card"><h2>Daily reminder</h2><label>Local check-in time<input id="schedule-time" type="time" value="19:00"></label><button class="primary" id="save-time">Save reminder preference</button><button class="secondary" id="pause-schedule">Pause</button><p id="schedule-feedback" role="status"></p><p class="small">The web preview shows a reminder only while the page is open. Background alarms and incoming calls are planned for Android.</p></article><article class="card"><h2>Privacy and sharing</h2><label class="toggle-row"><input type="checkbox" id="sharing"> Share practice shortlist with simulated teacher</label><p>Changes are immediately reflected in this browser. No data is sent to teachers or an external server.</p><button class="danger" id="reset-demo">Reset local demo data</button><p id="reset-feedback" role="status" class="small"></p></article></div><article class="card"><h2>Research pilot and backend</h2><p>The repository includes an invitation-controlled FastAPI backend, shared records, trained risk models, and an optional WebRTC voice service. This static preview does not connect to that service; real participant data should only be collected in an approved private deployment.</p><a class="secondary link-btn" href="https://github.com/biswasitofficial-svg/Asikon/blob/main/pilot/README.md" target="_blank" rel="noopener">Read backend deployment instructions</a></article>
-</section>
-<footer><span>Asikon · Early Academic Risk Research</span><span>Research prototype / not for operational decisions</span></footer>
+<p id="status" class="status" role="status" hidden></p>
 </main>
+<nav class="bottom-nav" aria-label="Main navigation">
+<a href="#home" id="nav-home"><i class="icon i-house" aria-hidden="true"></i>Home</a>
+<a href="#chat" id="nav-chat"><i class="icon i-chats-circle" aria-hidden="true"></i>Chat</a>
+<a href="#dashboard" id="nav-dashboard"><i class="icon i-chart-bar" aria-hidden="true"></i>Dashboard</a>
+</nav>
 </div>
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

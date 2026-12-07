@@ -1,7 +1,9 @@
-# Asikon web preview
+# Asikon web demo
 
-This directory is a self-contained static website. Serve it over HTTPS (GitHub Pages or Vercel) or locally using `python -m http.server 8000 --directory docs` from the repository root.
+The English three-screen Asikon UI is restored from the original published site source, commit `e15b2c7aef4d2c7c42ae46fd273429695b704b7d`. Man Pro is a visual reference only. Relative asset paths support both Vercel and GitHub Pages.
 
-The compressed model exports are produced by `python scripts/export_web_models.py` from the six model artifacts. Browser inference is tested against 48 synthetic feature vectors with all three estimators by `node tests/web_models.test.mjs`. Gzip DecompressionStream requires a current browser. Study notes, model inputs and preferences remain device-local. The voice prompt reader uses the browser speech synthesis; it is not OpenAI Realtime. No participant enrollment, remote teacher access, background push notification or cloud synchronization is implemented here.
+Serve locally: `python -m http.server 8000 --directory docs`. Test with `node tests/original_web_demo.test.mjs` and `node tests/web_models.test.mjs` from the repository root.
 
-For production research deployment, see [the private backend instructions](../pilot/README.md).
+Vercel: root directory `docs`, Other framework, no build command, static files served from the root. GitHub Pages: branch main, folder /docs. The production URL is https://asikon.vercel.app/.
+
+Public demo only: local browser data, curated practice, study notes, 14/28-day Logistic Regression estimates and in-app reminders while open. No live voice, teacher portal, participant enrollment, or background push. The six original trained OULAD models and associated research outputs remain in the repository. Existing browser model exports and parity tests are retained even though the original UI uses Logistic Regression. Do not collect real learner records here. The private research pilot is documented in ../pilot/README.md.

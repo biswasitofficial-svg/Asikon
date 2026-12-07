@@ -1,0 +1,31 @@
+import vm from 'node:vm';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const local=new Map();
+const context=vm.createContext({localStorage:{getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)},crypto:globalThis.crypto});
+for(const file of ['parameters.js','demo.js']) vm.runInContext(fs.readFileSync(new URL('../docs/'+file,import.meta.url),'utf8'),context);
+const predict=vm.runInContext('predictRisk',context);
+const fixtures=JSON.parse(fs.readFileSync(new URL('./web_model_fixtures.json',import.meta.url)));
+let max=0;
+for(const {window,input,expected} of fixtures){
+  const [clicks,active_days,sites,submitted,last_submission_day]=input;
+  const score=predict({window,clicks,active_days,sites,submitted,last_submission_day});
+  max=Math.max(max,Math.abs(score-expected.logistic));
+}
+assert(max<1e-8,'Logistic model parity');
+const api=vm.runInContext('browserDemoApi',context);
+const {token}=await api('browser-demo','POST');
+const topic='Fraction addition';
+assert.equal((await api('answer','POST',{topic,answer:'1/2'},token)).correct,false);
+assert.equal((await api('questions','GET',null,token))[0].follow_up,true);
+assert.equal((await api('answer','POST',{topic,answer:'5/6'},token)).correct,true);
+assert.equal((await api('questions','GET',null,token))[0].follow_up,false);
+await api('summary','POST',{summary:'Practice fractions.'},token);
+const sample={clicks:42,active_days:6,sites:8,submitted:1,last_submission_day:12};
+for(const window of [14,28]) await api('risk','POST',{...sample,window},token);
+const profile=await api('profile','GET',null,token);
+assert.equal(profile.summaries[0].summary,'Practice fractions.');
+assert.equal(profile.topics[0].attempts,2);
+assert.equal(Object.keys(profile.risks).length,2);
+await assert.rejects(api('risk','POST',{...sample,window:14,active_days:15},token));
+console.log('Passed '+fixtures.length+' Logistic Regression parity cases (max error '+max+'), follow-up, notes, both risk windows, and input validation.');

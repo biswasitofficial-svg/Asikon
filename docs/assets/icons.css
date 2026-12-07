@@ -1,0 +1,17 @@
+@font-face { font-family: Phosphor; src: url("./phosphor.woff2") format("woff2"); font-display: block; }
+.icon { font: normal 1.35rem/1 Phosphor; }
+.i-user-circle::before { content: "\e4c4"; }
+.i-notebook::before { content: "\e34e"; }
+.i-chats-circle::before { content: "\e17e"; }
+.i-chart-bar::before { content: "\e150"; }
+.i-play::before { content: "\e3d0"; }
+.i-chat-centered-text::before { content: "\e166"; }
+.i-paper-plane-tilt::before { content: "\e398"; }
+.i-check-circle::before { content: "\e184"; }
+.i-arrow-counter-clockwise::before { content: "\e038"; }
+.i-alarm::before { content: "\e006"; }
+.i-caret-down::before { content: "\e136"; }
+.i-pencil-simple::before { content: "\e3b4"; }
+.i-chart-line::before { content: "\e154"; }
+.i-database::before { content: "\e1de"; }
+.i-house::before { content: "\e2c2"; }

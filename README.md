@@ -58,21 +58,21 @@ The Android app, model-serving backend, and private HTTPS deployment are documen
 
 ## Asikon web-first research preview
 
-**[Open the public Vercel web app](https://asikon.vercel.app/)** — live synthetic research demonstration. The [private preview snapshot](https://asikon-study-check-in.meshedazure64.chatgpt.site) remains available to the owner.
+**[Live web app (Vercel)](https://asikon.vercel.app/)**
 
-The responsive web dashboard in [docs/](docs/) is designed for individual synthetic demonstrations before the Android release. It includes guided check-ins, user-approved study summaries, BKT practice, same-browser teacher-sharing controls, an open-page reminder preference, and local 14/28-day OULAD inference for all three saved classifiers. Browser model exports are derived from the repository's saved estimators, not from private participant records. Live AI voice, cross-device enrollment and durable research storage still need the private HTTPS backend described in [pilot/README.md](pilot/README.md).
+[Original public design reference](https://asikon-study-checkin.meshedazure64.chatgpt.site/)
 
-Run the web preview locally:
+The English, mobile-first browser demo in [docs/](docs/) restores Asikon's original three-screen design. The separate Man Pro project served only as a visual reference. Home provides a daily practice check-in and an open-browser reminder; Chat offers curated questions, answer feedback and saved study notes; Student Dashboard shows attempts, topics to revisit, notes and 14/28-day OULAD logistic regression risk estimates. The interface uses local browser storage and does not require sign-in. This is a research demonstration, not a validated clinical assessment or an automated academic decision system. No live AI voice, teacher portal, real participant enrollment or cross-device synchronization is included in this public web demo.
+
+The research code, evaluation outputs, six trained OULAD model artifacts, thesis, presentation and private Android pilot remain separate and unchanged. CoMTA evaluation and neural model limitations are documented above. Existing browser model exports for all three OULAD classifiers are retained for reproducibility, while the restored UI uses Logistic Regression as originally specified.
+
+Run locally from the repository root:
 
 ```bash
 python -m http.server 8000 --directory docs
 # Open http://localhost:8000
 node tests/web_models.test.mjs
+node tests/original_web_demo.test.mjs
 ```
 
-### GitHub Pages / Vercel
-
-- GitHub Pages: under Settings → Pages, select **Deploy from a branch**, **main**, **/docs**, and Save. The site will rebuild automatically on future pushes to main. The actual URL appears in the Pages settings after deployment completes.
-- Vercel: import this GitHub repository, set Root Directory to `docs`, choose the **Other** framework preset, leave the build command empty, and use the root directory as static output. Enable GitHub automatic deployments. No environment secrets are needed for the static demo.
-
-These hosting options provide a synthetic demonstration only. Do not collect real learner records in a public static deployment.
+Vercel is connected to GitHub and deploys the static `docs/` directory on pushes to the production branch. GitHub Pages can likewise serve `main` → `/docs`. See [deployment notes](docs/DEPLOYMENT.md). Do not collect real learner records in this public static deployment.
