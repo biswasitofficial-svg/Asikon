@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { access, readdir, stat } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(root, "dist");
+const required = [
+  "index.html",
+  "research.html",
+  "phase1.js",
+  "style.css",
+  "phase1.css",
+  "research.css",
+  "research.mjs",
+  "research-data.mjs",
+  "research-core.mjs",
+  "risk.mjs",
+  "learning.mjs",
+  "sw.js",
+  "manifest.webmanifest",
+  "icon.svg",
+  "assets/icons.css",
+  "assets/phosphor.woff2",
+  "assets/study.jpg",
+];
+
+for (const file of required) {
+  const fullPath = path.join(dist, file);
+  await access(fullPath);
+  const info = await stat(fullPath);
+  assert.ok(info.isFile() && info.size > 0, `Missing or empty build asset: ${file}`);
+}
+
+const forbidden = [
+  "src",
+  "api",
+  "lib",
+  "node_modules",
+  "tests",
+  ".env",
+  "package.json",
+  "build.mjs",
+  "verify-build.mjs",
+];
+const topLevel = await readdir(dist);
+for (const name of forbidden) {
+  assert.ok(!topLevel.includes(name), `Unexpected source/development content in dist/: ${name}`);
+}
+
+const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
+const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
+assert.match(html, /\/phase1\.js\?v=4/);
+assert.match(research, /\.\/research\.mjs/);
+console.log(`Production output verified: ${required.length} required files present; source, secrets and development files excluded.`);
