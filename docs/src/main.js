@@ -47,7 +47,6 @@ const icons = {
   home: "house",
   learn: "notebook",
   chat: "chat-centered-text",
-  "ai-chat": "chats-circle",
   dashboard: "chart-bar",
   profile: "user-circle",
 };
@@ -55,7 +54,6 @@ const title = {
   home: "Home",
   learn: "Learning",
   chat: "Chat",
-  "ai-chat": "AI Chat",
   dashboard: "Dashboard",
   profile: "Profile",
 };
@@ -251,23 +249,28 @@ function checkinHistory() {
   }</details>`;
 }
 function chat() {
-  return '<section class="page chat-page">' +
-    '<p class="eyebrow">A little reflection goes a long way</p>' +
-    '<h1>Your daily <em>check-in.</em></h1>' +
-    '<p class="page-lede">Pause, notice what you learned, and choose one realistic next step. Your answers save as you go.</p>' +
-    '<div class="checkin-layout">' +
+  const isCheckin = chatMode === "checkin";
+  if (!isCheckin && user && aiStatusUser !== user.id) refreshAiStatus();
+  const content = isCheckin
+    ? '<div class="checkin-layout">' +
       '<div class="checkin-side"><div class="checkin-side-icon">' + icon("chat-centered-text") + '</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div>' +
       '<div class="checkin-main">' + checkinView() + '</div>' +
-    '</div></section>';
+      '</div>'
+    : aiChatPanel();
+  return '<section class="page chat-page">' +
+    '<p class="eyebrow">Your conversations, all in one place</p>' +
+    '<h1>Chat & <em>learn.</em></h1>' +
+    '<p class="page-lede">Reflect on your study day or ask your AI tutor for help. Switch whenever you need, without leaving this page.</p>' +
+    tabMarkup([["checkin", "Daily Check-in"], ["tutor", "AI Tutor"]], isCheckin ? "checkin" : "tutor", "chat-mode") +
+    content + '</section>';
 }
-function aiChat() {
-  if (chatMode === "checkin") chatMode = "tutor";
+function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
   const statusText = aiStatus === "ready"
     ? "AI tutor connected. Your conversation is saved to your Asikon account."
     : aiStatus === "checking"
       ? "Checking your secure AI tutor connection…"
-      : "AI tutoring is not connected on this deployment yet. Learning, check-ins and your dashboard remain available.";
+      : "AI tutoring is not connected on this deployment yet. Your daily check-in, learning and dashboard remain available.";
   const statusClass = aiStatus === "ready" ? "connected" : aiStatus === "checking" ? "checking" : "unavailable";
   const disabled = aiStatus !== "ready";
   const sessionOptions = data.conversation_sessions
@@ -277,18 +280,16 @@ function aiChat() {
   const conversation = messages.length
     ? messages.map((message) => '<p class="bubble ' + (message.role === "user" ? "mine" : "") + '">' + esc(message.content) + '</p>').join("")
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>What would you like to understand?</strong><p>Ask a question, share a problem, or ask for a step-by-step explanation.</p></div>';
-  const chatContent =
+  return '<div class="ai-tutor-panel">' +
+    tabMarkup([["tutor", "Study Tutor"], ["academic", "Academic Help"]], chatMode, "chat-mode") +
+    '<div class="ai-status ' + statusClass + '" role="status"><span class="ai-status-dot"></span><span>' + statusText + '</span></div>' +
     '<div class="ai-session-tools"><label class="grow">Saved conversation<select id="session-select" data-change="session"><option value="">New conversation</option>' + sessionOptions + '</select></label>' +
     button("New chat", "new-session", "", "quiet") + '</div>' +
     '<article class="chat-room ai-chat-room"><div class="chat-header"><span class="ai-avatar">' + icon("chats-circle") + '</span><span><strong>' + (chatMode === "tutor" ? "Asikon Study Tutor" : "Academic Help") + '</strong><small>' + (chatMode === "tutor" ? "Guidance, examples and understanding" : "Clear answers and revision support") + '</small></span><span class="online-pill"><i></i> ' + (disabled ? "Offline" : "Ready") + '</span></div>' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
     '<form class="composer" data-form="ai"><label class="sr-only" for="ai-message">Your study question</label><input id="ai-message" name="content" maxlength="1500" required placeholder="' + (disabled ? "AI tutor is not connected yet" : "Ask your study question…") + '" ' + (disabled ? "disabled" : "") + '><button class="primary" aria-label="Send question" ' + (disabled ? "disabled" : "") + '>' + icon("paper-plane-tilt") + '</button></form></article>' +
-    '<p class="small ai-disclosure">AI responses are generated, may be imperfect, and are not a substitute for your teacher. Your messages are stored in your Asikon account and sent to the configured AI provider.</p>';
-  return '<section class="page ai-chat-page"><p class="eyebrow">Your personal study companion</p><h1>Ask. Explore. <em>Understand.</em></h1>' +
-    '<p class="page-lede">Get unstuck with patient explanations, examples and focused academic help.</p>' +
-    tabMarkup([["tutor", "AI Tutor"], ["academic", "Academic Help"]], chatMode, "chat-mode") +
-    '<div class="ai-status ' + statusClass + '" role="status"><span class="ai-status-dot"></span><span>' + statusText + '</span></div>' +
-    chatContent + '</section>';
+    '<p class="small ai-disclosure">AI responses are generated, may be imperfect, and are not a substitute for your teacher. Your messages are stored in your Asikon account and sent to the configured AI provider.</p>' +
+    '</div>';
 }
 function dashboard() {
   const completed = data.tasks.filter((task) => task.status === "completed").length;
@@ -378,7 +379,7 @@ function render() {
   }
   if (!data?.profile) return onboarding();
   const route = routeName(location.hash);
-  shell({ home, learn, chat, "ai-chat": aiChat, dashboard, profile }[route]());
+  shell({ home, learn, chat, dashboard, profile }[route]());
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -436,7 +437,7 @@ async function refreshAiStatus() {
   } catch {
     aiStatus = "unavailable";
   }
-  if (user?.id === requestedUser && routeName(location.hash) === "ai-chat")
+  if (user?.id === requestedUser && routeName(location.hash) === "chat")
     render();
 }
 
@@ -520,7 +521,7 @@ root.addEventListener("click", (event) => {
         navigate("learn");
       } else {
         chatMode = "tutor";
-        navigate("ai-chat");
+        navigate("chat");
       }
       return;
     }
@@ -572,7 +573,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "tutor") {
       chatMode = "tutor";
-      navigate("ai-chat");
+      navigate("chat");
       return;
     }
     if (action === "checkin") {
