@@ -36,7 +36,7 @@ The app test suite covers the student routes, UI behavior, database migration/is
 
 ## Cloud setup
 
-1. Use the existing shared Supabase project. The migrations in `supabase/migrations/` create Asikon-only tables, ownership policies and transactional functions.
+1. Use the existing shared Supabase project. The migrations in `../supabase/migrations/` create Asikon-only tables, ownership policies and transactional functions.
 2. Keep the shared project's current Site URL. Add `https://asikon.vercel.app/` and `https://asikon.vercel.app/#recovery` to the additional redirect destinations. For preview testing, allow only the exact preview hostname being tested.
 3. Configure a verified sender and SMTP service in Supabase Auth before enrolling real students. Test both confirmation and password-reset emails with real inboxes.
 4. Configure the following encrypted Vercel environment variables:
