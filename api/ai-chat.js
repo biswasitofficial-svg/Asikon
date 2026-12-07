@@ -9,7 +9,9 @@ function json(res,status,payload) {
 }
 function getClientKey(req) {
   const forwarded = req.headers['x-forwarded-for'];
-  return String(forwarded || req.socket?.remoteAddress || 'unknown').split(',')[0].trim().slice(0,80);
+  const realIp=req.headers['x-real-ip'];
+  const forwardedIp=forwarded?String(forwarded).split(',').at(-1).trim():'';
+  return String(realIp || forwardedIp || req.socket?.remoteAddress || 'unknown').slice(0,80);
 }
 function rateAllowed(key) {
   const now=Date.now(),current=buckets.get(key);
@@ -30,6 +32,7 @@ module.exports = async function handler(req,res) {
   if(!rateAllowed(key))return json(res,429,{error:'Too many requests. Please wait a few minutes and try again.'});
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):req.body||{};
+    if(JSON.stringify(body).length>20000)return json(res,413,{error:'The conversation is too large. Start a shorter chat and try again.'});
     if(!Array.isArray(body.messages)||body.messages.length===0)return json(res,400,{error:'Send at least one message.'});
     const messages=body.messages.slice(-12).filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string'&&item.content.trim().length>0&&item.content.length<=1500);
     if(!messages.length)return json(res,400,{error:'The message history is empty or invalid.'});
