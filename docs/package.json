@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test ../tests/phase1.test.mjs ../tests/phase1-ui.test.mjs ../tests/student_navigation.test.mjs"
+    "test:app": "node ../tests/phase1.test.mjs && node ../tests/phase1-ui.test.mjs && node ../tests/student_navigation.test.mjs",
+    "test:research": "node ../tests/web_models.test.mjs && node ../tests/original_web_demo.test.mjs && node ../tests/research_workspace.test.mjs",
+    "test": "npm run test:app && npm run test:research"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0"
