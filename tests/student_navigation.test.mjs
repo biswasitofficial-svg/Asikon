@@ -13,7 +13,7 @@ const manifest=JSON.parse(readFileSync(new URL("../docs/manifest.webmanifest",im
 assert.match(css,/background:#000 !important/);
 assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon/);
 assert.match(css,/background:#303030/);
-assert.equal(manifest.background_color,"#000000");
+assert.equal(manifest.background_color,"#050505");
 assert.equal(manifest.theme_color,"#050505");
 assert.match(app,/function aiChatPanel\(/);
 assert.match(app,/function dashboard\(/);
