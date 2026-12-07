@@ -517,7 +517,7 @@ root.addEventListener("click", (event) => {
         navigate("learn");
       } else {
         chatMode = "tutor";
-        navigate("chat");
+        navigate("ai-chat");
       }
       return;
     }
