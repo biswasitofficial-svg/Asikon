@@ -47,7 +47,7 @@ export function createDefaultState() {
   return {
     version: 1,
     profile: {name: 'Student', level: 'University', dailyGoal: 30, reminderTime: '19:00', reminderEnabled: false, lastReminderDate: ''},
-    attempts: [], tasks: [], sessions: [], reflections: [], currentTopic: 'fractions'
+    attempts: [], tasks: [], sessions: [], reflections: [], studyChat: [], aiChat: [], currentTopic: 'fractions'
   };
 }
 
@@ -71,6 +71,9 @@ export function normalizeState(input) {
   base.tasks = Array.isArray(input.tasks) ? input.tasks.filter(item => isObject(item) && safeText(item.title,120) && validDate(item.createdAt)).slice(-200).map(item => ({id:safeText(item.id,80),title:safeText(item.title,120),done:item.done===true,createdAt:item.createdAt,dueDate:/^\d{4}-\d{2}-\d{2}$/.test(item.dueDate||'')?item.dueDate:''})) : [];
   base.sessions = Array.isArray(input.sessions) ? input.sessions.filter(item => isObject(item) && Number.isFinite(item.seconds) && item.seconds > 0 && validDate(item.startedAt)).slice(-1000).map(item => ({seconds:Math.min(item.seconds,86400),startedAt:item.startedAt})) : [];
   base.reflections = Array.isArray(input.reflections) ? input.reflections.filter(item => isObject(item) && (safeText(item.learned,400)||safeText(item.challenge,400)) && validDate(item.at)).slice(-300).map(item => ({learned:safeText(item.learned,400),challenge:safeText(item.challenge,400),at:item.at})) : [];
+  const cleanMessages = (items, roles) => Array.isArray(items) ? items.filter(item => isObject(item) && roles.includes(item.role) && safeText(item.text,1600) && validDate(item.at)).slice(-200).map(item => ({role:item.role,text:safeText(item.text,1600),at:item.at})) : [];
+  base.studyChat = cleanMessages(input.studyChat, ['student','tutor']);
+  base.aiChat = cleanMessages(input.aiChat, ['user','assistant']);
   return base;
 }
 
