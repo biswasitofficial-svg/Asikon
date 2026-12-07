@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+const app=readFileSync(new URL('../docs/student-app.js',import.meta.url),'utf8');
+const api=readFileSync(new URL('../api/ai-chat.js',import.meta.url),'utf8');
+for(const id of ['home','learn','chat','ai-chat','dashboard','profile']) assert.match(html,new RegExp('id="'+id+'"'));
+for(const tab of ['overview','planning','progress']) assert.match(html,new RegExp('data-dashboard-tab="'+tab+'"'));
+assert.match(html,/data-nav="chat"/);
+assert.match(html,/data-nav="ai-chat"/);
+assert.match(html,/data-nav="dashboard"/);
+assert.doesNotMatch(html,/<a href="#planner" data-nav="planner"/);
+assert.doesNotMatch(html,/<a href="#progress" data-nav="progress"/);
+assert.match(app,/function renderDashboard\(/);
+assert.match(app,/async function submitAiChat\(/);
+assert.match(api,/process\.env\.OPENAI_API_KEY/);
+assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
+console.log('Asikon navigation: six pages, combined dashboard tabs, guided chat and server-side AI endpoint checks passed.');
