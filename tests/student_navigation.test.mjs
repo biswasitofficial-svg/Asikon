@@ -24,6 +24,11 @@ assert.match(app,/\["planning", "Planning"\]/);
 assert.match(app,/\["progress", "Progress"\]/);
 assert.match(app,/id="nav-/);
 assert.match(app,/class="nav-icon"/);
+assert.match(app,/const navIcon = \(route\) =>/);
+assert.match(app,/viewBox="0 0 24 24"/);
+assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon \.icon-fill/);
+assert.match(css,/background:#292929/);
+assert.match(css,/clip:rect\(0,0,0,0\)/);
 assert.match(app,/class="nav-label"/);
 
 assert.match(api,/authenticate\(req\)/);
