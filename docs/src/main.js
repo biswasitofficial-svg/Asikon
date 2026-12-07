@@ -57,7 +57,16 @@ const title = {
   dashboard: "Dashboard",
   profile: "Profile",
 };
-const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
+const navIcon = (route) => {
+  const shapes = {
+    home: '<path class="icon-fill" d="M3.25 10.6 12 3.45l8.75 7.15v9.05a1.35 1.35 0 0 1-1.35 1.35H4.6a1.35 1.35 0 0 1-1.35-1.35z"/><path class="icon-cutout" d="M9.15 21v-6.15h5.7V21"/>',
+    learn: '<path class="icon-fill" d="M3.5 5.55c3.05-.85 5.9-.35 8.5 1.55 2.6-1.9 5.45-2.4 8.5-1.55v13.1c-3.05-.85-5.9-.35-8.5 1.55-2.6-1.9-5.45-2.4-8.5-1.55z"/><path d="M12 7.1v13.1"/>',
+    chat: '<path class="icon-fill" d="M20.45 11.45a8.45 8.45 0 0 1-8.45 8.45c-1.1 0-2.15-.2-3.1-.58L4 20.5l1.35-4.05A8.45 8.45 0 1 1 20.45 11.45Z"/><circle class="icon-dot" cx="8.5" cy="11.5" r=".85"/><circle class="icon-dot" cx="12" cy="11.5" r=".85"/><circle class="icon-dot" cx="15.5" cy="11.5" r=".85"/>',
+    dashboard: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    profile: '<circle class="icon-fill" cx="12" cy="8" r="3.6"/><path class="icon-fill" d="M4 20.5c.45-3.8 3.35-6 8-6s7.55 2.2 8 6z"/>',
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (shapes[route] || shapes.home) + '</svg>';
+};
 const button = (label, action, extra = "", kind = "quiet") =>
   `<button type="button" class="${kind}" data-action="${action}" ${extra}>${label}</button>`;
 const field = (label, name, value = "", type = "text", extra = "") =>
@@ -103,7 +112,7 @@ function shell(content) {
     ? '<nav class="bottom-nav" aria-label="Main navigation">' +
       ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
         (routeName(location.hash) === route ? 'aria-current="page"' : '') +
-        '><span class="nav-icon">' + icon(icons[route]) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+        '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
       '</nav>'
     : "";
   const profileButton = user && data?.profile
