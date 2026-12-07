@@ -1,7 +1,7 @@
 {
-  "name": "Asikon Student Workspace",
+  "name": "Asikon Student Learning",
   "short_name": "Asikon",
-  "description": "A student learning space for guided practice, study planning and progress tracking.",
+  "description": "Learn, chat, plan your study and track your progress with Asikon.",
   "start_url": "./index.html#home",
   "scope": "./",
   "display": "standalone",
