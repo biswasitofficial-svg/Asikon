@@ -1,3 +1,9 @@
+# The pilot image only needs src/, models/ and pilot/.
+.git/
+.github/
+.streamlit/
+docs/
+app/
 data/
 evaluation/
 figures/
@@ -5,6 +11,11 @@ notebooks/
 thesis/
 presentation/
 tests/
+supabase/
+research_protocol/
+scripts/
+README.md
+requirements.txt
 .venv/
 .private/
 **/__pycache__/
