@@ -103,7 +103,7 @@ function shell(content) {
     ? '<nav class="bottom-nav" aria-label="Main navigation">' +
       ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
         (routeName(location.hash) === route ? 'aria-current="page"' : '') +
-        '>' + icon(icons[route]) + '<span>' + title[route] + '</span></a>').join("") +
+        '><span class="nav-icon">' + icon(icons[route]) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
       '</nav>'
     : "";
   const profileButton = user && data?.profile
