@@ -34,4 +34,14 @@ assert.equal(restored.sessions[0].seconds,1500);
 assert.throws(()=>normalizeState({version:99}));
 assert.throws(()=>addTask(state,'  ','',Date.now(),'bad'));
 assert.throws(()=>checkAnswer('unknown','x','x'));
+const withChats=normalizeState({
+  version:1,
+  studyChat:[{role:'student',text:'My answer',at:Date.UTC(2026,11,7,14)},{role:'unknown',text:'drop me',at:Date.UTC(2026,11,7,14)}],
+  aiChat:[{role:'user',text:'Explain fractions',at:Date.UTC(2026,11,7,15)},{role:'system',text:'drop me',at:Date.UTC(2026,11,7,15)}]
+});
+assert.equal(withChats.studyChat.length,1);
+assert.equal(withChats.studyChat[0].role,'student');
+assert.equal(withChats.aiChat.length,1);
+assert.equal(withChats.aiChat[0].role,'user');
+assert.equal(normalizeState(JSON.parse(JSON.stringify(withChats))).aiChat[0].text,'Explain fractions');
 console.log('Student app core: practice validation, topic follow-up, task tracking, study sessions, reflections and backup validation passed.');
