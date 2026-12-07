@@ -85,6 +85,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
       "utf8",
     ),
   );
+  await db.exec(await readFile(new URL('../supabase/migrations/202612070002_asikon_access_refinements.sql',import.meta.url),'utf8'));
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
@@ -95,29 +96,29 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   const query = (sql, args = []) => db.query(sql, args);
   await asUser(first);
   await query(
-    `select public.onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
+    `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
   );
   await query(
-    `select public.onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
+    `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
   );
-  assert.equal((await query("select * from public.courses")).rows.length, 1);
-  const topic = (await query("select * from public.topics")).rows[0].id;
+  assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
+  const topic = (await query("select * from public.asikon_topics")).rows[0].id;
   const attempt = "33333333-3333-4333-8333-333333333333";
-  await query(`select public.submit_practice($1,$2,'fractions-1','4/6')`, [
+  await query(`select public.asikon_submit_practice($1,$2,'fractions-1','4/6')`, [
     attempt,
     topic,
   ]);
-  await query(`select public.submit_practice($1,$2,'fractions-1','4/6')`, [
+  await query(`select public.asikon_submit_practice($1,$2,'fractions-1','4/6')`, [
     attempt,
     topic,
   ]);
-  assert.equal((await query("select * from public.attempts")).rows.length, 1);
+  assert.equal((await query("select * from public.asikon_attempts")).rows.length, 1);
   assert.equal(
-    (await query("select * from public.attempts")).rows[0].correct,
+    (await query("select * from public.asikon_attempts")).rows[0].correct,
     false,
   );
   await assert.rejects(
-    query(`select public.submit_practice($1,$2,'fractions-1','5/6')`, [
+    query(`select public.asikon_submit_practice($1,$2,'fractions-1','5/6')`, [
       attempt,
       topic,
     ]),
@@ -125,34 +126,34 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   );
   await assert.rejects(
     query(
-      `insert into public.attempts(id,user_id,topic_id,question_id,answer,correct) values(gen_random_uuid(),$1,$2,'fractions-1','5/6',true)`,
+      `insert into public.asikon_attempts(id,user_id,topic_id,question_id,answer,correct) values(gen_random_uuid(),$1,$2,'fractions-1','5/6',true)`,
       [first, topic],
     ),
     /permission denied/,
   );
-  await query("select public.generate_daily_plan()");
-  await query("select public.generate_daily_plan()");
-  const tasks = (await query("select * from public.tasks")).rows;
+  await query("select public.asikon_generate_daily_plan()");
+  await query("select public.asikon_generate_daily_plan()");
+  const tasks = (await query("select * from public.asikon_tasks")).rows;
   assert.equal(tasks.length, 1);
   assert.match(tasks[0].reason, /latest practice/);
-  await query(`select public.change_task($1,'completed',null)`, [tasks[0].id]);
-  await query(`select public.change_task($1,'completed',null)`, [tasks[0].id]);
+  await query(`select public.asikon_change_task($1,'completed',null)`, [tasks[0].id]);
+  await query(`select public.asikon_change_task($1,'completed',null)`, [tasks[0].id]);
   assert.equal(
     (
       await query(
-        `select * from public.activity_events where kind='task_completed'`,
+        `select * from public.asikon_activity_events where kind='task_completed'`,
       )
     ).rows.length,
     1,
   );
   const checkin = "44444444-4444-4444-8444-444444444444";
   await query(
-    `select public.save_checkin($1,$2,'["Math"]'::jsonb,'','',false)`,
+    `select public.asikon_save_checkin($1,$2,'["Math"]'::jsonb,'','',false)`,
     [checkin, topic],
   );
   await assert.rejects(
     query(
-      `select public.save_checkin($1,$2,'["Math"]'::jsonb,'summary','Review',true)`,
+      `select public.asikon_save_checkin($1,$2,'["Math"]'::jsonb,'summary','Review',true)`,
       [checkin, topic],
     ),
     /Complete all seven/,
@@ -167,42 +168,42 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     "Review fractions",
   ]);
   await query(
-    `select public.save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
+    `select public.asikon_save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
     [checkin, topic, responses],
   );
   await query(
-    `select public.save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
+    `select public.asikon_save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
     [checkin, topic, responses],
   );
   assert.equal(
     (
-      await query(`select * from public.tasks where source_key=$1`, [
+      await query(`select * from public.asikon_tasks where source_key=$1`, [
         "checkin:" + checkin,
       ])
     ).rows.length,
     1,
   );
-  await query(`select public.import_legacy('["Old demo note"]'::jsonb)`);
-  await query(`select public.import_legacy('["Old demo note"]'::jsonb)`);
-  assert.equal((await query("select * from public.notes")).rows.length, 1);
+  await query(`select public.asikon_import_legacy('["Old demo note"]'::jsonb)`);
+  await query(`select public.asikon_import_legacy('["Old demo note"]'::jsonb)`);
+  assert.equal((await query("select * from public.asikon_notes")).rows.length, 1);
   await asUser(second);
   await query(
-    `select public.onboard_student('Student Two','Physics','Motion',null,'UTC',20,'18:00',false)`,
+    `select public.asikon_onboard_student('Student Two','Physics','Motion',null,'UTC',20,'18:00',false)`,
   );
-  assert.equal((await query("select * from public.attempts")).rows.length, 0);
-  assert.equal((await query("select * from public.notes")).rows.length, 0);
+  assert.equal((await query("select * from public.asikon_attempts")).rows.length, 0);
+  assert.equal((await query("select * from public.asikon_notes")).rows.length, 0);
   await assert.rejects(
-    query(`select public.change_task($1,'completed',null)`, [tasks[0].id]),
+    query(`select public.asikon_change_task($1,'completed',null)`, [tasks[0].id]),
     /Task unavailable/,
   );
   await assert.rejects(
     query(
-      `insert into public.topics(user_id,course_id,title) values($1,$2,'Forged link')`,
+      `insert into public.asikon_topics(user_id,course_id,title) values($1,$2,'Forged link')`,
       [
         second,
         await (async () => {
           await asUser(first);
-          const c = (await query("select id from public.courses")).rows[0].id;
+          const c = (await query("select id from public.asikon_courses")).rows[0].id;
           await asUser(second);
           return c;
         })(),
@@ -212,13 +213,13 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   );
   await assert.rejects(
     query(
-      `select public.submit_practice(gen_random_uuid(),$1,'fractions-1','5/6')`,
+      `select public.asikon_submit_practice(gen_random_uuid(),$1,'fractions-1','5/6')`,
       [topic],
     ),
     /unavailable/,
   );
   await assert.rejects(
-    query(`select public.finish_ai_request($1,gen_random_uuid(),'fake',true)`, [
+    query(`select public.asikon_finish_ai_request($1,gen_random_uuid(),'fake',true)`, [
       second,
     ]),
     /permission denied/,
@@ -226,7 +227,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(first);
   const session = (
     await query(
-      `insert into public.conversation_sessions(user_id,mode) values($1,'tutor') returning id`,
+      `insert into public.asikon_conversation_sessions(user_id,mode) values($1,'tutor') returning id`,
       [first],
     )
   ).rows[0].id;
@@ -234,7 +235,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   assert.equal(
     (
       await query(
-        `select public.begin_ai_request($1,$2,'Explain fractions') as r`,
+        `select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r`,
         [request, session],
       )
     ).rows[0].r.status,
@@ -243,18 +244,23 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   assert.equal(
     (
       await query(
-        `select public.begin_ai_request($1,$2,'Explain fractions') as r`,
+        `select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r`,
         [request, session],
       )
     ).rows[0].r.status,
     "pending",
   );
-  assert.equal((await query("select * from public.messages")).rows.length, 1);
+  assert.equal((await query("select * from public.asikon_messages")).rows.length, 1);
+  await db.exec("reset role; create table public.other_app_fixture(user_id uuid, value text);");
+  await query("insert into public.other_app_fixture values($1,'preserve')",[first]);
+  await asUser(first);
+  await query("select public.asikon_delete_learning_data()");
   await db.exec("reset role");
-  await query(`delete from auth.users where id=$1`, [first]);
-  assert.equal((await query("select * from public.messages")).rows.length, 0);
-  assert.equal((await query("select * from public.attempts")).rows.length, 0);
-  assert.equal((await query("select * from public.checkins")).rows.length, 0);
+  assert.equal((await query("select * from public.other_app_fixture")).rows.length,1);
+  assert.equal((await query("select * from auth.users where id=$1",[first])).rows.length,1);
+  assert.equal((await query("select * from public.asikon_messages")).rows.length, 0);
+  assert.equal((await query("select * from public.asikon_attempts")).rows.length, 0);
+  assert.equal((await query("select * from public.asikon_checkins")).rows.length, 0);
   await db.close();
 });
 

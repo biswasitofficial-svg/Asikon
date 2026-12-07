@@ -38,7 +38,7 @@ module.exports = async function handler(req, res) {
       return send(res, 400, {
         error: "Send a study question of up to 1500 characters.",
       });
-    const reservation = await cloud("/rest/v1/rpc/begin_ai_request", {
+    const reservation = await cloud("/rest/v1/rpc/asikon_begin_ai_request", {
       token,
       method: "POST",
       body: {
@@ -59,19 +59,19 @@ module.exports = async function handler(req, res) {
     reserved = true;
     const [sessions, messages, topics, tasks] = await Promise.all([
       cloud(
-        "/rest/v1/conversation_sessions?id=eq." +
+        "/rest/v1/asikon_conversation_sessions?id=eq." +
           body.session_id +
           "&select=mode,topic_id",
         { token },
       ),
       cloud(
-        "/rest/v1/messages?session_id=eq." +
+        "/rest/v1/asikon_messages?session_id=eq." +
           body.session_id +
           "&order=created_at.desc&limit=12&select=role,content",
         { token },
       ),
-      cloud("/rest/v1/topics?select=id,title&limit=30", { token }),
-      cloud("/rest/v1/tasks?status=neq.completed&select=title,reason&limit=3", {
+      cloud("/rest/v1/asikon_topics?select=id,title&limit=30", { token }),
+      cloud("/rest/v1/asikon_tasks?status=neq.completed&select=title,reason&limit=3", {
         token,
       }),
     ]);
@@ -103,7 +103,7 @@ module.exports = async function handler(req, res) {
         .join("\n");
     if (!response.ok || !reply?.trim())
       throw new Error("AI provider unavailable");
-    await cloud("/rest/v1/rpc/finish_ai_request", {
+    await cloud("/rest/v1/rpc/asikon_finish_ai_request", {
       admin: true,
       method: "POST",
       body: {
@@ -116,7 +116,7 @@ module.exports = async function handler(req, res) {
     return send(res, 200, { reply });
   } catch (error) {
     if (reserved)
-      await cloud("/rest/v1/rpc/finish_ai_request", {
+      await cloud("/rest/v1/rpc/asikon_finish_ai_request", {
         admin: true,
         method: "POST",
         body: {

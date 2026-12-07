@@ -13,16 +13,17 @@ module.exports = async function handler(req, res) {
     if (req.method === "DELETE") {
       if (payload(req).confirmation !== "DELETE")
         return send(res, 400, { error: "Type DELETE to confirm." });
-      await cloud("/auth/v1/admin/users/" + user.id, {
-        admin: true,
-        method: "DELETE",
+      await cloud("/rest/v1/rpc/asikon_delete_learning_data", {
+        token,
+        method: "POST",
+        body: {},
       });
       return send(res, 200, { deleted: true });
     }
     const body = payload(req);
     if (body.action === "daily-plan")
       return send(res, 200, {
-        tasks: await cloud("/rest/v1/rpc/generate_daily_plan", {
+        tasks: await cloud("/rest/v1/rpc/asikon_generate_daily_plan", {
           token,
           method: "POST",
           body: {},
@@ -30,7 +31,7 @@ module.exports = async function handler(req, res) {
       });
     if (body.action === "complete-checkin")
       return send(res, 200, {
-        checkin: await cloud("/rest/v1/rpc/save_checkin", {
+        checkin: await cloud("/rest/v1/rpc/asikon_save_checkin", {
           token,
           method: "POST",
           body: {

@@ -278,7 +278,7 @@ function profile() {
   const imported = data.activity_events.some(
     (e) => e.source_key === "legacy-import-v1",
   );
-  return `<section class="page"><p class="eyebrow">Your preferences, your pace</p><h1>Profile<span class="brand-dot">.</span></h1><article class="card profile-card"><div class="profile-avatar">${esc(p.name.slice(0, 1).toUpperCase())}</div><div><h2>${esc(p.name)}</h2><p>${esc(user.email)}</p></div></article><form class="card stack" data-form="profile"><h2>Personal & academic</h2>${field("Name", "name", p.name, "text", 'required maxlength="80"')}${["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("")}<h2>Study schedule</h2>${field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", p.timezone, "text", "required")}${field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required")}<label class="check-label"><input name="reminder_enabled" type="checkbox" ${p.reminder_enabled ? "checked" : ""}> Show in-app reminders</label><p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p><label class="check-label"><input name="research_consent" type="checkbox" ${p.research_consent ? "checked" : ""}> Contact me about research participation</label><button class="primary">Save preferences</button></form><h2 class="group-heading">Your data</h2><article class="card stack"><p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider. You can export or delete your records.</p><p class="small">App data consent · ${dateLabel(p.consent_at)}</p>${button("Export my records", "export")}${!imported && legacyNotes().length ? button("Import previous demo records as notes", "import") : ""}${button("Sign out", "signout")}<details><summary>Delete my account</summary><p>This permanently deletes your account and cloud learning records.</p><form class="stack" data-form="delete">${field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"')}<button class="danger">Delete account permanently</button></form></details></article><details class="card"><summary>Report a problem</summary><p>Describe the screen and what happened. Include no passwords.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details></section>`;
+  return `<section class="page"><p class="eyebrow">Your preferences, your pace</p><h1>Profile<span class="brand-dot">.</span></h1><article class="card profile-card"><div class="profile-avatar">${esc(p.name.slice(0, 1).toUpperCase())}</div><div><h2>${esc(p.name)}</h2><p>${esc(user.email)}</p></div></article><form class="card stack" data-form="profile"><h2>Personal & academic</h2>${field("Name", "name", p.name, "text", 'required maxlength="80"')}${["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("")}<h2>Study schedule</h2>${field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", p.timezone, "text", "required")}${field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required")}<label class="check-label"><input name="reminder_enabled" type="checkbox" ${p.reminder_enabled ? "checked" : ""}> Show in-app reminders</label><p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p><label class="check-label"><input name="research_consent" type="checkbox" ${p.research_consent ? "checked" : ""}> Contact me about research participation</label><button class="primary">Save preferences</button></form><h2 class="group-heading">Your data</h2><article class="card stack"><p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider. You can export or delete your records.</p><p class="small">App data consent · ${dateLabel(p.consent_at)}</p>${button("Export my records", "export")}${!imported && legacyNotes().length ? button("Import previous demo records as notes", "import") : ""}${button("Sign out", "signout")}<details><summary>Delete Asikon data</summary><p>This permanently deletes your Asikon learning records. Your shared login account remains available for other apps.</p><form class="stack" data-form="delete">${field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"')}<button class="danger">Delete Asikon records</button></form></details></article><details class="card"><summary>Report a problem</summary><p>Describe the screen and what happened. Include no passwords.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details></section>`;
 }
 function render() {
   if (loading) return;
@@ -321,7 +321,7 @@ async function sessionMessages() {
   messages = selectedSession
     ? checked(
         await client
-          .from("messages")
+          .from("asikon_messages")
           .select("*")
           .eq("session_id", selectedSession)
           .order("created_at")
@@ -508,7 +508,7 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "signout") {
-      checked(await client.auth.signOut());
+      checked(await client.auth.signOut({ scope: "local" }));
       user = null;
       data = null;
       messages = [];
@@ -730,7 +730,7 @@ root.addEventListener("submit", (event) => {
       validateTimezone(values.timezone);
       checked(
         await client
-          .from("profiles")
+          .from("asikon_profiles")
           .update({
             name: values.name.trim(),
             institution: values.institution,
@@ -759,7 +759,7 @@ root.addEventListener("submit", (event) => {
       messages = [];
       revision++;
       render();
-      notify("Your account and cloud records were deleted.");
+      notify("Your Asikon records were deleted. Your shared login is retained.");
       return;
     }
     if (kind === "ai") {

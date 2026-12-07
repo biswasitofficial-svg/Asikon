@@ -25,7 +25,7 @@ export async function allRows(table) {
   for (let from = 0; ; from += 500) {
     const page = checked(
       await client
-        .from(table)
+        .from("asikon_" + table)
         .select("*")
         .order("created_at", { ascending: false })
         .order("id")
@@ -37,7 +37,7 @@ export async function allRows(table) {
 }
 export async function snapshot() {
   const profile = checked(
-    await client.from("profiles").select("*").maybeSingle(),
+    await client.from("asikon_profiles").select("*").maybeSingle(),
   );
   if (!profile) return { profile: null };
   const names = [
@@ -54,7 +54,7 @@ export async function snapshot() {
   const entries = await Promise.all(
     names.map(async (name) => {
       if (name === "practice_questions")
-        return [name, checked(await client.from(name).select("*"))];
+        return [name, checked(await client.from("asikon_" + name).select("*"))];
       const rows = await allRows(name);
       return [name, rows];
     }),
@@ -62,7 +62,7 @@ export async function snapshot() {
   return { profile, ...Object.fromEntries(entries) };
 }
 export async function rpc(name, args = {}) {
-  return checked(await client.rpc(name, args));
+  return checked(await client.rpc("asikon_" + name, args));
 }
 export async function server(path, body, method = "POST") {
   const session = checked(await client.auth.getSession()).session;
@@ -87,7 +87,7 @@ export async function server(path, body, method = "POST") {
   return result;
 }
 export async function insert(table, row) {
-  return checked(await client.from(table).insert(row).select().single());
+  return checked(await client.from("asikon_" + table).insert(row).select().single());
 }
 export function legacyNotes() {
   const notes = [];
