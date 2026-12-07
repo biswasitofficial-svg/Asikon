@@ -16,6 +16,9 @@ assert.match(app,/\["tutor", "AI Tutor"\]/);
 assert.match(app,/\["planning", "Planning"\]/);
 assert.match(app,/\["progress", "Progress"\]/);
 assert.match(app,/id="nav-/);
+assert.match(app,/class="nav-icon"/);
+assert.match(app,/class="nav-label"/);
+
 assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
