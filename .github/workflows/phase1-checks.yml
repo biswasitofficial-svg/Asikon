@@ -1,0 +1,42 @@
+name: Asikon Phase 1 checks
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".github/workflows/phase1-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".github/workflows/phase1-checks.yml"
+
+jobs:
+  phase1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+        working-directory: docs
+      - name: Run application, UI and database isolation tests
+        run: npm test
+        working-directory: docs
+      - name: Build production browser bundle
+        run: npm run build
+        working-directory: docs
+      - name: Check browser module syntax
+        run: node --check src/main.js
+        working-directory: docs
+      - name: Check authenticated AI endpoint syntax
+        run: node --check api/ai-chat.js
+        working-directory: docs
