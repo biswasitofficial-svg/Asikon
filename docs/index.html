@@ -108,18 +108,17 @@
       </section>
 
       <section class="page" id="chat" aria-labelledby="chat-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">PRACTISE THROUGH CONVERSATION</p><h1 id="chat-heading">Study chat</h1><p class="muted">Work through a guided question, share your answer and receive step-by-step practice feedback.</p></div>
+        <div class="page-intro"><p class="eyebrow">YOUR STUDY CONVERSATION</p><h1 id="chat-heading">Chat</h1><p class="muted">Practise a topic or ask the AI tutor for an explanation.</p></div>
+        <div class="chat-tabs" role="tablist" aria-label="Chat modes"><button type="button" role="tab" data-chat-mode="practice" aria-selected="true">Practice</button><button type="button" role="tab" data-chat-mode="ai" aria-selected="false">Ask AI</button></div>
+        <div id="practice-chat" class="chat-panel" role="tabpanel">
         <article class="chat-card">
           <div class="chat-card-head"><div><span class="online-indicator"></span><strong>Guided practice partner</strong><small>Practice mode · saved on this device</small></div><button class="button button-outline-dark button-small" id="chat-clear" type="button">New session</button></div>
           <div class="chat-controls"><label for="chat-topic">Choose a topic<select id="chat-topic"></select></label><span class="mode-tag">GUIDED PRACTICE</span></div>
           <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Guided study conversation"></div>
           <form class="chat-composer" id="chat-form"><label class="sr-only" for="chat-input">Your answer</label><input id="chat-input" maxlength="300" autocomplete="off" placeholder="Type your answer or ask for a hint…" required><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
           <p class="chat-disclaimer">This is a guided, rule-based practice conversation. It is not a live teacher or AI chat.</p>
-        </article>
-      </section>
-
-      <section class="page" id="ai-chat" aria-labelledby="ai-chat-heading" hidden>
-        <div class="page-intro"><p class="eyebrow">YOUR PERSONAL STUDY COMPANION</p><h1 id="ai-chat-heading">AI study partner</h1><p class="muted">Ask for explanations, examples, revision plans or help understanding a difficult concept.</p></div>
+        </article></div>
+        <div id="ai-chat-panel" class="chat-panel" role="tabpanel" hidden>
         <div class="ai-connection" id="ai-status" role="status"><span class="status-dot"></span><span>Checking AI tutor connection…</span></div>
         <article class="chat-card ai-chat-card">
           <div class="chat-card-head"><div class="ai-avatar">✳</div><div class="ai-head-copy"><strong>Asikon AI Tutor</strong><small>Academic support · concise explanations</small></div><span class="mode-tag">AI TUTOR</span></div>
@@ -127,7 +126,7 @@
           <div class="chat-messages ai-messages" id="ai-chat-messages" role="log" aria-live="polite" aria-label="AI tutor conversation"></div>
           <form class="chat-composer" id="ai-chat-form"><label class="sr-only" for="ai-chat-input">Message the AI tutor</label><input id="ai-chat-input" maxlength="1500" autocomplete="off" placeholder="Ask your study question…" required><button class="send-button" id="ai-chat-send" type="submit" aria-label="Send to AI tutor" disabled>↑</button></form>
           <p class="chat-disclaimer">Your chat history is stored in this browser. When connected, your message is sent to OpenAI through Asikon's server; do not enter passwords or sensitive personal information.</p>
-        </article>
+        </article></div>
       </section>
 
       <section class="page" id="dashboard" aria-labelledby="dashboard-heading" hidden>
@@ -223,7 +222,6 @@
       <a href="#home" data-nav="home"><span>⌂</span><small>Home</small></a>
       <a href="#learn" data-nav="learn"><span>▤</span><small>Learning</small></a>
       <a href="#chat" data-nav="chat"><span>◌</span><small>Chat</small></a>
-      <a href="#ai-chat" data-nav="ai-chat"><span>✳</span><small>AI Chat</small></a>
       <a href="#dashboard" data-nav="dashboard"><span>▦</span><small>Dashboard</small></a>
       <a href="#profile" data-nav="profile"><span>◎</span><small>Profile</small></a>
     </nav>

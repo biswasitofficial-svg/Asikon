@@ -35,7 +35,19 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function firstName() { return (state.profile.name || 'Student').trim().split(/\s+/)[0] || 'Student'; }
+let chatMode = 'practice';
+function setChatMode(mode) {
+  chatMode = mode === 'ai' ? 'ai' : 'practice';
+  $('practice-chat').hidden = chatMode !== 'practice';
+  $('ai-chat-panel').hidden = chatMode !== 'ai';
+  document.querySelectorAll('[data-chat-mode]').forEach(button => {
+    button.setAttribute('aria-selected', String(button.dataset.chatMode === chatMode));
+  });
+  if (chatMode === 'ai') renderAiChat();
+  else renderStudyChat();
+}
 function setPage(name) {
+  if (name === 'ai-chat') { chatMode = 'ai'; name = 'chat'; }
   const page = document.getElementById(name) ? name : 'home';
   document.querySelectorAll('.page').forEach(node => node.hidden = node.id !== page);
   document.querySelectorAll('[data-nav]').forEach(link => {
@@ -43,8 +55,7 @@ function setPage(name) {
     else link.removeAttribute('aria-current');
   });
   if (page === 'learn') renderLearn();
-  if (page === 'chat') renderStudyChat();
-  if (page === 'ai-chat') renderAiChat();
+  if (page === 'chat') setChatMode(chatMode);
   if (page === 'dashboard') renderDashboard();
   if (page === 'profile') renderProfile();
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -297,6 +308,7 @@ function bindEvents() {
   $('chat-form').addEventListener('submit',submitStudyChat);$('chat-clear').addEventListener('click',clearStudyChat);
   $('chat-topic').addEventListener('change',event=>{selectedTopic=event.target.value;state.currentTopic=selectedTopic;const topic=TOPICS.find(t=>t.id===selectedTopic);const question=questionFor(selectedTopic,state.attempts);addStudyMessage('tutor',`Let’s switch to ${topic.title}. ${question.prompt}\n\nType “hint” if you want a clue.`);saveState();renderStudyChat();});
   $('ai-chat-form').addEventListener('submit',submitAiChat);
+  document.querySelectorAll('[data-chat-mode]').forEach(button=>button.addEventListener('click',()=>setChatMode(button.dataset.chatMode)));
   $('ai-suggestions').querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>{if(!aiReady){notify('The AI tutor is not connected yet.');return;}$('ai-chat-input').value=button.dataset.aiPrompt;$('ai-chat-input').focus();}));
   document.querySelectorAll('[data-nav]').forEach(link=>link.addEventListener('click',()=>{if(link.dataset.nav==='dashboard')dashboardTab='overview';}));
   document.querySelectorAll('[data-route]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.route)));
