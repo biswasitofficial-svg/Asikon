@@ -29,7 +29,10 @@ let user = null,
   recovery = false,
   authMode = "login";
 let learnTab = "courses",
+  dashboardTab = "overview",
   chatMode = "checkin",
+  aiStatus = "checking",
+  aiStatusUser = "",
   selectedTopic = "",
   selectedSession = "",
   messages = [];
@@ -43,15 +46,17 @@ let activeCheckin = null,
 const icons = {
   home: "house",
   learn: "notebook",
-  chat: "chats-circle",
-  insight: "chart-bar",
+  chat: "chat-centered-text",
+  "ai-chat": "chats-circle",
+  dashboard: "chart-bar",
   profile: "user-circle",
 };
 const title = {
   home: "Home",
-  learn: "Learn",
+  learn: "Learning",
   chat: "Chat",
-  insight: "Insight",
+  "ai-chat": "AI Chat",
+  dashboard: "Dashboard",
   profile: "Profile",
 };
 const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
@@ -96,14 +101,40 @@ function selectedQuestion() {
   return questions.find((q) => q.id === questionId) || questions[0];
 }
 function shell(content) {
-  root.innerHTML = `<div class="shell"><header class="topbar"><a class="brand" href="#home">Asikon<span class="brand-dot">.</span></a>${button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")}</header><main id="main">${content}</main>${user && data?.profile ? `<nav class="bottom-nav" aria-label="Main navigation">${ROUTES.map((route) => `<a href="#${route}" ${routeName(location.hash) === route ? 'aria-current="page"' : ""}>${icon(icons[route])}<span>${title[route]}</span></a>`).join("")}</nav>` : ""}</div>`;
+  const navigation = user && data?.profile
+    ? '<nav class="bottom-nav" aria-label="Main navigation">' +
+      ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+        (routeName(location.hash) === route ? 'aria-current="page"' : '') +
+        '>' + icon(icons[route]) + '<span>' + title[route] + '</span></a>').join("") +
+      '</nav>'
+    : "";
+  root.innerHTML =
+    '<div class="shell"><header class="topbar">' +
+    '<a class="brand" href="#home" aria-label="Asikon home">Asikon<span class="brand-dot">.</span></a>' +
+    button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon") +
+    '</header>' + navigation + '<main id="main">' + content + '</main></div>';
 }
 function authScreen() {
   const signup = authMode === "signup";
   const reset = authMode === "reset";
-  shell(
-    `<section class="page auth-page"><div class="auth-photo" aria-hidden="true"></div><p class="eyebrow">Your personal learning companion</p><h1>${recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Your next chapter." : "Welcome back."}</h1><p class="subtitle">${recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Your courses, conversations and progress, together."}</p><form class="card stack" data-form="auth">${!recovery ? field("Email", "email", "", "email", 'required autocomplete="email" maxlength="254"') : ""}${!reset || recovery ? field("Password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="' + (signup || recovery ? "new-password" : "current-password") + '"') : ""}<button class="primary">${recovery ? "Save password" : reset ? "Send reset link" : signup ? "Create account" : "Sign in"}</button></form><div class="auth-links">${!recovery ? button(signup ? "Already have an account? Sign in" : "Create an account", "auth-mode", `data-mode="${signup ? "login" : "signup"}"`) : ""}${!reset && !signup && !recovery ? button("Forgot password?", "auth-mode", 'data-mode="reset"') : ""}${reset ? button("Back to sign in", "auth-mode", 'data-mode="login"') : ""}</div><p class="subtitle small">Accounts use verified email. You choose separately whether to participate in research.</p></section>`,
-  );
+  const heading = recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Your next chapter." : "Welcome back.";
+  const subtitle = recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Your courses, conversations and progress, together.";
+  const intro =
+    '<div class="auth-intro"><div class="auth-photo" aria-hidden="true"></div>' +
+    '<p class="eyebrow">Your personal learning companion</p><h1>' + heading + '</h1>' +
+    '<p class="subtitle">' + subtitle + '</p>' +
+    '<div class="auth-benefits"><span>✦ A plan that fits your day</span><span>✦ Learning saved to your account</span><span>✦ Progress you can understand</span></div></div>';
+  const form =
+    '<div class="auth-panel"><form class="card stack" data-form="auth">' +
+    (!recovery ? field("Email", "email", "", "email", 'required autocomplete="email" maxlength="254"') : "") +
+    ((!reset || recovery) ? field("Password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="' + (signup || recovery ? "new-password" : "current-password") + '"') : "") +
+    '<button class="primary auth-submit">' + (recovery ? "Save password" : reset ? "Send reset link" : signup ? "Create account" : "Sign in") + '</button></form>' +
+    '<div class="auth-links">' +
+    (!recovery ? button(signup ? "Already have an account? Sign in" : "Create an account", "auth-mode", 'data-mode="' + (signup ? "login" : "signup") + '"') : "") +
+    (!reset && !signup && !recovery ? button("Forgot password?", "auth-mode", 'data-mode="reset"') : "") +
+    (reset ? button("Back to sign in", "auth-mode", 'data-mode="login"') : "") +
+    '</div><p class="subtitle small auth-footnote">Accounts use verified email. Research participation is a separate, optional choice.</p></div>';
+  shell('<section class="page auth-page">' + intro + form + '</section>');
 }
 function onboarding() {
   shell(
@@ -217,68 +248,123 @@ function checkinHistory() {
   }</details>`;
 }
 function chat() {
-  let content = checkinView();
-  if (chatMode !== "checkin")
-    content = `<div class="section-head"><label class="grow">Conversation<select id="session-select" data-change="session"><option value="">Choose a saved conversation</option>${data.conversation_sessions
-      .filter((s) => s.mode === chatMode)
-      .map(
-        (s) =>
-          `<option value="${s.id}">${esc(s.title)} · ${dateLabel(s.created_at)}</option>`,
-      )
-      .join(
-        "",
-      )}</select></label>${button("New", "new-session")}</div><article class="chat-room"><div class="chat-header">${chatMode === "tutor" ? "Study Tutor" : "Academic Questions"}</div><div class="conversation" id="conversation" role="log" aria-live="polite">${messages.length ? messages.map((m) => `<p class="bubble ${m.role === "user" ? "mine" : ""}">${esc(m.content)}</p>`).join("") : '<p class="bubble">What would you like to understand today?</p>'}</div><form class="composer" data-form="ai"><label class="sr-only" for="ai-message">Your question</label><input id="ai-message" name="content" maxlength="1500" required placeholder="Ask a study question…"><button class="primary" aria-label="Send question">${icon("paper-plane-tilt")}</button></form></article><p class="small subtitle">Messages are saved to your account. You can correct the tutor in your next message. AI replies require the provider connection.</p>`;
-  return `<section class="page"><p class="eyebrow">Understand it, together</p><h1>Your study <em>conversation.</em></h1>${tabMarkup(
-    [
-      ["checkin", "Check-in"],
-      ["tutor", "Tutor"],
-      ["academic", "Questions"],
-    ],
-    chatMode,
-    "chat-mode",
-  )}${content}</section>`;
+  return '<section class="page chat-page">' +
+    '<p class="eyebrow">A little reflection goes a long way</p>' +
+    '<h1>Your daily <em>check-in.</em></h1>' +
+    '<p class="page-lede">Pause, notice what you learned, and choose one realistic next step. Your answers save as you go.</p>' +
+    '<div class="checkin-layout">' +
+      '<div class="checkin-side"><div class="checkin-side-icon">' + icon("chat-centered-text") + '</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div>' +
+      '<div class="checkin-main">' + checkinView() + '</div>' +
+    '</div></section>';
 }
-function insight() {
-  const completed = data.tasks.filter((t) => t.status === "completed").length;
-  return `<section class="page"><p class="eyebrow">Evidence from your activity</p><h1>See your <em>progress.</em></h1><div class="metric-grid"><article class="card metric"><strong>${data.attempts.length}</strong><span>Practice answers</span></article><article class="card metric"><strong>${completed}</strong><span>Tasks completed</span></article></div>${card("This week", `<p>${activeDays()} active study days in the last seven days.</p><p>${data.checkins.filter((c) => c.status === "completed" && Date.parse(c.completed_at) >= Date.now() - 7 * 86400000).length} completed check-ins.</p>`)}${card(
-    "Your knowledge map",
-    `<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>${
-      data.topics
-        .map((t) => {
-          const state = topicEvidence(t, data.attempts);
-          return `<details class="evidence-row"><summary><span>${esc(t.title)}</span><span class="tag">${state.label}</span></summary>${
-            state.evidence.length
-              ? state.evidence
-                  .slice(0, 5)
-                  .map(
-                    (a) =>
-                      `<p>${a.correct ? "Correct" : "Needs another look"} · ${dateLabel(a.created_at)}<br><span class="small">Your answer · ${esc(a.answer)}</span></p>`,
-                  )
-                  .join("")
-              : empty("No scored evidence yet.")
-          }<p class="small">Repeated practice on different days provides stronger evidence.</p></details>`;
-        })
-        .join("") || empty("Add a topic in Learn to start your map.")
-    }`,
-  )}${card(
-    "Your recent learning history",
-    data.activity_events
-      .filter((e) => e.kind !== "legacy_import")
-      .slice(0, 20)
-      .map(
-        (e) =>
-          `<div class="group-row"><span>${esc(e.kind.replaceAll("_", " "))}</span><span class="small">${dateLabel(e.created_at)}</span></div>`,
-      )
-      .join("") ||
-      empty("Practice, task completions and check-ins will appear here."),
-  )}<p class="small subtitle">Research-model experiments are available in the <a href="/research.html">research workspace</a>.</p></section>`;
+function aiChat() {
+  if (chatMode === "checkin") chatMode = "tutor";
+  if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const statusText = aiStatus === "ready"
+    ? "AI tutor connected. Your conversation is saved to your Asikon account."
+    : aiStatus === "checking"
+      ? "Checking your secure AI tutor connection…"
+      : "AI tutoring is not connected on this deployment yet. Learning, check-ins and your dashboard remain available.";
+  const statusClass = aiStatus === "ready" ? "connected" : aiStatus === "checking" ? "checking" : "unavailable";
+  const disabled = aiStatus !== "ready";
+  const sessionOptions = data.conversation_sessions
+    .filter((session) => session.mode === chatMode)
+    .map((session) => '<option value="' + session.id + '">' + esc(session.title) + ' · ' + dateLabel(session.created_at) + '</option>')
+    .join("");
+  const conversation = messages.length
+    ? messages.map((message) => '<p class="bubble ' + (message.role === "user" ? "mine" : "") + '">' + esc(message.content) + '</p>').join("")
+    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>What would you like to understand?</strong><p>Ask a question, share a problem, or ask for a step-by-step explanation.</p></div>';
+  const chatContent =
+    '<div class="ai-session-tools"><label class="grow">Saved conversation<select id="session-select" data-change="session"><option value="">New conversation</option>' + sessionOptions + '</select></label>' +
+    button("New chat", "new-session", "", "quiet") + '</div>' +
+    '<article class="chat-room ai-chat-room"><div class="chat-header"><span class="ai-avatar">' + icon("chats-circle") + '</span><span><strong>' + (chatMode === "tutor" ? "Asikon Study Tutor" : "Academic Help") + '</strong><small>' + (chatMode === "tutor" ? "Guidance, examples and understanding" : "Clear answers and revision support") + '</small></span><span class="online-pill"><i></i> ' + (disabled ? "Offline" : "Ready") + '</span></div>' +
+    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
+    '<form class="composer" data-form="ai"><label class="sr-only" for="ai-message">Your study question</label><input id="ai-message" name="content" maxlength="1500" required placeholder="' + (disabled ? "AI tutor is not connected yet" : "Ask your study question…") + '" ' + (disabled ? "disabled" : "") + '><button class="primary" aria-label="Send question" ' + (disabled ? "disabled" : "") + '>' + icon("paper-plane-tilt") + '</button></form></article>' +
+    '<p class="small ai-disclosure">AI responses are generated, may be imperfect, and are not a substitute for your teacher. Your messages are stored in your Asikon account and sent to the configured AI provider.</p>';
+  return '<section class="page ai-chat-page"><p class="eyebrow">Your personal study companion</p><h1>Ask. Explore. <em>Understand.</em></h1>' +
+    '<p class="page-lede">Get unstuck with patient explanations, examples and focused academic help.</p>' +
+    tabMarkup([["tutor", "AI Tutor"], ["academic", "Academic Help"]], chatMode, "chat-mode") +
+    '<div class="ai-status ' + statusClass + '" role="status"><span class="ai-status-dot"></span><span>' + statusText + '</span></div>' +
+    chatContent + '</section>';
+}
+function dashboard() {
+  const completed = data.tasks.filter((task) => task.status === "completed").length;
+  const openTasks = data.tasks.filter((task) => task.status !== "completed");
+  const orderedTasks = [...data.tasks].sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const completedCheckins = data.checkins.filter((checkin) => checkin.status === "completed").length;
+  let content = "";
+  if (dashboardTab === "planning") {
+    content =
+      '<div class="dashboard-panel-head"><div><p class="eyebrow">Your next small steps</p><h2>Make a plan that works.</h2><p class="small">Keep tasks realistic, then adjust them as your week changes.</p></div>' +
+      button("Build today’s plan", "plan", "", "primary") + '</div>' +
+      (orderedTasks.length ? orderedTasks.map(taskMarkup).join("") : empty("No tasks yet. Build your first daily plan from your courses and topics.")) +
+      card("A gentle reminder", '<p>' + (data.profile.reminder_enabled ? "Your check-in reminder is set for " + esc(data.profile.checkin_time.slice(0, 5)) : "Your daily reminder is currently paused.") + '.</p><p class="small">You can change the time and timezone in Profile.</p>' + button("Open profile settings", "go", 'data-route="profile"')) ;
+  } else if (dashboardTab === "progress") {
+    const knowledge = data.topics.map((topic) => {
+      const state = topicEvidence(topic, data.attempts);
+      return '<details class="evidence-row"><summary><span>' + esc(topic.title) + '</span><span class="tag">' + state.label + '</span></summary>' +
+        (state.evidence.length ? state.evidence.slice(0, 5).map((attempt) =>
+          '<p>' + (attempt.correct ? "Correct" : "Needs another look") + ' · ' + dateLabel(attempt.created_at) + '<br><span class="small">Your answer · ' + esc(attempt.answer) + '</span></p>'
+        ).join("") : empty("No scored evidence yet.")) +
+        '<p class="small">Repeated practice on different days provides stronger evidence.</p></details>';
+    }).join("");
+    const history = data.activity_events.filter((event) => event.kind !== "legacy_import").slice(0, 20).map((event) =>
+      '<div class="group-row"><span>' + esc(event.kind.replaceAll("_", " ")) + '</span><span class="small">' + dateLabel(event.created_at) + '</span></div>'
+    ).join("");
+    content =
+      '<div class="metric-grid dashboard-metrics">' +
+        '<article class="card metric"><strong>' + data.attempts.length + '</strong><span>Practice answers</span></article>' +
+        '<article class="card metric"><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+        '<article class="card metric"><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></article>' +
+        '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
+      '</div>' +
+      card("Your knowledge map", '<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>' + (knowledge || empty("Add a topic in Learning to start your map."))) +
+      card("Recent activity", history || empty("Practice, task completions and check-ins will appear here.")) +
+      '<p class="small subtitle">Research-model experiments remain separate in the <a href="/research.html">research workspace</a>.</p>';
+  } else {
+    const nextTask = openTasks.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+    content =
+      '<div class="dashboard-hero"><div><p class="eyebrow">A clear view of your learning</p><h2>Progress, one step at a time.</h2><p>See what you have done, what is next, and where to focus.</p></div><div class="dashboard-hero-mark">' + icon("chart-line") + '</div></div>' +
+      '<div class="metric-grid dashboard-metrics">' +
+        '<article class="card metric"><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+        '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
+        '<article class="card metric"><strong>' + data.attempts.length + '</strong><span>Practice answers</span></article>' +
+        '<article class="card metric"><strong>' + completedCheckins + '</strong><span>Completed check-ins</span></article>' +
+      '</div>' +
+      card("Your next step", (nextTask ? '<p class="next-task-title">' + esc(nextTask.title) + '</p><p class="small">' + esc(nextTask.reason) + '</p>' : '<p>Your plan is clear. Add a course or topic when you are ready.</p>') + button("Open planning", "dashboard-tab", 'data-value="planning"')) +
+      card("A little momentum", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
+  }
+  return '<section class="page dashboard-page"><p class="eyebrow">Your student workspace</p><h1>Your <em>dashboard.</em></h1>' +
+    tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"]], dashboardTab, "dashboard-tab") +
+    '<div class="dashboard-content">' + content + '</div></section>';
 }
 function profile() {
   const p = data.profile;
-  const imported = data.activity_events.some(
-    (e) => e.source_key === "legacy-import-v1",
-  );
-  return `<section class="page"><p class="eyebrow">Your preferences, your pace</p><h1>Profile<span class="brand-dot">.</span></h1><article class="card profile-card"><div class="profile-avatar">${esc(p.name.slice(0, 1).toUpperCase())}</div><div><h2>${esc(p.name)}</h2><p>${esc(user.email)}</p></div></article><form class="card stack" data-form="profile"><h2>Personal & academic</h2>${field("Name", "name", p.name, "text", 'required maxlength="80"')}${["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("")}<h2>Study schedule</h2>${field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", p.timezone, "text", "required")}${field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required")}<label class="check-label"><input name="reminder_enabled" type="checkbox" ${p.reminder_enabled ? "checked" : ""}> Show in-app reminders</label><p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p><label class="check-label"><input name="research_consent" type="checkbox" ${p.research_consent ? "checked" : ""}> Contact me about research participation</label><button class="primary">Save preferences</button></form><h2 class="group-heading">Your data</h2><article class="card stack"><p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider. You can export or delete your records.</p><p class="small">App data consent · ${dateLabel(p.consent_at)}</p>${button("Export my records", "export")}${!imported && legacyNotes().length ? button("Import previous demo records as notes", "import") : ""}${button("Sign out", "signout")}<details><summary>Delete Asikon data</summary><p>This permanently deletes your Asikon learning records. Your shared login account remains available for other apps.</p><form class="stack" data-form="delete">${field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"')}<button class="danger">Delete Asikon records</button></form></details></article><details class="card"><summary>Report a problem</summary><p>Describe the screen and what happened. Include no passwords.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details></section>`;
+  const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
+  const completed = data.tasks.filter((task) => task.status === "completed").length;
+  return '<section class="page profile-page"><p class="eyebrow">Your account, your pace</p><h1>Your <em>profile.</em></h1>' +
+    '<article class="card profile-card profile-hero"><div class="profile-avatar">' + esc(p.name.slice(0, 1).toUpperCase()) + '</div><div class="profile-identity"><p class="profile-kicker">STUDENT ACCOUNT</p><h2>' + esc(p.name) + '</h2><p>' + esc(user.email) + '</p><span class="profile-chip">Personal learning space</span></div></article>' +
+    '<div class="profile-stats"><div><strong>' + data.courses.length + '</strong><span>Courses</span></div><div><strong>' + data.attempts.length + '</strong><span>Practice answers</span></div><div><strong>' + completed + '</strong><span>Tasks done</span></div></div>' +
+    '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Make it yours.</h2></div><span class="tag">Private to your account</span></div>' +
+    '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
+    ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
+    '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Set your rhythm.</h2></div>' +
+    '<div class="form-grid">' + field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"') +
+    field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
+    '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
+    '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
+    '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
+    '<button class="primary">Save preferences</button></form>' +
+    '<h2 class="group-heading">Your data & account</h2><article class="card stack account-card">' +
+    '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
+    '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
+    button("Export my records", "export", "", "quiet") +
+    (!imported && legacyNotes().length ? button("Import previous demo records as notes", "import", "", "quiet") : "") +
+    button("Sign out", "signout", "", "quiet") +
+    '<details class="danger-zone"><summary>Delete Asikon data</summary><p>This permanently deletes your Asikon learning records. Your shared login account and other apps’ records remain available.</p><form class="stack" data-form="delete">' +
+    field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"') +
+    '<button class="danger">Delete Asikon records</button></form></details></article>' +
+    '<details class="card support-card"><summary>Report a problem</summary><p>Describe the screen and what happened. Never include passwords or private account details.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details></section>';
 }
 function render() {
   if (loading) return;
@@ -289,7 +375,7 @@ function render() {
   }
   if (!data?.profile) return onboarding();
   const route = routeName(location.hash);
-  shell({ home, learn, chat, insight, profile }[route]());
+  shell({ home, learn, chat, "ai-chat": aiChat, dashboard, profile }[route]());
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -329,11 +415,35 @@ async function sessionMessages() {
       )
     : [];
 }
+async function refreshAiStatus() {
+  if (!user || aiStatusUser === user.id) return;
+  const requestedUser = user.id;
+  aiStatusUser = requestedUser;
+  aiStatus = "checking";
+  try {
+    const session = checked(await client.auth.getSession()).session;
+    if (!session) throw new Error("Sign in to use AI tutoring.");
+    const response = await fetch("/api/ai-chat", {
+      method: "GET",
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store",
+    });
+    const result = await response.json().catch(() => ({}));
+    aiStatus = response.ok && result.configured ? "ready" : "unavailable";
+  } catch {
+    aiStatus = "unavailable";
+  }
+  if (user?.id === requestedUser && routeName(location.hash) === "ai-chat")
+    render();
+}
+
 async function changeUser(session) {
   if (busy) return;
   const id = session?.user?.id;
   if (id && user?.id === id && (data || loading)) return;
   user = session?.user || null;
+  aiStatusUser = "";
+  aiStatus = "checking";
   data = null;
   cloudError = false;
   messages = [];
@@ -352,6 +462,7 @@ async function changeUser(session) {
     }
   }
   render();
+  if (user) refreshAiStatus();
 }
 
 async function perform(action) {
@@ -383,6 +494,11 @@ root.addEventListener("click", (event) => {
     }
     if (action === "auth-mode") {
       authMode = node.dataset.mode;
+      render();
+      return;
+    }
+    if (action === "dashboard-tab") {
+      dashboardTab = node.dataset.value;
       render();
       return;
     }
@@ -453,10 +569,15 @@ root.addEventListener("click", (event) => {
     }
     if (action === "tutor") {
       chatMode = "tutor";
-      navigate("chat");
+      navigate("ai-chat");
       return;
     }
     if (action === "checkin") {
+      chatMode = "checkin";
+      navigate("chat");
+      return;
+    }
+    if (action === "checkin-legacy") {
       chatMode = "checkin";
       const today = localDate(data.profile.timezone);
       activeCheckin =
@@ -512,6 +633,8 @@ root.addEventListener("click", (event) => {
       user = null;
       data = null;
       messages = [];
+      aiStatusUser = "";
+      aiStatus = "checking";
       activeCheckin = null;
       revision++;
       render();
@@ -623,8 +746,11 @@ root.addEventListener("submit", (event) => {
       );
       user = result.user;
       data = null;
+      aiStatusUser = "";
+      aiStatus = "checking";
       await reload();
       render();
+      refreshAiStatus();
       return;
     }
     if (kind === "onboard") {
