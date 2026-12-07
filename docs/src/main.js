@@ -1,0 +1,876 @@
+import {
+  connect,
+  client,
+  checked,
+  snapshot,
+  rpc,
+  server,
+  insert,
+  allRows,
+  legacyNotes,
+} from "./cloud.js";
+import {
+  CHECKIN_QUESTIONS,
+  ROUTES,
+  routeName,
+  localDate,
+  topicEvidence,
+  checkinSummary,
+  escapeText as esc,
+  reminderDue,
+} from "./core.js";
+
+const root = document.getElementById("app-root");
+const notification = document.getElementById("notification");
+let user = null,
+  data = null,
+  loading = false,
+  cloudError = false,
+  recovery = false,
+  authMode = "login";
+let learnTab = "courses",
+  chatMode = "checkin",
+  selectedTopic = "",
+  selectedSession = "",
+  messages = [];
+let questionId = "",
+  practiceResult = null,
+  busy = false,
+  revision = 0;
+let activeCheckin = null,
+  checkinStep = 0,
+  reminderTimer;
+const icons = {
+  home: "house",
+  learn: "notebook",
+  chat: "chats-circle",
+  insight: "chart-bar",
+  profile: "user-circle",
+};
+const title = {
+  home: "Home",
+  learn: "Learn",
+  chat: "Chat",
+  insight: "Insight",
+  profile: "Profile",
+};
+const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
+const button = (label, action, extra = "", kind = "quiet") =>
+  `<button type="button" class="${kind}" data-action="${action}" ${extra}>${label}</button>`;
+const field = (label, name, value = "", type = "text", extra = "") =>
+  `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
+const empty = (text) => `<p class="empty-state">${esc(text)}</p>`;
+const card = (heading, body) =>
+  `<article class="card"><h2>${heading}</h2>${body}</article>`;
+const topicOptions = () =>
+  data.topics
+    .map((t) => `<option value="${t.id}">${esc(t.title)}</option>`)
+    .join("");
+const courseOptions = () =>
+  data.courses
+    .map((c) => `<option value="${c.id}">${esc(c.title)}</option>`)
+    .join("");
+function notify(message) {
+  notification.textContent = message;
+  notification.hidden = !message;
+}
+function navigate(route) {
+  location.hash = route;
+  if (routeName(location.hash) === route) render();
+}
+function dateLabel(value) {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: data?.profile?.timezone || "UTC",
+  }).format(new Date(value));
+}
+function currentTopic() {
+  return data.topics.find((t) => t.id === selectedTopic) || data.topics[0];
+}
+function selectedQuestion() {
+  const topic = currentTopic();
+  const questions = data.practice_questions.filter(
+    (q) => q.practice_key === topic?.practice_key,
+  );
+  return questions.find((q) => q.id === questionId) || questions[0];
+}
+function shell(content) {
+  root.innerHTML = `<div class="shell"><header class="topbar"><a class="brand" href="#home">Asikon<span class="brand-dot">.</span></a>${button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")}</header><main id="main">${content}</main>${user && data?.profile ? `<nav class="bottom-nav" aria-label="Main navigation">${ROUTES.map((route) => `<a href="#${route}" ${routeName(location.hash) === route ? 'aria-current="page"' : ""}>${icon(icons[route])}<span>${title[route]}</span></a>`).join("")}</nav>` : ""}</div>`;
+}
+function authScreen() {
+  const signup = authMode === "signup";
+  const reset = authMode === "reset";
+  shell(
+    `<section class="page auth-page"><div class="auth-photo" aria-hidden="true"></div><p class="eyebrow">Your personal learning companion</p><h1>${recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Your next chapter." : "Welcome back."}</h1><p class="subtitle">${recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Your courses, conversations and progress, together."}</p><form class="card stack" data-form="auth">${!recovery ? field("Email", "email", "", "email", 'required autocomplete="email" maxlength="254"') : ""}${!reset || recovery ? field("Password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="' + (signup || recovery ? "new-password" : "current-password") + '"') : ""}<button class="primary">${recovery ? "Save password" : reset ? "Send reset link" : signup ? "Create account" : "Sign in"}</button></form><div class="auth-links">${!recovery ? button(signup ? "Already have an account? Sign in" : "Create an account", "auth-mode", `data-mode="${signup ? "login" : "signup"}"`) : ""}${!reset && !signup && !recovery ? button("Forgot password?", "auth-mode", 'data-mode="reset"') : ""}${reset ? button("Back to sign in", "auth-mode", 'data-mode="login"') : ""}</div><p class="subtitle small">Accounts use verified email. You choose separately whether to participate in research.</p></section>`,
+  );
+}
+function onboarding() {
+  shell(
+    `<section class="page"><p class="eyebrow">Make it yours</p><h1>Your learning <em>starts here.</em></h1><form class="card stack" data-form="onboard">${field("Your name", "name", "", "text", 'required maxlength="80" autocomplete="name"')}${field("First course", "course", "", "text", 'required maxlength="120" placeholder="e.g. Mathematics"')}${field("First topic", "topic", "", "text", 'required maxlength="120" placeholder="e.g. Fractions"')}<label>Practice content<select name="practice_key"><option value="">My own topic — notes and discussion</option>${practiceOptions()}</select></label>${field("Daily study minutes", "daily_minutes", 30, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", Intl.DateTimeFormat().resolvedOptions().timeZone, "text", "required")}${field("Daily check-in time", "checkin_time", "19:00", "time", "required")}<label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations for this app. AI messages are sent to the configured AI provider.</label><label class="check-label"><input name="research_consent" type="checkbox"> I would like to be contacted about research participation. This is optional and is not study enrollment.</label><button class="primary">Create my learning space</button></form></section>`,
+  );
+}
+function practiceOptions() {
+  return [
+    ["fractions", "Fraction addition"],
+    ["decimals", "Decimal multiplication"],
+    ["percentages", "Percentages"],
+    ["linear-equations", "Linear equations"],
+    ["ratios", "Ratios"],
+  ]
+    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+    .join("");
+}
+function taskMarkup(task) {
+  return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
+}
+function home() {
+  const p = data.profile,
+    today = localDate(p.timezone);
+  const tasks = data.tasks
+    .filter((t) => t.status !== "completed" && t.due_date <= today)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .slice(0, 3);
+  const latest = data.checkins[0];
+  const completed = data.tasks.filter((t) => t.status === "completed").length;
+  return `<section class="page"><p class="eyebrow">${new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", timeZone: p.timezone }).format(new Date())}</p><h1>Hello, ${esc(p.name.split(" ")[0])}.<br><em>One step today.</em></h1><article class="hero"><div class="study-art" aria-hidden="true"><img src="/assets/study.jpg" alt="" width="600" height="600"></div><div class="hero-content"><p class="hero-meta">Daily focus · ${p.daily_minutes} minutes</p><h2>${tasks.length ? "Your next<br><em>good session.</em>" : "Make space<br><em>to learn.</em>"}</h2><p>${tasks.length ? esc(tasks[0].title) : "Add a topic, then build a small plan for today."}</p>${button(latest?.status === "draft" ? "Continue check-in" : "Start daily check-in", "checkin", "", "primary")}</div></article><div class="section-head"><h2>Today’s plan</h2>${button("Build today’s plan", "plan")}</div>${tasks.length ? tasks.map(taskMarkup).join("") : empty("Your daily plan starts with a course and a topic. Add them in Learn, then build your plan.")}<details class="card"><summary>Full plan & upcoming</summary>${data.tasks.length ? data.tasks.map(taskMarkup).join("") : empty("No tasks yet.")}</details>${card("Check-in schedule", `<p>${p.reminder_enabled ? "Daily at " + p.checkin_time.slice(0, 5) : "Reminders are paused"} · ${esc(p.timezone)}</p><p class="small">Reminders appear while this app is open.</p><div class="task-actions">${button("Change time", "go", 'data-route="profile"')}${button("Snooze 30 minutes", "snooze")}</div>`)}<div class="metric-grid"><article class="card metric"><strong>${completed}</strong><span>Tasks completed</span></article><article class="card metric"><strong>${activeDays()}</strong><span>Active days this week</span></article></div><div class="home-shortcuts">${button(icon("chats-circle") + "<strong>Ask your tutor</strong><span>Explain & understand</span>", "tutor", "", "card shortcut")}${button(icon("notebook") + "<strong>Continue learning</strong><span>Courses & practice</span>", "go", 'data-route="learn"', "card shortcut")}</div></section>`;
+}
+function activeDays() {
+  const week = Date.now() - 7 * 86400000;
+  return new Set(
+    data.activity_events
+      .filter(
+        (e) => e.kind !== "legacy_import" && Date.parse(e.created_at) >= week,
+      )
+      .map((e) => localDate(data.profile.timezone, new Date(e.created_at))),
+  ).size;
+}
+function tabMarkup(items, selected, action) {
+  return `<div class="top-tabs" role="tablist">${items.map(([value, label]) => `<button type="button" class="top-tab ${selected === value ? "active" : ""}" role="tab" aria-selected="${selected === value}" data-action="${action}" data-value="${value}">${label}</button>`).join("")}</div>`;
+}
+function learn() {
+  let content = "";
+  if (learnTab === "courses")
+    content = `${data.courses
+      .map((c) =>
+        card(
+          esc(c.title),
+          `<p class="small">Priority ${c.priority}</p>${
+            data.topics
+              .filter((t) => t.course_id === c.id)
+              .map(
+                (t) =>
+                  `<div class="group-row"><div><strong>${esc(t.title)}</strong><p class="small">${topicEvidence(t, data.attempts).label}</p></div>${button(t.practice_key ? "Practice" : "Discuss", "topic", `data-id="${t.id}"`)}</div>`,
+              )
+              .join("") || empty("Add your first topic below.")
+          }`,
+        ),
+      )
+      .join(
+        "",
+      )}<details class="card"><summary>Add a course</summary><form class="stack" data-form="course">${field("Course title", "title", "", "text", 'required maxlength="120"')}<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Save course</button></form></details><details class="card" open><summary>Add a topic</summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>${courseOptions()}</select></label>${field("Topic title", "title", "", "text", 'required maxlength="120"')}<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>${practiceOptions()}</select></label><button class="primary" ${data.courses.length ? "" : "disabled"}>Save topic</button></form></details>`;
+  if (learnTab === "practice") {
+    const q = selectedQuestion();
+    content = `<article class="card stack"><label>Topic<select id="practice-topic" data-change="practice-topic">${topicOptions()}</select></label>${q ? `<p class="small">Practice content · ${esc(currentTopic().title)}</p><h2>${esc(q.prompt)}</h2><details><summary>Show hint</summary><p>${esc(q.hint)}</p></details><form class="stack" data-form="practice"><label>Your answer<input name="answer" required maxlength="300" autocomplete="off"></label><button class="primary">Check answer</button></form>${practiceResult ? `<div class="feedback" role="status"><strong>${practiceResult.correct ? "Correct answer" : "Let’s revisit this"}</strong><p>${esc(q.explanation)}</p></div>` : ""}${button("Another question", "next-question")}` : empty("Custom topics support notes and discussion. Select a topic with authored questions to practise here.")}</article>`;
+  }
+  if (learnTab === "notes")
+    content = `<form class="card stack" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>${topicOptions()}</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>${data.notes.map((n) => card(n.origin === "legacy_demo" ? "Imported demo note" : "Study note", `<p class="preserve">${esc(n.content)}</p><p class="small">${dateLabel(n.created_at)}</p>`)).join("") || empty("Your notes will appear here.")}`;
+  return `<section class="page"><p class="eyebrow">Your learning space</p><h1>Learn with <em>purpose.</em></h1>${tabMarkup(
+    [
+      ["courses", "Courses"],
+      ["practice", "Practice"],
+      ["notes", "Notes"],
+    ],
+    learnTab,
+    "learn-tab",
+  )}<div class="learn-panel">${content}</div></section>`;
+}
+function checkinView() {
+  if (!data.topics.length)
+    return card(
+      "Start with a topic",
+      `<p>Add a topic to your course to begin a check-in.</p>${button("Open Learn", "go", 'data-route="learn"')}`,
+    );
+  const c = activeCheckin;
+  if (!c)
+    return `${card("Daily check-in", "<p>Reflect, explain a difficult topic, and choose one achievable next step.</p>" + button("Start check-in", "begin-checkin", "", "primary"))}${checkinHistory()}`;
+  if (c.status === "completed")
+    return `${card("Check-in complete", `<p class="preserve">${esc(c.summary)}</p><p class="small">Saved ${dateLabel(c.completed_at)}</p><p>Next task · ${esc(c.next_task)}</p>`)}${checkinHistory()}`;
+  if (checkinStep < 7) {
+    const topic = data.topics.find((t) => t.id === c.topic_id);
+    const q = data.practice_questions.find(
+      (q) => q.practice_key === topic?.practice_key,
+    );
+    return `<article class="card stack"><p class="small">Question ${checkinStep + 1} of 7 · Answers save after each step</p><form class="stack" data-form="checkin-answer">${checkinStep === 0 ? `<label>Topic<select name="topic_id" id="checkin-topic">${topicOptions()}</select></label>` : ""}<h2>${CHECKIN_QUESTIONS[checkinStep]}</h2>${checkinStep === 4 && q ? `<p>${esc(q.prompt)}</p><p class="small">This is your explanation evidence. Use Learn → Practice for scored answers.</p>` : ""}${checkinStep === 5 ? field("Your confidence", "answer", c.responses[5] || 3, "number", 'required min="1" max="5"') : `<label>Your response<textarea name="answer" maxlength="1500" required>${esc(c.responses[checkinStep] || "")}</textarea></label>`}<div class="task-actions">${checkinStep ? button("Back", "checkin-back") : ""}<button class="primary">Save & continue</button></div></form></article>`;
+  }
+  return `<form class="card stack" data-form="checkin-complete"><h2>Review your summary</h2><p class="small">Edit anything that does not reflect your understanding.</p><label>Session summary<textarea name="summary" maxlength="12000" required rows="12">${esc(c.summary || checkinSummary(c.responses))}</textarea></label>${field("Your next task", "next_task", c.next_task || c.responses[6], "text", 'required maxlength="240"')}<p class="small">Confirming saves your check-in and creates this task for tomorrow.</p><div class="task-actions">${button("Review answers", "checkin-review")}<button class="primary">Confirm & save</button></div></form>`;
+}
+function checkinHistory() {
+  return `<details class="card"><summary>Previous check-ins</summary>${
+    data.checkins
+      .filter((c) => c.status === "completed")
+      .map(
+        (c) =>
+          `<div class="group-row"><strong>${c.local_date}</strong>${button("Review", "review-checkin", `data-id="${c.id}"`)}</div>`,
+      )
+      .join("") || empty("No completed check-ins yet.")
+  }</details>`;
+}
+function chat() {
+  let content = checkinView();
+  if (chatMode !== "checkin")
+    content = `<div class="section-head"><label class="grow">Conversation<select id="session-select" data-change="session"><option value="">Choose a saved conversation</option>${data.conversation_sessions
+      .filter((s) => s.mode === chatMode)
+      .map(
+        (s) =>
+          `<option value="${s.id}">${esc(s.title)} · ${dateLabel(s.created_at)}</option>`,
+      )
+      .join(
+        "",
+      )}</select></label>${button("New", "new-session")}</div><article class="chat-room"><div class="chat-header">${chatMode === "tutor" ? "Study Tutor" : "Academic Questions"}</div><div class="conversation" id="conversation" role="log" aria-live="polite">${messages.length ? messages.map((m) => `<p class="bubble ${m.role === "user" ? "mine" : ""}">${esc(m.content)}</p>`).join("") : '<p class="bubble">What would you like to understand today?</p>'}</div><form class="composer" data-form="ai"><label class="sr-only" for="ai-message">Your question</label><input id="ai-message" name="content" maxlength="1500" required placeholder="Ask a study question…"><button class="primary" aria-label="Send question">${icon("paper-plane-tilt")}</button></form></article><p class="small subtitle">Messages are saved to your account. You can correct the tutor in your next message. AI replies require the provider connection.</p>`;
+  return `<section class="page"><p class="eyebrow">Understand it, together</p><h1>Your study <em>conversation.</em></h1>${tabMarkup(
+    [
+      ["checkin", "Check-in"],
+      ["tutor", "Tutor"],
+      ["academic", "Questions"],
+    ],
+    chatMode,
+    "chat-mode",
+  )}${content}</section>`;
+}
+function insight() {
+  const completed = data.tasks.filter((t) => t.status === "completed").length;
+  return `<section class="page"><p class="eyebrow">Evidence from your activity</p><h1>See your <em>progress.</em></h1><div class="metric-grid"><article class="card metric"><strong>${data.attempts.length}</strong><span>Practice answers</span></article><article class="card metric"><strong>${completed}</strong><span>Tasks completed</span></article></div>${card("This week", `<p>${activeDays()} active study days in the last seven days.</p><p>${data.checkins.filter((c) => c.status === "completed" && Date.parse(c.completed_at) >= Date.now() - 7 * 86400000).length} completed check-ins.</p>`)}${card(
+    "Your knowledge map",
+    `<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>${
+      data.topics
+        .map((t) => {
+          const state = topicEvidence(t, data.attempts);
+          return `<details class="evidence-row"><summary><span>${esc(t.title)}</span><span class="tag">${state.label}</span></summary>${
+            state.evidence.length
+              ? state.evidence
+                  .slice(0, 5)
+                  .map(
+                    (a) =>
+                      `<p>${a.correct ? "Correct" : "Needs another look"} · ${dateLabel(a.created_at)}<br><span class="small">Your answer · ${esc(a.answer)}</span></p>`,
+                  )
+                  .join("")
+              : empty("No scored evidence yet.")
+          }<p class="small">Repeated practice on different days provides stronger evidence.</p></details>`;
+        })
+        .join("") || empty("Add a topic in Learn to start your map.")
+    }`,
+  )}${card(
+    "Your recent learning history",
+    data.activity_events
+      .filter((e) => e.kind !== "legacy_import")
+      .slice(0, 20)
+      .map(
+        (e) =>
+          `<div class="group-row"><span>${esc(e.kind.replaceAll("_", " "))}</span><span class="small">${dateLabel(e.created_at)}</span></div>`,
+      )
+      .join("") ||
+      empty("Practice, task completions and check-ins will appear here."),
+  )}<p class="small subtitle">Research-model experiments are available in the <a href="/research.html">research workspace</a>.</p></section>`;
+}
+function profile() {
+  const p = data.profile;
+  const imported = data.activity_events.some(
+    (e) => e.source_key === "legacy-import-v1",
+  );
+  return `<section class="page"><p class="eyebrow">Your preferences, your pace</p><h1>Profile<span class="brand-dot">.</span></h1><article class="card profile-card"><div class="profile-avatar">${esc(p.name.slice(0, 1).toUpperCase())}</div><div><h2>${esc(p.name)}</h2><p>${esc(user.email)}</p></div></article><form class="card stack" data-form="profile"><h2>Personal & academic</h2>${field("Name", "name", p.name, "text", 'required maxlength="80"')}${["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("")}<h2>Study schedule</h2>${field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", p.timezone, "text", "required")}${field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required")}<label class="check-label"><input name="reminder_enabled" type="checkbox" ${p.reminder_enabled ? "checked" : ""}> Show in-app reminders</label><p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p><label class="check-label"><input name="research_consent" type="checkbox" ${p.research_consent ? "checked" : ""}> Contact me about research participation</label><button class="primary">Save preferences</button></form><h2 class="group-heading">Your data</h2><article class="card stack"><p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider. You can export or delete your records.</p><p class="small">App data consent · ${dateLabel(p.consent_at)}</p>${button("Export my records", "export")}${!imported && legacyNotes().length ? button("Import previous demo records as notes", "import") : ""}${button("Sign out", "signout")}<details><summary>Delete my account</summary><p>This permanently deletes your account and cloud learning records.</p><form class="stack" data-form="delete">${field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"')}<button class="danger">Delete account permanently</button></form></details></article><details class="card"><summary>Report a problem</summary><p>Describe the screen and what happened. Include no passwords.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details></section>`;
+}
+function render() {
+  if (loading) return;
+  if (!user || recovery) return authScreen();
+  if (cloudError && !data) {
+    shell(`<section class="page"><h1>Let’s reconnect.</h1><p>Your cloud record could not be loaded.</p>${button("Retry loading", "reload", "", "primary")}${button("Sign out", "signout")}</section>`);
+    return;
+  }
+  if (!data?.profile) return onboarding();
+  const route = routeName(location.hash);
+  shell({ home, learn, chat, insight, profile }[route]());
+  if (document.getElementById("practice-topic"))
+    document.getElementById("practice-topic").value = currentTopic()?.id || "";
+  if (document.getElementById("session-select"))
+    document.getElementById("session-select").value = selectedSession;
+  if (document.getElementById("checkin-topic"))
+    document.getElementById("checkin-topic").value =
+      activeCheckin?.topic_id || data.topics[0]?.id || "";
+  const log = document.getElementById("conversation");
+  if (log) log.scrollTop = log.scrollHeight;
+}
+async function reload() {
+  const version = ++revision;
+  let next;
+  try { next = await snapshot(); }
+  catch (error) { if (!data) cloudError = true; throw error; }
+  if (version !== revision) return;
+  data = next;
+  cloudError = false;
+  if (data.profile) {
+    const today = localDate(data.profile.timezone);
+    if (!activeCheckin || activeCheckin.status === "draft")
+      activeCheckin =
+        data.checkins.find((c) => c.status === "draft") ||
+        data.checkins.find((c) => c.local_date === today) ||
+        null;
+  }
+}
+async function sessionMessages() {
+  messages = selectedSession
+    ? checked(
+        await client
+          .from("messages")
+          .select("*")
+          .eq("session_id", selectedSession)
+          .order("created_at")
+          .limit(200),
+      )
+    : [];
+}
+async function changeUser(session) {
+  if (busy) return;
+  const id = session?.user?.id;
+  if (id && user?.id === id && (data || loading)) return;
+  user = session?.user || null;
+  data = null;
+  cloudError = false;
+  messages = [];
+  selectedSession = "";
+  activeCheckin = null;
+  revision++;
+  root.replaceChildren();
+  if (user) {
+    loading = true;
+    try {
+      await reload();
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      loading = false;
+    }
+  }
+  render();
+}
+
+async function perform(action) {
+  if (busy) return;
+  busy = true;
+  const controls = [...root.querySelectorAll("button")];
+  controls.forEach((node) => (node.disabled = true));
+  try {
+    notify("");
+    await action();
+  } catch (error) {
+    notify(error.message || "This operation could not be saved. Please retry.");
+    if (cloudError && user) render();
+  } finally {
+    busy = false;
+    controls.forEach((node) => (node.disabled = false));
+  }
+}
+
+root.addEventListener("click", (event) => {
+  const node = event.target.closest("[data-action]");
+  if (!node) return;
+  perform(async () => {
+    const action = node.dataset.action;
+    if (action === "reload") { await reload(); render(); return; }
+    if (action === "go") {
+      navigate(node.dataset.route);
+      return;
+    }
+    if (action === "auth-mode") {
+      authMode = node.dataset.mode;
+      render();
+      return;
+    }
+    if (action === "learn-tab") {
+      learnTab = node.dataset.value;
+      practiceResult = null;
+      render();
+      return;
+    }
+    if (action === "topic") {
+      selectedTopic = node.dataset.id;
+      questionId = "";
+      practiceResult = null;
+      if (currentTopic()?.practice_key) {
+        learnTab = "practice";
+        navigate("learn");
+      } else {
+        chatMode = "tutor";
+        navigate("chat");
+      }
+      return;
+    }
+    if (action === "next-question") {
+      const choices = data.practice_questions.filter(
+        (q) => q.practice_key === currentTopic()?.practice_key,
+      );
+      const index = choices.findIndex((q) => q.id === selectedQuestion()?.id);
+      questionId = choices[(index + 1) % choices.length]?.id || "";
+      practiceResult = null;
+      render();
+      return;
+    }
+    if (action === "plan") {
+      await server("student", { action: "daily-plan" });
+      await reload();
+      render();
+      notify("Your plan is saved.");
+      return;
+    }
+    if (action === "task" || action === "reschedule") {
+      const date =
+        action === "reschedule"
+          ? document.getElementById("due-" + node.dataset.id).value
+          : null;
+      if (action === "reschedule" && !date)
+        throw new Error("Choose a reschedule date.");
+      await rpc("change_task", {
+        p_id: node.dataset.id,
+        p_status: action === "reschedule" ? "planned" : node.dataset.status,
+        p_date: date,
+      });
+      await reload();
+      render();
+      return;
+    }
+    if (action === "chat-mode") {
+      chatMode = node.dataset.value;
+      selectedSession = "";
+      messages = [];
+      render();
+      return;
+    }
+    if (action === "new-session") {
+      selectedSession = "";
+      messages = [];
+      render();
+      return;
+    }
+    if (action === "tutor") {
+      chatMode = "tutor";
+      navigate("chat");
+      return;
+    }
+    if (action === "checkin") {
+      chatMode = "checkin";
+      const today = localDate(data.profile.timezone);
+      activeCheckin =
+        data.checkins.find((c) => c.status === "draft") ||
+        data.checkins.find((c) => c.local_date === today) ||
+        null;
+      checkinStep = activeCheckin
+        ? Math.min(7, activeCheckin.responses.length)
+        : 0;
+      navigate("chat");
+      return;
+    }
+    if (action === "begin-checkin") {
+      const day = localDate(data.profile.timezone);
+      activeCheckin = data.checkins.find((c) => c.status === "draft") ||
+        data.checkins.find((c) => c.local_date === day) || {
+          id: crypto.randomUUID(),
+          topic_id: currentTopic()?.id || null,
+          responses: [],
+          summary: "",
+          next_task: "",
+          status: "draft",
+        };
+      checkinStep = Math.min(7, activeCheckin.responses.length);
+      render();
+      return;
+    }
+    if (action === "checkin-back") {
+      checkinStep = Math.max(0, checkinStep - 1);
+      render();
+      return;
+    }
+    if (action === "checkin-review") {
+      checkinStep = 0;
+      render();
+      return;
+    }
+    if (action === "review-checkin") {
+      activeCheckin = data.checkins.find((c) => c.id === node.dataset.id);
+      render();
+      return;
+    }
+    if (action === "snooze") {
+      localStorage.setItem(
+        "asikon-snooze-" + user.id,
+        String(Date.now() + 30 * 60000),
+      );
+      notify("Reminder snoozed for 30 minutes.");
+      return;
+    }
+    if (action === "signout") {
+      checked(await client.auth.signOut());
+      user = null;
+      data = null;
+      messages = [];
+      activeCheckin = null;
+      revision++;
+      render();
+      return;
+    }
+    if (action === "import") {
+      const notes = legacyNotes();
+      await rpc("import_legacy", { p_notes: notes });
+      await reload();
+      render();
+      notify(
+        "Previous demo records imported as notes. Your original browser records are retained.",
+      );
+      return;
+    }
+    if (action === "export") {
+      const tables = [
+        "profiles",
+        "courses",
+        "topics",
+        "tasks",
+        "attempts",
+        "checkins",
+        "notes",
+        "activity_events",
+        "conversation_sessions",
+        "messages",
+      ];
+      const records = Object.fromEntries(
+        await Promise.all(
+          tables.map(async (table) => [table, await allRows(table)]),
+        ),
+      );
+      const blob = new Blob(
+        [
+          JSON.stringify(
+            { version: 1, exported_at: new Date().toISOString(), records },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      );
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "asikon-learning-records.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+  });
+});
+root.addEventListener("change", (event) => {
+  const type = event.target.dataset.change;
+  if (type === "practice-topic") {
+    selectedTopic = event.target.value;
+    questionId = "";
+    practiceResult = null;
+    render();
+  }
+  if (type === "session")
+    perform(async () => {
+      selectedSession = event.target.value;
+      await sessionMessages();
+      render();
+    });
+});
+root.addEventListener("submit", (event) => {
+  const form = event.target.closest("[data-form]");
+  if (!form) return;
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  perform(async () => {
+    const kind = form.dataset.form;
+    if (kind === "auth") {
+      if (recovery) {
+        checked(await client.auth.updateUser({ password: values.password }));
+        recovery = false;
+        notify("Password saved.");
+        render();
+        return;
+      }
+      if (authMode === "reset") {
+        checked(
+          await client.auth.resetPasswordForEmail(values.email, {
+            redirectTo: location.origin + "/#recovery",
+          }),
+        );
+        notify("If the account exists, a reset link will arrive by email.");
+        return;
+      }
+      if (authMode === "signup") {
+        checked(
+          await client.auth.signUp({
+            email: values.email,
+            password: values.password,
+            options: { emailRedirectTo: location.origin + "/" },
+          }),
+        );
+        notify("Check your email to verify your account, then sign in.");
+        authMode = "login";
+        render();
+        return;
+      }
+      const result = checked(
+        await client.auth.signInWithPassword({
+          email: values.email,
+          password: values.password,
+        }),
+      );
+      user = result.user;
+      data = null;
+      await reload();
+      render();
+      return;
+    }
+    if (kind === "onboard") {
+      validateTimezone(values.timezone);
+      await rpc("onboard_student", {
+        p_name: values.name,
+        p_course: values.course,
+        p_topic: values.topic,
+        p_practice: values.practice_key || null,
+        p_timezone: values.timezone,
+        p_minutes: Number(values.daily_minutes),
+        p_time: values.checkin_time,
+        p_research: values.research_consent === "on",
+      });
+      await reload();
+      navigate("home");
+      notify("Your learning space is ready.");
+      return;
+    }
+    if (kind === "course") {
+      await insert("courses", {
+        user_id: user.id,
+        title: values.title.trim(),
+        priority: Number(values.priority),
+      });
+      await reload();
+      render();
+      return;
+    }
+    if (kind === "topic") {
+      await insert("topics", {
+        user_id: user.id,
+        course_id: values.course_id,
+        title: values.title.trim(),
+        practice_key: values.practice_key || null,
+      });
+      await reload();
+      render();
+      return;
+    }
+    if (kind === "note") {
+      await insert("notes", {
+        user_id: user.id,
+        topic_id: values.topic_id || null,
+        content: values.content.trim(),
+      });
+      await reload();
+      render();
+      notify("Note saved.");
+      return;
+    }
+    if (kind === "practice") {
+      const q = selectedQuestion();
+      if (!q) throw new Error("Select a practice topic.");
+      const request =
+        form.dataset.answer === values.answer && form.dataset.request
+          ? form.dataset.request
+          : crypto.randomUUID();
+      form.dataset.request = request;
+      form.dataset.answer = values.answer;
+      practiceResult = await rpc("submit_practice", {
+        p_request: request,
+        p_topic: currentTopic().id,
+        p_question: q.id,
+        p_answer: values.answer,
+      });
+      await reload();
+      render();
+      return;
+    }
+    if (kind === "checkin-answer") {
+      const responses = [...activeCheckin.responses];
+      responses[checkinStep] = values.answer.trim();
+      const result = await rpc("save_checkin", {
+        p_id: activeCheckin.id,
+        p_topic: values.topic_id || activeCheckin.topic_id,
+        p_responses: responses,
+        p_summary: "",
+        p_next_task: "",
+        p_complete: false,
+      });
+      activeCheckin = result;
+      checkinStep++;
+      render();
+      return;
+    }
+    if (kind === "checkin-complete") {
+      const result = await server("student", {
+        action: "complete-checkin",
+        id: activeCheckin.id,
+        topic_id: activeCheckin.topic_id,
+        responses: activeCheckin.responses,
+        summary: values.summary,
+        next_task: values.next_task,
+      });
+      activeCheckin = result.checkin;
+      await reload();
+      render();
+      notify("Check-in and next task saved.");
+      return;
+    }
+    if (kind === "profile") {
+      validateTimezone(values.timezone);
+      checked(
+        await client
+          .from("profiles")
+          .update({
+            name: values.name.trim(),
+            institution: values.institution,
+            department: values.department,
+            programme: values.programme,
+            semester: values.semester,
+            daily_minutes: Number(values.daily_minutes),
+            timezone: values.timezone,
+            checkin_time: values.checkin_time,
+            reminder_enabled: values.reminder_enabled === "on",
+            research_consent: values.research_consent === "on",
+          })
+          .eq("id", user.id),
+      );
+      await reload();
+      render();
+      notify("Preferences saved.");
+      return;
+    }
+    if (kind === "delete") {
+      await server("student", { confirmation: values.confirmation }, "DELETE");
+      await client.auth.signOut({ scope: "local" });
+      user = null;
+      data = null;
+      activeCheckin = null;
+      messages = [];
+      revision++;
+      render();
+      notify("Your account and cloud records were deleted.");
+      return;
+    }
+    if (kind === "ai") {
+      if (!selectedSession) {
+        const s = await insert("conversation_sessions", {
+          user_id: user.id,
+          mode: chatMode,
+          topic_id: currentTopic()?.id || null,
+          title: values.content.slice(0, 80),
+        });
+        selectedSession = s.id;
+      }
+      const request = form.dataset.request || crypto.randomUUID();
+      form.dataset.request = request;
+      let failure;
+      try {
+        await server("ai-chat", {
+          session_id: selectedSession,
+          request_id: request,
+          content: values.content,
+        });
+      } catch (error) {
+        failure = error;
+      }
+      await reload();
+      await sessionMessages();
+      render();
+      if (failure) {
+        const retry = document.querySelector('[data-form="ai"]');
+        retry.elements.content.value = values.content;
+        if (!failure.status || failure.status === 409)
+          retry.dataset.request = request;
+        throw failure;
+      }
+    }
+  });
+});
+function validateTimezone(value) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value }).format();
+  } catch {
+    throw new Error("Enter a valid timezone, such as Asia/Dhaka.");
+  }
+}
+window.addEventListener("hashchange", () => {
+  notify("");
+  render();
+  window.scrollTo(0, 0);
+});
+window.addEventListener("online", () =>
+  notify("Connection restored. Retry any unsaved action."),
+);
+window.addEventListener("offline", () =>
+  notify(
+    "You are offline. Cloud changes will save after you reconnect and retry.",
+  ),
+);
+async function start() {
+  shell('<section class="page"><h1>Opening your study space…</h1></section>');
+  if (!(await connect())) {
+    shell(
+      '<section class="page"><p class="eyebrow">Asikon Phase 1</p><h1>Your learning space<br><em>is getting ready.</em></h1><article class="card stack"><h2>Cloud accounts are being connected</h2><p>Registration and saved student records will be available once Supabase setup is complete.</p><button class="primary" type="button" onclick="location.reload()">Check again</button></article></section>',
+    );
+    return;
+  }
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      recovery = true;
+      setTimeout(() => render(), 0);
+    }
+    if (event === "SIGNED_OUT") {
+      user = null;
+      data = null;
+      messages = [];
+      selectedSession = "";
+      activeCheckin = null;
+      revision++;
+      root.replaceChildren();
+      setTimeout(() => render(), 0);
+      return;
+    }
+    setTimeout(
+      () => changeUser(session).catch((error) => notify(error.message)),
+      0,
+    );
+  });
+  const session = checked(await client.auth.getSession()).session;
+  await changeUser(session);
+  reminderTimer = setInterval(() => {
+    if (!user || !data?.profile) return;
+    const dayKey = "asikon-reminder-" + user.id;
+    if (
+      reminderDue(
+        data.profile,
+        localStorage.getItem(dayKey),
+        Number(localStorage.getItem("asikon-snooze-" + user.id) || 0),
+      )
+    ) {
+      localStorage.setItem(dayKey, localDate(data.profile.timezone));
+      notify("Your daily check-in is ready. Open Chat when you have a moment.");
+    }
+  }, 15000);
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((r) => r.update())
+      .catch(() => {});
+}
+start().catch((error) => {
+  shell(
+    `<section class="page"><h1>Let’s reconnect.</h1><p>${esc(error.message)}</p><button class="primary" onclick="location.reload()">Retry</button></section>`,
+  );
+  notify(error.message);
+});

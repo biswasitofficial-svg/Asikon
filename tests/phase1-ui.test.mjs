@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
+import {build} from '../docs/node_modules/esbuild/lib/main.js';
+
+const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
+  name:'cloud-fixture',setup(build){
+    build.onResolve({filter:/\.\/cloud\.js$/},()=>({path:'fixture',namespace:'fixture'}));
+    build.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`const fixture=globalThis.testCloud; export const client=fixture.client; export const connect=fixture.connect; export const checked=fixture.checked; export const snapshot=fixture.snapshot; export const rpc=fixture.rpc; export const server=fixture.server; export const insert=fixture.insert; export const allRows=fixture.allRows; export const legacyNotes=()=>[];`}));
+  }
+}]});
+
+test('student can navigate, practise, resume check-in and sign out without private content remaining',async()=>{
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  const window=dom.window;window.scrollTo=()=>{};
+  const now=new Date().toISOString(), uid='student-a';
+  const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
+  let authCallback;
+  window.testCloud={
+    checked:result=>{if(result.error)throw result.error;return result.data;},
+    connect:async()=>true,snapshot:async()=>structuredClone(state),allRows:async name=>state[name],
+    client:{auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}}},
+    rpc:async(name,args)=>{
+      if(name==='submit_practice'){
+        const row={id:args.p_request,topic_id:args.p_topic,correct:args.p_answer==='5/6',answer:args.p_answer,created_at:now};state.attempts.push(row);return row;
+      }
+      if(name==='save_checkin'){
+        const row={id:args.p_id,topic_id:args.p_topic,responses:args.p_responses,summary:args.p_summary,next_task:args.p_next_task,status:'draft',created_at:now,local_date:now.slice(0,10)};
+        state.checkins=[row];return structuredClone(row);
+      }
+    },
+    server:async(path,body)=>{
+      if(body.action==='complete-checkin'){
+        const row={...state.checkins[0],status:'completed',summary:body.summary,next_task:body.next_task,completed_at:now};state.checkins=[row];return {checkin:row};
+      }
+    }
+  };
+  window.eval(bundle.outputFiles[0].text);
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,25));
+  const click=async(selector)=>{const node=window.document.querySelector(selector);assert.ok(node,selector);node.click();await pause();};
+  await pause();
+  assert.match(window.document.body.textContent,/Hello, Alex/);
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5);
+  await click('a[href="#learn"]');
+  await click('[data-action="topic"]');
+  assert.match(window.document.body.textContent,/What is 1\/2/);
+  const practice=window.document.querySelector('[data-form="practice"]');practice.elements.answer.value='5/6';
+  practice.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  assert.equal(state.attempts.length,1);assert.match(window.document.body.textContent,/Correct answer/);
+  await click('a[href="#chat"]');await click('[data-action="begin-checkin"]');
+  for(let i=0;i<7;i++){
+    const form=window.document.querySelector('[data-form="checkin-answer"]');assert.ok(form);
+    form.elements.answer.value=i===5?'3':`Response ${i+1}`;
+    form.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  }
+  const complete=window.document.querySelector('[data-form="checkin-complete"]');assert.ok(complete);
+  complete.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  assert.equal(state.checkins[0].status,'completed');assert.match(window.document.body.textContent,/Check-in complete/);
+  await click('a[href="#insight"]');assert.match(window.document.body.textContent,/Learning/);
+  await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
+  await click('[data-action="signout"]');
+  assert.match(window.document.body.textContent,/Welcome back/);
+  assert.doesNotMatch(window.document.body.textContent,/student@example.test|Response 1/);
+  dom.window.close();
+});

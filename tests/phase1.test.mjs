@@ -1,0 +1,280 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "../docs/node_modules/@electric-sql/pglite/dist/index.js";
+import {
+  localDate,
+  topicEvidence,
+  routeName,
+  checkinSummary,
+  reminderDue,
+  escapeText,
+} from "../docs/src/core.js";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+
+test("local day, provisional estimates and reminder controls", () => {
+  assert.equal(
+    localDate("Asia/Dhaka", new Date("2026-12-07T20:00Z")),
+    "2026-12-08",
+  );
+  assert.equal(routeName("#dashboard"), "insight");
+  assert.equal(routeName("#ai-chat"), "chat");
+  const topic = { id: "a" };
+  assert.equal(
+    topicEvidence(topic, [
+      { topic_id: "a", correct: true, created_at: "2026-12-07" },
+    ]).label,
+    "Learning",
+  );
+  assert.equal(
+    topicEvidence(
+      topic,
+      [1, 2, 3].map((n) => ({
+        topic_id: "a",
+        correct: true,
+        created_at: `2026-12-0${n}`,
+      })),
+    ).label,
+    "Stable practice",
+  );
+  assert.equal(
+    reminderDue(
+      { timezone: "UTC", reminder_enabled: true, checkin_time: "19:00" },
+      null,
+      0,
+      new Date("2026-12-07T19:05Z"),
+    ),
+    true,
+  );
+  assert.equal(
+    reminderDue(
+      { timezone: "UTC", reminder_enabled: true, checkin_time: "19:00" },
+      "2026-12-07",
+      0,
+      new Date("2026-12-07T19:05Z"),
+    ),
+    false,
+  );
+  assert.equal(
+    reminderDue(
+      { timezone: "UTC", reminder_enabled: false, checkin_time: "19:00" },
+      null,
+      0,
+      new Date("2026-12-07T19:05Z"),
+    ),
+    false,
+  );
+  assert.match(checkinSummary(["Fractions"]), /Fractions/);
+  assert.equal(escapeText("<script>"), "&lt;script&gt;");
+});
+
+test("PostgreSQL ownership, transactions, retries and cloud learning cycle", async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+    grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
+    insert into auth.users values('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');`);
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612070001_phase1.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const first = "11111111-1111-4111-8111-111111111111",
+    second = "22222222-2222-4222-8222-222222222222";
+  async function asUser(id) {
+    await db.exec(
+      `reset role;set role authenticated;select set_config('request.jwt.claim.sub','${id}',false);`,
+    );
+  }
+  const query = (sql, args = []) => db.query(sql, args);
+  await asUser(first);
+  await query(
+    `select public.onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
+  );
+  await query(
+    `select public.onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
+  );
+  assert.equal((await query("select * from public.courses")).rows.length, 1);
+  const topic = (await query("select * from public.topics")).rows[0].id;
+  const attempt = "33333333-3333-4333-8333-333333333333";
+  await query(`select public.submit_practice($1,$2,'fractions-1','4/6')`, [
+    attempt,
+    topic,
+  ]);
+  await query(`select public.submit_practice($1,$2,'fractions-1','4/6')`, [
+    attempt,
+    topic,
+  ]);
+  assert.equal((await query("select * from public.attempts")).rows.length, 1);
+  assert.equal(
+    (await query("select * from public.attempts")).rows[0].correct,
+    false,
+  );
+  await assert.rejects(
+    query(`select public.submit_practice($1,$2,'fractions-1','5/6')`, [
+      attempt,
+      topic,
+    ]),
+    /Request conflict/,
+  );
+  await assert.rejects(
+    query(
+      `insert into public.attempts(id,user_id,topic_id,question_id,answer,correct) values(gen_random_uuid(),$1,$2,'fractions-1','5/6',true)`,
+      [first, topic],
+    ),
+    /permission denied/,
+  );
+  await query("select public.generate_daily_plan()");
+  await query("select public.generate_daily_plan()");
+  const tasks = (await query("select * from public.tasks")).rows;
+  assert.equal(tasks.length, 1);
+  assert.match(tasks[0].reason, /latest practice/);
+  await query(`select public.change_task($1,'completed',null)`, [tasks[0].id]);
+  await query(`select public.change_task($1,'completed',null)`, [tasks[0].id]);
+  assert.equal(
+    (
+      await query(
+        `select * from public.activity_events where kind='task_completed'`,
+      )
+    ).rows.length,
+    1,
+  );
+  const checkin = "44444444-4444-4444-8444-444444444444";
+  await query(
+    `select public.save_checkin($1,$2,'["Math"]'::jsonb,'','',false)`,
+    [checkin, topic],
+  );
+  await assert.rejects(
+    query(
+      `select public.save_checkin($1,$2,'["Math"]'::jsonb,'summary','Review',true)`,
+      [checkin, topic],
+    ),
+    /Complete all seven/,
+  );
+  const responses = JSON.stringify([
+    "Math",
+    "Half",
+    "Fractions",
+    "Add denominators?",
+    "4/6",
+    "2",
+    "Review fractions",
+  ]);
+  await query(
+    `select public.save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
+    [checkin, topic, responses],
+  );
+  await query(
+    `select public.save_checkin($1,$2,$3::jsonb,'My summary','Review fractions',true)`,
+    [checkin, topic, responses],
+  );
+  assert.equal(
+    (
+      await query(`select * from public.tasks where source_key=$1`, [
+        "checkin:" + checkin,
+      ])
+    ).rows.length,
+    1,
+  );
+  await query(`select public.import_legacy('["Old demo note"]'::jsonb)`);
+  await query(`select public.import_legacy('["Old demo note"]'::jsonb)`);
+  assert.equal((await query("select * from public.notes")).rows.length, 1);
+  await asUser(second);
+  await query(
+    `select public.onboard_student('Student Two','Physics','Motion',null,'UTC',20,'18:00',false)`,
+  );
+  assert.equal((await query("select * from public.attempts")).rows.length, 0);
+  assert.equal((await query("select * from public.notes")).rows.length, 0);
+  await assert.rejects(
+    query(`select public.change_task($1,'completed',null)`, [tasks[0].id]),
+    /Task unavailable/,
+  );
+  await assert.rejects(
+    query(
+      `insert into public.topics(user_id,course_id,title) values($1,$2,'Forged link')`,
+      [
+        second,
+        await (async () => {
+          await asUser(first);
+          const c = (await query("select id from public.courses")).rows[0].id;
+          await asUser(second);
+          return c;
+        })(),
+      ],
+    ),
+    /foreign key/,
+  );
+  await assert.rejects(
+    query(
+      `select public.submit_practice(gen_random_uuid(),$1,'fractions-1','5/6')`,
+      [topic],
+    ),
+    /unavailable/,
+  );
+  await assert.rejects(
+    query(`select public.finish_ai_request($1,gen_random_uuid(),'fake',true)`, [
+      second,
+    ]),
+    /permission denied/,
+  );
+  await asUser(first);
+  const session = (
+    await query(
+      `insert into public.conversation_sessions(user_id,mode) values($1,'tutor') returning id`,
+      [first],
+    )
+  ).rows[0].id;
+  const request = "55555555-5555-4555-8555-555555555555";
+  assert.equal(
+    (
+      await query(
+        `select public.begin_ai_request($1,$2,'Explain fractions') as r`,
+        [request, session],
+      )
+    ).rows[0].r.status,
+    "new",
+  );
+  assert.equal(
+    (
+      await query(
+        `select public.begin_ai_request($1,$2,'Explain fractions') as r`,
+        [request, session],
+      )
+    ).rows[0].r.status,
+    "pending",
+  );
+  assert.equal((await query("select * from public.messages")).rows.length, 1);
+  await db.exec("reset role");
+  await query(`delete from auth.users where id=$1`, [first]);
+  assert.equal((await query("select * from public.messages")).rows.length, 0);
+  assert.equal((await query("select * from public.attempts")).rows.length, 0);
+  assert.equal((await query("select * from public.checkins")).rows.length, 0);
+  await db.close();
+});
+
+test("private server endpoints reject requests without a session", async () => {
+  for (const path of ["student", "ai-chat"]) {
+    const handler = require(`../docs/api/${path}.js`);
+    let status, body;
+    const res = {
+      setHeader() {},
+      status(value) {
+        status = value;
+        return this;
+      },
+      json(value) {
+        body = value;
+        return this;
+      },
+    };
+    await handler({ method: "POST", headers: {}, body: {} }, res);
+    assert.equal(status, 401);
+    assert.match(body.error, /sign in/i);
+  }
+});
