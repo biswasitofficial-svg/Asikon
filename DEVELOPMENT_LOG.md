@@ -2,6 +2,18 @@
 
 This is the ongoing engineering handover record. Times use UTC and Asia/Dhaka (UTC+06:00). Entries distinguish implementation, test evidence, deployment and unresolved work. Code/test references are engineering citations, not academic literature citations. No secrets or learner records belong here.
 
+## 2026-12-08 14:45:24 UTC / 2026-12-08 20:45:24 Asia/Dhaka — Live browser and latest code verified
+
+- Cloud Browser became available during this continuation. Opened `https://asikon.vercel.app/` and observed the loading screen advance to “Welcome back”, with Email, Password, Sign in, Create an account and Forgot password controls. The final page was not blank; the live tab was marked for user review. No credentials were entered and no private learner records were accessed.
+- The primary-domain release endpoint now reports `phase2-3`, commit [`7c16abc`](https://github.com/biswasitofficial-svg/Asikon/commit/7c16abcc0accc464668b9d9fa8aa963433ee98b1). Two newer commits had arrived since this log was last updated. They were preserved; this continuation modifies documentation only.
+- Rechecked the latest `7c16abc` source in an isolated worktree. `npm run build`, `npm run test:ui` (all six test files passed), `npm run test:production-startup` (the production startup test file passed), and `npm run verify:build` (19 required runtime files) completed successfully. [5][6][10]
+- This live desktop-browser observation supersedes the earlier Cloud Browser limitation for the current session. The initial failure cause on the reporting physical phone remains unconfirmed, and that phone has not been inspected.
+
+### Intervening changes — reconstructed from Git metadata
+
+- **2026-12-08 13:17:55 UTC / 19:17:55 Asia/Dhaka:** [`7c16abc` — Fix profile cache updates and speed up Asikon](https://github.com/biswasitofficial-svg/Asikon/commit/7c16abcc0accc464668b9d9fa8aa963433ee98b1). Updates profile/cache handling, startup and worker resources, asset/release versions, and the related cloud/UI/startup verification files. The complete diff is the source of truth; this entry documents an existing commit rather than claiming those changes were implemented in this continuation.
+- **2026-12-08 12:49:01 UTC / 18:49:01 Asia/Dhaka:** [`40c2367` — Add social-style student profile dashboard](https://github.com/biswasitofficial-svg/Asikon/commit/40c23673c7721e70fdcda0b101bb0eff1210fcb3). Adds the profile dashboard implementation, corresponding styles and UI regression assertions in `docs/src/main.js`, `docs/phase1.css` and `tests/phase1-ui.test.mjs`. Timestamp is the Git commit time, not an inferred work-session duration.
+
 ## 2026-12-08 12:33:18 UTC / 2026-12-08 18:33:18 Asia/Dhaka — Startup repair published and production artifact verified
 
 - Published repair commit [`ac3f3e6`](https://github.com/biswasitofficial-svg/Asikon/commit/ac3f3e65f819d48beea990a0ccc32f6455d626c0) to GitHub `main`. Vercel production deployment `dpl_3c3YHaEYx1mceXN2KF7MfAT6ijsv` reported READY and the primary domain returned `{"version":"phase2-2","commit":"ac3f3e65f819d48beea990a0ccc32f6455d626c0"}` from [release metadata](https://asikon.vercel.app/release.json).
