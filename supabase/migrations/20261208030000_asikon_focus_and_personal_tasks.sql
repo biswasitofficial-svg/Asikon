@@ -1,4 +1,4 @@
-create table public.asikon_focus_sessions (
+create table if not exists public.asikon_focus_sessions (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references public.asikon_profiles(id) on delete cascade,
  duration_seconds integer not null check(duration_seconds between 1 and 7200),
@@ -10,10 +10,12 @@ comment on table public.asikon_focus_sessions is 'Student-recorded focus timer s
 alter table public.asikon_focus_sessions enable row level security;
 revoke all on public.asikon_focus_sessions from anon,authenticated;
 grant select,insert on public.asikon_focus_sessions to authenticated;
+drop policy if exists asikon_focus_sessions_read_own on public.asikon_focus_sessions;
 create policy asikon_focus_sessions_read_own on public.asikon_focus_sessions for select to authenticated using((select auth.uid())=user_id);
+drop policy if exists asikon_focus_sessions_insert_own on public.asikon_focus_sessions;
 create policy asikon_focus_sessions_insert_own on public.asikon_focus_sessions for insert to authenticated with check((select auth.uid())=user_id);
 create index asikon_focus_sessions_owner_day on public.asikon_focus_sessions(user_id,local_date desc,started_at desc);
-create function public.asikon_add_personal_task(p_title text,p_due_date date,p_minutes integer,p_topic uuid default null)
+create or replace function public.asikon_add_personal_task(p_title text,p_due_date date,p_minutes integer,p_topic uuid default null)
 returns public.asikon_tasks language plpgsql security definer set search_path='' as $$
 declare t public.asikon_tasks;
 begin
@@ -26,7 +28,7 @@ begin
  values(auth.uid(),p_topic,trim(p_title),'Added by you','Complete this task and reflect on what you learned.',p_minutes,p_due_date,'planned','personal:'||gen_random_uuid()::text) returning * into t;
  return t;
 end $$;
-create function public.asikon_remove_personal_task(p_id uuid) returns void language plpgsql security definer set search_path='' as $$
+create or replace function public.asikon_remove_personal_task(p_id uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
  delete from public.asikon_tasks where id=p_id and user_id=auth.uid() and source_key like 'personal:%';
