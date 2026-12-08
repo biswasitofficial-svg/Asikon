@@ -60,12 +60,12 @@ for (const name of forbidden) {
 
 const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
 const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
-assert.match(html, /\/phase1\.js\?v=21/);
-assert.match(html, /\/phase1\.css\?v=23/);
+assert.match(html, /\/phase1\.js\?v=22/);
+assert.match(html, /\/phase1\.css\?v=24/);
 assert.match(html, /\/bootstrap\.js\?v=3/);
 const worker = await (await import("node:fs/promises")).readFile(path.join(dist, "sw.js"), "utf8");
 assert.match(worker, /asikon-shell-v9/);
-assert.match(worker, /phase1\.js\?v=21/);
+assert.match(worker, /phase1\.js\?v=22/);
 const homeOutline = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
 const homeFilled = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
 assert.match(homeOutline, /stroke=/);
