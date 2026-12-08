@@ -103,6 +103,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="more-tab"][data-value="account"]');
   assert.match(window.document.body.textContent,/Settings & privacy/);
   await click('[data-action="more-tab"][data-value="overview"]');
+  await click('a[href="#home"]');
   let releaseRoute;
   routeGate={route:'profile',promise:new Promise(resolve=>releaseRoute=resolve)};
   await click('[aria-label="Open profile"]');
