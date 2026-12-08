@@ -90,7 +90,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('a[href="#chat"]');assert.equal(window.document.querySelectorAll('.bottom-nav a[href="#chat"]').length,1);assert.match(window.document.body.textContent,/Daily Check-in/);
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
-  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/What would you like to understand\?/);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/AI service is not connected/);
   const aiBottomBar=window.document.querySelector('.bottom-nav.chat-composer-nav');
   assert.ok(aiBottomBar,'AI Tutor should replace the bottom navigation with a chat composer');
   assert.equal(aiBottomBar.querySelectorAll('a').length,0,'AI Tutor bottom bar should not show navigation links');
