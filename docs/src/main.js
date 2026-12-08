@@ -197,26 +197,27 @@ function selectedQuestion() {
 }
 function shell(content, ready = true) {
   const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
-  const navigation = user && data?.profile
-    ? isAiChat
-      ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
-        '<form class="composer bottom-chat-composer" data-form="ai">' +
-        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
-        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
-        '</form></nav>'
-      : (() => {
-          const activeRoute = routeName(location.hash);
-          const activeNav = ["dashboard", "profile", "more"].includes(activeRoute) ? "more" : activeRoute === "learn" ? "learn" : "home";
-          return '<nav class="bottom-nav" aria-label="Main navigation">' +
-            ["home", "learn", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-              (activeNav === route ? 'aria-current="page"' : '') +
-              '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-            '</nav>';
-        })()
+  const mainNavigation = (() => {
+    const activeRoute = routeName(location.hash);
+    const activeNav = ["dashboard", "profile", "more"].includes(activeRoute)
+      ? "more" : activeRoute === "chat" ? "chat" : "home";
+    return '<nav class="bottom-nav" aria-label="Main navigation">' +
+      ["home", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+        (activeNav === route ? 'aria-current="page"' : '') +
+        '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+      '</nav>';
+  })();
+  const chatComposer = isAiChat
+    ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
+      '<form class="composer bottom-chat-composer" data-form="ai">' +
+      '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+      '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
+      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+      '</form></nav>'
     : "";
+  const navigation = user && data?.profile ? chatComposer + mainNavigation : "";
   const profileButton = user && data?.profile
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
     : "";
