@@ -40,4 +40,14 @@ assert.match(app,/class="nav-label"/);
 assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
+
+assert.match(app,/\["home", "learn", "chat", "more"\]/);
+assert.match(app,/class="chat-composer-dock"/);
+assert.match(app,/aria-label="Main navigation"/);
+assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+assert.match(css,/height: calc\(60px \+ env\(safe-area-inset-bottom\)\)/);
+assert.match(css,/min-height: 48px !important/);
+assert.match(css,/\.chat-composer-dock/);
+assert.doesNotMatch(app,/const navigation = user && data\?\.profile\s*\?\s*isAiChat\s*\?/);
+
 console.log("Asikon More hub navigation, unified Chat modes, dashboard tabs and authenticated AI endpoint checks passed.");
