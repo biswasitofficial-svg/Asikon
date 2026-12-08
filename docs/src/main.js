@@ -150,7 +150,7 @@ const navIcon = (route) => {
   const shapes = {
     chat: '<path class="icon-fill" d="M20.45 11.45a8.45 8.45 0 0 1-8.45 8.45c-1.1 0-2.15-.2-3.1-.58L4 20.5l1.35-4.05A8.45 8.45 0 1 1 20.45 11.45Z"/><circle class="icon-dot" cx="8.5" cy="11.5" r=".85"/><circle class="icon-dot" cx="12" cy="11.5" r=".85"/><circle class="icon-dot" cx="15.5" cy="11.5" r=".85"/>',
     dashboard: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
-    more: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    more: '<circle class="icon-fill" cx="7" cy="7" r="3.6"/><circle class="icon-fill" cx="17" cy="7" r="3.6"/><circle class="icon-fill" cx="7" cy="17" r="3.6"/><circle class="icon-fill" cx="17" cy="17" r="3.6"/>',
     profile: '<circle class="icon-fill" cx="12" cy="8" r="3.6"/><path class="icon-fill" d="M4 20.5c.45-3.8 3.35-6 8-6s7.55 2.2 8 6z"/>',
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (shapes[route] || shapes.home) + '</svg>';
@@ -209,9 +209,9 @@ function shell(content, ready = true) {
         '</form></nav>'
       : (() => {
           const activeRoute = routeName(location.hash);
-          const activeNav = ["dashboard", "profile"].includes(activeRoute) ? "more" : activeRoute;
+          const activeNav = ["dashboard", "profile", "more"].includes(activeRoute) ? "more" : activeRoute === "learn" ? "learn" : "home";
           return '<nav class="bottom-nav" aria-label="Main navigation">' +
-            ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+            ["home", "learn", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
               (activeNav === route ? 'aria-current="page"' : '') +
               '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
             '</nav>';
