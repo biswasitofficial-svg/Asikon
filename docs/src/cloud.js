@@ -1,13 +1,27 @@
 import { createClient } from "@supabase/supabase-js";
 
 export let client;
+async function fetchWithTimeout(input, options = {}) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  options.signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 15000);
+  try {
+    return await fetch(input, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", abort);
+  }
+}
 export async function connect() {
-  const response = await fetch("/api/config", { cache: "no-store" });
+  const response = await fetchWithTimeout("/api/config", { cache: "no-store" });
   if (!response.ok)
     throw new Error("Cloud configuration could not be loaded. Please retry.");
   const config = await response.json();
   if (!config.configured) return false;
   client = createClient(config.supabaseUrl, config.supabaseKey, {
+    global: { fetch: fetchWithTimeout },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

@@ -8,6 +8,19 @@ export const CHECKIN_QUESTIONS = [
   "What is a realistic task for your next study session?",
 ];
 export const ROUTES = ["home", "learn", "chat", "dashboard", "profile"];
+export async function withTimeout(operation, message, milliseconds = 15000) {
+  let timer;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), milliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export function routeName(hash) {
   const name = hash.replace(/^#/, "").split("/")[0];
   return (

@@ -18,6 +18,7 @@ import {
   checkinSummary,
   escapeText as esc,
   reminderDue,
+  withTimeout,
 } from "./core.js";
 import {
   browserDemoBackup, clearStudyState, demoNotes, finishFocus, readDemoBackup,
@@ -493,7 +494,7 @@ function render() {
 async function reload() {
   const version = ++revision;
   let next;
-  try { next = await snapshot(); }
+  try { next = await withTimeout(snapshot(), "Your learning record is taking too long to load. Please retry."); }
   catch (error) { if (!data) cloudError = true; throw error; }
   if (version !== revision) return;
   data = next;
@@ -554,7 +555,7 @@ async function changeUser(session) {
   selectedSession = "";
   activeCheckin = null;
   revision++;
-  root.replaceChildren();
+  shell('<section class="page"><h1>Loading your learning record…</h1><p>Your saved courses and progress will appear here shortly.</p></section>');
   if (user) {
     loading = true;
     try {
@@ -1202,6 +1203,7 @@ async function start() {
       setTimeout(() => render(), 0);
     }
     if (event === "SIGNED_OUT") {
+      loading = false;
       user = null;
       data = null;
       messages = [];
@@ -1210,8 +1212,7 @@ async function start() {
       selectedSession = "";
       activeCheckin = null;
       revision++;
-      root.replaceChildren();
-      setTimeout(() => render(), 0);
+      render();
       return;
     }
     setTimeout(
@@ -1219,7 +1220,7 @@ async function start() {
       0,
     );
   });
-  const session = checked(await client.auth.getSession()).session;
+  const session = checked(await withTimeout(client.auth.getSession(), "Sign-in is taking too long. Please retry.")).session;
   await changeUser(session);
   setInterval(() => {
     const clock = root.querySelector("[data-focus-clock]");

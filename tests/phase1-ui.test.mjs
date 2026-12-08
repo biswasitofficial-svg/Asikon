@@ -10,16 +10,47 @@ const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta
   }
 }]});
 
+test('stalled cloud loading shows Retry and sign-out clears a pending load', async(t)=>{
+  for (const signOutDuringLoad of [false,true]) {
+    const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+    t.after(()=>dom.window.close());
+    const window=dom.window;
+    const realTimeout=window.setTimeout.bind(window);
+    window.setTimeout=(callback,delay,...args)=>realTimeout(callback,delay===15000?30:delay,...args);
+    window.scrollTo=()=>{};
+    let authCallback, release;
+    window.testCloud={
+      connect:async()=>true,
+      checked:result=>result.data,
+      snapshot:()=>new Promise(resolve=>{release=resolve;}),
+      client:{auth:{getSession:async()=>({data:{session:{user:{id:'stalled-user',email:'private@example.test'}}}}),onAuthStateChange:callback=>{authCallback=callback;}}}
+    };
+    window.eval(bundle.outputFiles[0].text);
+    await new Promise(resolve=>setTimeout(resolve,10));
+    assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
+    if(signOutDuringLoad) {
+      authCallback('SIGNED_OUT',null);
+      assert.match(window.document.body.textContent,/Welcome back/);
+      release({profile:null});
+    }
+    await new Promise(resolve=>setTimeout(resolve,50));
+    assert.ok(window.document.getElementById('app-root').textContent.trim());
+    assert.match(window.document.body.textContent,signOutDuringLoad?/Welcome back/:/Retry loading/);
+    assert.doesNotMatch(window.document.body.textContent,/private@example.test/);
+  }
+});
+
 test('student can navigate, practise, resume check-in and sign out without private content remaining',{timeout:60000},async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(() => dom.window.close());
   const window=dom.window;window.scrollTo=()=>{};
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
-  let authCallback;
+  let authCallback, releaseSnapshot;
+  const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
   window.testCloud={
     checked:result=>{if(result.error)throw result.error;return result.data;},
-    connect:async()=>true,snapshot:async()=>structuredClone(state),allRows:async name=>state[name],
+    connect:async()=>true,snapshot:async()=>{await firstSnapshot;return structuredClone(state);},allRows:async name=>state[name],
     client:{auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}}},
     rpc:async(name,args)=>{
       if(name==='submit_practice'){
@@ -51,8 +82,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const pause=()=>new Promise(resolve=>setTimeout(resolve,25));
   const click=async(selector)=>{const node=window.document.querySelector(selector);assert.ok(node,selector);node.click();await pause();};
   await pause();
+  assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
+  releaseSnapshot();
+  await pause();
   assert.match(window.document.body.textContent,/Hello, Alex/);
-  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5);
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
   await click('a[href="#learn"]');
   await click('[data-action="topic"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
@@ -109,12 +143,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(aiBottomBar.querySelector('[data-action="voice-input"]').hidden,true,'Microphone should switch to Send while typing');
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-mode"][data-value="checkin"]');
-  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5,'Daily Check-in should restore the five-item navigation');
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4,'Daily Check-in should restore the four-item navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
-  await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
+  await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
   await click('a[href="#dashboard"]');
-  await click('a[href="#profile"]');
+  await click('[aria-label="Open profile"]');
   await click('[data-action="read-demo"]');
   assert.match(window.document.body.textContent,/Old task/);
   assert.match(window.document.body.textContent,/current account records are unchanged/i);
