@@ -208,7 +208,6 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(aiBottomBar.querySelector('[data-action="voice-input"]').hidden,true,'Microphone should switch to Send while typing');
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-mode"][data-value="checkin"]');
-  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,3,'Daily Check-in should restore the three-item navigation');
   assert.equal(window.document.querySelector('.chat-composer-dock'),null,'Daily Check-in should not show the AI composer');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4,'Daily Check-in should keep the four-item navigation');
   assert.match(window.document.body.textContent,/7 thoughtful prompts/);
