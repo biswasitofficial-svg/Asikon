@@ -1,3 +1,4 @@
+import { VoiceCheckin } from "./voice.js";
 import {
   connect,
   client,
@@ -41,6 +42,28 @@ let learnTab = "courses",
   selectedTopic = "",
   selectedSession = "",
   messages = [];
+let detailLimit = 200, routeLoading = false, voiceModalOpen = false, voiceDraft = "";
+const voice = new VoiceCheckin({request:server,
+ onState(state,message) {
+   const label=document.getElementById("voice-state"); if(label) label.textContent=message;
+   document.querySelectorAll('[data-action="start-realtime"]').forEach(b=>b.disabled=["connecting","active"].includes(state));
+   document.querySelectorAll('[data-action="end-voice"],[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
+ },
+ onDraft(summary) { voiceDraft=summary;const field=document.getElementById("voice-summary"); if(field) field.value=summary; }
+});
+function syncNativeSchedule() {
+ const bridge=window.AsikonAndroid;
+ if(!bridge) return;
+ if(!user || !data?.profile) {bridge.pause();return;}
+ if(data._route==="home") return;
+ const enabled=data.call_preferences?.find(p=>p.user_id===user.id)?.enabled;
+ if(enabled) bridge.schedule(data.profile.checkin_time.slice(0,5), data.profile.timezone, user.id);
+ else bridge.pause();
+}
+window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
+function voiceDialog() {
+ return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title"><h2 id="voice-title">Voice check-in</h2><p>A two-way study conversation, up to 15 minutes. Your microphone audio is processed by the AI voice provider. Asikon saves only the summary you approve.</p><p id="voice-state" role="status">'+(voice.state==='active'?'Voice check-in connected.':'Ready when you are.')+'</p><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label><div class="task-actions">'+button("Start conversation","start-realtime",["active","connecting"].includes(voice.state)?"disabled":"","primary")+button("Mute","mute-voice",voice.state!=="active"?"disabled":"")+button("End","end-voice",voice.state!=="active"?"disabled":"")+'</div><form data-form="voice-summary" class="stack"><label>Review your session summary<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form><div class="task-actions">'+button("Use voice typing","start-voice")+button("Close","close-voice")+'</div></dialog>';
+}
 let questionId = "",
   practiceResult = null,
   busy = false,
@@ -188,15 +211,31 @@ function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
 function home() {
-  const p = data.profile,
-    today = localDate(p.timezone);
-  const tasks = data.tasks
-    .filter((t) => t.status !== "completed" && t.due_date <= today)
-    .sort((a, b) => a.due_date.localeCompare(b.due_date))
-    .slice(0, 3);
-  const latest = data.checkins[0];
-  const completed = data.tasks.filter((t) => t.status === "completed").length;
-  return `<section class="page"><p class="eyebrow">${new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", timeZone: p.timezone }).format(new Date())}</p><h1>Hello, ${esc(p.name.split(" ")[0])}.<br><em>One step today.</em></h1><article class="hero"><div class="study-art" aria-hidden="true"><img src="/assets/study.jpg" alt="" width="600" height="600"></div><div class="hero-content"><p class="hero-meta">Daily focus · ${p.daily_minutes} minutes</p><h2>${tasks.length ? "Your next<br><em>good session.</em>" : "Make space<br><em>to learn.</em>"}</h2><p>${tasks.length ? esc(tasks[0].title) : "Add a topic, then build a small plan for today."}</p>${button(latest?.status === "draft" ? "Continue check-in" : "Start daily check-in", "checkin", "", "primary")}</div></article><div class="section-head"><h2>Today’s plan</h2>${button("Build today’s plan", "plan")}</div>${tasks.length ? tasks.map(taskMarkup).join("") : empty("Your daily plan starts with a course and a topic. Add them in Learn, then build your plan.")}<details class="card"><summary>Full plan & upcoming</summary>${data.tasks.length ? data.tasks.map(taskMarkup).join("") : empty("No tasks yet.")}</details>${card("Check-in schedule", `<p>${p.reminder_enabled ? "Daily at " + p.checkin_time.slice(0, 5) : "Reminders are paused"} · ${esc(p.timezone)}</p><p class="small">Reminders appear while this app is open.</p><div class="task-actions">${button("Change time", "go", 'data-route="profile"')}${button("Snooze 30 minutes", "snooze")}</div>`)}<div class="metric-grid"><article class="card metric"><strong>${completed}</strong><span>Tasks completed</span></article><article class="card metric"><strong>${activeDays()}</strong><span>Active days this week</span></article></div><div class="home-shortcuts">${button(icon("chats-circle") + "<strong>Ask your tutor</strong><span>Explain & understand</span>", "tutor", "", "card shortcut")}${button(icon("notebook") + "<strong>Continue learning</strong><span>Courses & practice</span>", "go", 'data-route="learn"', "card shortcut")}</div></section>`;
+  const p = data.profile, today = localDate(p.timezone);
+  const summary = data.home_summary || {};
+  const todayTasks = summary.today_tasks || data.tasks.filter(t => t.due_date === today);
+  const tasks = (summary.next_tasks || data.tasks.filter(t => t.status !== "completed" && t.due_date <= today).sort((a,b) => a.due_date.localeCompare(b.due_date))).slice(0,3);
+  const latest = data.checkins.find(c => c.local_date === today);
+  const done = summary.today_completed ?? todayTasks.filter(t => t.status === "completed").length;
+  const total = summary.today_total ?? todayTasks.length;
+  const progress = total ? Math.round(done / total * 100) : 0;
+  const pending = latest?.status === "draft";
+  const checkedIn = latest?.status === "completed";
+  const checkinLabel = pending ? "Continue check-in" : checkedIn ? "Review check-in" : "Start daily check-in";
+  const due = p.reminder_enabled && !checkedIn && reminderDue(p, null, 0);
+  const upcoming = summary.upcoming || data.tasks.filter(t => t.status !== "completed" && t.due_date > today).sort((a,b) => a.due_date.localeCompare(b.due_date)).slice(0,3);
+  const feedback = data.teacher_reviews?.[0];
+  const announcements = data.announcements || [];
+  const visibleUpdates = announcements.filter(n => { try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; } });
+  return '<section class="page home-overview"><header class="home-welcome"><div><p class="eyebrow">' + new Intl.DateTimeFormat("en",{weekday:"long",month:"short",day:"numeric",timeZone:p.timezone}).format(new Date()) + '</p><h1>Hello, ' + esc(p.name.split(" ")[0]) + '<em>.</em></h1><p>Your learning, all in one place.</p></div><span class="home-day-mark">' + icon("notebook") + '</span></header>' +
+    '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Let’s talk about your learning.' : tasks[0] ? esc(tasks[0].title) : 'Make a little room to learn.') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
+    '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
+    '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
+    '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
+    '<section class="card home-checkin"><p class="eyebrow">Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><p>Bring one question. Leave with a next step.</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
+    '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p><p class="small">Reviewed ' + dateLabel(feedback.created_at) + ' · ' + feedback.total_score + '/10</p>' : '<p class="small">No teacher review yet. Choose a verified teacher and share a report when you’re ready.</p>') + '</section>' +
+    '<section class="card"><div class="section-head"><h2>Upcoming</h2>' + button("Open planning","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(t=>'<div class="home-upcoming"><div><strong>'+esc(t.title)+'</strong><p class="small">'+esc(t.due_date)+' · '+t.minutes+' min</p></div>'+icon("alarm")+'</div>').join("") : '<p class="small">No upcoming tasks. Your next planned session will appear here.</p>') + '</section>' +
+    (visibleUpdates.length ? '<section class="home-updates" aria-label="Asikon updates"><p class="eyebrow">What’s new in Asikon</p>' + visibleUpdates.slice(0,2).map(n=>'<article class="card home-update"><div><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p></div>'+button("Dismiss","dismiss-update",'data-id="'+esc(n.id)+'" aria-label="Dismiss '+esc(n.title)+'"')+'</article>').join("")+'</section>' : '') + '</section>';
 }
 function activeDays() {
   const week = Date.now() - 7 * 86400000;
@@ -233,6 +272,7 @@ function learn() {
         "",
       )}<details class="card"><summary>Add a course</summary><form class="stack" data-form="course">${field("Course title", "title", "", "text", 'required maxlength="120"')}<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Save course</button></form></details><details class="card" open><summary>Add a topic</summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>${courseOptions()}</select></label>${field("Topic title", "title", "", "text", 'required maxlength="120"')}<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>${practiceOptions()}</select></label><button class="primary" ${data.courses.length ? "" : "disabled"}>Save topic</button></form></details>`;
   if (learnTab === "practice") content = practicePanel();
+  if (learnTab === "revision") content = revisionPanel();
   if (learnTab === "notes")
     content = `<form class="card stack" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>${topicOptions()}</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>${data.notes.map((n) => card(n.origin === "legacy_demo" ? "Imported demo note" : "Study note", `<p class="preserve">${esc(n.content)}</p><p class="small">${dateLabel(n.created_at)}</p>`)).join("") || empty("Your notes will appear here.")}`;
   return `<section class="page"><p class="eyebrow">Your learning space</p><h1>Learn with <em>purpose.</em></h1>${tabMarkup(
@@ -240,6 +280,7 @@ function learn() {
       ["courses", "Courses"],
       ["practice", "Practice"],
       ["notes", "Notes"],
+      ["revision", "Revision"],
     ],
     learnTab,
     "learn-tab",
@@ -305,7 +346,7 @@ function chat() {
     '<p class="sidebar-label">Learning tools</p><div class="chat-sidebar-modes">' + modes + '</div>' +
     '<p class="sidebar-label">History</p><label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations"><option value="">New conversation</option>' + sessions + '</select>' +
     '<nav aria-label="App navigation">' + ROUTES.map(route => '<a href="#' + route + '">' + icon(icons[route]) + title[route] + '</a>').join("") + '</nav></dialog>' +
-    '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title"><h2 id="voice-title">Voice check-in</h2><p>Speak your study question to add it to your message. Review it before sending.</p><p class="small">Scheduled phone calls are not available yet.</p><div>' + button("Cancel", "close-voice") + button("Start speaking", "start-voice", '', "primary") + '</div></dialog>' +
+    voiceDialog() +
     content + '</section>';
 }
 function safeChatImageUrl(source) {
@@ -383,15 +424,37 @@ function reflectionCard() {
   return card("Study reflection", '<form class="stack" data-form="reflection"><label>What did you learn?<textarea name="learned" maxlength="400"></textarea></label><label>What was challenging?<textarea name="challenge" maxlength="400"></textarea></label><button class="primary">Save reflection</button></form>' +
     recent.map((r) => '<p class="preserve">' + esc(r.content.slice(reflectionPrefix.length)) + ' <small>' + dateLabel(r.created_at) + '</small></p>').join(""));
 }
+function teacherPanel() {
+ const teachers=data.teachers||[], links=data.teacher_links||[], reports=data.shared_reports||[], reviews=data.teacher_reviews||[];
+ const mine=links.filter(l=>l.user_id===user.id);
+ const teacher=teachers.some(t=>t.user_id===user.id&&t.verified);
+ const teacherName=id=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ const linkForm=teachers.filter(t=>t.user_id!==user.id&&!mine.some(l=>l.teacher_id===t.user_id));
+ return '<section class="teacher-workspace"><h2>Teacher support</h2><p class="small">Share only the report you choose. Your private conversations and full learning record stay private. Account verification is managed by the study administrator.</p>' +
+ (linkForm.length ? '<form data-form="teacher-link" class="card stack"><label>Choose a verified teacher<select name="teacher_id" required>'+linkForm.map(t=>'<option value="'+esc(t.user_id)+'">'+esc(t.display_name)+'</option>').join("")+'</select></label><label class="check-label"><input type="checkbox" name="consent" required> I agree to share reports I explicitly submit with this teacher.</label><button class="primary">Connect teacher</button></form>' : (!mine.length?empty("No verified teacher is available yet. Your learning records have not been shared."):"")) +
+ mine.map(l=>'<article class="card stack"><div class="section-head"><h3>'+esc(teacherName(l.teacher_id))+'</h3>'+button("Revoke sharing","revoke-teacher",'data-id="'+esc(l.id)+'"')+'</div><p class="small">Revoking removes shared reports and reviews from this link.</p><form data-form="share-report" class="stack"><input type="hidden" name="link_id" value="'+esc(l.id)+'"><label>Report to share<textarea name="content" minlength="10" maxlength="4000" required rows="4" placeholder="Describe the problem, learning evidence and proposed next task."></textarea></label><button>Share this report</button></form></article>').join("") +
+ card("Your feedback",reviews.filter(r=>r.user_id===user.id).map(r=>'<article class="group-row"><div><strong>'+esc(teacherName(r.teacher_id))+' · '+r.total_score+'/10</strong><p>'+esc(r.feedback)+'</p><p class="small">'+dateLabel(r.created_at)+'</p></div></article>').join("")||empty("No teacher review yet.")) +
+ (teacher ? card("Reports awaiting your review",reports.filter(r=>r.user_id!==user.id&&!reviews.some(v=>v.report_id===r.id)).map(r=>'<article class="teacher-report"><p class="preserve">'+esc(r.content)+'</p><form data-form="teacher-review" class="stack"><input type="hidden" name="report_id" value="'+esc(r.id)+'"><input type="hidden" name="student_id" value="'+esc(r.user_id)+'">'+[["identification","Weak-topic identification"],["relevance","Feedback relevance"],["accuracy","Recommendation accuracy"],["personalization","Personalization"],["safety","Safety and appropriateness"]].map(([key,label])=>'<label>'+label+'<select name="'+key+'" required><option value="">Choose score</option><option value="0">0 · Needs correction</option><option value="1">1 · Partly suitable</option><option value="2">2 · Suitable</option></select></label>').join("")+'<label>Feedback<textarea name="feedback" required minlength="3" maxlength="2000"></textarea></label><button class="primary">Save independent review</button></form></article>').join("")||empty("No shared reports are awaiting review.")) : '') + '</section>';
+}
+function revisionPanel() {
+ const latest=new Map();
+ [...data.attempts].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).forEach(a=>latest.set(a.topic_id+":"+a.question_id,a));
+ const unresolved=[...latest.values()].filter(a=>!a.correct);
+ return '<p class="small">Your latest incorrect answers, with the original explanation. A correct retry clears that question from this list. These are practice signals, not a mastery diagnosis.</p>' + (unresolved.map(a=>{
+ const topic=data.topics.find(t=>t.id===a.topic_id),q=data.practice_questions.find(q=>q.id===a.question_id);
+ return card(topic?.title||"Practice topic",'<p>'+esc(q?.prompt||"Review your saved answer")+'</p><p class="small">Your answer: '+esc(a.answer||"")+'</p><p>'+esc(q?.explanation||"Ask your tutor to help review this answer.")+'</p><p class="small">Suggested review: '+dateLabel(new Date(Date.parse(a.created_at)+86400000).toISOString())+'</p>'+button("Try again","topic",'data-id="'+esc(a.topic_id)+'"'));
+ }).join("")||empty("No unresolved practice answers. Keep checking your understanding over time."));
+}
 function dashboard() {
   const focus = studyState(localStorage, user.id);
   const focusSeconds = (data.focus_sessions || []).reduce((sum, item) => sum + item.duration_seconds, 0);
-  const completed = data.tasks.filter((task) => task.status === "completed").length;
+  const completed = data.home_summary?.completed_tasks ?? data.tasks.filter((task) => task.status === "completed").length;
   const openTasks = data.tasks.filter((task) => task.status !== "completed");
   const orderedTasks = [...data.tasks].sort((a, b) => a.due_date.localeCompare(b.due_date));
   const completedCheckins = data.checkins.filter((checkin) => checkin.status === "completed").length;
   let content = "";
-  if (dashboardTab === "planning") {
+  if (dashboardTab === "teacher") {content=teacherPanel();}
+  else if (dashboardTab === "planning") {
     content =
       '<div class="dashboard-panel-head"><div><p class="eyebrow">Your next small steps</p><h2>Make a plan that works.</h2><p class="small">Keep tasks realistic, then adjust them as your week changes.</p></div>' +
       button("Build today’s plan", "plan", "", "primary") + '</div>' +
@@ -420,6 +483,8 @@ function dashboard() {
       card("Study time and accuracy",
         '<p>Saved focus time: ' + Math.floor(focusSeconds / 60) + ' min</p><p>Practice accuracy: ' +
         (data.attempts.length ? Math.round(100 * data.attempts.filter((a) => a.correct).length / data.attempts.length) + "%" : "Not enough practice yet") + '</p>') +
+      card("Your weekly report", '<p>In the last seven days: ' + data.attempts.filter(a=>Date.parse(a.created_at)>=Date.now()-7*86400000).length + ' practice answers, ' + data.checkins.filter(c=>c.status==="completed"&&Date.parse(c.completed_at)>=Date.now()-7*86400000).length + ' completed check-ins, and ' + Math.floor((data.focus_sessions || []).filter(f=>Date.parse(f.completed_at)>=Date.now()-7*86400000).reduce((sum,f)=>sum+f.duration_seconds,0)/60) + ' saved focus minutes.</p><p class="small">Activity describes participation. It does not by itself establish learning gains.</p>') +
+      card("Experimental academic risk", '<p class="small">Insufficient evidence for a validated personal risk estimate. OULAD benchmark inputs and your live app activity have not been validated as equivalent.</p><a href="/research.html">View the separate research experiments</a>') +
       card("Your knowledge map", '<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>' + (knowledge || empty("Add a topic in Learning to start your map."))) +
       card("Recent activity", history || empty("Practice, task completions and check-ins will appear here.")) +
       '<p class="small subtitle">Research-model experiments remain separate in the <a href="/research.html">research workspace</a>.</p>';
@@ -437,14 +502,14 @@ function dashboard() {
       card("A little momentum", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
   }
   return '<section class="page dashboard-page"><p class="eyebrow">Your student workspace</p><h1>Your <em>dashboard.</em></h1>' +
-    tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"]], dashboardTab, "dashboard-tab") +
+    tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
     '<div class="dashboard-content">' + content + '</div></section>';
 }
 function profile() {
   const p = data.profile;
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
-  const completed = data.tasks.filter((task) => task.status === "completed").length;
+  const completed = data.home_summary?.completed_tasks ?? data.tasks.filter((task) => task.status === "completed").length;
   return '<section class="page profile-page"><p class="eyebrow">Your account, your pace</p><h1>Your <em>profile.</em></h1>' +
     '<article class="card profile-card profile-hero"><div class="profile-avatar">' + esc(p.name.slice(0, 1).toUpperCase()) + '</div><div class="profile-identity"><p class="profile-kicker">STUDENT ACCOUNT</p><h2>' + esc(p.name) + '</h2><p>' + esc(user.email) + '</p><span class="profile-chip">Personal learning space</span></div></article>' +
     '<div class="profile-stats"><div><strong>' + data.courses.length + '</strong><span>Courses</span></div><div><strong>' + data.attempts.length + '</strong><span>Practice answers</span></div><div><strong>' + completed + '</strong><span>Tasks done</span></div></div>' +
@@ -456,6 +521,7 @@ function profile() {
     field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
     '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
     '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
+    '<label class="check-label"><input name="voice_invitations" type="checkbox" ' + (data.call_preferences?.some(pref=>pref.enabled) ? 'checked' : '') + '> Enable Android daily voice invitations</label><p class="small">Uses your check-in time and timezone. Requires the installed Android app, notifications and optionally exact-alarm permission. Answer opens the voice session; no microphone starts automatically.</p>' +
     '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
     '<button class="primary">Save preferences</button></form>' +
     '<h2 class="group-heading">Your data & account</h2><article class="card stack account-card">' +
@@ -485,7 +551,14 @@ function render() {
   }
   if (!data?.profile) return onboarding();
   const route = routeName(location.hash);
-  shell({ home, learn, chat, dashboard, profile }[route]());
+  if (data._route && data._route !== route) {
+    shell('<section class="page"><h1>Opening your learning space…</h1></section>');
+    if (routeLoading) return;
+    routeLoading = true;
+    reload().then(() => { routeLoading = false; render(); }).catch(error => { routeLoading = false; shell('<section class="page"><h1>Let’s reconnect.</h1><p>Could not load this page.</p>' + button("Retry loading","reload") + '</section>'); notify(error.message); });
+    return;
+  }
+  shell({ home, learn, chat, dashboard, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -493,18 +566,22 @@ function render() {
   if (document.getElementById("checkin-topic"))
     document.getElementById("checkin-topic").value =
       activeCheckin?.topic_id || data.topics[0]?.id || "";
+  if (voiceModalOpen) document.getElementById("voice-checkin-dialog")?.showModal();
+  const voiceModal=document.getElementById("voice-checkin-dialog");
+  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();});
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
 async function reload() {
   const version = ++revision;
   let next;
-  try { next = await withTimeout(snapshot(), "Your learning record is taking too long to load. Please retry."); }
+  try { next = await withTimeout(snapshot({ route: routeName(location.hash), limit: detailLimit }), "Your learning record is taking too long to load. Please retry."); }
   catch (error) { if (!data) cloudError = true; throw error; }
   if (version !== revision) return;
   data = next;
   cloudError = false;
   if (data.profile) {
+    syncNativeSchedule();
     const today = localDate(data.profile.timezone);
     if (!activeCheckin || activeCheckin.status === "draft")
       activeCheckin =
@@ -551,10 +628,12 @@ async function changeUser(session) {
   if (busy) return;
   const id = session?.user?.id;
   if (id && user?.id === id && (data || loading)) return;
+  await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
   user = session?.user || null;
   aiStatusUser = "";
   aiStatus = "checking";
   data = null;
+  detailLimit = 200;
   cloudError = false;
   messages = [];
   selectedSession = "";
@@ -599,8 +678,26 @@ root.addEventListener("click", (event) => {
   }
   const node = event.target.closest("[data-action]");
   if (!node) return;
+  if(node.dataset.action==="start-realtime") {
+    voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
+    voice.start(document.getElementById("voice-consent").checked).catch(error=>notify(error.message));return;
+  }
   perform(async () => {
     const action = node.dataset.action;
+    if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
+    if (action === "open-voice") { voiceModalOpen=true;chatMode="tutor";navigate("chat");return; }
+    if (action === "home-shortcut") {
+      const target = node.dataset.target;
+      if (["planning","progress","teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
+      else navigate(target);
+      return;
+    }
+    if (action === "revoke-teacher") {
+      if(!window.confirm("Revoke this teacher’s access and remove the reports and reviews shared through this link?")) return;
+      checked(await client.from("asikon_teacher_links").delete().eq("id",node.dataset.id));await reload();render();return;
+    }
+    if (action === "dismiss-update") { localStorage.setItem("asikon.update." + user.id + "." + node.dataset.id,"1"); render(); return; }
+    if (action === "load-history") { detailLimit += 200; await reload(); render(); return; }
     if (action === "reload") { await reload(); render(); return; }
     if (action === "go") {
       navigate(node.dataset.route);
@@ -718,8 +815,11 @@ root.addEventListener("click", (event) => {
     }
     if (action === "chat-menu") { document.getElementById("chat-sidebar").showModal(); return; }
     if (action === "close-chat-menu") { document.getElementById("chat-sidebar").close(); return; }
-    if (action === "voice-checkin") { document.getElementById("voice-checkin-dialog").showModal(); return; }
-    if (action === "close-voice") { document.getElementById("voice-checkin-dialog").close(); return; }
+    if (action === "voice-checkin") { voiceModalOpen=true;document.getElementById("voice-checkin-dialog").showModal();return; }
+    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();return; }
+    if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
+    if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
+    if (action === "mute-voice") {node.textContent=voice.mute()?"Unmute":"Mute";return;}
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
@@ -826,7 +926,9 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "signout") {
+      await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
+      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
       data = null;
       messages = [];
@@ -860,6 +962,11 @@ root.addEventListener("click", (event) => {
         "focus_sessions",
         "conversation_sessions",
         "messages",
+        "voice_sessions",
+        "call_preferences",
+        "teacher_links",
+        "shared_reports",
+        "teacher_reviews",
       ];
       const records = Object.fromEntries(
         await Promise.all(
@@ -892,6 +999,7 @@ root.addEventListener("click", (event) => {
   });
 });
 root.addEventListener("input", (event) => {
+  if(event.target.id==="voice-summary") {voiceDraft=event.target.value;return;}
   const input = event.target.closest("#ai-message");
   if (!input) return;
   const form = input.closest("form");
@@ -1111,6 +1219,23 @@ root.addEventListener("submit", (event) => {
       notify("Check-in and next task saved.");
       return;
     }
+    if (kind === "teacher-link") {
+      if(values.consent!=="on") throw Error("Please confirm report-sharing consent.");
+      await insert("teacher_links",{user_id:user.id,teacher_id:values.teacher_id});await reload();render();return;
+    }
+    if (kind === "share-report") {
+      await insert("shared_reports",{user_id:user.id,link_id:values.link_id,content:values.content.trim()});await reload();render();notify("Your report was shared with the selected teacher.");return;
+    }
+    if (kind === "teacher-review") {
+      const scores=Object.fromEntries(["identification","relevance","accuracy","personalization","safety"].map(key=>[key,Number(values[key])]));
+      if(Object.values(scores).some(n=>!Number.isInteger(n)||n<0||n>2)) throw Error("Choose a score from 0 to 2 for each category.");
+      await insert("teacher_reviews",{user_id:values.student_id,report_id:values.report_id,teacher_id:user.id,...scores,feedback:values.feedback.trim()});await reload();render();notify("Your review was saved.");return;
+    }
+    if (kind === "voice-summary") {
+      if(values.approved!=="on") throw Error("Review and approve the summary.");
+      await voice.save(values.summary);voiceModalOpen=false;
+      await reload();render();notify("Your approved voice summary is saved.");return;
+    }
     if (kind === "profile") {
       validateTimezone(values.timezone);
       checked(
@@ -1130,6 +1255,7 @@ root.addEventListener("submit", (event) => {
           })
           .eq("id", user.id),
       );
+      checked(await client.from("asikon_call_preferences").upsert({user_id:user.id,enabled:values.voice_invitations==="on"},{onConflict:"user_id"}));
       await reload();
       render();
       notify("Preferences saved.");
@@ -1140,6 +1266,7 @@ root.addEventListener("submit", (event) => {
       await server("student", { confirmation: values.confirmation }, "DELETE");
       try { clearStudyState(localStorage, uid); } catch {}
       await client.auth.signOut({ scope: "local" });
+      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
       data = null;
       activeCheckin = null;
@@ -1192,6 +1319,7 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
+  if(routeName(location.hash)!=="chat") {voice.end();voiceModalOpen=false;}
   notify("");
   render();
   window.scrollTo(0, 0);
@@ -1204,6 +1332,8 @@ window.addEventListener("offline", () =>
     "You are offline. Cloud changes will save after you reconnect and retry.",
   ),
 );
+window.addEventListener("pagehide",()=>{voice.end();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
 async function start() {
   shell('<section class="page"><h1>Opening your study space…</h1></section>');
   if (!(await connect())) {
@@ -1219,6 +1349,7 @@ async function start() {
     }
     if (event === "SIGNED_OUT") {
       loading = false;
+      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
       data = null;
       messages = [];

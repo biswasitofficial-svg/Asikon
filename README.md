@@ -105,3 +105,11 @@ The OULAD experiments use first-14-day and first-28-day features, student-disjoi
 ## Separate Android pilot
 
 The university pilot setup, APK build instructions, HTTPS backend and study checklist are documented in [`pilot/README.md`](pilot/README.md).
+
+## Current Home, voice and teacher-support update
+
+Home provides a compact daily overview with bounded cloud loading. Dashboard → Teacher supports verified-teacher linking, explicitly shared reports and independent rubric feedback. Learning → Revision lists unresolved practice questions. See the [implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md) for completion and release gates.
+
+The new [Asikon Android application](android/README.md) uses the current web app and Supabase account, with opt-in daily invitations and foreground AI voice check-ins. It is separate from the older research pilot. Physical-device/provider validation remains pending.
+
+The paper/thesis is still a draft. See the [submission checklist](research_protocol/SUBMISSION_CHECKLIST.md); no new model training, teacher audit or learning-outcome study is claimed.

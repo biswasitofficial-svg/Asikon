@@ -49,3 +49,7 @@ Thumbs.db
 # Local Android build output (the committed pilot APK under dist is retained)
 pilot/android/.pilot-debug.jks
 pilot/android/dist/
+
+# Asikon Android build products and signing key
+android/dist/
+android/.asikon-debug.jks

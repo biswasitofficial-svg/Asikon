@@ -1,0 +1,43 @@
+# Asikon implementation and release checklist
+
+Updated: 2026-12-08. A checked implementation item is not evidence of student benefit or a completed field study.
+
+## Home and reliable core
+- [x] Compact overview: next action, daily progress, five shortcuts, three open tasks, check-in, feedback, upcoming and dismissible Asikon updates.
+- [x] Today uses the student's configured timezone; due/continued/completed check-ins have distinct labels.
+- [x] Home data uses one bounded summary RPC; older detail records load explicitly in batches of 200.
+- [x] Account changes discard in-memory records; authenticated data is never service-worker cached.
+- [x] UI/navigation tests and build-output verification passed locally.
+- [ ] Measure mobile LCP/CLS/INP on representative devices and connections. Targets: LCP <=2.5s, CLS <=0.1, INP <=200ms; these are targets, not measured results.
+- [ ] Verify hosted email confirmation/reset and two real accounts across devices.
+
+## Android voice first
+- [x] Dedicated Android application uses current Asikon web app and the same Supabase account.
+- [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancel local invitations.
+- [x] Authenticated WebRTC voice endpoint, explicit per-call consent, server-owned quota reservation, maximum one active session and ten starts per UTC day.
+- [x] Browser closes audio after 15 minutes, requests a summary at 14 minutes, and closes audio when hidden or leaving Chat; native watchdog is an additional 15-minute stop.
+- [x] Only student-approved summaries persist; raw audio/full transcripts are not stored by Asikon. Voice provider processes audio under its own terms.
+- [x] APK built and signature verified. This is a development-signed test artifact, not a Play Store release.
+- [ ] Confirm server-side OpenAI key/service-role configuration and live Realtime model access.
+- [ ] Physical Android testing: lock screen, exact/inexact alarms, permission denial, reboot, timezone/DST, force-stop and battery restrictions.
+- [ ] Physical-device 15-minute session, Bangla/English audio, disconnects, summary review and next-day continuity.
+- [ ] Verify background interruption behavior. This version requires an active foreground app during conversation; it does not promise ongoing background audio or PSTN calls.
+
+## Personalized learning and teacher support
+- [x] Revision list derives unresolved questions from latest correctness evidence; correct retries clear them.
+- [x] Weekly participation report and provisional knowledge labels; no automatic mastery/risk claim.
+- [x] Verified-teacher directory is administrator-managed; students explicitly link, share individual reports, and revoke access.
+- [x] Five-category 0–2 rubric, timestamped independent reviews, Home feedback preview; SQL ownership/verification/revocation tests passed.
+- [ ] Verify actual teachers through the study lead and enroll their existing accounts.
+- [ ] Conduct real reviews under the research protocol. No reviews were fabricated or collected by this update.
+- [ ] Validate live-app feature equivalence before using OULAD models for individual risk. UI currently reports insufficient evidence.
+- [ ] Secure CoMTA permission or an authorized alternative before KT training/production integration.
+
+## Research and releases
+- [x] Existing aggregate benchmark artifacts retained; model parity/research regression suites passed.
+- [x] Submission-readiness checklist documents remaining author, ethics, format and validation work.
+- [ ] Complete approved real-student study and any pre/post learning-outcome evaluation.
+- [ ] Finalize paper, thesis, DOCX/PDF and slides after supervisor review. Existing research documents remain drafts.
+- [ ] Verify production commit on the primary Vercel domain after deployment.
+
+No scientific result, teacher audit, actual phone call, learning gain, or production-ready Android delivery is inferred from a successful build.

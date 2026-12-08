@@ -4,8 +4,8 @@
   "scripts": {
     "build": "node build.mjs",
     "verify:build": "node verify-build.mjs",
-    "test:database": "node ../tests/phase1.test.mjs",
-    "test:ui": "node --test ../tests/phase1-ui.test.mjs ../tests/continuity.test.mjs ../tests/startup_recovery.test.mjs",
+    "test:database": "node --test ../tests/phase1.test.mjs ../tests/home_voice_database.test.mjs",
+    "test:ui": "node --test ../tests/phase1-ui.test.mjs ../tests/continuity.test.mjs ../tests/startup_recovery.test.mjs ../tests/voice.test.mjs ../tests/cloud_home.test.mjs ../tests/voice_api.test.mjs",
     "test:navigation": "node ../tests/student_navigation.test.mjs",
     "test:models": "node ../tests/web_models.test.mjs",
     "test:legacy-demo": "node ../tests/original_web_demo.test.mjs",

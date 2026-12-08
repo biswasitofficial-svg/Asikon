@@ -52,7 +52,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
   window.testCloud={
     checked:result=>{if(result.error)throw result.error;return result.data;},
-    connect:async()=>true,snapshot:async()=>{await firstSnapshot;return structuredClone(state);},allRows:async name=>state[name],
+    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;return {...structuredClone(state),_route:options?.route};},allRows:async name=>state[name],
     client:{auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}}},
     rpc:async(name,args)=>{
       if(name==='submit_practice'){
@@ -89,6 +89,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await pause();
   assert.match(window.document.body.textContent,/Hello, Alex/);
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
+  assert.ok(window.document.querySelector('.home-overview'));
+  assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
+  assert.match(window.document.body.textContent,/Today’s progress/);
+  await click('[data-action="home-shortcut"][data-target="teacher"]');
+  assert.match(window.document.body.textContent,/No verified teacher/);
+  await click('a[href="#home"]');
   await click('a[href="#learn"]');
   await click('[data-action="topic"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);

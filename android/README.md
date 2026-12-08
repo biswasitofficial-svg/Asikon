@@ -1,0 +1,29 @@
+# Asikon Android development application
+
+This application opens `https://asikon.vercel.app/` and uses the same Supabase login and `asikon_` tables as the web app. It does not use the separate `pilot/` backend or SQLite identities.
+
+## Student flow
+1. Install the development APK on a controlled test device, sign in, and open Profile.
+2. Select check-in time/timezone and enable **Android daily voice invitations**. Save preferences.
+3. Allow notifications. Exact-alarm permission improves timing; approximate alarms are used otherwise.
+4. Answer the daily invitation, review voice-processing information, and explicitly start the conversation. Decline dismisses today's invitation.
+5. Keep Asikon visible during the session. End at any time or after the 15-minute limit. Review/edit and explicitly approve the summary before saving it.
+
+Only approved summaries persist. Audio goes directly to the configured voice provider and is not recorded by Asikon. Do not enroll real research participants without the approved study/provider/retention disclosures. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
+
+Saving updated preferences reschedules local alarms. Sign-out/pause cancels local invitations. Schedules are device-local and restored after reboot; enable invitations on the one device intended to receive them.
+
+## Build
+Requires Java, Android SDK platform 35/build tools 35.0.0 and their accepted licenses:
+
+```bash
+export ANDROID_SDK_ROOT=/path/to/android-sdk
+bash android/build.sh
+```
+
+Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
+
+Vercel requires server-only `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and optionally `OPENAI_REALTIME_MODEL=gpt-realtime`, plus the existing Supabase URL/publishable key. Missing credentials show an unavailable state without simulated AI audio.
+
+## Validation remaining
+The APK has built and passed signature verification. Real microphone/provider connectivity, background/lock-screen behavior, actual notification delivery, 15-minute device timing and next-day memory require physical-phone testing. This artifact is not a production release.

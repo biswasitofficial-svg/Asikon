@@ -68,3 +68,11 @@ A passing preview build does not prove hosted email delivery, production credent
 - Dashboard → Planning includes the 25-minute focus timer, personal tasks, and study reflections. Completed focus sessions and personal tasks are stored in Asikon-owned cloud tables and sync across signed-in devices; reflections are saved as private Learning notes. A running timer is temporarily held on the current device until saved.
 - Profile opens original student-demo JSON backups and legacy records from the same browser. This is a local archive, not a cloud overwrite. A learner may explicitly copy eligible historical activity as Learning notes. Export includes current cloud records, browser-local tasks and focus history, and any opened archive.
 - The separate research workspace is unchanged. Previous build history is retained for rollback; the legacy student interface is not emitted by the production build.
+
+## Current phase 2 implementation
+
+Home is now a compact account overview using `asikon_home_summary`. Details load at most 200 records per table initially, with explicit older-record loading. Dashboard adds a Teacher tab; Learning adds Revision. Mobile navigation has four destinations, with Profile in the header/sidebar.
+
+`api/voice-session.js` connects WebRTC to OpenAI Realtime after authentication and explicit voice consent. Approved summaries, invitation preferences, verified teacher links, explicitly shared reports and independent reviews use additive Asikon-only tables. New teacher verification and announcement editing are restricted to trusted administrators; users cannot self-verify as teachers.
+
+See [implementation checklist](IMPLEMENTATION_CHECKLIST.md), [Android setup](../android/README.md), and [research submission checklist](../research_protocol/SUBMISSION_CHECKLIST.md). These distinguish implemented/tested code from pending live-provider, real-device and research validation. Existing `pilot/` remains a separate preserved research system.
