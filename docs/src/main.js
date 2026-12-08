@@ -180,13 +180,16 @@ function shell(content, ready = true) {
   const profileButton = user && data?.profile
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
     : "";
+  const libraryButton = user && data?.profile && routeName(location.hash) === "learn"
+    ? button(icon("notebook"), "learn-tab", 'data-value="library" aria-label="Open My Library"', "profile-icon")
+    : "";
   const route = routeName(location.hash);
   const showHeader = ready && user && data?.profile && route !== "chat";
   const pageTitle = route === "home"
     ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
     : title[route];
   const header = showHeader
-    ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1>' + profileButton + '</header>'
+    ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
     header + navigation + '<main id="main">' + content + '</main></div>';
@@ -283,7 +286,7 @@ const OPEN_RESOURCES = [
 ];
 function learnResourceCard(r,saved=false){
  const safeUrl=esc(r.source_url||r.url||"");
- return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"file-text":r.category==="Practice"?"target":"book-open")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
+ return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
 }
 function learn(){
  const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["practice","Practice"],["revision","Revision"],["notes","Notes"],["library","My Library"]];
@@ -291,7 +294,7 @@ function learn(){
  let content="";
  if(learnTab==="for-you"){
   content='<section class="learn-promo glass-card"><div class="learn-promo-copy"><span class="learn-kicker">YOUR LEARNING JOURNEY</span><h2>Learn smarter.<br><em>Grow every day.</em></h2><p>Your courses, practice and research resources — all in one calm space.</p><div class="learn-promo-actions">'+button("Continue learning","learn-tab",'data-value="courses"',"primary")+button("Ask AI tutor","learn-ai")+'</div></div><div class="learn-promo-art" aria-hidden="true"><span class="learn-orbit orbit-one"></span><span class="learn-orbit orbit-two"></span><span class="learn-orbit orbit-three"></span><span class="learn-art-core">A</span></div></section>'+
-  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","book-open"],["Practice","practice","target"],["Revision","revision","refresh-cw"],["My Notes","notes","notebook-pen"],["Explore","explore","compass"],["Library","library","library"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="learn-tab" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
+  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","notebook"],["Practice","practice","check-circle"],["Revision","revision","arrow-counter-clockwise"],["My Notes","notes","pencil-simple"],["Explore","explore","chart-line"],["Library","library","notebook"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="learn-tab" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
   '<div class="learn-heading"><div><h2>Pick up where you left off</h2><p>Your courses and current topics</p></div>'+button("See all","learn-tab",'data-value="courses"')+'</div>'+
   (data.courses.length?'<div class="learn-course-rail">'+data.courses.map(c=>'<article class="learn-course-card glass-card"><span class="learn-course-label">YOUR COURSE</span><h3>'+esc(c.title)+'</h3><p>'+data.topics.filter(t=>t.course_id===c.id).length+' learning topics</p>'+data.topics.filter(t=>t.course_id===c.id).slice(0,2).map(t=>'<div class="learn-topic-row"><span>'+esc(t.title)+'</span>'+button("Open","topic",'data-id="'+t.id+'"')+'</div>').join("")+'</article>').join("")+'</div>':empty("Add a course to build your personal learning path."))+
   '<div class="learn-heading"><div><h2>Discover something new</h2><p>Open resources selected for independent learning</p></div>'+button("Explore","learn-tab",'data-value="explore"')+'</div><div class="learn-resource-rail">'+OPEN_RESOURCES.slice(0,4).map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
