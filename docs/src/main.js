@@ -312,7 +312,7 @@ function focusClock(seconds) {
 function focusCard(state, savedSeconds = 0) {
   const left = remainingSeconds(state.timer);
   const running = state.timer?.endsAt != null && left > 0;
-  return card("Focus timer", '<p class="small">25 minutes. Completed sessions sync across your signed-in devices. Saved focus time · " + Math.floor(savedSeconds / 60) + " min.</p>' +
+  return card("Focus timer", '<p class="small">25 minutes. Completed sessions sync across your signed-in devices. Saved focus time · ' + Math.floor(savedSeconds / 60) + ' min.</p>' +
     '<p class="focus-clock" data-focus-clock role="timer">' + focusClock(left) + '</p><div class="task-actions">' +
     button(running ? "Pause focus" : state.timer ? "Resume focus" : "Start focus", "focus-toggle", left === 0 ? "disabled" : "", "primary") +
     button("Save session", "focus-save", !state.timer ? "disabled" : "") + '</div>');
@@ -325,7 +325,7 @@ function personalTasksCard(tasks) {
   return card("Personal tasks", '<p class="small">Your tasks are saved to your Asikon account and sync across devices.</p>' +
     '<form class="stack" data-form="personal-task">' +
     field("Task title", "title", "", "text", 'required minlength="3" maxlength="240"') +
-    field("Due date", "due_date", "", "date", "required") + '<button class="primary">Add task</button></form>' + rows);
+    field("Due date (optional)", "due_date", "", "date") + '<button class="primary">Add task</button></form>' + rows);
 }
 function reflectionCard() {
   const recent = data.notes.filter((note) => note.content.startsWith(reflectionPrefix)).slice(0, 5);
@@ -367,7 +367,7 @@ function dashboard() {
         '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
       '</div>' +
       card("Study time and accuracy",
-        '<p>Focus time on this browser: ' + Math.floor(focus.history.reduce((sum, item) => sum + item.seconds, 0) / 60) + ' min</p><p>Practice accuracy: ' +
+        '<p>Saved focus time: ' + Math.floor(focusSeconds / 60) + ' min</p><p>Practice accuracy: ' +
         (data.attempts.length ? Math.round(100 * data.attempts.filter((a) => a.correct).length / data.attempts.length) + "%" : "Not enough practice yet") + '</p>') +
       card("Your knowledge map", '<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>' + (knowledge || empty("Add a topic in Learning to start your map."))) +
       card("Recent activity", history || empty("Practice, task completions and check-ins will appear here.")) +
@@ -929,8 +929,8 @@ root.addEventListener("submit", (event) => {
     if (kind === "personal-task") {
       const title = values.title.trim();
       if (title.length < 3) throw new Error("Enter a task of at least three characters.");
-      if (!values.due_date) throw new Error("Choose a due date.");
-      await rpc("add_personal_task", { p_title: title, p_due_date: values.due_date, p_minutes: 25, p_topic: null });
+      const dueDate = values.due_date || localDate(data.profile.timezone);
+      await rpc("add_personal_task", { p_title: title, p_due_date: dueDate, p_minutes: 25, p_topic: null });
       await reload(); render(); notify("Personal task saved to your Asikon account."); return;
     }
     if (kind === "reflection") {
