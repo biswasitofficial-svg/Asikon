@@ -113,16 +113,16 @@ function selectedQuestion() {
   return questions.find((q) => q.id === questionId) || questions[0];
 }
 function shell(content) {
-  const isAiChat = user && data?.profile &&
-    routeName(location.hash) === "chat" &&
-    ["tutor", "academic"].includes(chatMode);
+  const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
   const navigation = user && data?.profile
     ? isAiChat
-      ? '<nav class="bottom-nav chat-composer-nav" aria-label="AI chat message">' +
+      ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
         '<form class="composer bottom-chat-composer" data-form="ai">' +
-        '<label class="sr-only" for="ai-message">Your study question</label>' +
-        '<input id="ai-message" name="content" type="text" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Ask your study question…">' +
-        '<button class="primary" type="submit" aria-label="Send question">' + icon("paper-plane-tilt") + '</button>' +
+        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + icon("plus") + '</button>' +
+        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + icon("microphone") + '</button>' +
+        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
         '</form></nav>'
       : '<nav class="bottom-nav" aria-label="Main navigation">' +
         ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
@@ -133,11 +133,9 @@ function shell(content) {
   const profileButton = user && data?.profile
     ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
     : "";
-  root.innerHTML =
-    '<div class="shell"><header class="topbar">' +
+  root.innerHTML = '<div class="shell"><header class="topbar">' +
     '<a class="brand" href="#home" aria-label="Asikon home">Asikon<span class="brand-dot">.</span></a>' +
-    profileButton +
-    '</header>' + navigation + '<main id="main">' + content + '</main></div>';
+    profileButton + '</header>' + navigation + '<main id="main">' + content + '</main></div>';
 }
 function authScreen() {
   const signup = authMode === "signup";
@@ -276,45 +274,75 @@ function checkinHistory() {
 function chat() {
   const isCheckin = chatMode === "checkin";
   const isGuided = chatMode === "guided";
+  const isAi = !isCheckin && !isGuided;
   const content = isCheckin
     ? '<div class="checkin-layout">' +
       '<div class="checkin-side"><div class="checkin-side-icon">' + icon("chat-centered-text") + '</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div>' +
       '<div class="checkin-main">' + checkinView() + '</div>' +
       '</div>'
     : isGuided ? practicePanel(true) : aiChatPanel();
-  return '<section class="page chat-page">' +
-    '<p class="eyebrow">Your conversations, all in one place</p>' +
-    '<h1>Chat & <em>learn.</em></h1>' +
-    '<p class="page-lede">Reflect on your study day, try a guided question, or ask your AI tutor for help. Switch whenever you need, without leaving this page.</p>' +
-    tabMarkup([["checkin", "Daily Check-in"], ["guided", "Guided Practice"], ["tutor", "AI Tutor"]], isCheckin || isGuided ? chatMode : "tutor", "chat-mode") +
+  const modes = tabMarkup([["checkin", "Check-in"], ["guided", "Practice"], ["tutor", "AI Tutor"]], chatMode, "chat-mode");
+  return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
+    (isAi ? '<div class="ai-chat-mode-switch">' + modes + '</div>' :
+      '<p class="eyebrow">Your conversations, all in one place</p><h1>Chat & <em>learn.</em></h1>' +
+      '<p class="page-lede">Reflect on your study day, try a guided question, or ask your AI tutor for help. Switch whenever you need, without leaving this page.</p>' + modes) +
     content + '</section>';
+}
+function safeChatImageUrl(source) {
+  try {
+    const url = new URL(source, location.origin);
+    if (url.protocol !== "https:" && url.origin !== location.origin) return "";
+    return url.href;
+  } catch { return ""; }
+}
+function renderChatText(text) {
+  const pattern = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g;
+  let output = "", cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    output += esc(text.slice(cursor, match.index)).replace(/\n/g, "<br>");
+    const src = safeChatImageUrl(match[2]);
+    output += src ? '<figure class="chat-image"><img src="' + esc(src) + '" alt="' + esc(match[1] || "Image shared in chat") + '" loading="lazy"></figure>' : esc(match[0]);
+    cursor = match.index + match[0].length;
+  }
+  output += esc(text.slice(cursor)).replace(/\n/g, "<br>");
+  return output ? '<div class="chat-text">' + output + '</div>' : "";
+}
+function renderChatContent(content) {
+  const source = String(content || "");
+  const fence = /```([a-zA-Z0-9_+.-]*)[ \t]*\n([\s\S]*?)```/g;
+  let output = "", cursor = 0;
+  for (const match of source.matchAll(fence)) {
+    output += renderChatText(source.slice(cursor, match.index));
+    const language = match[1] || "Plain text";
+    const code = match[2].replace(/\n$/, "");
+    output += '<section class="chat-code-card"><header><span class="chat-code-mark" aria-hidden="true">&lt;/&gt;</span><span class="chat-code-language">' + esc(language) + '</span>' +
+      button(icon("copy"), "copy-code", 'aria-label="Copy code" title="Copy code"', "chat-copy-button") +
+      '</header><pre><code>' + esc(code) + '</code></pre></section>';
+    cursor = match.index + match[0].length;
+  }
+  output += renderChatText(source.slice(cursor));
+  return output;
+}
+function renderChatMessage(message) {
+  const mine = message.role === "user";
+  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + '</div></article>';
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
-  const statusText = aiStatus === "ready"
-    ? "AI tutor connected. Your conversation is saved to your Asikon account."
-    : aiStatus === "checking"
-      ? "Checking your secure AI tutor connection…"
-      : "AI tutoring is not connected on this deployment yet. Your daily check-in, learning and dashboard remain available.";
+  const statusText = aiStatus === "ready" ? "Connected" : aiStatus === "checking" ? "Connecting" : "Offline · You can still write a message";
   const statusClass = aiStatus === "ready" ? "connected" : aiStatus === "checking" ? "checking" : "unavailable";
-  const disabled = aiStatus !== "ready";
-  const sessionOptions = data.conversation_sessions
-    .filter((session) => session.mode === chatMode)
-    .map((session) => '<option value="' + session.id + '">' + esc(session.title) + ' · ' + dateLabel(session.created_at) + '</option>')
-    .join("");
+  const sessionOptions = data.conversation_sessions.filter((session) => session.mode === chatMode)
+    .map((session) => '<option value="' + session.id + '">' + esc(session.title) + ' · ' + dateLabel(session.created_at) + '</option>').join("");
   const conversation = messages.length
-    ? messages.map((message) => '<p class="bubble ' + (message.role === "user" ? "mine" : "") + '">' + esc(message.content) + '</p>').join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>What would you like to understand?</strong><p>Ask a question, share a problem, or ask for a step-by-step explanation.</p></div>';
-  return '<div class="ai-tutor-panel">' +
-    tabMarkup([["tutor", "Study Tutor"], ["academic", "Academic Help"]], chatMode, "chat-mode") +
-    '<div class="ai-status ' + statusClass + '" role="status"><span class="ai-status-dot"></span><span>' + statusText + '</span></div>' +
-    '<div class="ai-session-tools"><label class="grow">Saved conversation<select id="session-select" data-change="session"><option value="">New conversation</option>' + sessionOptions + '</select></label>' +
-    button("New chat", "new-session", "", "quiet") + '</div>' +
-    '<article class="chat-room ai-chat-room"><div class="chat-header"><span class="ai-avatar">' + icon("chats-circle") + '</span><span><strong>' + (chatMode === "tutor" ? "Asikon Study Tutor" : "Academic Help") + '</strong><small>' + (chatMode === "tutor" ? "Guidance, examples and understanding" : "Clear answers and revision support") + '</small></span><span class="online-pill"><i></i> ' + (disabled ? "Offline" : "Ready") + '</span></div>' +
-    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    '</article>' +
-    '<p class="small ai-disclosure">AI responses are generated, may be imperfect, and are not a substitute for your teacher. Your messages are stored in your Asikon account and sent to the configured AI provider.</p>' +
-    '</div>';
+    ? messages.map(renderChatMessage).join("")
+    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+  return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
+    '<header class="chat-header"><span class="ai-avatar">' + icon("chats-circle") + '</span><span class="chat-assistant-name"><strong>Asikon AI</strong><small>Your personal study assistant</small></span><span class="online-pill ' + statusClass + '"><i></i>' + statusText + '</span></header>' +
+    '<div class="chat-session-bar"><label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations"><option value="">New conversation</option>' + sessionOptions + '</select></div>' +
+    '<div class="chat-connection-note ' + statusClass + '" role="status">' +
+      (aiStatus === "ready" ? "Your conversation is saved securely to your Asikon account." : aiStatus === "checking" ? "Checking your secure AI connection. You can start typing while it connects." : "The AI service is not connected on this deployment yet. You can type and prepare your message; replies will work when the AI service is configured.") +
+    '</div><div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div></article>' +
+    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -684,6 +712,33 @@ root.addEventListener("click", (event) => {
       messages = [];
       render();
       return;
+    }    if (action === "copy-code") {
+      const code = node.closest(".chat-code-card")?.querySelector("pre code")?.textContent || "";
+      if (!code) return;
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(code);
+      notify("Code copied.");
+      return;
+    }
+    if (action === "voice-input") {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { notify("Voice typing is not supported in this browser. You can type your message instead."); return; }
+      const input = document.getElementById("ai-message");
+      const recognition = new SpeechRecognition();
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+      recognition.onresult = (resultEvent) => {
+        const spoken = resultEvent.results?.[0]?.[0]?.transcript || "";
+        input.value = [input.value.trim(), spoken].filter(Boolean).join(" ");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      };
+      recognition.onerror = () => notify("Voice input could not start. Please try again or type your message.");
+      recognition.onend = () => notify("");
+      recognition.start();
+      notify("Listening…");
+      return;
     }
     if (action === "tutor") {
       chatMode = "tutor";
@@ -811,6 +866,24 @@ root.addEventListener("click", (event) => {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
   });
+});
+root.addEventListener("input", (event) => {
+  const input = event.target.closest("#ai-message");
+  if (!input) return;
+  const form = input.closest("form");
+  const hasText = Boolean(input.value.trim());
+  const mic = form.querySelector(".chat-composer-mic");
+  const send = form.querySelector(".chat-composer-send");
+  if (mic) mic.hidden = hasText;
+  if (send) send.hidden = !hasText;
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 112) + "px";
+});
+root.addEventListener("keydown", (event) => {
+  if (!event.target.matches("#ai-message") || event.key !== "Enter" || event.shiftKey) return;
+  event.preventDefault();
+  const form = event.target.closest("form");
+  if (form?.reportValidity()) form.requestSubmit();
 });
 root.addEventListener("change", (event) => {
   const type = event.target.dataset.change;
