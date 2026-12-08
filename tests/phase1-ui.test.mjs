@@ -167,6 +167,15 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4,'Daily Check-in should restore the four-item navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
+  assert.ok(window.document.querySelector('.profile-social-card'),'Profile should use the social-style personal dashboard');
+  assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
+  await click('[data-action="profile-tab"][data-value="activity"]');
+  assert.match(window.document.body.textContent,/Activity timeline/);
+  await click('[data-action="profile-tab"][data-value="about"]');
+  assert.match(window.document.body.textContent,/Personal information/);
+  assert.match(window.document.body.textContent,/Phone number/);
+  await click('[data-action="profile-tab"][data-value="settings"]');
+  assert.ok(window.document.querySelector('[data-form="profile"]'),'Existing profile settings should remain available');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
   await click('a[href="#dashboard"]');
   await click('[aria-label="Open profile"]');
