@@ -88,7 +88,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
   releaseSnapshot();
   await pause();
-  assert.match(window.document.body.textContent,/Hello, Alex/);
+  assert.equal(window.document.querySelector('h1').textContent,'Asikon');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
@@ -104,6 +104,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const profileLoads=snapshotLoads.filter(route=>route==='profile').length;
   await click('[aria-label="Open profile"]');
   assert.ok(window.document.querySelector('.minimal-profile'));
+  assert.equal(window.document.querySelector('h1').textContent,'Profile');
+  assert.equal(window.document.querySelector('.brand'),null);
   assert.equal(window.document.querySelector('.profile-social-cover'),null,'Decorative profile cover should be removed');
   assert.equal(snapshotLoads.filter(route=>route==='profile').length,profileLoads,'Completed profile request should be reused');
   await click('a[href="#home"]');

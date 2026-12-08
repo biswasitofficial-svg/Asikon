@@ -1936,3 +1936,29 @@ main[aria-busy="true"] { cursor:progress; }
   #app-root .profile-panel { padding:16px!important; }
   #app-root .minimal-profile .profile-info-row { flex-wrap:wrap; }
 }
+
+/* Shared route chrome and conversational surfaces */
+#app-root { --ash-selected:#373737; --ash-message:#262626; }
+#app-root .route-title, #app-root .route-title .brand,
+#app-root .page .simple-chat-header .route-title {
+  margin:0; font-size:1.125rem!important; line-height:1.3; font-weight:650;
+  letter-spacing:-.025em; color:#fff; text-shadow:none;
+}
+#app-root .profile-page-heading { justify-content:flex-end; }
+#app-root .icon, #app-root .nav-icon, #app-root .chat-svg-icon { color:#fff!important; }
+#app-root .bottom-nav a[aria-current="page"] .nav-icon,
+#app-root .profile-icon[aria-current="page"], #app-root .bottom-chat-composer .chat-composer-send,
+#app-root .conversation-empty > span { background:var(--ash-selected)!important; color:#fff!important; }
+#app-root .bottom-nav a[aria-current="page"] .icon-cutout { stroke:var(--ash-selected)!important; }
+#app-root .bottom-nav a[aria-current="page"] .icon-dot { fill:var(--ash-selected)!important; }
+#app-root .message-content, #app-root .bubble {
+  background:var(--ash-message)!important; border:1px solid #383838!important; color:#fafafa!important; box-shadow:none!important;
+}
+#app-root .user-message .message-content, #app-root .bubble.mine { background:#383838!important; }
+#app-root .chat-composer-nav { background:#242424!important; }
+#app-root :is(a,button,select,summary):focus-visible, #app-root .chat-composer-nav:focus-within {
+  outline:2px solid #ddd!important; outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce) {
+  #app-root *, #app-root *::before, #app-root *::after { scroll-behavior:auto!important; transition:none!important; }
+}

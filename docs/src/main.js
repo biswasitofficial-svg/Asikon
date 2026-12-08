@@ -166,11 +166,18 @@ function shell(content, ready = true) {
         '</nav>'
     : "";
   const profileButton = user && data?.profile
-    ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
+    ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
     : "";
-  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '"><header class="topbar">' +
-    '<a class="brand" href="#home" aria-label="Asikon home">Asikon<span class="brand-dot">.</span></a>' +
-    profileButton + '</header>' + navigation + '<main id="main">' + content + '</main></div>';
+  const route = routeName(location.hash);
+  const showHeader = ready && user && data?.profile && route !== "chat";
+  const pageTitle = route === "home"
+    ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
+    : title[route];
+  const header = showHeader
+    ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1>' + profileButton + '</header>'
+    : "";
+  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
+    header + navigation + '<main id="main">' + content + '</main></div>';
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
@@ -231,8 +238,8 @@ function home() {
   const feedback = data.teacher_reviews?.[0];
   const announcements = data.announcements || [];
   const visibleUpdates = announcements.filter(n => { try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; } });
-  return '<section class="page home-overview"><header class="home-welcome"><div><p class="eyebrow">' + new Intl.DateTimeFormat("en",{weekday:"long",month:"short",day:"numeric",timeZone:p.timezone}).format(new Date()) + '</p><h1>Hello, ' + esc(p.name.split(" ")[0]) + '<em>.</em></h1></div><span class="home-day-mark">' + icon("notebook") + '</span></header>' +
-    '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Let’s talk about your learning.' : tasks[0] ? esc(tasks[0].title) : 'Make a little room to learn.') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
+  return '<section class="page home-overview">' +
+    '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Daily check-in' : tasks[0] ? esc(tasks[0].title) : 'Plan your next session') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
     '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
     '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
     '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
@@ -279,7 +286,7 @@ function learn() {
   if (learnTab === "revision") content = revisionPanel();
   if (learnTab === "notes")
     content = `<form class="card stack" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>${topicOptions()}</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>${data.notes.map((n) => card(n.origin === "legacy_demo" ? "Imported demo note" : "Study note", `<p class="preserve">${esc(n.content)}</p><p class="small">${dateLabel(n.created_at)}</p>`)).join("") || empty("Your notes will appear here.")}`;
-  return `<section class="page"><h1>Learning</h1>${tabMarkup(
+  return `<section class="page">${tabMarkup(
     [
       ["courses", "Courses"],
       ["practice", "Practice"],
@@ -342,8 +349,8 @@ function chat() {
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
     button(icon("list"), "chat-menu", 'aria-label="Open chat menu" aria-haspopup="dialog"', "chat-round-button") +
-    '<strong>' + (isAi ? "Asikon" : isCheckin ? "Daily Check-in" : "Guided Practice") + '</strong>' +
-    (isAi ? button(icon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#home" class="chat-round-button" aria-label="Home">' + icon("house") + '</a>') + '</header>' +
+    '<h1 class="route-title">Chat</h1>' +
+    (isAi ? button(icon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile">' + icon("user-circle") + '</a>') + '</header>' +
     '<dialog class="chat-sidebar" id="chat-sidebar" aria-labelledby="chat-menu-title">' +
     '<header><strong id="chat-menu-title">Your conversations</strong>' + button("×", "close-chat-menu", 'aria-label="Close chat menu"', "chat-round-button") + '</header>' +
     button(chatIcon("plus") + ' New chat', "new-session", '', "chat-sidebar-item") +
@@ -503,9 +510,9 @@ function dashboard() {
         '<article class="card metric"><strong>' + completedCheckins + '</strong><span>Completed check-ins</span></article>' +
       '</div>' +
       card("Your next step", (nextTask ? '<p class="next-task-title">' + esc(nextTask.title) + '</p><p class="small">' + esc(nextTask.reason) + '</p>' : '<p>Your plan is clear. Add a course or topic when you are ready.</p>') + button("Open planning", "dashboard-tab", 'data-value="planning"')) +
-      card("A little momentum", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
+      card("Study activity", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
   }
-  return '<section class="page dashboard-page"><h1>Dashboard</h1>' +
+  return '<section class="page dashboard-page">' +
     tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
     '<div class="dashboard-content">' + content + '</div></section>';
 }
@@ -604,7 +611,7 @@ function profile() {
  const education=[p.institution,p.programme].filter(Boolean).join(" · ");
  const tabs=[["overview","Overview"],["activity","Activity"],["about","About"],["settings","Settings"]];
  const content=profileTab==="activity"?profileActivity():profileTab==="about"?profileAbout():profileTab==="settings"?profileSettings():profileOverview();
- return '<section class="page profile-page minimal-profile"><header class="profile-page-heading"><h1>Profile</h1>'+button("Edit profile","profile-tab",'data-value="settings"')+'</header><article class="profile-social-card profile-identity-card"><div class="profile-avatar profile-avatar-large">'+esc(initials)+'</div><div class="profile-social-identity"><h2>'+esc(p.name)+'</h2><p class="profile-email">'+esc(user.email)+'</p>'+(education?'<p class="profile-summary">'+esc(education)+'</p>':"")+'</div></article><div class="profile-metrics-grid profile-compact-stats"><div><strong>'+data.courses.length+'</strong><span>Courses</span></div><div><strong>'+(data.home_summary?.completed_tasks??data.tasks.filter(t=>t.status==="completed").length)+'</strong><span>Tasks done</span></div><div><strong>'+activeDays()+'</strong><span>Active days / week</span></div></div><nav class="profile-tabs" role="tablist" aria-label="Profile sections">'+tabs.map(([value,label])=>'<button type="button" class="profile-tab '+(profileTab===value?'active':'')+'" role="tab" aria-selected="'+(profileTab===value)+'" data-action="profile-tab" data-value="'+value+'">'+label+'</button>').join("")+'</nav>'+content+'</section>';
+ return '<section class="page profile-page minimal-profile"><header class="profile-page-heading">'+button("Edit profile","profile-tab",'data-value="settings"')+'</header><article class="profile-social-card profile-identity-card"><div class="profile-avatar profile-avatar-large">'+esc(initials)+'</div><div class="profile-social-identity"><h2>'+esc(p.name)+'</h2><p class="profile-email">'+esc(user.email)+'</p>'+(education?'<p class="profile-summary">'+esc(education)+'</p>':"")+'</div></article><div class="profile-metrics-grid profile-compact-stats"><div><strong>'+data.courses.length+'</strong><span>Courses</span></div><div><strong>'+(data.home_summary?.completed_tasks??data.tasks.filter(t=>t.status==="completed").length)+'</strong><span>Tasks done</span></div><div><strong>'+activeDays()+'</strong><span>Active days / week</span></div></div><nav class="profile-tabs" role="tablist" aria-label="Profile sections">'+tabs.map(([value,label])=>'<button type="button" class="profile-tab '+(profileTab===value?'active':'')+'" role="tab" aria-selected="'+(profileTab===value)+'" data-action="profile-tab" data-value="'+value+'">'+label+'</button>').join("")+'</nav>'+content+'</section>';
 }
 function stopFocusTimer() {
   if (focusTimer !== null) clearInterval(focusTimer);
