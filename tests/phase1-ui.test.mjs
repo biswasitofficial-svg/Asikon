@@ -91,7 +91,15 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/What would you like to understand\?/);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
-  await click('[data-action="chat-mode"][data-value="checkin"]');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
+  const aiBottomBar=window.document.querySelector('.bottom-nav.chat-composer-nav');
+  assert.ok(aiBottomBar,'AI Tutor should replace the bottom navigation with a chat composer');
+  assert.equal(aiBottomBar.querySelectorAll('a').length,0,'AI Tutor bottom bar should not show navigation links');
+  assert.ok(aiBottomBar.querySelector('form[data-form="ai"] input[name="content"]'),'AI message input should live in the bottom bar');
+  assert.ok(aiBottomBar.querySelector('button[type="submit"]'),'AI bottom bar should include a send button');
+  assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
+  await click('[data-action="chat-mode"][data-value="checkin"]');
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5,'Daily Check-in should restore the five-item navigation');
+  assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
   await click('a[href="#dashboard"]');
