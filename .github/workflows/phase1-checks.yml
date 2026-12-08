@@ -60,7 +60,7 @@ jobs:
       - name: Student UI interaction regression tests
         run: npm run test:ui
         working-directory: docs
-      - name: Five-page navigation and unified Chat regression tests
+      - name: More hub navigation and unified Chat regression tests
         run: npm run test:navigation
         working-directory: docs
       - name: Browser research model regression tests
