@@ -7,9 +7,9 @@ import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 test('bootstrap recovers an empty app and registers updates before login',async(t)=>{
   const dom=new JSDOM('<div id="app-root">Opening Asikon</div><aside id="boot-recovery" hidden></aside>',{pretendToBeVisual:true,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
-  const window=dom.window,timers=[];
+  const window=dom.window,timers=[];let intervalCalls=0;
   window.setTimeout=callback=>{timers.push(callback);return 1;};
-  window.setInterval=callback=>{timers.push(callback);return 2;};
+  window.setInterval=()=>{intervalCalls++;return 2;};
   let registered=false,updated=false;
   Object.defineProperty(window.navigator,'serviceWorker',{value:{register:async()=>{registered=true;return {update:async()=>{updated=true;}};}}});
   window.eval(await readFile(new URL('../docs/bootstrap.js',import.meta.url),'utf8'));
@@ -20,7 +20,7 @@ test('bootstrap recovers an empty app and registers updates before login',async(
   window.document.dispatchEvent(new window.Event('asikon:ready'));
   assert.equal(recovery.hidden,true);
   window.document.getElementById('app-root').textContent='';
-  timers[1]();assert.equal(recovery.hidden,false);
+  assert.equal(intervalCalls,0,'bootstrap should not poll the DOM every two seconds');
 });
 
 test('recovery refreshes only Asikon caches and preserves account storage',async()=>{
@@ -36,7 +36,7 @@ test('recovery refreshes only Asikon caches and preserves account storage',async
   vm.runInNewContext(script,context);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(deleted,['asikon-old-shell']);assert.deepEqual(unregistered,['app']);
-  assert.equal(destination,'/?release=phase2-2');
+  assert.equal(destination,'/?release=phase2-3');
 });
 
 test('service worker activation completes without waiting on client navigation',async()=>{
@@ -58,7 +58,7 @@ test('independent inline recovery works when external startup scripts never load
  const inline=html.match(/<script>\s*\/\/ Independent[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,'');
  window.eval(inline);
  assert.match(window.document.getElementById('app-root').textContent,/Refresh Asikon/);
- assert.equal(window.document.querySelector('link[href*="phase1.css"]').media,'print','CSS must not block the visible startup fallback');
+ assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').media,'print','CSS must not block the visible startup fallback');
  timers[0]();assert.equal(window.document.getElementById('boot-recovery').hidden,false);
 });
 

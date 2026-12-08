@@ -1,7 +1,6 @@
 (function () {
   var ready = false;
   var panel = document.getElementById('boot-recovery');
-  var root = document.getElementById('app-root');
   function show() { if (panel) panel.hidden = false; }
   document.addEventListener('asikon:ready', function () {
     ready = true;
@@ -12,9 +11,6 @@
   }, true);
   window.addEventListener('unhandledrejection', show);
   setTimeout(function () { if (!ready) show(); }, 16000);
-  setInterval(function () {
-    if (root && !root.textContent.trim() && !document.hidden) show();
-  }, 2000);
   // Register updates before authentication, so a stuck old session cannot
   // prevent the browser from receiving a repaired app shell.
   if ('serviceWorker' in navigator) {
