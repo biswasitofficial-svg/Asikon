@@ -48,6 +48,7 @@ export async function snapshot() {
     "checkins",
     "notes",
     "activity_events",
+    "focus_sessions",
     "conversation_sessions",
     "practice_questions",
   ];
