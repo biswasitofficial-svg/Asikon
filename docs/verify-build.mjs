@@ -52,7 +52,7 @@ for (const name of forbidden) {
 
 const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
 const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
-assert.match(html, /\/phase1\.js\?v=14/);
-assert.match(html, /\/phase1\.css\?v=16/);
+assert.match(html, /\/phase1\.js\?v=15/);
+assert.match(html, /\/phase1\.css\?v=17/);
 assert.match(research, /\.\/research\.mjs/);
 console.log(`Production output verified: ${required.length} required files present; source, secrets and development files excluded.`);

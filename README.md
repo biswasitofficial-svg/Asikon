@@ -113,3 +113,7 @@ Home provides a compact daily overview with bounded cloud loading. Dashboard →
 The new [Asikon Android application](android/README.md) uses the current web app and Supabase account, with opt-in daily invitations and foreground AI voice check-ins. It is separate from the older research pilot. Physical-device/provider validation remains pending.
 
 The paper/thesis is still a draft. See the [submission checklist](research_protocol/SUBMISSION_CHECKLIST.md); no new model training, teacher audit or learning-outcome study is claimed.
+
+## Timestamped development history
+
+See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for dated engineering changes, code/commit citations, verification results and remaining limitations. [AGENTS.md](AGENTS.md) requires this record to be updated with future changes.

@@ -8,9 +8,9 @@
     if (panel) panel.hidden = true;
   });
   window.addEventListener('error', function (event) {
-    if (!ready || (event.target && event.target.tagName === 'SCRIPT')) show();
+    if (!ready || event.error || (event.target && event.target.tagName === 'SCRIPT')) show();
   }, true);
-  window.addEventListener('unhandledrejection', function () { if (!ready) show(); });
+  window.addEventListener('unhandledrejection', show);
   setTimeout(function () { if (!ready) show(); }, 16000);
   setInterval(function () {
     if (root && !root.textContent.trim() && !document.hidden) show();

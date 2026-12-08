@@ -12,7 +12,8 @@
     "test:research-workspace": "node ../tests/research_workspace.test.mjs",
     "test:app": "npm run test:database && npm run test:ui && npm run test:navigation",
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
-    "test": "npm run test:app && npm run test:research"
+    "test": "npm run test:app && npm run test:research",
+    "test:production-startup": "node --test ../tests/production_startup.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0"

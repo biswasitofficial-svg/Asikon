@@ -144,7 +144,7 @@ function selectedQuestion() {
   );
   return questions.find((q) => q.id === questionId) || questions[0];
 }
-function shell(content) {
+function shell(content, ready = true) {
   const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
   const navigation = user && data?.profile
     ? isAiChat
@@ -168,6 +168,7 @@ function shell(content) {
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '"><header class="topbar">' +
     '<a class="brand" href="#home" aria-label="Asikon home">Asikon<span class="brand-dot">.</span></a>' +
     profileButton + '</header>' + navigation + '<main id="main">' + content + '</main></div>';
+  if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
   const signup = authMode === "signup";
@@ -543,7 +544,6 @@ function profile() {
 }
 function render() {
   if (loading) return;
-  document.dispatchEvent(new Event("asikon:ready"));
   if (!user || recovery) return authScreen();
   if (cloudError && !data) {
     shell(`<section class="page"><h1>Let’s reconnect.</h1><p>Your cloud record could not be loaded.</p>${button("Retry loading", "reload", "", "primary")}${button("Sign out", "signout")}</section>`);
@@ -552,7 +552,7 @@ function render() {
   if (!data?.profile) return onboarding();
   const route = routeName(location.hash);
   if (data._route && data._route !== route) {
-    shell('<section class="page"><h1>Opening your learning space…</h1></section>');
+    shell('<section class="page"><h1>Opening your learning space…</h1></section>', false);
     if (routeLoading) return;
     routeLoading = true;
     reload().then(() => { routeLoading = false; render(); }).catch(error => { routeLoading = false; shell('<section class="page"><h1>Let’s reconnect.</h1><p>Could not load this page.</p>' + button("Retry loading","reload") + '</section>'); notify(error.message); });
@@ -639,7 +639,7 @@ async function changeUser(session) {
   selectedSession = "";
   activeCheckin = null;
   revision++;
-  shell('<section class="page"><h1>Loading your learning record…</h1><p>Your saved courses and progress will appear here shortly.</p></section>');
+  shell('<section class="page"><h1>Loading your learning record…</h1><p>Your saved courses and progress will appear here shortly.</p></section>', false);
   if (user) {
     loading = true;
     try {
@@ -1335,7 +1335,7 @@ window.addEventListener("offline", () =>
 window.addEventListener("pagehide",()=>{voice.end();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
 async function start() {
-  shell('<section class="page"><h1>Opening your study space…</h1></section>');
+  shell('<section class="page"><h1>Opening your study space…</h1></section>', false);
   if (!(await connect())) {
     shell(
       '<section class="page"><p class="eyebrow">Asikon Phase 1</p><h1>Your learning space<br><em>is getting ready.</em></h1><article class="card stack"><h2>Cloud accounts are being connected</h2><p>Registration and saved student records will be available once Supabase setup is complete.</p><button class="primary" type="button" onclick="location.reload()">Check again</button></article></section>',

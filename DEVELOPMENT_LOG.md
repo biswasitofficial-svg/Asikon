@@ -1,0 +1,43 @@
+# Asikon development log
+
+This is the ongoing engineering handover record. Times use UTC and Asia/Dhaka (UTC+06:00). Entries distinguish implementation, test evidence, deployment and unresolved work. Code/test references are engineering citations, not academic literature citations. No secrets or learner records belong here.
+
+## 2026-12-08 12:30:37 UTC / 2026-12-08 18:30:37 Asia/Dhaka — Startup recovery repair prepared and locally tested
+
+- **Incident opened:** 2026-12-08 12:25:23 UTC / 18:25:23 Asia/Dhaka, when the first diagnostic time was recorded. The user reports a blank screen immediately on opening the primary Vercel link, before sign-in. The exact cause on that physical phone has not been reproduced.
+- **Observed baseline:** primary-domain release metadata identifies `phase2-1`, commit [`d5d7f39`](https://github.com/biswasitofficial-svg/Asikon/commit/d5d7f39ec05307fe48bcd7562c47d9076967a79d). Live HTML and the module returned HTTP 200. A DOM smoke test of the downloaded, unmodified production bundle reached the signed-out form without JavaScript errors. This establishes server/bundle availability, not physical-browser correctness.
+- **Startup changes:** added a visible startup shell with inline critical contrast/styles and an always-available refresh link. External CSS loads without blocking that shell. An independent inline watchdog reveals recovery if external startup scripts never finish. The application now emits `asikon:ready` after inserting a completed screen, rather than before rendering; loading placeholders do not announce readiness. [1][2]
+- **Network/cache changes:** service-worker requests have an eight-second deadline. Navigation falls back to the cached shell, or explicit HTML with a recovery link if no cached shell exists. Optional failed/stalled assets no longer prevent worker installation. Recovery also appears for uncaught runtime errors after initial readiness. Authenticated requests remain excluded from caching, and account/learning storage is preserved. Cache, script, stylesheet and release identifiers are incremented to `phase2-2`. [3][4]
+- **Verification completed:** `npm --prefix docs run test:ui` passed 15 tests, including missing external startup scripts, stalled navigation with/without a cached shell, optional-asset installation failure, post-ready exceptions, cloud loading and normal student navigation. `npm --prefix docs run build`, `npm --prefix docs run verify:build` (19 required runtime files), `node --check docs/sw.js`, and `git diff --check` passed. [5][6]
+- **Verification limitation:** Cloud Browser could not initialize because its execution sandbox could not be disabled in the current environment. The user's physical phone has not been inspected. These fixes address demonstrated recovery weaknesses; they do not establish the precise phone-specific cause or measured mobile performance.
+- **Publication:** prepared for GitHub/Vercel after the user's configured push authorization. Publication will be recorded in a subsequent timestamped entry after its result is observed.
+- **Documentation:** added this log and repository instructions requiring future changes to include actual times, source/commit citations, test outcomes and remaining limitations. [7]
+
+**Additional verification — 2026-12-08 12:31:36 UTC / 2026-12-08 18:31:36 Asia/Dhaka:** The unmodified newly built production bundle passed two DOM smoke tests: signed-out startup and offline reconnection, with no uncaught JavaScript errors. The readiness event follows actual screen insertion. These tests are added to CI after production build. [10]
+
+## Earlier work — reconstructed from Git metadata
+
+These are exact commit timestamps, not reconstructed work-session durations. The linked commits are the source of truth for each diff; no additional testing or physical-device validation is inferred from their titles.
+
+- **2026-12-08 11:22:40 UTC / 2026-12-08 17:22:40 Asia/Dhaka** — [Align cloud migration version and record production verification](https://github.com/biswasitofficial-svg/Asikon/commit/d5d7f39ec05307fe48bcd7562c47d9076967a79d) (`d5d7f39`).
+- **2026-12-08 11:21:10 UTC / 2026-12-08 17:21:10 Asia/Dhaka** — [Add compact Home overview, Android voice check-ins and teacher report sharing](https://github.com/biswasitofficial-svg/Asikon/commit/229a7c8a8bab4d21a7e22fa40318e815c5280c87) (`229a7c8`).
+- **2026-12-08 09:59:50 UTC / 2026-12-08 15:59:50 Asia/Dhaka** — [Simplify chat with sidebar tools and navbar-sized message composer](https://github.com/biswasitofficial-svg/Asikon/commit/28dcf03daa987016b7e48e2aa267421436083bb4) (`28dcf03`).
+- **2026-12-08 09:42:34 UTC / 2026-12-08 15:42:34 Asia/Dhaka** — [Prevent service worker activation from deadlocking page navigation](https://github.com/biswasitofficial-svg/Asikon/commit/cb45a86fed72b2448a0b39cad55f959533eae994) (`cb45a86`).
+- **2026-12-08 09:38:15 UTC / 2026-12-08 15:38:15 Asia/Dhaka** — [Recover blank cached app independently of authentication startup](https://github.com/biswasitofficial-svg/Asikon/commit/08d50090f887975e01a9aee033ad22abdbbb547d) (`08d5009`).
+- **2026-12-08 09:26:30 UTC / 2026-12-08 15:26:30 Asia/Dhaka** — [Fix blank app during cloud loading and session recovery](https://github.com/biswasitofficial-svg/Asikon/commit/6830abe273a1335ab8aeed32e3b5c2c55a3192e0) (`6830abe`).
+
+The Home/voice/teacher-support implementation retained experimental risk predictions separately, added an Android development wrapper and approved-summary flow, and documented pending provider credentials, physical-device testing and genuine research validation. Current release gates and submission gaps are tracked separately. [8][9]
+
+## Engineering citations
+
+1. [Startup HTML and independent watchdog](docs/index.html).
+2. [Application shell and readiness events](docs/src/main.js).
+3. [Service-worker request deadlines, installation and navigation fallbacks](docs/sw.js).
+4. [Bootstrap error recovery](docs/bootstrap.js) and [account-preserving refresh page](docs/recover.html).
+5. [Startup/recovery regression tests](tests/startup_recovery.test.mjs) and [student interaction tests](tests/phase1-ui.test.mjs).
+6. [Production build](docs/build.mjs), [runtime output verification](docs/verify-build.mjs) and [test commands](docs/package.json).
+7. [Repository development instructions](AGENTS.md).
+8. [Product implementation/release checklist](docs/IMPLEMENTATION_CHECKLIST.md).
+9. [Research submission checklist](research_protocol/SUBMISSION_CHECKLIST.md).
+
+10. [Production-artifact startup tests](tests/production_startup.test.mjs) and [CI checks](.github/workflows/phase1-checks.yml).
