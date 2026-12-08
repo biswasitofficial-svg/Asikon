@@ -25,6 +25,16 @@ test('student can navigate, practise, resume check-in and sign out without priva
       if(name==='submit_practice'){
         const row={id:args.p_request,topic_id:args.p_topic,correct:args.p_answer==='5/6',answer:args.p_answer,created_at:now};state.attempts.push(row);return row;
       }
+      if(name==='add_personal_task'){
+        const row={id:'personal-task-a',user_id:uid,title:args.p_title,due_date:args.p_due_date,status:'planned',source_key:'personal:personal-task-a',minutes:args.p_minutes,created_at:now};
+        state.tasks.push(row);return row;
+      }
+      if(name==='change_task'){
+        const row=state.tasks.find(task=>task.id===args.p_id);if(row)row.status=args.p_status;return row;
+      }
+      if(name==='remove_personal_task'){
+        state.tasks=state.tasks.filter(task=>task.id!==args.p_id);return null;
+      }
       if(name==='save_checkin'){
         const row={id:args.p_id,topic_id:args.p_topic,responses:args.p_responses,summary:args.p_summary,next_task:args.p_next_task,status:'draft',created_at:now,local_date:now.slice(0,10)};
         state.checkins=[row];return structuredClone(row);
