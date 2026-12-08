@@ -1,29 +1,51 @@
+# Python
 .venv/
 __pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+
+# Node, Vercel and generated builds
+node_modules/
+docs/node_modules/
+docs/dist/
+dist/
+.vercel/
+.next/
+coverage/
+playwright-report/
+test-results/
+
+# Local datasets, derived row-level data and model training outputs
 data/*.zip
 data/*.csv
 data/kc_dict*.json
 models/*.joblib
 models/*.pt
-evaluation/reviews.sqlite3
-
-.private/
-
-pilot/.env
-pilot/*.sqlite3*
-pilot/android/.pilot-debug.jks
-pilot/android/dist/
-
-# Local datasets, per-record research outputs, and credentials
-data/kc_dict*.json
 evaluation/kt_predictions.csv
 evaluation/kt_split.csv
 evaluation/risk_predictions.csv
 evaluation/risk_split.csv
+evaluation/reviews.sqlite3
+
+# Credentials and local state
+.private/
 .env
 .env.*
 !.env.example
+pilot/.env
+pilot/*.sqlite3*
+*.sqlite3*
 *.jks
 *.keystore
-*.sqlite3*
 *.idsig
+
+# Operating system and logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local Android build output (the committed pilot APK under dist is retained)
+pilot/android/.pilot-debug.jks
+pilot/android/dist/

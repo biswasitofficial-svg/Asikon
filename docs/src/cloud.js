@@ -1,0 +1,129 @@
+import { createClient } from "@supabase/supabase-js";
+
+export let client;
+export async function connect() {
+  const response = await fetch("/api/config", { cache: "no-store" });
+  if (!response.ok)
+    throw new Error("Cloud configuration could not be loaded. Please retry.");
+  const config = await response.json();
+  if (!config.configured) return false;
+  client = createClient(config.supabaseUrl, config.supabaseKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
+  return true;
+}
+export function checked(result) {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+export async function allRows(table) {
+  const rows = [];
+  for (let from = 0; ; from += 500) {
+    const page = checked(
+      await client
+        .from("asikon_" + table)
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + 499),
+    );
+    rows.push(...page);
+    if (page.length < 500) return rows;
+  }
+}
+export async function snapshot() {
+  const profile = checked(
+    await client.from("asikon_profiles").select("*").maybeSingle(),
+  );
+  if (!profile) return { profile: null };
+  const names = [
+    "courses",
+    "topics",
+    "tasks",
+    "attempts",
+    "checkins",
+    "notes",
+    "activity_events",
+    "focus_sessions",
+    "conversation_sessions",
+    "practice_questions",
+  ];
+  const entries = await Promise.all(
+    names.map(async (name) => {
+      if (name === "practice_questions")
+        return [name, checked(await client.from("asikon_" + name).select("*"))];
+      const rows = await allRows(name);
+      return [name, rows];
+    }),
+  );
+  return { profile, ...Object.fromEntries(entries) };
+}
+export async function rpc(name, args = {}) {
+  return checked(await client.rpc("asikon_" + name, args));
+}
+export async function server(path, body, method = "POST") {
+  const session = checked(await client.auth.getSession()).session;
+  if (!session) throw new Error("Please sign in again.");
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const result = await response
+    .json()
+    .catch(() => ({ error: "The service could not be reached." }));
+  if (!response.ok)
+    throw Object.assign(
+      new Error(result.error || "The request could not be saved."),
+      { status: response.status },
+    );
+  return result;
+}
+export async function insert(table, row) {
+  return checked(await client.from("asikon_" + table).insert(row).select().single());
+}
+export function legacyNotes() {
+  const notes = [];
+  for (const key of ["asikon-browser-profile", "asikon.student.preview.v1"]) {
+    try {
+      const record = JSON.parse(localStorage.getItem(key) || "null");
+      if (!record) continue;
+      for (const item of record.summaries || [])
+        if (typeof item.summary === "string") notes.push(item.summary);
+      for (const item of record.reflections || [])
+        notes.push("Previous demo reflection: " + JSON.stringify(item));
+      for (const item of record.tasks || [])
+        notes.push("Previous demo task: " + JSON.stringify(item));
+      for (const item of record.attemptLog || record.attempts || [])
+        notes.push("Previous demo practice record: " + JSON.stringify(item));
+      for (const item of record.studyChat || record.aiChat || [])
+        notes.push("Previous demo conversation: " + JSON.stringify(item));
+    } catch {
+      /* Leave unreadable local records intact for manual export. */
+    }
+  }
+  try {
+    const conversations = JSON.parse(
+      localStorage.getItem("asikon-chat-history") || "{}",
+    );
+    for (const [topic, items] of Object.entries(conversations))
+      for (const item of Array.isArray(items) ? items : []) {
+        if (typeof item.text === "string")
+          notes.push("Previous demo chat · " + topic + " · " + item.text);
+      }
+  } catch {
+    /* Preserve the original if its format cannot be read. */
+  }
+  return notes
+    .filter((text) => text.trim())
+    .slice(0, 200)
+    .map((text) => text.slice(0, 4000));
+}

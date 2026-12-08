@@ -1,0 +1,75 @@
+name: Asikon checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".dockerignore"
+      - ".github/workflows/phase1-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".dockerignore"
+      - ".github/workflows/phase1-checks.yml"
+
+concurrency:
+  group: asikon-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-and-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+        working-directory: docs
+      - name: Build clean production bundle
+        run: npm run build
+        working-directory: docs
+      - name: Verify production output contents
+        run: npm run verify:build
+        working-directory: docs
+      - name: PostgreSQL policies, transactions and account isolation
+        run: npm run test:database
+        working-directory: docs
+      - name: Student UI interaction regression tests
+        run: npm run test:ui
+        working-directory: docs
+      - name: Five-page navigation and unified Chat regression tests
+        run: npm run test:navigation
+        working-directory: docs
+      - name: Browser research model regression tests
+        run: npm run test:models
+        working-directory: docs
+      - name: Legacy browser demo regression tests
+        run: npm run test:legacy-demo
+        working-directory: docs
+      - name: Research workspace regression tests
+        run: npm run test:research-workspace
+        working-directory: docs
+      - name: Check browser source syntax
+        run: node --check src/main.js && node --check research.mjs && node --check sw.js
+        working-directory: docs
+      - name: Check serverless API syntax
+        run: node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
+        working-directory: docs

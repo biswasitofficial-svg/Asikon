@@ -1,12 +1,81 @@
-# Early Academic Risk Research
+# Asikon
 
-**Live web app: [https://asikon.vercel.app/](https://asikon.vercel.app/)**
+**Student web app:** https://asikon.vercel.app/  
+**GitHub:** https://github.com/biswasitofficial-svg/Asikon
 
-An OULAD training pipeline, a CoMTA evaluation pipeline and a Streamlit research prototype for proactive academic support in higher education.
+Asikon is a web-first student learning application with a separate research workspace and preserved academic research assets. The Man Pro project is only a visual reference; it is not part of Asikon.
 
-## Start here
+## Product structure
 
-Use Python 3.12. Run commands from this folder. The existing evaluation CSVs let you start the app before training. For reproducibility, use the dataset downloader and retrain.
+### Student application
+
+The active web app is served from [`docs/`](docs/), which is also the Vercel project root.
+
+The student app has exactly five navigation destinations:
+
+1. **Home** — daily focus, check-in and next tasks.
+2. **Learning** — courses, topics, practice and notes.
+3. **Chat** — the only chat page. Daily Check-in and AI Tutor are modes within this page.
+4. **Dashboard** — one page with Overview, Planning and Progress tabs.
+5. **Profile** — account, study preferences, reminders and data controls.
+
+The desktop navigation is at the top; the mobile navigation is a five-item bottom bar. Do not add a second Chat/AI Chat destination.
+
+### Research workspace
+
+The separate [Research Workspace](https://asikon.vercel.app/research.html) presents benchmark evidence and research demonstrations. It is not the student's authenticated learning record and must not be joined to a real student identity without an approved, documented study design.
+
+### Research and pilot assets
+
+The Python research pipeline, model artifacts, evaluation evidence, figures, thesis, presentation and Android pilot are retained separately from the student web app. The Android pilot is a distinct research system, not the current student web app packaged as a native app.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `docs/` | Active student web app, research web workspace, Vercel config and serverless API functions |
+| `docs/src/` | Source modules bundled into the student app |
+| `docs/api/` and `docs/lib/` | Authenticated Vercel API functions and shared server helpers |
+| `supabase/migrations/` | Asikon-prefixed database schema, policies and RPCs |
+| `src/` | Python research and model pipeline |
+| `data/` | Dataset license and local dataset location; raw data is not committed |
+| `models/` | Exported research model artifacts |
+| `evaluation/` | Aggregate metrics, run manifests and experiment status |
+| `figures/` | Research plots, architecture and screenshots |
+| `app/` | Private Streamlit research prototype |
+| `thesis/` | Thesis draft in Markdown, DOCX and PDF |
+| `presentation/` | Defense slides, PDF and speaking notes |
+| `research_protocol/` | Teacher-review protocol and blank review template |
+| `pilot/` | Separate Android university study pilot and backend |
+| `tests/` | Web, database-isolation and research regression tests |
+| `scripts/` | Research export and review-analysis utilities |
+
+See [Project structure and build boundaries](docs/README.md), [deployment guide](docs/DEPLOYMENT.md), [Phase 1 notes](docs/PHASE1.md), and [research workspace guide](docs/RESEARCH_WORKSPACE.md).
+
+## Run the student web app
+
+Use Node.js 22. From the repository root:
+
+```bash
+cd docs
+npm ci
+npm test
+npm run build
+npm run verify:build
+```
+
+The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To run the complete cloud-backed app locally, use Vercel's local development server with the required environment variables:
+
+```bash
+cd docs
+vercel dev
+```
+
+For a static shell preview only, run `python -m http.server 8000 --directory dist` after building. A static file server does not execute the Vercel API functions.
+
+## Run the Python research pipeline
+
+Use Python 3.12 from the repository root:
 
 ```bash
 python -m venv .venv
@@ -20,61 +89,19 @@ python -m unittest discover -s tests -v
 python -m streamlit run app/dashboard.py --server.port 3000
 ```
 
-CoMTA's shipped license limits its use to internal non-commercial model evaluation and expressly prohibits model training, redistribution, and production use. The default run evaluates fixed BKT parameters without fitting them on CoMTA. The five folds organize held-out evaluation; they are not used for parameter selection. Review [the delivered license](data/COMTA_LICENSE.txt) before sharing any CoMTA material.
+CoMTA's supplied license permits internal non-commercial evaluation but prohibits training, redistribution and production use. The committed CoMTA result is a fixed-parameter BKT evaluation; do not train on or redistribute the restricted data. DKT, full AKT and LLMKT results remain pending. See [the license](data/COMTA_LICENSE.txt) and [experiment status](evaluation/Run_Status.md).
 
-A training-capable implementation is present for separately sourced datasets with confirmed training rights and the same schema. The CLI rejects the official CoMTA release in fitting mode. DKT and the compact attention baseline require CPU PyTorch.
+The OULAD experiments use first-14-day and first-28-day features, student-disjoint evaluation, and the committed Logistic Regression, Random Forest and XGBoost artifacts. The two datasets represent different populations; do not present them as records from the same students.
 
-```bash
-python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-python -m src.kt --csv /path/to/authorized.csv --fit-authorized-data --neural
-```
+## Deployment and release safety
 
-Run `python -m src.publication` to regenerate the thesis and defense files after metrics change. For the optional browser check and screenshot regeneration, start Streamlit on port 3000 and run `python -m pip install playwright` and `python tests/browser_smoke.py`. The script uses Chromium at `/usr/bin/chromium`.
+- Vercel's project root is `docs/`; build command: `npm run build`; output directory: `dist`.
+- The student API functions live in `docs/api/` and use shared helpers in `docs/lib/`.
+- Supabase objects are Asikon-prefixed. Do not modify shared authentication or another application's records.
+- Keep Supabase service-role and OpenAI credentials in Vercel's encrypted server environment only. Never commit secrets.
+- A successful preview build is not production approval. Verify email confirmation/reset, a real test-account journey, account isolation, deletion boundaries and AI configuration before production rollout.
+- Do not collect real learner records in a public demonstration or research workspace without the required consent, privacy, retention and institutional approvals.
 
-## Data and protocol
+## Separate Android pilot
 
-- [Official CoMTA annotations and code](https://github.com/umass-ml4ed/dialogue-kt/tree/c61f335f89005161b6ef439872cc1735bee26745). Dialogue IDs define five folds. Correctness and concept tags come from the official annotations. The final observed CoMTA answer uses the published loader's human outcome override where present. All other eligible turns use the released annotations. Teacher and student text are excluded from the baseline feature vectors. The experiment assumes access to the current turn's concept tags.
-- [Official OULAD](https://doi.org/10.24432/C5KK69). Fail and Withdrawn are positive. Pass and Distinction are negative. Both windows use enrollments registered at course start and active through the start of day 28 to compare models on one cohort. Earlier withdrawals are outside this comparison. Feature cutoff is exclusive. Scores are omitted because the dataset does not establish when results became visible. Training and test students are disjoint. The models use fixed hyperparameters.
-- DKT, full AKT and LLMKT evaluations are pending. The available AKT-style code is a simplified causal distance-decayed model for datasets with fitting rights. CoMTA is a small, annotated math dialogue benchmark and generalization to university courses is untested.
-- The two datasets describe different populations. The simulated profile visibly identifies its synthetic status and identifies real held-out model outputs by source. The demo's curated math exercises are illustrative. Reviews require real submission and count as human study evidence only after the research team verifies the protocol and reviewer.
-
-## Files
-
-- `src/kt.py`, `src/neural.py`, and `src/risk.py` train and export models.
-- `evaluation/` contains metrics, probabilities, group split manifests, and dataset provenance.
-- `figures/` contains evaluation plots, the architecture diagram, and browser screenshots.
-- `thesis/` contains the English thesis draft in Markdown, DOCX, and PDF.
-- `presentation/` contains the 15-slide editable deck, PDF, speaking notes, and defense Q&A.
-
-## Check-in demo
-
-Open **Academic Risk** to select a held-out example. Add its output to the synthetic profile. In **Daily Check-in**, answer the fraction question incorrectly, open **Personalized Feedback**, then return to the check-in and enter `5/6`. The concept leaves the shortlist. Check-ins use session state. Teacher submissions persist locally in `evaluation/reviews.sqlite3`. Use aliases and keep this research demo isolated when collecting reviews. Current feedback uses deterministic curated material. No live LLM endpoint, Android application, or telephony service is required.
-
-The backup archive omits raw datasets, the local review database, and row-level CoMTA evaluation files. Restore local CoMTA views by running `python -m src.datasets` and `python -m src.kt` under its internal evaluation terms.
-
-## Android university study pilot
-
-The Android app, model-serving backend, and private HTTPS deployment are documented in [pilot/README.md](pilot/README.md).
-
-## Asikon web-first research preview
-
-**[Live web app (Vercel)](https://asikon.vercel.app/)**
-
-[Original public design reference](https://asikon-study-checkin.meshedazure64.chatgpt.site/)
-
-The English, mobile-first browser demo in [docs/](docs/) retains Asikon's original three student screens and adds a separate [Research Workspace](https://asikon.vercel.app/research.html) with nine views following the supplied execution pack. The separate Man Pro project served only as a visual reference. Home provides a daily practice check-in and an open-browser reminder; Chat offers curated questions, answer feedback and saved study notes; Student Dashboard shows attempts, topics to revisit, notes and 14/28-day OULAD logistic regression risk estimates. The interface uses local browser storage and does not require sign-in. This is a research demonstration, not a validated clinical assessment or an automated academic decision system. No live AI voice, teacher portal, real participant enrollment or cross-device synchronization is included in this public web demo.
-
-The six trained OULAD model artifacts, evaluation evidence, figures, thesis, presentation and Android pilot remain preserved. The web workspace runs all three risk models, displays CoMTA aggregate evidence, and supports synthetic BKT, transparent feedback, simulated check-ins, progress tracking and an explicitly unverified teacher rubric. The private Streamlit prototype also includes the task/progress view and updated rubric. See [Research Workspace instructions](docs/RESEARCH_WORKSPACE.md) and [teacher validation protocol](research_protocol/teacher_review_protocol.md). CoMTA evaluation and neural model limitations are documented above. Existing browser model exports for all three OULAD classifiers are retained for reproducibility, while the restored UI uses Logistic Regression as originally specified.
-
-Run locally from the repository root:
-
-```bash
-python -m http.server 8000 --directory docs
-# Open http://localhost:8000
-node tests/web_models.test.mjs
-node tests/original_web_demo.test.mjs
-node tests/research_workspace.test.mjs
-# Optional: python tests/research_browser_smoke.py
-```
-
-Vercel is connected to GitHub and deploys the static `docs/` directory on pushes to the production branch. GitHub Pages can likewise serve `main` → `/docs`. See [deployment notes](docs/DEPLOYMENT.md). Do not collect real learner records in this public static deployment.
+The university pilot setup, APK build instructions, HTTPS backend and study checklist are documented in [`pilot/README.md`](pilot/README.md).
