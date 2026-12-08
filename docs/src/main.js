@@ -113,12 +113,23 @@ function selectedQuestion() {
   return questions.find((q) => q.id === questionId) || questions[0];
 }
 function shell(content) {
+  const isAiChat = user && data?.profile &&
+    routeName(location.hash) === "chat" &&
+    ["tutor", "academic"].includes(chatMode);
+  const composerDisabled = aiStatus !== "ready";
   const navigation = user && data?.profile
-    ? '<nav class="bottom-nav" aria-label="Main navigation">' +
-      ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-        (routeName(location.hash) === route ? 'aria-current="page"' : '') +
-        '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-      '</nav>'
+    ? isAiChat
+      ? '<nav class="bottom-nav chat-composer-nav" aria-label="AI chat message">' +
+        '<form class="composer bottom-chat-composer" data-form="ai">' +
+        '<label class="sr-only" for="ai-message">Your study question</label>' +
+        '<input id="ai-message" name="content" type="text" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="' + (composerDisabled ? "AI tutor is not connected yet" : "Ask your study question…") + '" ' + (composerDisabled ? "disabled" : "") + '>' +
+        '<button class="primary" type="submit" aria-label="Send question" ' + (composerDisabled ? "disabled" : "") + '>' + icon("paper-plane-tilt") + '</button>' +
+        '</form></nav>'
+      : '<nav class="bottom-nav" aria-label="Main navigation">' +
+        ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+          (routeName(location.hash) === route ? 'aria-current="page"' : '') +
+          '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+        '</nav>'
     : "";
   const profileButton = user && data?.profile
     ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
@@ -302,7 +313,7 @@ function aiChatPanel() {
     button("New chat", "new-session", "", "quiet") + '</div>' +
     '<article class="chat-room ai-chat-room"><div class="chat-header"><span class="ai-avatar">' + icon("chats-circle") + '</span><span><strong>' + (chatMode === "tutor" ? "Asikon Study Tutor" : "Academic Help") + '</strong><small>' + (chatMode === "tutor" ? "Guidance, examples and understanding" : "Clear answers and revision support") + '</small></span><span class="online-pill"><i></i> ' + (disabled ? "Offline" : "Ready") + '</span></div>' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    '<form class="composer" data-form="ai"><label class="sr-only" for="ai-message">Your study question</label><input id="ai-message" name="content" maxlength="1500" required placeholder="' + (disabled ? "AI tutor is not connected yet" : "Ask your study question…") + '" ' + (disabled ? "disabled" : "") + '><button class="primary" aria-label="Send question" ' + (disabled ? "disabled" : "") + '>' + icon("paper-plane-tilt") + '</button></form></article>' +
+    '</article>' +
     '<p class="small ai-disclosure">AI responses are generated, may be imperfect, and are not a substitute for your teacher. Your messages are stored in your Asikon account and sent to the configured AI provider.</p>' +
     '</div>';
 }
