@@ -90,7 +90,17 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await pause();
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
+  assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
   assert.ok(window.document.querySelector('.home-overview'));
+  await click('a[href="#more"]');
+  assert.ok(window.document.querySelector('.more-page'));
+  await click('[data-action="more-tab"][data-value="study"]');
+  assert.match(window.document.body.textContent,/Courses & topics/);
+  await click('[data-action="more-tab"][data-value="insights"]');
+  assert.match(window.document.body.textContent,/Your learning insights/);
+  await click('[data-action="more-tab"][data-value="account"]');
+  assert.match(window.document.body.textContent,/Settings & privacy/);
+  await click('[data-action="more-tab"][data-value="overview"]');
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);
   let releaseRoute;
@@ -127,7 +137,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const complete=window.document.querySelector('[data-form="checkin-complete"]');assert.ok(complete);
   complete.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.equal(state.checkins[0].status,'completed');assert.match(window.document.body.textContent,/Check-in complete/);
-  await click('a[href="#dashboard"]');assert.match(window.document.body.textContent,/Dashboard/);
+  await click('a[href="#more"]');await click('[data-action="more-open"][data-route="dashboard"][data-tab="overview"]');assert.match(window.document.body.textContent,/Dashboard/);
   await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Planning/);
   assert.equal(window.document.querySelector('[data-focus-clock]').textContent,'25:00');
   await click('[data-action="focus-toggle"]');
@@ -194,7 +204,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="profile-tab"][data-value="settings"]');
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Existing profile settings should remain available');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
-  await click('a[href="#dashboard"]');
+  await click('a[href="#more"]');await click('[data-action="more-open"][data-route="dashboard"][data-tab="overview"]');
   await click('[aria-label="Open profile"]');
   await click('[data-action="read-demo"]');
   assert.match(window.document.body.textContent,/Old task/);

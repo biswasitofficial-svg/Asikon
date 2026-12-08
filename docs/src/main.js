@@ -37,6 +37,7 @@ let user = null,
   authMode = "login";
 let learnTab = "courses",
   dashboardTab = "overview",
+  moreTab = "overview",
   profileTab = "overview",
   chatMode = "tutor",
   aiStatus = "checking",
@@ -79,6 +80,7 @@ const icons = {
   learn: "notebook",
   chat: "chat-centered-text",
   dashboard: "chart-bar",
+  more: "squares-four",
   profile: "user-circle",
 };
 const title = {
@@ -86,6 +88,7 @@ const title = {
   learn: "Learning",
   chat: "Chat",
   dashboard: "Dashboard",
+  more: "More",
   profile: "Profile",
 };
 const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
@@ -103,6 +106,7 @@ const navIcon = (route) => {
     learn: '<path class="icon-fill" d="M3.5 5.55c3.05-.85 5.9-.35 8.5 1.55 2.6-1.9 5.45-2.4 8.5-1.55v13.1c-3.05-.85-5.9-.35-8.5 1.55-2.6-1.9-5.45-2.4-8.5-1.55z"/><path d="M12 7.1v13.1"/>',
     chat: '<path class="icon-fill" d="M20.45 11.45a8.45 8.45 0 0 1-8.45 8.45c-1.1 0-2.15-.2-3.1-.58L4 20.5l1.35-4.05A8.45 8.45 0 1 1 20.45 11.45Z"/><circle class="icon-dot" cx="8.5" cy="11.5" r=".85"/><circle class="icon-dot" cx="12" cy="11.5" r=".85"/><circle class="icon-dot" cx="15.5" cy="11.5" r=".85"/>',
     dashboard: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    more: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
     profile: '<circle class="icon-fill" cx="12" cy="8" r="3.6"/><path class="icon-fill" d="M4 20.5c.45-3.8 3.35-6 8-6s7.55 2.2 8 6z"/>',
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (shapes[route] || shapes.home) + '</svg>';
@@ -159,11 +163,15 @@ function shell(content, ready = true) {
         '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
         '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
         '</form></nav>'
-      : '<nav class="bottom-nav" aria-label="Main navigation">' +
-        ROUTES.filter((route) => route !== "profile").map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-          (routeName(location.hash) === route ? 'aria-current="page"' : '') +
-          '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-        '</nav>'
+      : (() => {
+          const activeRoute = routeName(location.hash);
+          const activeNav = ["dashboard", "profile"].includes(activeRoute) ? "more" : activeRoute;
+          return '<nav class="bottom-nav" aria-label="Main navigation">' +
+            ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+              (activeNav === route ? 'aria-current="page"' : '') +
+              '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+            '</nav>';
+        })()
     : "";
   const profileButton = user && data?.profile
     ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
@@ -516,6 +524,106 @@ function dashboard() {
     tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
     '<div class="dashboard-content">' + content + '</div></section>';
 }
+
+function moreTile(label, description, glyph, route, tab = "", voice = false) {
+  const content = '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
+    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
+    '<span class="more-tile-arrow" aria-hidden="true">›</span>';
+  const attrs = 'data-route="' + route + '" data-tab="' + tab + '"' +
+    (voice ? ' data-voice="true"' : '') + ' aria-label="' + esc(label + '. ' + description) + '"';
+  return button(content, "more-open", attrs, "more-tile");
+}
+function moreActionTile(label, description, glyph, action) {
+  const content = '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
+    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
+    '<span class="more-tile-arrow" aria-hidden="true">›</span>';
+  return button(content, action, 'aria-label="' + esc(label + '. ' + description) + '"', "more-tile");
+}
+function moreLinkTile(label, description, glyph, href) {
+  return '<a class="more-tile more-tile-link" href="' + href + '">' +
+    '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
+    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
+    '<span class="more-tile-arrow" aria-hidden="true">↗</span></a>';
+}
+function moreSection(heading, description, items) {
+  return '<section class="more-section"><div class="more-section-heading"><div><h2>' + esc(heading) +
+    '</h2><p>' + esc(description) + '</p></div></div><div class="more-grid">' + items.join("") +
+    '</div></section>';
+}
+function more() {
+  const tabs = [["overview", "Overview"], ["study", "Study"], ["insights", "Insights"], ["account", "Account"]];
+  const tabBar = '<nav class="more-tabs" role="tablist" aria-label="More sections">' +
+    tabs.map(([value, label]) => '<button type="button" class="more-tab ' + (moreTab === value ? "active" : "") +
+      '" role="tab" id="more-tab-' + value + '" aria-selected="' + (moreTab === value) +
+      '" aria-controls="more-panel" data-action="more-tab" data-value="' + value + '">' + label + '</button>').join("") +
+    '</nav>';
+  let content = "";
+  if (moreTab === "study") {
+    content =
+      moreSection("Learning", "Build knowledge and revisit what matters.", [
+        moreTile("Courses & topics", "Organize your subjects and learning goals", "notebook", "learn", "courses"),
+        moreTile("Practice", "Answer questions and check understanding", "pencil-line", "learn", "practice"),
+        moreTile("Study notes", "Keep your own explanations in one place", "note-pencil", "learn", "notes"),
+        moreTile("Revision", "Return to questions that need another look", "arrow-counter-clockwise", "learn", "revision")
+      ]) +
+      moreSection("Daily study tools", "Plan a focused session and reflect on progress.", [
+        moreTile("AI tutor", "Ask questions and get step-by-step help", "chat-centered-text", "chat", "tutor"),
+        moreTile("Guided practice", "Work through an authored practice question", "graduation-cap", "chat", "guided"),
+        moreTile("Daily check-in", "Reflect on challenges and choose a next step", "calendar-check", "chat", "checkin"),
+        moreTile("Voice check-in", "Talk through your study session", "microphone", "chat", "tutor", true),
+        moreTile("Focus timer", "Use the 25-minute focus session", "timer", "dashboard", "planning"),
+        moreTile("Personal tasks", "Create and manage your own study tasks", "list-checks", "dashboard", "planning"),
+        moreTile("Study reflections", "Record what you learned and what was difficult", "notebook", "dashboard", "planning")
+      ]);
+  } else if (moreTab === "insights") {
+    content =
+      moreSection("Your learning insights", "See your plan, activity and recorded practice evidence.", [
+        moreTile("Dashboard overview", "A snapshot of your learning activity", "squares-four", "dashboard", "overview"),
+        moreTile("Study planning", "Tasks, focus time and reflections", "calendar-check", "dashboard", "planning"),
+        moreTile("Progress & knowledge map", "Review practice evidence and weekly activity", "chart-line", "dashboard", "progress"),
+        moreTile("Teacher support", "Share selected reports and receive feedback", "users", "dashboard", "teacher")
+      ]) +
+      moreSection("Research workspace", "Keep experimental research separate from personal learning records.", [
+        moreLinkTile("Research experiments", "Open the separate research workspace", "flask", "/research.html")
+      ]);
+  } else if (moreTab === "account") {
+    content =
+      moreSection("Profile & preferences", "Manage your personal learning space.", [
+        moreTile("Profile overview", "Your details and learning summary", "user-circle", "profile", "overview"),
+        moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
+        moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
+        moreTile("Settings & privacy", "Preferences, reminders and data controls", "gear", "profile", "settings")
+      ]) +
+      moreSection("Your data & support", "Keep control of your records and get help when needed.", [
+        moreActionTile("Export my records", "Download a copy of your Asikon records", "download-simple", "export"),
+        moreLinkTile("Report a problem", "Send feedback about a bug or issue", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
+        moreActionTile("Sign out", "Securely leave this account", "sign-out", "signout")
+      ]);
+  } else {
+    content =
+      '<section class="more-hero"><div class="more-hero-copy"><p class="eyebrow">YOUR ASIKON WORKSPACE</p>' +
+      '<h2>Everything in its <em>right place.</em></h2>' +
+      '<p>Move between study tools, learning insights and account settings without the clutter.</p></div>' +
+      '<div class="more-hero-mark" aria-hidden="true">' + icon("squares-four") + '</div></section>' +
+      moreSection("Quick access", "Pick up where you want to continue.", [
+        moreTile("Dashboard", "Your learning overview and next steps", "chart-bar", "dashboard", "overview"),
+        moreTile("Study plan", "Tasks, focus timer and reflections", "calendar-check", "dashboard", "planning"),
+        moreTile("AI tutor", "Ask a question or explore a topic", "chat-centered-text", "chat", "tutor"),
+        moreTile("Learning", "Courses, practice, notes and revision", "notebook", "learn", "courses")
+      ]) +
+      moreSection("Stay on track", "A few useful tools for everyday learning.", [
+        moreTile("Daily check-in", "Reflect and choose your next task", "calendar-check", "chat", "checkin"),
+        moreTile("Progress", "Review your activity and practice evidence", "chart-line", "dashboard", "progress"),
+        moreTile("Teacher support", "Share selected work for feedback", "users", "dashboard", "teacher"),
+        moreTile("Profile & settings", "Personal details, preferences and privacy", "user-circle", "profile", "settings")
+      ]);
+  }
+  return '<section class="page more-page"><div class="more-intro"><div><p class="eyebrow">ONE SPACE. EVERYTHING CONNECTED.</p>' +
+    '<p>Study tools, insights and account controls — all in one place.</p></div><span class="more-intro-mark" aria-hidden="true">' +
+    icon("squares-four") + '</span></div>' + tabBar +
+    '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
+}
+
 function profileActivityEntries() {
   const labels = {
     practice: ["Practice completed", "A practice answer was saved.", "notebook"],
@@ -648,7 +756,7 @@ function render() {
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
-  if (data._route && data._route !== route) {
+  if (route !== "more" && data._route && data._route !== route) {
     const cached=routeCache.peek(route,detailLimit);
     if(cached) {commitSnapshot(cached);}
     else {
@@ -668,7 +776,7 @@ function render() {
     }
   }
   const previousView=root.dataset.viewRoute;
-  shell({ home, learn, chat, dashboard, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  shell({ home, learn, chat, dashboard, more, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute=route;
   if(previousView!==route)window.scrollTo(0,0);
   syncFocusTimer();
@@ -799,6 +907,17 @@ root.addEventListener("click", (event) => {
   perform(async () => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
+    if (action === "more-tab") { moreTab = node.dataset.value; render(); return; }
+    if (action === "more-open") {
+      const target = node.dataset.route;
+      const tab = node.dataset.tab || "";
+      if (target === "dashboard") dashboardTab = tab || "overview";
+      if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
+      if (target === "chat") { chatMode = tab || "tutor"; if (node.dataset.voice === "true") voiceModalOpen = true; }
+      if (target === "profile") profileTab = tab || "overview";
+      navigate(target);
+      return;
+    }
     if (action === "open-voice") { voiceModalOpen=true;chatMode="tutor";navigate("chat");return; }
     if (action === "home-shortcut") {
       const target = node.dataset.target;
