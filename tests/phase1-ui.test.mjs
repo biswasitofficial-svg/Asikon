@@ -93,6 +93,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-filled'));
+  assert.ok(window.document.querySelector('#nav-learn .learning-medal-outline'));
+  assert.ok(window.document.querySelector('#nav-learn .learning-medal-filled'));
+  assert.ok(window.document.querySelector('.profile-icon .profile-svg-icon'));
+  assert.ok(window.document.querySelector('.home-checkin .bell-svg-icon'));
+  assert.ok(window.document.querySelector('.home-teacher .like-svg-icon'));
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);

@@ -1,16 +1,21 @@
-const CACHE_NAME = "asikon-shell-v7";
+const CACHE_NAME = "asikon-shell-v8";
 const APP_SHELL = [
   "./index.html",
   "./recover.html",
   "./style.css?v=phase1-6",
-  "./phase1.css?v=22",
-  "./phase1.js?v=20",
+  "./phase1.css?v=23",
+  "./phase1.js?v=21",
   "./bootstrap.js?v=3",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/icons.css",
   "./assets/home-outline.svg",
   "./assets/home-filled.svg",
+  "./assets/learning-medal-outline.svg",
+  "./assets/learning-medal-filled.svg",
+  "./assets/profile.svg",
+  "./assets/bell.svg",
+  "./assets/like.svg",
 ];
 
 self.addEventListener("install", (event) => {

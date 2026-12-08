@@ -2061,3 +2061,58 @@ input:focus,select:focus,textarea:focus{border-color:rgba(68,203,129,.76)!import
 @media(max-width:430px) {
   #app-root .bottom-nav a .home-svg-icons { width:22px; height:22px; }
 }
+
+
+/* Uploaded SVG Repo icons: Learning medals, profile, reminders and feedback */
+#app-root .learning-medal-icons {
+  position:relative; display:block; width:25px; height:25px; flex:none;
+}
+#app-root .learning-medal-icon {
+  position:absolute; inset:0; display:block; background-color:currentColor;
+  -webkit-mask-position:center; mask-position:center;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-size:contain; mask-size:contain;
+}
+#app-root .learning-medal-outline {
+  -webkit-mask-image:url("/assets/learning-medal-outline.svg");
+  mask-image:url("/assets/learning-medal-outline.svg");
+}
+#app-root .learning-medal-filled {
+  display:none;
+  -webkit-mask-image:url("/assets/learning-medal-filled.svg");
+  mask-image:url("/assets/learning-medal-filled.svg");
+}
+#app-root .bottom-nav a[aria-current="page"] .learning-medal-outline { display:none; }
+#app-root .bottom-nav a[aria-current="page"] .learning-medal-filled { display:block; }
+
+#app-root .custom-svg-icon {
+  display:inline-block; flex:0 0 auto; background-color:currentColor;
+  -webkit-mask-position:center; mask-position:center;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-size:contain; mask-size:contain;
+}
+#app-root .profile-svg-icon {
+  width:23px; height:23px;
+  -webkit-mask-image:url("/assets/profile.svg"); mask-image:url("/assets/profile.svg");
+}
+#app-root .bell-svg-icon {
+  width:16px; height:16px;
+  -webkit-mask-image:url("/assets/bell.svg"); mask-image:url("/assets/bell.svg");
+}
+#app-root .like-svg-icon {
+  width:19px; height:19px;
+  -webkit-mask-image:url("/assets/like.svg"); mask-image:url("/assets/like.svg");
+}
+#app-root .home-checkin .eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+}
+#app-root .home-teacher .section-head h2 {
+  display:flex; align-items:center; gap:9px;
+}
+#app-root .profile-icon .profile-svg-icon,
+#app-root .chat-round-button .profile-svg-icon {
+  width:23px; height:23px;
+}
+@media(max-width:430px) {
+  #app-root .learning-medal-icons { width:23px; height:23px; }
+}
