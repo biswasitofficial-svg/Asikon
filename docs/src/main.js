@@ -200,9 +200,9 @@ function shell(content, ready = true) {
   const mainNavigation = (() => {
     const activeRoute = routeName(location.hash);
     const activeNav = ["dashboard", "profile", "more"].includes(activeRoute)
-      ? "more" : activeRoute === "chat" ? "chat" : "home";
+      ? "more" : activeRoute === "learn" ? "learn" : "home";
     return '<nav class="bottom-nav" aria-label="Main navigation">' +
-      ["home", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+      ["home", "learn", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
         (activeNav === route ? 'aria-current="page"' : '') +
         '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
       '</nav>';
