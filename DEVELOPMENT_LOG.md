@@ -2,6 +2,14 @@
 
 This is the ongoing engineering handover record. Times use UTC and Asia/Dhaka (UTC+06:00). Entries distinguish implementation, test evidence, deployment and unresolved work. Code/test references are engineering citations, not academic literature citations. No secrets or learner records belong here.
 
+## 2026-12-08 12:33:18 UTC / 2026-12-08 18:33:18 Asia/Dhaka — Startup repair published and production artifact verified
+
+- Published repair commit [`ac3f3e6`](https://github.com/biswasitofficial-svg/Asikon/commit/ac3f3e65f819d48beea990a0ccc32f6455d626c0) to GitHub `main`. Vercel production deployment `dpl_3c3YHaEYx1mceXN2KF7MfAT6ijsv` reported READY and the primary domain returned `{"version":"phase2-2","commit":"ac3f3e65f819d48beea990a0ccc32f6455d626c0"}` from [release metadata](https://asikon.vercel.app/release.json).
+- The live HTML, JavaScript and [refresh page](https://asikon.vercel.app/recover.html) were fetched successfully. Live JavaScript SHA-256 `cc806ab46c8e61ce5196af3fd98fc6186b92bf9cf5b1398f42945d1f01d46690` exactly matched the locally tested production artifact.
+- A DOM smoke test of the downloaded live bundle reached “Welcome back” with email/password controls and no uncaught JavaScript errors. Together with the 15 UI/recovery tests and two production-artifact smoke tests, this confirms the tested startup/recovery behavior; it does not replace a test on the reporting phone. [5][10]
+- The exact initial phone-specific failure remains unconfirmed because Cloud Browser initialization was unavailable. The user can open the primary URL normally or use the refresh page to remove only Asikon shell caches/registration while retaining account storage.
+- This follow-up updates documentation only; it records observed publication evidence rather than assuming deployment from a successful GitHub push.
+
 ## 2026-12-08 12:30:37 UTC / 2026-12-08 18:30:37 Asia/Dhaka — Startup recovery repair prepared and locally tested
 
 - **Incident opened:** 2026-12-08 12:25:23 UTC / 18:25:23 Asia/Dhaka, when the first diagnostic time was recorded. The user reports a blank screen immediately on opening the primary Vercel link, before sign-in. The exact cause on that physical phone has not been reproduced.
