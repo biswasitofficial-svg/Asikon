@@ -51,7 +51,7 @@ await build({
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
-    version: "phase1-4",
+    version: "phase1-5",
     commit: process.env.VERCEL_GIT_COMMIT_SHA || "local",
   }),
 );
