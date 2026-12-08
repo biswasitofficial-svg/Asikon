@@ -2167,3 +2167,350 @@ input:focus,select:focus,textarea:focus{border-color:rgba(68,203,129,.76)!import
 #app-root .learn-library-hero{padding:20px;border-radius:22px;background:radial-gradient(ellipse at 95% 0%,#3eae6428,transparent 45%),linear-gradient(130deg,#183e29,#0a1d13)!important}
 @media(max-width:420px){#app-root .learn-promo{min-height:220px;padding:18px}#app-root .learn-promo-copy{max-width:80%}#app-root .learn-promo-art{right:-45px;opacity:.75}#app-root .learn-resource-grid{gap:8px}#app-root .learn-resource-grid .learn-resource-card{padding:11px}}
 @media(prefers-reduced-motion:reduce){#app-root .learn-orbit{animation:none}}
+
+
+/* Global native-mobile polish: clean headers, text-only tabs, restrained actions */
+:root {
+  color-scheme: dark;
+  --accent: #24a765;
+  --accent-bright: #39c77d;
+  --accent-soft: #8ce2b0;
+  --ink: #f5f5f5;
+  --muted: #96969d;
+}
+html, body, #app-root, #app-root .shell, #app-root main,
+#app-root .page {
+  background: #000 !important;
+}
+body { color: var(--ink); }
+#app-root .shell {
+  max-width: 760px;
+  padding-inline: clamp(14px, 4vw, 22px);
+}
+#app-root .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: #000 !important;
+  box-shadow: none !important;
+}
+#app-root .route-title,
+#app-root .route-title .brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 1.08rem !important;
+  line-height: 1.2;
+  font-weight: 680;
+  letter-spacing: -.035em;
+  color: #f5f5f5 !important;
+}
+#app-root .topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+#app-root .topbar .profile-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 50%;
+  background: #111 !important;
+  color: #ededed !important;
+  box-shadow: none !important;
+}
+#app-root main {
+  padding-top: 2px !important;
+  padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
+  background: #000 !important;
+}
+#app-root .page { gap: 12px; }
+#app-root .learning-page,
+#app-root .dashboard-page { gap: 4px !important; }
+#app-root .page > .top-tabs:first-child { margin-top: 0; }
+
+/* All in-page tab rails share one quiet, shape-free treatment. */
+#app-root .top-tabs[role="tablist"],
+#app-root .more-tabs,
+#app-root .profile-tabs {
+  position: relative !important;
+  top: auto !important;
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: clamp(16px, 4vw, 22px);
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 0 7px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#app-root .top-tabs::-webkit-scrollbar,
+#app-root .more-tabs::-webkit-scrollbar,
+#app-root .profile-tabs::-webkit-scrollbar { display: none; }
+#app-root .top-tab,
+#app-root .more-tab,
+#app-root .profile-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 1px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #888b90 !important;
+  box-shadow: none !important;
+  font-size: .82rem;
+  font-weight: 620;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#app-root .top-tab.active,
+#app-root .more-tab.active,
+#app-root .profile-tab.active {
+  color: #f5f5f5 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#app-root .top-tab.active::after,
+#app-root .more-tab.active::after,
+#app-root .profile-tab.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-bright);
+}
+#app-root .top-tab:focus-visible,
+#app-root .more-tab:focus-visible,
+#app-root .profile-tab:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+/* Smaller section titles; keep page-level hero titles and card shapes intact. */
+#app-root .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+#app-root .section-head h2,
+#app-root .section-head h3,
+#app-root .profile-section-head h2,
+#app-root .more-section-heading h2,
+#app-root .learn-heading h2,
+#app-root .card > h2,
+#app-root .group-heading {
+  margin: 0;
+  color: #ededed !important;
+  font-size: .96rem !important;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+#app-root .learn-heading { margin: 14px 1px 7px; }
+#app-root .learn-heading p,
+#app-root .more-section-heading p {
+  margin-top: 3px;
+  color: #85858b;
+  font-size: .69rem;
+  line-height: 1.4;
+}
+#app-root .section-head > button.quiet,
+#app-root .section-head > a,
+#app-root .profile-section-head > button.quiet,
+#app-root .more-section-heading > button.quiet,
+#app-root .learn-heading > button.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #8fdaaF !important;
+  box-shadow: none !important;
+  font-size: .76rem;
+  font-weight: 650;
+  text-decoration: none !important;
+}
+
+/* A consistent mobile control language: clear primary, quiet secondary, safe taps. */
+#app-root button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 13px;
+  font-size: .82rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, background-color .16s ease, color .16s ease;
+}
+#app-root button:active { transform: scale(.98); }
+#app-root button:disabled { opacity: .45; cursor: not-allowed; }
+#app-root button.primary,
+#app-root .primary,
+#app-root .auth-submit {
+  min-height: 46px;
+  border: 0 !important;
+  border-radius: 13px;
+  background: #147b4a !important;
+  color: #f4fff8 !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+#app-root button.primary:active,
+#app-root .primary:active { background: #0f663d !important; }
+#app-root button.quiet,
+#app-root .quiet {
+  border: 0 !important;
+  border-radius: 12px;
+  background: #111 !important;
+  color: #dedee2 !important;
+  box-shadow: none !important;
+}
+#app-root button.danger,
+#app-root .danger {
+  border: 0 !important;
+  border-radius: 12px;
+  background: #241316 !important;
+  color: #ffb8c0 !important;
+  box-shadow: none !important;
+}
+#app-root .section-head > button.quiet,
+#app-root .profile-section-head > button.quiet,
+#app-root .more-section-heading > button.quiet,
+#app-root .learn-heading > button.quiet { background: transparent !important; }
+#app-root .learn-shortcut { padding: 2px !important; }
+#app-root .more-tile { padding: 13px !important; }
+#app-root .home-quick-button { padding: 12px !important; }
+#app-root .profile-icon,
+#app-root .chat-round-button { min-height: 44px; padding: 0; }
+#app-root .bottom-chat-composer button { min-height: 48px; padding: 0; }
+
+/* Native-feeling fixed bottom navigation with four correctly sized destinations. */
+#app-root .bottom-nav {
+  position: fixed !important;
+  z-index: 30;
+  top: auto !important;
+  right: auto;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center;
+  gap: 2px;
+  width: min(calc(100% - 24px), 480px) !important;
+  max-width: 480px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid #242424 !important;
+  border-radius: 22px;
+  background: rgba(8,8,8,.96) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.72) !important;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  transform: translateX(-50%);
+}
+#app-root .bottom-nav::before { display: none !important; }
+#app-root .bottom-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: #85858d !important;
+  font-size: .66rem;
+  font-weight: 620;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+#app-root .bottom-nav a .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border-radius: 11px;
+  background: transparent !important;
+  color: #888b90 !important;
+  font-size: 1.2rem;
+}
+#app-root .bottom-nav a[aria-current="page"] {
+  color: #f5f5f5 !important;
+  background: transparent !important;
+}
+#app-root .bottom-nav a[aria-current="page"] .nav-icon {
+  background: #14251b !important;
+  color: #65d99a !important;
+}
+#app-root .bottom-nav.chat-composer-nav {
+  display: block !important;
+  width: min(calc(100% - 22px), 660px) !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translateX(-50%);
+}
+#app-root .bottom-nav.chat-composer-nav::before { display: none !important; }
+
+@media (max-width: 380px) {
+  #app-root .shell { padding-inline: 14px; }
+  #app-root .topbar { height: 54px; min-height: 54px; }
+  #app-root .route-title,
+  #app-root .route-title .brand { font-size: 1rem !important; }
+  #app-root .top-tabs[role="tablist"],
+  #app-root .more-tabs,
+  #app-root .profile-tabs { gap: 15px; }
+  #app-root .top-tab,
+  #app-root .more-tab,
+  #app-root .profile-tab { font-size: .77rem; }
+  #app-root .bottom-nav a { font-size: .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-root button { transition: none !important; }
+}
