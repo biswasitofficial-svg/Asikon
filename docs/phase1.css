@@ -2116,3 +2116,54 @@ input:focus,select:focus,textarea:focus{border-color:rgba(68,203,129,.76)!import
 @media(max-width:430px) {
   #app-root .learning-medal-icons { width:23px; height:23px; }
 }
+
+/* Learning page polish — premium forest glass */
+#app-root .learning-page{gap:16px;min-width:0}
+#app-root .learning-page .top-tabs{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;padding:5px 2px;position:sticky;top:4px;z-index:9;background:transparent;border:0;box-shadow:none;backdrop-filter:blur(10px)}
+#app-root .learning-page .top-tabs::-webkit-scrollbar{display:none}
+#app-root .learning-page .top-tab{flex:0 0 auto;min-height:40px;padding:0 16px;border:1px solid transparent!important;border-radius:999px;background:rgba(255,255,255,.025)!important;color:#a8b9ad;font-size:.8rem}
+#app-root .learning-page .top-tab.active{background:linear-gradient(135deg,#245b3a,#153c28)!important;color:#f3fff6!important;border-color:#78bd8b40!important;box-shadow:0 5px 18px #07170f80,inset 0 1px #ffffff20}
+#app-root .glass-card{background:linear-gradient(145deg,rgba(30,66,44,.53),rgba(8,23,15,.77))!important;border:1px solid rgba(169,222,183,.13)!important;backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 35px rgba(0,0,0,.16)}
+#app-root .learn-promo{position:relative;display:flex;min-height:218px;overflow:hidden;padding:22px;border-radius:24px;background:radial-gradient(ellipse at 88% 10%,rgba(72,193,112,.2),transparent 42%),linear-gradient(130deg,#173e2a,#0a1d13)!important}
+#app-root .learn-promo-copy{position:relative;z-index:2;max-width:72%}
+#app-root .learn-kicker{font-size:.62rem;letter-spacing:.15em;font-weight:800;color:#8bd6a2}
+#app-root .learn-promo h2{font-size:clamp(1.55rem,5vw,2.1rem);line-height:1.08;letter-spacing:-.05em;margin:11px 0}
+#app-root .learn-promo h2 em{font-style:normal;color:#8fdaa5}
+#app-root .learn-promo p,#app-root .learn-library-hero p{font-size:.78rem;line-height:1.5;color:#b0c3b6;max-width:34ch}
+#app-root .learn-promo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+#app-root .learn-promo-art{position:absolute;width:155px;height:155px;right:-8px;top:32px;display:grid;place-items:center}
+#app-root .learn-orbit{position:absolute;border:1px solid rgba(151,232,174,.2);border-radius:24px;transform:rotate(35deg);animation:learnOrbit 15s linear infinite}
+#app-root .orbit-one{width:85px;height:85px}
+#app-root .orbit-two{width:120px;height:120px;animation-duration:22s;animation-direction:reverse}
+#app-root .orbit-three{width:150px;height:150px;animation-duration:30s}
+#app-root .learn-art-core{display:grid;place-items:center;width:57px;height:57px;border-radius:19px;background:linear-gradient(145deg,#a1e5b2,#2c8950);color:#103a22;font-size:1.8rem;font-weight:900;box-shadow:0 0 40px #62d88a55}
+@keyframes learnOrbit{to{transform:rotate(395deg)}}
+#app-root .learn-icon-rail{display:flex;gap:15px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+#app-root .learn-icon-rail::-webkit-scrollbar,#app-root .learn-course-rail::-webkit-scrollbar,#app-root .learn-resource-rail::-webkit-scrollbar{display:none}
+#app-root .learn-shortcut{flex:0 0 65px;display:flex;align-items:center;flex-direction:column;gap:7px;background:none;border:0;color:inherit;padding:2px}
+#app-root .learn-shortcut>span{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(48,116,70,.36),rgba(12,35,22,.8));border:1px solid rgba(153,219,169,.16);color:#a4e4b5;font-size:1.2rem;box-shadow:inset 0 1px #ffffff0b}
+#app-root .learn-shortcut small{font-size:.65rem;color:#b6c5ba;white-space:nowrap}
+#app-root .learn-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:20px 2px 9px}
+#app-root .learn-heading h2{font-size:1rem;margin:0;letter-spacing:-.025em}
+#app-root .learn-heading p{font-size:.7rem;color:#8fa294;margin:4px 0 0}
+#app-root .learn-course-rail,#app-root .learn-resource-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:1px 1px 9px;scrollbar-width:none}
+#app-root .learn-course-card{flex:0 0 min(82%,290px);padding:17px;border-radius:20px;scroll-snap-align:start}
+#app-root .learn-course-label,#app-root .learn-resource-type{font-size:.58rem;letter-spacing:.11em;color:#83c995;font-weight:800}
+#app-root .learn-course-card h3{margin:9px 0 4px;font-size:1.1rem}
+#app-root .learn-course-card>p{color:#91a698;font-size:.72rem}
+#app-root .learn-topic-row{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:8px 0;border-top:1px solid #ffffff0d;font-size:.75rem}
+#app-root .learn-topic-row button{min-height:34px;padding:0 11px;font-size:.68rem}
+#app-root .learn-resource-card{flex:0 0 min(72%,235px);display:flex;flex-direction:column;gap:7px;padding:15px;border-radius:19px;scroll-snap-align:start}
+#app-root .learn-resource-icon{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:#2b744333;color:#9be2ad;font-size:1.2rem}
+#app-root .learn-resource-card h3{font-size:.9rem;margin:3px 0 0}
+#app-root .learn-resource-card p{font-size:.7rem;color:#9db0a2;line-height:1.45;min-height:38px}
+#app-root .learn-resource-actions{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-top:5px}
+#app-root .learn-resource-actions button{min-height:35px;padding:0 12px;font-size:.69rem}
+#app-root .learn-resource-actions a{font-size:.7rem;color:#9ce2ae;font-weight:700}
+#app-root .learn-resource-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#app-root .learn-resource-grid .learn-resource-card{min-width:0;flex:auto}
+#app-root .learn-resource-card[hidden]{display:none}
+#app-root .learn-search{padding:15px;border-radius:18px;display:grid;gap:8px}
+#app-root .learn-library-hero{padding:20px;border-radius:22px;background:radial-gradient(ellipse at 95% 0%,#3eae6428,transparent 45%),linear-gradient(130deg,#183e29,#0a1d13)!important}
+@media(max-width:420px){#app-root .learn-promo{min-height:220px;padding:18px}#app-root .learn-promo-copy{max-width:80%}#app-root .learn-promo-art{right:-45px;opacity:.75}#app-root .learn-resource-grid{gap:8px}#app-root .learn-resource-grid .learn-resource-card{padding:11px}}
+@media(prefers-reduced-motion:reduce){#app-root .learn-orbit{animation:none}}
