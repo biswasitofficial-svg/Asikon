@@ -38,6 +38,6 @@ Updated: 2026-12-08. A checked implementation item is not evidence of student be
 - [x] Submission-readiness checklist documents remaining author, ethics, format and validation work.
 - [ ] Complete approved real-student study and any pre/post learning-outcome evaluation.
 - [ ] Finalize paper, thesis, DOCX/PDF and slides after supervisor review. Existing research documents remain drafts.
-- [ ] Verify production commit on the primary Vercel domain after deployment.
+- [x] Verified production release `phase2-1` on `asikon.vercel.app`; the voice endpoint requires authentication (401 without a session).
 
 No scientific result, teacher audit, actual phone call, learning gain, or production-ready Android delivery is inferred from a successful build.
