@@ -1673,3 +1673,7 @@ main:has(.ai-chat-page) { padding-bottom:calc(112px + env(safe-area-inset-bottom
   .bottom-chat-composer .chat-composer-icon { width:43px; min-width:43px; height:43px; min-height:43px; }
 }
 @media (prefers-reduced-motion:reduce) { .conversation { scroll-behavior:auto; } }
+
+
+/* Four primary destinations: Profile remains accessible from the header only. */
+.bottom-nav:not(.chat-composer-nav) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
