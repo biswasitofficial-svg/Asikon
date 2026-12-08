@@ -92,6 +92,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
   assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
   assert.ok(window.document.querySelector('.home-overview'));
+  assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
+  assert.match(window.document.body.textContent,/Today’s progress/);
   await click('a[href="#more"]');
   assert.ok(window.document.querySelector('.more-page'));
   await click('[data-action="more-tab"][data-value="study"]');
@@ -101,8 +103,6 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="more-tab"][data-value="account"]');
   assert.match(window.document.body.textContent,/Settings & privacy/);
   await click('[data-action="more-tab"][data-value="overview"]');
-  assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
-  assert.match(window.document.body.textContent,/Today’s progress/);
   let releaseRoute;
   routeGate={route:'profile',promise:new Promise(resolve=>releaseRoute=resolve)};
   await click('[aria-label="Open profile"]');
