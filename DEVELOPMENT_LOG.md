@@ -2,6 +2,13 @@
 
 This is the ongoing engineering handover record. Times use UTC and Asia/Dhaka (UTC+06:00). Entries distinguish implementation, test evidence, deployment and unresolved work. Code/test references are engineering citations, not academic literature citations. No secrets or learner records belong here.
 
+## 2026-12-08 15:03:47 UTC / 2026-12-08 21:03:47 Asia/Dhaka — Minimal UI published and live theme verified
+
+- GitHub commit [`b2cc1c5`](https://github.com/biswasitofficial-svg/Asikon/commit/b2cc1c53fd0b3b3c2a6060d9a261dbd4884224a4) contains the navigation, Profile and pure-black theme changes. Vercel production deployment `dpl_4YMG6m5zJsxLB3ftz6bKfsp67ZMx` reported READY. The primary domain returned phase2-4 and that exact commit from `/release.json`.
+- Live browser verification reached the compact signed-out form. Computed body background was `rgb(0, 0, 0)`, background-image was `none`, and page animation was `none`. The primary live tab was marked for user review. No credentials were entered.
+- Authenticated Profile and cross-page layout were inspected using a clearly labeled local test fixture; delayed requests, cached navigation and account isolation are covered by the automated interaction/cache tests. No real learner account was accessed, and physical-phone rendering remains unmeasured. [5][11][12]
+- This documentation-only follow-up records publication and visual evidence after observing the result; it does not alter application code or research claims.
+
 ## 2026-12-08 15:01:29 UTC / 2026-12-08 21:01:29 Asia/Dhaka — Minimal black UI and navigation repair prepared
 
 - **Request:** remove the separate loading/flash screen on every navigation, make the application background pure black, simplify copy and update Profile. The previous route branch explicitly replaced the complete screen with “Opening your learning space…” before fetching the destination, and page-entry opacity animation replayed on each render. [2]
