@@ -1,10 +1,10 @@
-const CACHE_NAME = "asikon-phase1-shell-13";
+const CACHE_NAME = "asikon-phase1-shell-14";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css?v=phase1-5",
-  "./phase1.css?v=13",
-  "./phase1.js?v=9",
+  "./phase1.css?v=14",
+  "./phase1.js?v=10",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/study.jpg",
