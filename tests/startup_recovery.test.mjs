@@ -58,7 +58,7 @@ test('independent inline recovery works when external startup scripts never load
  const inline=html.match(/<script>\s*\/\/ Independent[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,'');
  window.eval(inline);
  assert.match(window.document.getElementById('app-root').textContent,/Refresh Asikon/);
- assert.equal(window.document.querySelector('link[href*="phase1.css"]').media,'print','CSS must not block the visible startup fallback');
+ assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').media,'print','CSS must not block the visible startup fallback');
  timers[0]();assert.equal(window.document.getElementById('boot-recovery').hidden,false);
 });
 
