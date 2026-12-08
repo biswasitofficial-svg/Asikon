@@ -1658,10 +1658,10 @@ input:focus, select:focus, textarea:focus {
 .bottom-chat-composer textarea::placeholder { color:#bcbcbc!important; opacity:1; }
 .bottom-chat-composer textarea:focus { outline:none!important; border:0!important; box-shadow:none!important; }
 .bottom-chat-composer .chat-composer-icon { display:grid!important; place-items:center; flex:none; width:46px; min-width:46px; height:46px; min-height:46px; padding:0; border:0!important; border-radius:50%; color:#f6f6f6!important; background:transparent!important; box-shadow:none!important; }
-.bottom-chat-composer .chat-composer-icon .icon { font-size:1.55rem; }
+.bottom-chat-composer .chat-composer-icon .chat-svg-icon { width:25px; height:25px; }
 .bottom-chat-composer .chat-composer-icon[hidden] { display:none!important; }
 .bottom-chat-composer .chat-composer-send { color:#211006!important; background:linear-gradient(135deg,#ffd09a,#ff922e)!important; }
-.bottom-chat-composer .chat-composer-send .icon { font-size:1.2rem; }
+.bottom-chat-composer .chat-composer-send .chat-svg-icon { width:21px; height:21px; }
 main:has(.ai-chat-page) { padding-bottom:calc(112px + env(safe-area-inset-bottom))!important; }
 @media (max-width:760px) {
   .ai-chat-page { min-height:calc(100dvh - 78px); gap:9px; }
