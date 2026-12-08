@@ -116,14 +116,13 @@ function shell(content) {
   const isAiChat = user && data?.profile &&
     routeName(location.hash) === "chat" &&
     ["tutor", "academic"].includes(chatMode);
-  const composerDisabled = aiStatus !== "ready";
   const navigation = user && data?.profile
     ? isAiChat
       ? '<nav class="bottom-nav chat-composer-nav" aria-label="AI chat message">' +
         '<form class="composer bottom-chat-composer" data-form="ai">' +
         '<label class="sr-only" for="ai-message">Your study question</label>' +
-        '<input id="ai-message" name="content" type="text" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="' + (composerDisabled ? "AI tutor is not connected yet" : "Ask your study question…") + '" ' + (composerDisabled ? "disabled" : "") + '>' +
-        '<button class="primary" type="submit" aria-label="Send question" ' + (composerDisabled ? "disabled" : "") + '>' + icon("paper-plane-tilt") + '</button>' +
+        '<input id="ai-message" name="content" type="text" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Ask your study question…">' +
+        '<button class="primary" type="submit" aria-label="Send question">' + icon("paper-plane-tilt") + '</button>' +
         '</form></nav>'
       : '<nav class="bottom-nav" aria-label="Main navigation">' +
         ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
