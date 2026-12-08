@@ -473,6 +473,7 @@ function profile() {
 }
 function render() {
   if (loading) return;
+  document.dispatchEvent(new Event("asikon:ready"));
   if (!user || recovery) return authScreen();
   if (cloudError && !data) {
     shell(`<section class="page"><h1>Let’s reconnect.</h1><p>Your cloud record could not be loaded.</p>${button("Retry loading", "reload", "", "primary")}${button("Sign out", "signout")}</section>`);
@@ -1247,11 +1248,6 @@ async function start() {
       notify("Your daily check-in is ready. Open Chat when you have a moment.");
     }
   }, 15000);
-  if ("serviceWorker" in navigator)
-    navigator.serviceWorker
-      .register("/sw.js", { updateViaCache: "none" })
-      .then((r) => r.update())
-      .catch(() => {});
 }
 start().catch((error) => {
   shell(

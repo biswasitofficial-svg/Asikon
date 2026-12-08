@@ -14,6 +14,8 @@ await mkdir(path.join(output, "assets"), { recursive: true });
 // out of the deployed bundle while preserving the separate research page.
 const runtimeFiles = [
   "index.html",
+  "recover.html",
+  "bootstrap.js",
   "research.html",
   "style.css",
   "phase1.css",
@@ -51,7 +53,7 @@ await build({
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
-    version: "phase1-8",
+    version: "phase1-9",
     commit: process.env.VERCEL_GIT_COMMIT_SHA || "local",
   }),
 );

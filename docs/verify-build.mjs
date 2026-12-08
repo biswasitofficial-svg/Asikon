@@ -7,6 +7,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, "dist");
 const required = [
   "index.html",
+  "recover.html",
+  "bootstrap.js",
   "research.html",
   "phase1.js",
   "style.css",
@@ -50,7 +52,7 @@ for (const name of forbidden) {
 
 const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
 const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
-assert.match(html, /\/phase1\.js\?v=11/);
+assert.match(html, /\/phase1\.js\?v=12/);
 assert.match(html, /\/phase1\.css\?v=14/);
 assert.match(research, /\.\/research\.mjs/);
 console.log(`Production output verified: ${required.length} required files present; source, secrets and development files excluded.`);
