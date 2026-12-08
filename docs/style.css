@@ -263,3 +263,60 @@ h1 { font-size:clamp(2.1rem,7vw,3.4rem);line-height:1.08;letter-spacing:-.055em 
 .bottom-nav a .icon { font-size:1.45rem }
 @media(min-width:640px) { .hero { min-height:430px }.next-session { grid-template-columns:auto 1fr auto }.next-session .quiet { grid-column:auto }.shortcut { padding:24px } }
 @media(max-width:360px) { .shell { padding-inline:16px }.hero { padding:22px;min-height:370px }.bottom-nav a { font-size:.63rem }.shortcut { padding:16px 12px } }
+
+
+/* In AI Tutor, the fixed bottom navigation becomes the message composer. */
+.bottom-nav.chat-composer-nav {
+  display: block;
+  width: min(calc(100% - 22px), 660px);
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  box-shadow: none;
+}
+.bottom-nav.chat-composer-nav::before { display: none; }
+.bottom-chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid #ffffff30;
+  border-radius: 28px;
+  background: rgba(25, 29, 25, .94);
+  box-shadow: 0 10px 32px #0009;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.bottom-chat-composer input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.bottom-chat-composer input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.bottom-chat-composer input::placeholder { color: #aeb7a6; }
+.bottom-chat-composer button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  color: #1d2b12;
+  background: var(--accent);
+}
+.bottom-chat-composer button .icon { font-size: 1.25rem; }
+.bottom-chat-composer button:disabled { opacity: .48; cursor: not-allowed; }
