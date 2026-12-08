@@ -1307,3 +1307,11 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion:reduce) {
   .hero::before { animation:none !important; }
 }
+
+.focus-clock {
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.05;
+  margin-block: .65rem;
+}

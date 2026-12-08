@@ -30,6 +30,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
         state.checkins=[row];return structuredClone(row);
       }
     },
+    insert: async (table, row) => {assert.equal(table,'notes');state.notes.push({...row,id:'note-a',created_at:now});},
     server:async(path,body)=>{
       if(body.action==='complete-checkin'){
         const row={...state.checkins[0],status:'completed',summary:body.summary,next_task:body.next_task,completed_at:now};state.checkins=[row];return {checkin:row};
@@ -59,11 +60,35 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(state.checkins[0].status,'completed');assert.match(window.document.body.textContent,/Check-in complete/);
   await click('a[href="#dashboard"]');assert.match(window.document.body.textContent,/Your dashboard/);
   await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Make a plan that works/);
+  assert.equal(window.document.querySelector('[data-focus-clock]').textContent,'25:00');
+  await click('[data-action="focus-toggle"]');
+  assert.match(window.document.querySelector('[data-action="focus-toggle"]').textContent,/Pause/);
+  await click('[data-action="focus-toggle"]');
+  assert.match(window.document.querySelector('[data-action="focus-toggle"]').textContent,/Resume/);
+  const personal=window.document.querySelector('[data-form="personal-task"]');
+  personal.elements.title.value='Review fractions';
+  personal.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  assert.match(window.document.body.textContent,/Review fractions/);
+  await click('[data-action="personal-task-toggle"]');
+  assert.match(window.document.body.textContent,/Reopen/);
+  const reflection=window.document.querySelector('[data-form="reflection"]');
+  reflection.elements.learned.value='Common denominators';
+  reflection.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
+  assert.equal(state.notes.length,1);
+  assert.match(window.document.body.textContent,/Common denominators/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
   await click('a[href="#chat"]');assert.equal(window.document.querySelectorAll('.bottom-nav a[href="#chat"]').length,1);assert.match(window.document.body.textContent,/Daily Check-in/);
+  await click('[data-action="chat-mode"][data-value="guided"]');
+  assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/What would you like to understand\?/);assert.match(window.document.body.textContent,/AI tutoring is not connected/);
   await click('[data-action="chat-mode"][data-value="checkin"]');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('a[href="#profile"]');assert.match(window.document.body.textContent,/student@example.test/);
+  window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
+  await click('a[href="#dashboard"]');
+  await click('a[href="#profile"]');
+  await click('[data-action="read-demo"]');
+  assert.match(window.document.body.textContent,/Old task/);
+  assert.match(window.document.body.textContent,/current account records are unchanged/i);
   await click('[data-action="signout"]');
   assert.match(window.document.body.textContent,/Welcome back/);
   assert.doesNotMatch(window.document.body.textContent,/student@example.test|Response 1/);

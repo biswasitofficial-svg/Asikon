@@ -61,3 +61,10 @@ The app test suite covers the student routes, UI behavior, database migration/is
 ## Known release gates and limits
 
 A passing preview build does not prove hosted email delivery, production credentials or a successful real-account journey. Reminder delivery is browser-open only; background push notifications are not implemented. Topic status is provisional practice evidence, not a validated mastery diagnosis. Research risk estimates are not used for automated student decisions. Real student recruitment, teacher audits and learning-impact claims require separately approved and completed research procedures.
+
+## Continuity for the legacy student demo
+
+- Guided Practice uses the existing scored questions inside the single Chat page alongside Daily Check-in and AI Tutor.
+- Dashboard → Planning includes the 25-minute focus timer, personal tasks, and study reflections. Focus sessions and personal tasks remain browser-local and separated by account; reflections are saved as private Learning notes.
+- Profile opens original student-demo JSON backups and legacy records from the same browser. This is a local archive, not a cloud overwrite. A learner may explicitly copy eligible historical activity as Learning notes. Export includes current cloud records, browser-local tasks and focus history, and any opened archive.
+- The separate research workspace is unchanged. Previous build history is retained for rollback; the legacy student interface is not emitted by the production build.
