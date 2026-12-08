@@ -50,19 +50,26 @@ export async function allRows(table) {
   }
 }
 const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences"];
+const routeRecords = {
+  learn: ["courses","topics","attempts","notes","practice_questions","call_preferences"],
+  chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
+  dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
+  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","call_preferences"],
+};
 export async function snapshot({ route = "home", limit = 200 } = {}) {
   const summary = checked(await client.rpc("asikon_home_summary"));
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
   if (route === "home") return { ...base, ...summary, tasks: summary.home_summary.next_tasks, _route: route };
-  const entries = await Promise.all(recordNames.map(async name => {
+  const selectedNames = routeRecords[route] || recordNames;
+  const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");
-    const rows = checked(await (name === "practice_questions" ? query : query.order("created_at",{ascending:false}).range(0,limit-1)));
+    const rows = checked(await (name === "practice_questions" ? query.range(0,limit-1) : query.order("created_at",{ascending:false}).range(0,limit-1)));
     return [name, rows];
   }));
-  const records = Object.fromEntries(entries);
+  const records = { ...base, ...Object.fromEntries(entries) };
   return { ...records, profile: summary.profile, home_summary: summary.home_summary, _route: route,
-    _hasMore: entries.some(([name,rows]) => name !== "practice_questions" && rows.length === limit) };
+    _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
 export async function rpc(name, args = {}) {
   return checked(await client.rpc("asikon_" + name, args));

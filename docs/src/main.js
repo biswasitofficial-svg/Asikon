@@ -43,7 +43,7 @@ let learnTab = "courses",
   selectedTopic = "",
   selectedSession = "",
   messages = [];
-let detailLimit = 200, routeLoading = false, voiceModalOpen = false, voiceDraft = "";
+let detailLimit = 200, routeLoading = false, voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -650,16 +650,42 @@ function profile() {
     '<div class="profile-social-stats"><div><strong>' + data.courses.length + '</strong><span>Courses</span></div><div><strong>' + data.topics.length + '</strong><span>Topics</span></div><div><strong>' + data.attempts.length + '</strong><span>Practice</span></div><div><strong>' + data.tasks.filter((task) => task.status === "completed").length + '</strong><span>Tasks done</span></div></div></article>' +
     tabMarkup + content + '</section>';
 }
+function stopFocusTimer() {
+  if (focusTimer !== null) clearInterval(focusTimer);
+  focusTimer = null;
+}
+function syncFocusTimer() {
+  const clock = root.querySelector("[data-focus-clock]");
+  if (!user || !clock) { stopFocusTimer(); return; }
+  const timer = studyState(localStorage, user.id).timer;
+  clock.textContent = focusClock(remainingSeconds(timer));
+  if (!timer?.endsAt || remainingSeconds(timer) === 0) { stopFocusTimer(); return; }
+  if (focusTimer !== null) return;
+  focusTimer = setInterval(() => {
+    const currentClock = root.querySelector("[data-focus-clock]");
+    if (!user || !currentClock) { stopFocusTimer(); return; }
+    const currentTimer = studyState(localStorage, user.id).timer;
+    const left = remainingSeconds(currentTimer);
+    currentClock.textContent = focusClock(left);
+    if (!left) {
+      const toggle = root.querySelector('[data-action="focus-toggle"]');
+      if (toggle) { toggle.disabled = true; toggle.textContent = "Focus complete"; }
+      stopFocusTimer();
+    }
+  }, 1000);
+}
 function render() {
   if (loading) return;
-  if (!user || recovery) return authScreen();
+  if (!user || recovery) { stopFocusTimer(); return authScreen(); }
   if (cloudError && !data) {
+    stopFocusTimer();
     shell(`<section class="page"><h1>Let’s reconnect.</h1><p>Your cloud record could not be loaded.</p>${button("Retry loading", "reload", "", "primary")}${button("Sign out", "signout")}</section>`);
     return;
   }
-  if (!data?.profile) return onboarding();
+  if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
   if (data._route && data._route !== route) {
+    stopFocusTimer();
     shell('<section class="page"><h1>Opening your learning space…</h1></section>', false);
     if (routeLoading) return;
     routeLoading = true;
@@ -667,6 +693,7 @@ function render() {
     return;
   }
   shell({ home, learn, chat, dashboard, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  syncFocusTimer();
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -736,6 +763,7 @@ async function changeUser(session) {
   if (busy) return;
   const id = session?.user?.id;
   if (id && user?.id === id && (data || loading)) return;
+  stopFocusTimer();
   await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
   user = session?.user || null;
   aiStatusUser = "";
@@ -1481,17 +1509,7 @@ async function start() {
   });
   const session = checked(await withTimeout(client.auth.getSession(), "Sign-in is taking too long. Please retry.")).session;
   await changeUser(session);
-  setInterval(() => {
-    const clock = root.querySelector("[data-focus-clock]");
-    if (!user || !clock) return;
-    const timer = studyState(localStorage, user.id).timer;
-    const left = remainingSeconds(timer);
-    clock.textContent = focusClock(left);
-    if (!left) {
-      const toggle = root.querySelector('[data-action="focus-toggle"]');
-      if (toggle) { toggle.disabled = true; toggle.textContent = "Focus complete"; }
-    }
-  }, 500);
+  syncFocusTimer();
   reminderTimer = setInterval(() => {
     if (!user || !data?.profile) return;
     const dayKey = "asikon-reminder-" + user.id;
@@ -1505,7 +1523,7 @@ async function start() {
       localStorage.setItem(dayKey, localDate(data.profile.timezone));
       notify("Your daily check-in is ready. Open Chat when you have a moment.");
     }
-  }, 15000);
+  }, 60000);
 }
 start().catch((error) => {
   shell(

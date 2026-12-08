@@ -10,7 +10,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10141
 </style>
 </head>
 <body>
-<main><h1>Refreshing Asikon</h1><p id="recovery-status" role="status">Updating the app’s saved files. Your login and learning records are preserved.</p><a href="/?release=phase2-2">Open Asikon</a><noscript><p>Enable JavaScript to refresh the app automatically.</p></noscript></main>
+<main><h1>Refreshing Asikon</h1><p id="recovery-status" role="status">Updating the app’s saved files. Your login and learning records are preserved.</p><a href="/?release=phase2-3">Open Asikon</a><noscript><p>Enable JavaScript to refresh the app automatically.</p></noscript></main>
 <script>
 (function () {
   var updates = [];
@@ -28,7 +28,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10141
     }));
   }
   Promise.all(updates).then(function () {
-    location.replace('/?release=phase2-2');
+    location.replace('/?release=phase2-3');
   }).catch(function () {
     document.getElementById('recovery-status').textContent = 'Tap Open Asikon to try the latest app. If your connection is offline, reconnect first.';
   });
