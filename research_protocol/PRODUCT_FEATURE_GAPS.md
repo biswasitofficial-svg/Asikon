@@ -11,3 +11,15 @@ The conference abstract asks whether early activity and dialogue evidence can gu
 | 5 · Research view | Give researchers a separate aggregate view of dataset, evaluation unit, model, window and metric, with limitations and links to the experiment artifacts. | Keep CoMTA dialogue evaluations and OULAD enrollments separate. Check subgroup coverage before displaying any fairness comparison. |
 
 The stored OULAD Random Forest results have ROC-AUC 0.647 at day 14 and 0.684 at day 28 on 5,457 test enrollments. The fixed CoMTA BKT baseline has pooled ROC-AUC 0.615 on 624 evaluated observations. These figures support an offline benchmark view. They do not establish a probability for a current app user or a learning gain. CoMTA training/production rights, local cohort evaluation and real teacher audits remain open. The abstract's dataset list should be reconciled with the adopted CoMTA-only Track A scope before submission. [Risk metrics](../evaluation/risk_metrics.csv) · [KT metrics](../evaluation/kt_metrics.csv) · [Run status](../evaluation/Run_Status.md) · [Teacher protocol](teacher_review_protocol.md)
+
+## Optional features after the More redesign
+
+| Order | Feature | First deliverable |
+|---|---|---|
+| 1 | Review queue | Let the learner select one unresolved question for tomorrow’s check-in and see when it is due. |
+| 2 | Quiet days | Choose study weekdays and pause invitations until a specific date in Preferences. |
+| 3 | Sharing history | In Data & privacy, show which report each teacher can access and the last sharing change. |
+| 4 | Weekly recap | In Activity, group retries and unresolved questions by topic and week, with links to the underlying attempts. |
+| 5 | Device check | In Help, test microphone and notification permissions before the first scheduled voice session. |
+
+These are proposed additions. Release gates for a real pilot include provider configuration, a physical Android call and next-day follow-up, participant consent, and verified teacher recruitment. Research submission also requires actual audit evidence, reconciliation of the abstract with the adopted dataset scope and supervisor review. [Implementation checklist](../docs/IMPLEMENTATION_CHECKLIST.md) · [Submission checklist](SUBMISSION_CHECKLIST.md)

@@ -2890,3 +2890,18 @@ body { color: var(--ink); }
   #app-root .bottom-nav:not(.chat-composer-nav) a .learning-medal-icons,
   #app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon svg { width: 34px !important; height: 34px !important; }
 }
+
+/* Keep navigation neutral and use evergreen on the controls that take action. */
+#app-root { --forest:#10583c; --mint:#9aded0; }
+#app-root button.primary, #app-root .primary { background:var(--forest)!important; color:white!important; border:1px solid #297455!important; }
+#app-root .more-page { width:100%; min-width:0; box-sizing:border-box; }
+#app-root .more-page .more-tabs { gap:4px; padding:4px 0; background:#000!important; }
+#app-root .more-page .more-tab { padding:0 16px; min-height:44px; border-radius:24px!important; color:#b9c4bf!important; }
+#app-root .more-page .more-tab.active { color:#fff!important; background:var(--forest)!important; }
+#app-root .more-page .more-tab.active::after { display:none; }
+#app-root .more-tab:focus-visible { outline:2px solid var(--mint)!important; outline-offset:-3px!important; }
+#app-root .more-grid { border:1px solid #222d26; border-radius:18px; background:#0b100d; gap:1px; overflow:hidden; }
+#app-root .more-grid .more-tile { min-height:66px; background:#101612!important; border:0!important; border-radius:0!important; box-shadow:none; }
+#app-root .more-tile:focus-visible { outline-offset:-3px; }
+#app-root .more-tile-copy small { font-size:.76rem; }
+@media(max-width:580px){ #app-root .more-grid {grid-template-columns:1fr;} }

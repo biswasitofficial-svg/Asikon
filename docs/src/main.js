@@ -592,12 +592,21 @@ function moreSection(heading, description, items) {
     '</h2><p>' + esc(description) + '</p></div></div><div class="more-grid">' + items.join("") +
     '</div></section>';
 }
+root.addEventListener("keydown", event => {
+  if (!event.target.matches('.more-tab')) return;
+  const tabs = [...event.target.parentElement.children];
+  const index = tabs.indexOf(event.target);
+  const next = { ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  tabs[next].click();
+});
 function more() {
-  const tabs = [["overview", "Overview"], ["study", "Study"], ["insights", "Insights"], ["account", "Account"]];
+  const tabs = [["overview", "Overview"], ["study", "Study"], ["routine", "Daily routine"], ["insights", "Insights"], ["account", "Account"], ["support", "Data & help"]];
   const tabBar = '<nav class="more-tabs" role="tablist" aria-label="More sections">' +
     tabs.map(([value, label]) => '<button type="button" class="more-tab ' + (moreTab === value ? "active" : "") +
       '" role="tab" id="more-tab-' + value + '" aria-selected="' + (moreTab === value) +
-      '" aria-controls="more-panel" data-action="more-tab" data-value="' + value + '">' + label + '</button>').join("") +
+      '" tabindex="' + (moreTab === value ? 0 : -1) + '" aria-controls="more-panel" data-action="more-tab" data-value="' + value + '">' + label + '</button>').join("") +
     '</nav>';
   let content = "";
   if (moreTab === "study") {
@@ -607,8 +616,9 @@ function more() {
         moreTile("Practice", "Answer questions and check understanding", "pencil-line", "learn", "practice"),
         moreTile("Study notes", "Keep your own explanations in one place", "note-pencil", "learn", "notes"),
         moreTile("Revision", "Return to questions that need another look", "arrow-counter-clockwise", "learn", "revision")
-      ]) +
-      moreSection("Daily study tools", "Plan a focused session and reflect on progress.", [
+       ]);
+  } else if (moreTab === "routine") {
+    content = moreSection("Daily study tools", "Plan a focused session and reflect on progress.", [
         moreTile("AI tutor", "Ask questions and get step-by-step help", "chat-centered-text", "chat", "tutor"),
         moreTile("Guided practice", "Work through an authored practice question", "graduation-cap", "chat", "guided"),
         moreTile("Daily check-in", "Reflect on challenges and choose a next step", "calendar-check", "chat", "checkin"),
@@ -635,18 +645,15 @@ function more() {
         moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
         moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
         moreTile("Settings & privacy", "Preferences, reminders and data controls", "gear", "profile", "settings")
-      ]) +
-      moreSection("Your data & support", "Keep control of your records and get help when needed.", [
+       ]);
+  } else if (moreTab === "support") {
+    content = moreSection("Your data & support", "Keep control of your records and get help when needed.", [
         moreActionTile("Export my records", "Download a copy of your Asikon records", "download-simple", "export"),
         moreLinkTile("Report a problem", "Send feedback about a bug or issue", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
         moreActionTile("Sign out", "Securely leave this account", "sign-out", "signout")
       ]);
   } else {
     content =
-      '<section class="more-hero"><div class="more-hero-copy"><p class="eyebrow">YOUR ASIKON WORKSPACE</p>' +
-      '<h2>Everything in its <em>right place.</em></h2>' +
-      '<p>Move between study tools, learning insights and account settings without the clutter.</p></div>' +
-      '<div class="more-hero-mark" aria-hidden="true">' + icon("squares-four") + '</div></section>' +
       moreSection("Quick access", "Pick up where you want to continue.", [
         moreTile("Dashboard", "Your learning overview and next steps", "chart-bar", "dashboard", "overview"),
         moreTile("Study plan", "Tasks, focus timer and reflections", "calendar-check", "dashboard", "planning"),
@@ -661,8 +668,6 @@ function more() {
       ]);
   }
   return '<section class="page more-page">' + tabBar +
-    '<div class="more-intro"><div><p class="eyebrow">ONE SPACE. EVERYTHING CONNECTED.</p>' +
-    '<p>Study tools, insights and account controls — all in one place.</p></div></div>' +
     '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
 }
 
@@ -949,7 +954,14 @@ root.addEventListener("click", (event) => {
   perform(async () => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
-    if (action === "more-tab") { moreTab = node.dataset.value; render(); return; }
+    if (action === "more-tab") {
+      moreTab = node.dataset.value;
+      render();
+      const selected = root.querySelector('.more-tab[aria-selected="true"]');
+      selected?.focus({preventScroll:true});
+      selected?.scrollIntoView?.({block:"nearest", inline:"nearest"});
+      return;
+    }
     if (action === "more-open") {
       const target = node.dataset.route;
       const tab = node.dataset.tab || "";
