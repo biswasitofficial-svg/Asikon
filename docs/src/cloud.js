@@ -49,9 +49,9 @@ export async function allRows(table) {
     if (page.length < 500) return rows;
   }
 }
-const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences"];
+const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
 const routeRecords = {
-  learn: ["courses","topics","attempts","notes","practice_questions","call_preferences"],
+  learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources"],
   chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
   profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","call_preferences"],
