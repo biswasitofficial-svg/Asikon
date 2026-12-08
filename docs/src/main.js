@@ -133,7 +133,7 @@ function shell(content) {
         '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
         '</form></nav>'
       : '<nav class="bottom-nav" aria-label="Main navigation">' +
-        ROUTES.map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+        ROUTES.filter((route) => route !== "profile").map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
           (routeName(location.hash) === route ? 'aria-current="page"' : '') +
           '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
         '</nav>'
