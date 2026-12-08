@@ -2442,7 +2442,7 @@ body { color: var(--ink); }
   margin: 0;
   padding: 6px;
   border: 1px solid #242424 !important;
-  border-radius: 22px;
+  border-radius: 999px;
   background: rgba(8,8,8,.96) !important;
   box-shadow: 0 10px 30px rgba(0,0,0,.72) !important;
   -webkit-backdrop-filter: blur(22px);
