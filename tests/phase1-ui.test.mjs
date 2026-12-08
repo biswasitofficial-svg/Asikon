@@ -44,6 +44,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(() => dom.window.close());
   const window=dom.window;window.scrollTo=()=>{};
+  window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+  window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
   let authCallback, releaseSnapshot;
@@ -93,7 +95,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const practice=window.document.querySelector('[data-form="practice"]');practice.elements.answer.value='5/6';
   practice.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.equal(state.attempts.length,1);assert.match(window.document.body.textContent,/Correct answer/);
-  await click('a[href="#chat"]');await click('[data-action="begin-checkin"]');
+  await click('a[href="#chat"]');await click('[data-action="chat-menu"]');await click('[data-action="chat-mode"][data-value="checkin"]');await click('[data-action="begin-checkin"]');
   for(let i=0;i<7;i++){
     const form=window.document.querySelector('[data-form="checkin-answer"]');assert.ok(form);
     form.elements.answer.value=i===5?'3':`Response ${i+1}`;
@@ -122,9 +124,22 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Common denominators/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
   await click('a[href="#chat"]');assert.equal(window.document.querySelectorAll('.bottom-nav a[href="#chat"]').length,1);assert.match(window.document.body.textContent,/Daily Check-in/);
+  await click('[data-action="chat-menu"]');
+  assert.ok(window.document.querySelector('#chat-sidebar[open]'));
+  assert.ok(window.document.querySelector('#chat-sidebar #session-select'));
+  await click('[data-action="close-chat-menu"]');
+  assert.equal(window.document.querySelector('#chat-sidebar[open]'),null);
+  await click('[data-action="chat-menu"]');
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/AI service is not connected/);
+  assert.equal(window.document.querySelector('.ai-chat-mode-switch'),null);
+  assert.equal(window.document.querySelector('.chat-session-bar'),null);
+  await click('[data-action="voice-checkin"]');
+  assert.ok(window.document.querySelector('#voice-checkin-dialog[open]'));
+  await click('[data-action="start-voice"]');
+  assert.equal(window.document.querySelector('#voice-checkin-dialog[open]'),null);
+  assert.match(window.document.getElementById('notification').textContent,/not supported/);
   const aiBottomBar=window.document.querySelector('.bottom-nav.chat-composer-nav');
   assert.ok(aiBottomBar,'AI Tutor should replace the bottom navigation with a chat composer');
   assert.equal(aiBottomBar.querySelectorAll('a').length,0,'AI Tutor bottom bar should not show navigation links');

@@ -15,3 +15,6 @@
 .i-chart-line::before { content: "\e154"; }
 .i-database::before { content: "\e1de"; }
 .i-house::before { content: "\e2c2"; }
+
+.i-list::before { content: "\e2f0"; }
+.i-phone::before { content: "\e3b8"; }

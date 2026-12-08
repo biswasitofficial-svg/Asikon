@@ -36,7 +36,7 @@ test('recovery refreshes only Asikon caches and preserves account storage',async
   vm.runInNewContext(script,context);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(deleted,['asikon-old-shell']);assert.deepEqual(unregistered,['app']);
-  assert.equal(destination,'/?release=phase1-10');
+  assert.equal(destination,'/?release=phase1-11');
 });
 
 test('service worker activation completes without waiting on client navigation',async()=>{
