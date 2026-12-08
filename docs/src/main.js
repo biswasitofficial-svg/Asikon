@@ -1,3 +1,4 @@
+import { createRouteCache } from "./route-cache.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -43,7 +44,8 @@ let learnTab = "courses",
   selectedTopic = "",
   selectedSession = "",
   messages = [];
-let detailLimit = 200, routeLoading = false, voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
+let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -125,8 +127,8 @@ function notify(message) {
   notification.hidden = !message;
 }
 function navigate(route) {
+  if (routeName(location.hash) === route) { render(); return; }
   location.hash = route;
-  if (routeName(location.hash) === route) render();
 }
 function dateLabel(value) {
   return new Intl.DateTimeFormat("en", {
@@ -174,13 +176,13 @@ function shell(content, ready = true) {
 function authScreen() {
   const signup = authMode === "signup";
   const reset = authMode === "reset";
-  const heading = recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Your next chapter." : "Welcome back.";
-  const subtitle = recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Your courses, conversations and progress, together.";
+  const heading = recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Create an account" : "Welcome back.";
+  const subtitle = recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Sign in to continue.";
   const intro =
-    '<div class="auth-intro"><div class="auth-photo" aria-hidden="true"></div>' +
-    '<p class="eyebrow">Your personal learning companion</p><h1>' + heading + '</h1>' +
+    '<div class="auth-intro">' +
+    '<h1>' + heading + '</h1>' +
     '<p class="subtitle">' + subtitle + '</p>' +
-    '<div class="auth-benefits"><span>✦ A plan that fits your day</span><span>✦ Learning saved to your account</span><span>✦ Progress you can understand</span></div></div>';
+    '</div>';
   const form =
     '<div class="auth-panel"><form class="card stack" data-form="auth">' +
     (!recovery ? field("Email", "email", "", "email", 'required autocomplete="email" maxlength="254"') : "") +
@@ -229,12 +231,12 @@ function home() {
   const feedback = data.teacher_reviews?.[0];
   const announcements = data.announcements || [];
   const visibleUpdates = announcements.filter(n => { try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; } });
-  return '<section class="page home-overview"><header class="home-welcome"><div><p class="eyebrow">' + new Intl.DateTimeFormat("en",{weekday:"long",month:"short",day:"numeric",timeZone:p.timezone}).format(new Date()) + '</p><h1>Hello, ' + esc(p.name.split(" ")[0]) + '<em>.</em></h1><p>Your learning, all in one place.</p></div><span class="home-day-mark">' + icon("notebook") + '</span></header>' +
+  return '<section class="page home-overview"><header class="home-welcome"><div><p class="eyebrow">' + new Intl.DateTimeFormat("en",{weekday:"long",month:"short",day:"numeric",timeZone:p.timezone}).format(new Date()) + '</p><h1>Hello, ' + esc(p.name.split(" ")[0]) + '<em>.</em></h1></div><span class="home-day-mark">' + icon("notebook") + '</span></header>' +
     '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Let’s talk about your learning.' : tasks[0] ? esc(tasks[0].title) : 'Make a little room to learn.') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
     '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
     '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
     '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
-    '<section class="card home-checkin"><p class="eyebrow">Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><p>Bring one question. Leave with a next step.</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
+    '<section class="card home-checkin"><p class="eyebrow">Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
     '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p><p class="small">Reviewed ' + dateLabel(feedback.created_at) + ' · ' + feedback.total_score + '/10</p>' : '<p class="small">No teacher review yet. Choose a verified teacher and share a report when you’re ready.</p>') + '</section>' +
     '<section class="card"><div class="section-head"><h2>Upcoming</h2>' + button("Open planning","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(t=>'<div class="home-upcoming"><div><strong>'+esc(t.title)+'</strong><p class="small">'+esc(t.due_date)+' · '+t.minutes+' min</p></div>'+icon("alarm")+'</div>').join("") : '<p class="small">No upcoming tasks. Your next planned session will appear here.</p>') + '</section>' +
     (visibleUpdates.length ? '<section class="home-updates" aria-label="Asikon updates"><p class="eyebrow">What’s new in Asikon</p>' + visibleUpdates.slice(0,2).map(n=>'<article class="card home-update"><div><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p></div>'+button("Dismiss","dismiss-update",'data-id="'+esc(n.id)+'" aria-label="Dismiss '+esc(n.title)+'"')+'</article>').join("")+'</section>' : '') + '</section>';
@@ -272,12 +274,12 @@ function learn() {
       )
       .join(
         "",
-      )}<details class="card"><summary>Add a course</summary><form class="stack" data-form="course">${field("Course title", "title", "", "text", 'required maxlength="120"')}<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Save course</button></form></details><details class="card" open><summary>Add a topic</summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>${courseOptions()}</select></label>${field("Topic title", "title", "", "text", 'required maxlength="120"')}<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>${practiceOptions()}</select></label><button class="primary" ${data.courses.length ? "" : "disabled"}>Save topic</button></form></details>`;
+      )}<details class="card"><summary>Add a course</summary><form class="stack" data-form="course">${field("Course title", "title", "", "text", 'required maxlength="120"')}<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Save course</button></form></details><details class="card"><summary>Add a topic</summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>${courseOptions()}</select></label>${field("Topic title", "title", "", "text", 'required maxlength="120"')}<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>${practiceOptions()}</select></label><button class="primary" ${data.courses.length ? "" : "disabled"}>Save topic</button></form></details>`;
   if (learnTab === "practice") content = practicePanel();
   if (learnTab === "revision") content = revisionPanel();
   if (learnTab === "notes")
     content = `<form class="card stack" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>${topicOptions()}</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>${data.notes.map((n) => card(n.origin === "legacy_demo" ? "Imported demo note" : "Study note", `<p class="preserve">${esc(n.content)}</p><p class="small">${dateLabel(n.created_at)}</p>`)).join("") || empty("Your notes will appear here.")}`;
-  return `<section class="page"><p class="eyebrow">Your learning space</p><h1>Learn with <em>purpose.</em></h1>${tabMarkup(
+  return `<section class="page"><h1>Learning</h1>${tabMarkup(
     [
       ["courses", "Courses"],
       ["practice", "Practice"],
@@ -458,7 +460,7 @@ function dashboard() {
   if (dashboardTab === "teacher") {content=teacherPanel();}
   else if (dashboardTab === "planning") {
     content =
-      '<div class="dashboard-panel-head"><div><p class="eyebrow">Your next small steps</p><h2>Make a plan that works.</h2><p class="small">Keep tasks realistic, then adjust them as your week changes.</p></div>' +
+      '<div class="dashboard-panel-head"><div><p class="eyebrow">Your plan</p><h2>Planning</h2><p class="small">Tasks and focus sessions.</p></div>' +
       button("Build today’s plan", "plan", "", "primary") + '</div>' +
       focusCard(focus, focusSeconds) + personalTasksCard(data.tasks.filter((task) => task.source_key?.startsWith("personal:"))) + reflectionCard() +
       (orderedTasks.length ? orderedTasks.map(taskMarkup).join("") : empty("No tasks yet. Build your first daily plan from your courses and topics.")) +
@@ -493,7 +495,7 @@ function dashboard() {
   } else {
     const nextTask = openTasks.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
     content =
-      '<div class="dashboard-hero"><div><p class="eyebrow">A clear view of your learning</p><h2>Progress, one step at a time.</h2><p>See what you have done, what is next, and where to focus.</p></div><div class="dashboard-hero-mark">' + icon("chart-line") + '</div></div>' +
+      '' +
       '<div class="metric-grid dashboard-metrics">' +
         '<article class="card metric"><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
         '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
@@ -503,7 +505,7 @@ function dashboard() {
       card("Your next step", (nextTask ? '<p class="next-task-title">' + esc(nextTask.title) + '</p><p class="small">' + esc(nextTask.reason) + '</p>' : '<p>Your plan is clear. Add a course or topic when you are ready.</p>') + button("Open planning", "dashboard-tab", 'data-value="planning"')) +
       card("A little momentum", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
   }
-  return '<section class="page dashboard-page"><p class="eyebrow">Your student workspace</p><h1>Your <em>dashboard.</em></h1>' +
+  return '<section class="page dashboard-page"><h1>Dashboard</h1>' +
     tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
     '<div class="dashboard-content">' + content + '</div></section>';
 }
@@ -516,7 +518,7 @@ function profileActivityEntries() {
   const events = (data.activity_events || [])
     .filter((event) => event.kind !== "legacy_import")
     .map((event) => {
-      const item = labels[event.kind] || ["Learning activity", "Your learning record was updated.", "chart-line"];
+      const item = labels[event.kind] || ["Learning activity", "Saved to your account.", "chart-line"];
       return { title: item[0], detail: item[1], icon: item[2], created_at: event.created_at };
     });
   const focus = (data.focus_sessions || []).map((session) => ({
@@ -530,7 +532,7 @@ function profileActivityEntries() {
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 function profileActivityMarkup(items) {
-  if (!items.length) return empty("Your practice, check-ins and completed focus sessions will appear here as you use Asikon.");
+  if (!items.length) return empty("No activity yet.");
   return '<div class="profile-activity-list">' + items.map((item) =>
     '<article class="profile-activity-item"><span class="profile-activity-icon">' + icon(item.icon) + '</span><div class="profile-activity-copy"><strong>' + esc(item.title) + '</strong><p>' + esc(item.detail) + '</p><time>' + dateLabel(item.created_at) + '</time></div></article>'
   ).join("") + '</div>';
@@ -542,10 +544,10 @@ function profileSettings() {
   const p = data.profile;
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
-  return '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Edit your profile.</h2></div><span class="tag">Private to your account</span></div>' +
+  return '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
-    '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Set your rhythm.</h2></div>' +
+    '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
     '<div class="form-grid">' + field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"') +
     field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
     '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
@@ -570,48 +572,12 @@ function profileSettings() {
     '<details class="card support-card"><summary>Report a problem</summary><p>Describe the screen and what happened. Never include passwords or private account details.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details>';
 }
 function profileOverview() {
-  const p = data.profile;
-  const completed = data.tasks.filter((task) => task.status === "completed").length;
-  const completedCheckins = data.checkins.filter((checkin) => checkin.status === "completed").length;
-  const focusSeconds = (data.focus_sessions || []).reduce((sum, session) => sum + (session.duration_seconds || 0), 0);
-  const today = localDate(p.timezone);
-  const upcoming = data.tasks.filter((task) => task.status !== "completed")
-    .sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 3);
-  const achievements = [
-    ["First practice", "You saved your first practice answer.", data.attempts.length >= 1, "notebook"],
-    ["Course explorer", "You added a course to your learning space.", data.courses.length >= 1, "house"],
-    ["Task finisher", "You completed five learning tasks.", completed >= 5, "check-circle"],
-    ["Consistent learner", "You were active on three or more days this week.", activeDays() >= 3, "chart-line"],
-    ["Check-in habit", "You completed three daily check-ins.", completedCheckins >= 3, "user-circle"],
-    ["Focus builder", "You saved three or more focus sessions.", (data.focus_sessions || []).length >= 3, "alarm"],
-  ];
-  const achievementMarkup = achievements.map(([name, detail, earned, symbol]) =>
-    '<article class="profile-achievement ' + (earned ? "is-earned" : "is-locked") + '"><span class="profile-achievement-icon">' + icon(symbol) + '</span><div><strong>' + esc(name) + '</strong><p>' + esc(detail) + '</p><span class="profile-achievement-state">' + (earned ? "Milestone reached" : "In progress") + '</span></div></article>'
-  ).join("");
-  const upcomingMarkup = upcoming.length ? upcoming.map((task) => {
-    const overdue = task.due_date < today;
-    return '<div class="profile-upcoming-row"><div><strong>' + esc(task.title) + '</strong><p>Due ' + esc(task.due_date) + '</p></div><span class="tag ' + (overdue ? "profile-overdue" : "") + '">' + (overdue ? "Overdue" : "Upcoming") + '</span></div>';
-  }).join("") : empty("Your next learning tasks will appear here when you create a study plan.");
-  const recent = profileActivityEntries().slice(0, 4);
-  return '<div class="profile-content">' +
-    '<div class="profile-metrics-grid">' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("house") + '</span><strong>' + data.courses.length + '</strong><span>Courses</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("notebook") + '</span><strong>' + data.topics.length + '</strong><span>Topics</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("chart-line") + '</span><strong>' + data.attempts.length + '</strong><span>Practice answers</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("check-circle") + '</span><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("user-circle") + '</span><strong>' + completedCheckins + '</strong><span>Check-ins</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("alarm") + '</span><strong>' + Math.floor(focusSeconds / 60) + '<small>m</small></strong><span>Saved focus time</span></article>' +
-    '</div>' +
-    '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Keep your momentum</p><h2>Learning milestones</h2></div><span class="tag">' + achievements.filter((item) => item[2]).length + ' / ' + achievements.length + ' earned</span></div><div class="profile-achievements">' + achievementMarkup + '</div></article>' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">What comes next</p><h2>Upcoming learning</h2></div><span class="profile-panel-mark">' + icon("alarm") + '</span></div><div class="profile-upcoming-list">' + upcomingMarkup + '</div><div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
-    '</div>' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your journey</p><h2>Recent activity</h2></div>' + button("View all", "profile-tab", 'data-value="activity"', "quiet") + '</div>' + profileActivityMarkup(recent) + '</article>' +
-    '</div>';
+ const p=data.profile;
+ return '<div class="profile-content"><article class="card profile-panel"><div class="section-head"><h2>Study routine</h2>'+button("Edit","profile-tab",'data-value="settings"')+'</div>'+profileInfoRow("Daily goal",p.daily_minutes+" min")+profileInfoRow("Check-in",p.checkin_time.slice(0,5))+profileInfoRow("Timezone",p.timezone)+profileInfoRow("Reminders",p.reminder_enabled?"On":"Paused")+'</article><article class="card profile-panel"><div class="section-head"><h2>Recent activity</h2>'+button("View all","profile-tab",'data-value="activity"')+'</div>'+profileActivityMarkup(profileActivityEntries().slice(0,3))+'</article></div>';
 }
 function profileActivity() {
   const items = profileActivityEntries();
-  return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Only you can see this activity.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 30)) + '</article></div>';
+  return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Private to you.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 30)) + '</article></div>';
 }
 function profileAbout() {
   const p = data.profile;
@@ -622,7 +588,7 @@ function profileAbout() {
       profileInfoRow("Institution", p.institution) + profileInfoRow("Department", p.department) +
       profileInfoRow("Programme", p.programme) + profileInfoRow("Semester", p.semester) +
       profileInfoRow("Member since", joined ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone }).format(new Date(joined)) : "Not available") +
-      profileInfoRow("Phone number", "Not stored in this profile yet") + '</article>' +
+ '</article>' +
     '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your preferences</p><h2>Learning routine</h2></div><span class="profile-panel-mark">' + icon("alarm") + '</span></div>' +
       profileInfoRow("Daily study goal", p.daily_minutes + " minutes") +
       profileInfoRow("Check-in time", p.checkin_time.slice(0, 5)) +
@@ -633,22 +599,12 @@ function profileAbout() {
     '</div></div>';
 }
 function profile() {
-  const p = data.profile;
-  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
-  const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
-  const joined = p.created_at || p.consent_at;
-  const memberSince = joined ? new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: p.timezone }).format(new Date(joined)) : "Asikon learner";
-  const tabs = [["overview", "Overview"], ["activity", "Activity"], ["about", "About"], ["settings", "Settings"]];
-  const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
-    '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
-  ).join("") + '</nav>';
-  const content = profileTab === "activity" ? profileActivity() : profileTab === "about" ? profileAbout() : profileTab === "settings" ? profileSettings() : profileOverview();
-  return '<section class="page profile-page"><div class="profile-page-heading"><div><p class="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h1>Your <em>profile.</em></h1></div><span class="profile-private-label">' + icon("user-circle") + ' Private profile</span></div>' +
-    '<article class="card profile-social-card"><div class="profile-social-cover"><div><p class="profile-cover-kicker">YOUR LEARNING JOURNEY</p><p class="profile-cover-line">Learn. Grow. Keep going.</p></div><span class="profile-member-since">MEMBER SINCE ' + esc(memberSince.toUpperCase()) + '</span><span class="profile-cover-orb profile-cover-orb-one"></span><span class="profile-cover-orb profile-cover-orb-two"></span></div>' +
-    '<div class="profile-social-main"><div class="profile-avatar profile-avatar-large">' + esc(initials) + '</div><div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Add your institution and programme in About to complete your profile.") + '</p></div>' +
-    '<div class="profile-social-action">' + button("Edit profile", "profile-tab", 'data-value="settings"', "primary") + '</div></div>' +
-    '<div class="profile-social-stats"><div><strong>' + data.courses.length + '</strong><span>Courses</span></div><div><strong>' + data.topics.length + '</strong><span>Topics</span></div><div><strong>' + data.attempts.length + '</strong><span>Practice</span></div><div><strong>' + data.tasks.filter((task) => task.status === "completed").length + '</strong><span>Tasks done</span></div></div></article>' +
-    tabMarkup + content + '</section>';
+ const p=data.profile;
+ const initials=p.name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"A";
+ const education=[p.institution,p.programme].filter(Boolean).join(" · ");
+ const tabs=[["overview","Overview"],["activity","Activity"],["about","About"],["settings","Settings"]];
+ const content=profileTab==="activity"?profileActivity():profileTab==="about"?profileAbout():profileTab==="settings"?profileSettings():profileOverview();
+ return '<section class="page profile-page minimal-profile"><header class="profile-page-heading"><h1>Profile</h1>'+button("Edit profile","profile-tab",'data-value="settings"')+'</header><article class="profile-social-card profile-identity-card"><div class="profile-avatar profile-avatar-large">'+esc(initials)+'</div><div class="profile-social-identity"><h2>'+esc(p.name)+'</h2><p class="profile-email">'+esc(user.email)+'</p>'+(education?'<p class="profile-summary">'+esc(education)+'</p>':"")+'</div></article><div class="profile-metrics-grid profile-compact-stats"><div><strong>'+data.courses.length+'</strong><span>Courses</span></div><div><strong>'+(data.home_summary?.completed_tasks??data.tasks.filter(t=>t.status==="completed").length)+'</strong><span>Tasks done</span></div><div><strong>'+activeDays()+'</strong><span>Active days / week</span></div></div><nav class="profile-tabs" role="tablist" aria-label="Profile sections">'+tabs.map(([value,label])=>'<button type="button" class="profile-tab '+(profileTab===value?'active':'')+'" role="tab" aria-selected="'+(profileTab===value)+'" data-action="profile-tab" data-value="'+value+'">'+label+'</button>').join("")+'</nav>'+content+'</section>';
 }
 function stopFocusTimer() {
   if (focusTimer !== null) clearInterval(focusTimer);
@@ -684,15 +640,30 @@ function render() {
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
+  if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (data._route && data._route !== route) {
-    stopFocusTimer();
-    shell('<section class="page"><h1>Opening your learning space…</h1></section>', false);
-    if (routeLoading) return;
-    routeLoading = true;
-    reload().then(() => { routeLoading = false; render(); }).catch(error => { routeLoading = false; shell('<section class="page"><h1>Let’s reconnect.</h1><p>Could not load this page.</p>' + button("Retry loading","reload") + '</section>'); notify(error.message); });
-    return;
+    const cached=routeCache.peek(route,detailLimit);
+    if(cached) {commitSnapshot(cached);}
+    else {
+      if(routeLoading===route) return;
+      routeLoading=route;const version=++revision,owner=user.id;
+      const main=root.querySelector("main");if(main){main.setAttribute("aria-busy","true");main.inert=true;}
+      routeCache.get(route,detailLimit).then(next=>{
+        if(version!==revision||user?.id!==owner||routeName(location.hash)!==route)return;
+        routeLoading="";commitSnapshot(next);render();
+      }).catch(error=>{
+        if(version!==revision||user?.id!==owner)return;
+        routeLoading="";if(main){main.removeAttribute("aria-busy");main.inert=false;}
+        history.replaceState(null,"","#"+data._route);
+        notify("Could not open "+title[route]+". Tap it to retry.");
+      });
+      return;
+    }
   }
+  const previousView=root.dataset.viewRoute;
   shell({ home, learn, chat, dashboard, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  root.dataset.viewRoute=route;
+  if(previousView!==route)window.scrollTo(0,0);
   syncFocusTimer();
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
@@ -707,23 +678,21 @@ function render() {
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
-async function reload() {
-  const version = ++revision;
-  let next;
-  try { next = await withTimeout(snapshot({ route: routeName(location.hash), limit: detailLimit }), "Your learning record is taking too long to load. Please retry."); }
-  catch (error) { if (!data) cloudError = true; throw error; }
-  if (version !== revision) return;
-  data = next;
-  cloudError = false;
-  if (data.profile) {
+function commitSnapshot(next) {
+  data=next;cloudError=false;
+  if(data.profile) {
     syncNativeSchedule();
-    const today = localDate(data.profile.timezone);
-    if (!activeCheckin || activeCheckin.status === "draft")
-      activeCheckin =
-        data.checkins.find((c) => c.status === "draft") ||
-        data.checkins.find((c) => c.local_date === today) ||
-        null;
+    const today=localDate(data.profile.timezone);
+    if(!activeCheckin||activeCheckin.status==="draft")activeCheckin=data.checkins.find(c=>c.status==="draft")||data.checkins.find(c=>c.local_date===today)||null;
   }
+}
+async function reload() {
+  routeCache.clear();routeLoading="";
+  const version=++revision;let next;
+  try {next=await routeCache.get(routeName(location.hash),detailLimit);}
+  catch(error){if(!data)cloudError=true;throw error;}
+  if(version!==revision)return;
+  commitSnapshot(next);
 }
 async function sessionMessages() {
   messages = selectedSession
@@ -764,6 +733,7 @@ async function changeUser(session) {
   const id = session?.user?.id;
   if (id && user?.id === id && (data || loading)) return;
   stopFocusTimer();
+  routeCache.clear();routeLoading="";
   await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
   user = session?.user || null;
   aiStatusUser = "";
@@ -814,6 +784,7 @@ root.addEventListener("click", (event) => {
   }
   const node = event.target.closest("[data-action]");
   if (!node) return;
+  if(routeLoading && node.closest("main")) return;
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
     voice.start(document.getElementById("voice-consent").checked).catch(error=>notify(error.message));return;
@@ -1463,7 +1434,6 @@ window.addEventListener("hashchange", () => {
   if(routeName(location.hash)!=="chat") {voice.end();voiceModalOpen=false;}
   notify("");
   render();
-  window.scrollTo(0, 0);
 });
 window.addEventListener("online", () =>
   notify("Connection restored. Retry any unsaved action."),
@@ -1490,6 +1460,7 @@ async function start() {
     }
     if (event === "SIGNED_OUT") {
       loading = false;
+      routeCache.clear();routeLoading="";
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
       data = null;

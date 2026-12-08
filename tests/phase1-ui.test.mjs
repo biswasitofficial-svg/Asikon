@@ -48,11 +48,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
-  let authCallback, releaseSnapshot;
+  let authCallback, releaseSnapshot, routeGate = null;
+  const snapshotLoads = [];
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
   window.testCloud={
     checked:result=>{if(result.error)throw result.error;return result.data;},
-    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;return {...structuredClone(state),_route:options?.route};},allRows:async name=>state[name],
+    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;return {...structuredClone(state),_route:options?.route};},allRows:async name=>state[name],
     client:{auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}}},
     rpc:async(name,args)=>{
       if(name==='submit_practice'){
@@ -92,6 +93,20 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);
+  let releaseRoute;
+  routeGate={route:'profile',promise:new Promise(resolve=>releaseRoute=resolve)};
+  await click('[aria-label="Open profile"]');
+  assert.ok(window.document.querySelector('.home-overview'),'Previous page must remain while the next route loads');
+  assert.doesNotMatch(window.document.body.textContent,/Opening your learning space/,'Navigation must not show a replacement loading screen');
+  await click('a[href="#home"]');
+  releaseRoute();routeGate=null;await pause();
+  assert.ok(window.document.querySelector('.home-overview'),'A late route response must not replace the current page');
+  const profileLoads=snapshotLoads.filter(route=>route==='profile').length;
+  await click('[aria-label="Open profile"]');
+  assert.ok(window.document.querySelector('.minimal-profile'));
+  assert.equal(window.document.querySelector('.profile-social-cover'),null,'Decorative profile cover should be removed');
+  assert.equal(snapshotLoads.filter(route=>route==='profile').length,profileLoads,'Completed profile request should be reused');
+  await click('a[href="#home"]');
   await click('[data-action="home-shortcut"][data-target="teacher"]');
   assert.match(window.document.body.textContent,/No verified teacher/);
   await click('a[href="#home"]');
@@ -110,8 +125,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const complete=window.document.querySelector('[data-form="checkin-complete"]');assert.ok(complete);
   complete.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.equal(state.checkins[0].status,'completed');assert.match(window.document.body.textContent,/Check-in complete/);
-  await click('a[href="#dashboard"]');assert.match(window.document.body.textContent,/Your dashboard/);
-  await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Make a plan that works/);
+  await click('a[href="#dashboard"]');assert.match(window.document.body.textContent,/Dashboard/);
+  await click('[data-action="dashboard-tab"][data-value="planning"]');assert.match(window.document.body.textContent,/Planning/);
   assert.equal(window.document.querySelector('[data-focus-clock]').textContent,'25:00');
   await click('[data-action="focus-toggle"]');
   assert.match(window.document.querySelector('[data-action="focus-toggle"]').textContent,/Pause/);
@@ -167,13 +182,13 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4,'Daily Check-in should restore the four-item navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
-  assert.ok(window.document.querySelector('.profile-social-card'),'Profile should use the social-style personal dashboard');
+  assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
   assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
   await click('[data-action="profile-tab"][data-value="activity"]');
   assert.match(window.document.body.textContent,/Activity timeline/);
   await click('[data-action="profile-tab"][data-value="about"]');
   assert.match(window.document.body.textContent,/Personal information/);
-  assert.match(window.document.body.textContent,/Phone number/);
+  assert.doesNotMatch(window.document.body.textContent,/Not stored in this profile yet/);
   await click('[data-action="profile-tab"][data-value="settings"]');
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Existing profile settings should remain available');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));

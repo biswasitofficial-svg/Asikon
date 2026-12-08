@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101413">
+<meta name="theme-color" content="#000">
 <title>Refresh Asikon</title>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101413;color:#f4f7f4;font:17px/1.6 system-ui,sans-serif}main{max-width:440px;margin:24px;padding:28px;border:1px solid #496452;border-radius:24px;background:#1b2920}h1{font-size:28px;line-height:1.2}a{display:block;margin-top:24px;padding:12px 20px;border-radius:24px;color:#102217;background:#a3efbc;text-align:center;font-weight:700;text-decoration:none}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f4f7f4;font:17px/1.6 system-ui,sans-serif}main{max-width:440px;margin:24px;padding:28px;border:1px solid #496452;border-radius:24px;background:#111}h1{font-size:28px;line-height:1.2}a{display:block;margin-top:24px;padding:12px 20px;border-radius:24px;color:#102217;background:#a3efbc;text-align:center;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<main><h1>Refreshing Asikon</h1><p id="recovery-status" role="status">Updating the app’s saved files. Your login and learning records are preserved.</p><a href="/?release=phase2-3">Open Asikon</a><noscript><p>Enable JavaScript to refresh the app automatically.</p></noscript></main>
+<main><h1>Refreshing Asikon</h1><p id="recovery-status" role="status">Updating the app’s saved files. Your login and learning records are preserved.</p><a href="/?release=phase2-4">Open Asikon</a><noscript><p>Enable JavaScript to refresh the app automatically.</p></noscript></main>
 <script>
 (function () {
   var updates = [];
@@ -28,7 +28,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10141
     }));
   }
   Promise.all(updates).then(function () {
-    location.replace('/?release=phase2-3');
+    location.replace('/?release=phase2-4');
   }).catch(function () {
     document.getElementById('recovery-status').textContent = 'Tap Open Asikon to try the latest app. If your connection is offline, reconnect first.';
   });

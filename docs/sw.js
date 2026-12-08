@@ -1,10 +1,10 @@
-const CACHE_NAME = "asikon-shell-v3";
+const CACHE_NAME = "asikon-shell-v4";
 const APP_SHELL = [
   "./index.html",
   "./recover.html",
   "./style.css?v=phase1-6",
-  "./phase1.css?v=18",
-  "./phase1.js?v=16",
+  "./phase1.css?v=19",
+  "./phase1.js?v=17",
   "./bootstrap.js?v=3",
   "./manifest.webmanifest",
   "./icon.svg",
@@ -51,7 +51,7 @@ function fetchWithDeadline(request) {
 }
 
 function unavailableShell() {
-  return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Asikon</title><body style="background:#080808;color:#fff;font:18px/1.6 system-ui;padding:32px"><h1>Let’s reopen Asikon</h1><p>The connection did not finish. Reconnect and try again.</p><a style="color:#ffbd81" href="/recover.html">Refresh Asikon</a></body>', {
+  return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Asikon</title><body style="background:#000;color:#fff;font:18px/1.6 system-ui;padding:32px"><h1>Let’s reopen Asikon</h1><p>The connection did not finish. Reconnect and try again.</p><a style="color:#ffbd81" href="/recover.html">Refresh Asikon</a></body>', {
     status: 503,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });

@@ -1876,3 +1876,63 @@ body:has(.simple-chat-shell) { background:#080808!important; }
   .profile-info-row { gap:10px; }
 }
 @media (prefers-reduced-motion:reduce) { .profile-tab { transition:none; } }
+
+/* Minimal application theme. Page canvases are pure black; surfaces stay quiet. */
+:root, html, body, body:has(.simple-chat-shell), #app-root, #app-root .shell, #app-root .simple-chat-shell {
+  background:#000!important; background-image:none!important;
+}
+html::before, html::after, body::before, body::after, .shell::before, .shell::after { background:none!important; box-shadow:none!important; animation:none!important; }
+.page, .profile-content, .dashboard-content { animation:none!important; transition:none!important; }
+#app-root .topbar { background:#000!important; border-bottom-color:#1e1e1e!important; box-shadow:none!important; }
+#app-root .card, #app-root .home-next, #app-root .home-overview .home-next, #app-root .profile-panel,
+#app-root .profile-identity-card, #app-root .dashboard-hero, #app-root .checkin-side,
+#app-root .profile-metric, #app-root .profile-achievement { background:#111!important; border:1px solid #252525!important; box-shadow:none!important; backdrop-filter:none!important; }
+#app-root .hero::before, #app-root .hero::after, #app-root .study-art,
+#app-root .profile-cover-orb, #app-root .home-day-mark { display:none!important; }
+#app-root .page > h1, #app-root .page header h1 { font-size:clamp(1.6rem,5.8vw,2.1rem)!important; line-height:1.2; letter-spacing:-.035em; text-shadow:none!important; }
+#app-root h2 { letter-spacing:-.025em; }
+#app-root .eyebrow { font-size:.66rem; letter-spacing:.07em; }
+#app-root p, #app-root .small, #app-root .subtitle { color:#aaa!important; }
+#app-root .page em { color:inherit!important; font-style:normal; }
+#app-root button.primary, #app-root .primary { background:#ffc28e!important; color:#17110c!important; border:0!important; box-shadow:none!important; }
+#app-root button, #app-root .card, #app-root input, #app-root select, #app-root textarea { text-shadow:none!important; }
+#app-root .bottom-nav { background:rgba(17,17,17,.97)!important; border:1px solid #333!important; box-shadow:none!important; }
+#app-root .bottom-nav a[aria-current="page"] .nav-icon { background:#ffc28e!important; box-shadow:none!important; }
+#app-root .bottom-nav a, #app-root .profile-icon { color:#aaa!important; }
+#app-root .bottom-nav a[aria-current="page"] { color:#fff!important; }
+#app-root .profile-icon { background:#1b1b1b!important; border:1px solid #333!important; }
+#app-root .simple-chat-header { background:#000; }
+#app-root .home-progress progress::-webkit-progress-value { background:#ffc28e; }
+#app-root .top-tabs, #app-root .profile-tabs { background:#111!important; border:1px solid #252525!important; box-shadow:none!important; }
+#app-root .top-tab.active, #app-root .profile-tab.active { color:#fff!important; background:#2a2a2a!important; box-shadow:none!important; }
+#app-root .tag, #app-root .profile-chip { color:#ccc!important; background:#202020!important; border-color:#333!important; }
+#app-root .auth-page { max-width:400px; margin:5vh auto 0; grid-template-columns:1fr!important; gap:24px; }
+#app-root .auth-intro { min-height:0; padding:0; }
+#app-root .auth-intro h1 { margin:0 0 10px; }
+#app-root .auth-panel form { padding:20px; }
+#app-root .auth-footnote { font-size:.72rem; }
+#app-root .profile-page-heading { margin-bottom:0; align-items:center; }
+#app-root .profile-page-heading button { min-height:44px; }
+#app-root .profile-identity-card { display:flex; align-items:center; gap:16px; padding:20px; border-radius:20px; overflow:visible; }
+#app-root .profile-identity-card .profile-avatar { flex:none; margin:0; width:64px; height:64px; border:1px solid #444; border-radius:50%; background:#242424!important; color:#eee!important; box-shadow:none!important; font-size:1.3rem; }
+#app-root .profile-identity-card h2 { margin:0 0 6px; font-size:1.15rem; overflow-wrap:anywhere; }
+#app-root .profile-identity-card .profile-email, #app-root .profile-identity-card .profile-summary { margin:3px 0; font-size:.8rem; overflow-wrap:anywhere; }
+#app-root .profile-compact-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; padding:14px 0; border-block:1px solid #222; }
+#app-root .profile-compact-stats > div { display:grid; gap:5px; text-align:center; border-right:1px solid #252525; }
+#app-root .profile-compact-stats > div:last-child { border:0; }
+#app-root .profile-compact-stats strong { color:#eee; font-size:1.2rem; }
+#app-root .profile-compact-stats span { color:#999; font-size:.68rem; }
+#app-root .minimal-profile .profile-tabs { padding:4px; gap:3px; border-radius:14px; }
+#app-root .minimal-profile .profile-tab { min-width:0; flex:1; padding:10px 6px; border-radius:10px; font-size:.76rem; min-height:44px; }
+#app-root .profile-activity-icon, #app-root .profile-panel-mark, #app-root .profile-reminder-icon { background:#222!important; color:#ccc!important; border-color:#333!important; }
+#app-root .profile-activity-copy p, #app-root .profile-activity-copy time { font-size:.72rem; }
+#app-root .profile-info-row { gap:12px; }
+#app-root .empty-state { padding:16px!important; background:#101010!important; border-color:#252525!important; font-size:.82rem; }
+main[aria-busy="true"] { cursor:progress; }
+@media(max-width:480px) {
+  #app-root .profile-identity-card { padding:16px; gap:12px; }
+  #app-root .profile-identity-card .profile-avatar { width:56px; height:56px; }
+  #app-root .profile-identity-card .profile-email { font-size:.74rem; }
+  #app-root .profile-panel { padding:16px!important; }
+  #app-root .minimal-profile .profile-info-row { flex-wrap:wrap; }
+}

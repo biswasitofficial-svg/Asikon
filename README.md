@@ -19,7 +19,7 @@ The student app has exactly five navigation destinations:
 4. **Dashboard** — one page with Overview, Planning and Progress tabs.
 5. **Profile** — account, study preferences, reminders and data controls.
 
-The desktop navigation is at the top; the mobile navigation is a five-item bottom bar. Do not add a second Chat/AI Chat destination.
+The primary navigation has Home, Learning, Chat and Dashboard. Profile opens from the header or chat sidebar. Chat uses the same bottom bar frame for its composer. Do not add a second Chat/AI Chat destination.
 
 ### Research workspace
 
@@ -117,3 +117,5 @@ The paper/thesis is still a draft. See the [submission checklist](research_proto
 ## Timestamped development history
 
 See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for dated engineering changes, code/commit citations, verification results and remaining limitations. [AGENTS.md](AGENTS.md) requires this record to be updated with future changes.
+
+The student UI uses a pure-black canvas and compact Profile sections. Navigation retains the current screen while loading and reuses recent route data in memory; account changes and successful mutations invalidate that cache.

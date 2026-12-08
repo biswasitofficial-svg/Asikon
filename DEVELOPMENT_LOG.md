@@ -2,6 +2,15 @@
 
 This is the ongoing engineering handover record. Times use UTC and Asia/Dhaka (UTC+06:00). Entries distinguish implementation, test evidence, deployment and unresolved work. Code/test references are engineering citations, not academic literature citations. No secrets or learner records belong here.
 
+## 2026-12-08 15:01:29 UTC / 2026-12-08 21:01:29 Asia/Dhaka — Minimal black UI and navigation repair prepared
+
+- **Request:** remove the separate loading/flash screen on every navigation, make the application background pure black, simplify copy and update Profile. The previous route branch explicitly replaced the complete screen with “Opening your learning space…” before fetching the destination, and page-entry opacity animation replayed on each render. [2]
+- **Navigation:** keep the existing page visible while a destination loads. Its main content is temporarily inert so actions cannot accidentally run against a different route. Successful loads swap the content directly; failures retain the previous screen and offer a retry message. Previously loaded routes reuse account-scoped in-memory data for up to 60 seconds, with pending-request deduplication. Mutations and account changes invalidate cached data; late responses cannot replace the current route or refill a cleared cache. Hash navigation no longer renders the same page twice. The initial app startup/recovery flow remains available. [2][11][12]
+- **Theme/copy:** use a #000 page canvas in the application, startup shell, refresh page and manifest theme. Remove page-entry animation, colored background gradients, decorative image blocks and large glow effects. Keep quiet dark surfaces and the existing four-destination bottom navigation. Shorten authentication, Learning and Dashboard copy and collapse the add-topic form by default. [1][3]
+- **Profile:** replace the large cover and duplicate metric/achievement panels with a compact initials/name/email identity, three summary counters, and Overview/Activity/About/Settings tabs. Overview shows the study routine and recent activity; editing, privacy choices, export, legacy backup access and sign-out remain available in Settings. Remove the unsupported empty phone-number row. [2]
+- **Verification:** `npm run test:ui` passed all seven test files, including delayed-route/no-loading-screen behavior, rapid cancellation, cached Profile navigation, failure retry, cache expiry and account/mutation invalidation. `npm run test:navigation`, `npm run build`, `npm run test:production-startup`, `npm run verify:build` (19 runtime files) and `git diff --check` passed. Browser QA used a clearly labeled local test fixture: Profile and Learning rendered, computed html/body background was rgb(0,0,0), body background-image was none, page animation was none, and the desktop viewport had no horizontal overflow. No real learner records were used. [5][6][10][12]
+- **Release:** prepared as phase2-4 with updated script/style/cache identifiers so the new Profile and theme do not reuse prior assets. GitHub/Vercel publication is authorized by the user’s existing codeword response. This entry records preparation and observed checks; live deployment is verified separately. Physical-phone rendering has not been measured. No database, provider credentials or research results changed.
+
 ## 2026-12-08 14:45:24 UTC / 2026-12-08 20:45:24 Asia/Dhaka — Live browser and latest code verified
 
 - Cloud Browser became available during this continuation. Opened `https://asikon.vercel.app/` and observed the loading screen advance to “Welcome back”, with Email, Password, Sign in, Create an account and Forgot password controls. The final page was not blank; the live tab was marked for user review. No credentials were entered and no private learner records were accessed.
@@ -61,3 +70,6 @@ The Home/voice/teacher-support implementation retained experimental risk predict
 9. [Research submission checklist](research_protocol/SUBMISSION_CHECKLIST.md).
 
 10. [Production-artifact startup tests](tests/production_startup.test.mjs) and [CI checks](.github/workflows/phase1-checks.yml).
+
+11. [Memory-only navigation cache](docs/src/route-cache.js).
+12. [Cache lifecycle tests](tests/route_cache.test.mjs) and [delayed navigation/profile interaction tests](tests/phase1-ui.test.mjs).
