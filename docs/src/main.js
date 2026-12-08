@@ -50,10 +50,26 @@ let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
+   const dialog=document.getElementById("voice-checkin-dialog");
+   if(dialog) {
+     dialog.dataset.callState=state;
+     const caption=document.getElementById("call-status-caption");
+     if(caption) caption.textContent=state==="active"?"LIVE SESSION":state==="connecting"?"CONNECTING":state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE";
+     const consent=document.getElementById("call-consent");
+     if(consent) consent.hidden=["connecting","active"].includes(state);
+     const start=document.getElementById("call-start");
+     if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?"<span>Connecting…</span>":"<span>Start voice call</span>";}
+     const summary=document.getElementById("call-summary-panel");
+     if(summary && (state==="ended" || voiceDraft)) summary.hidden=false;
+   }
    document.querySelectorAll('[data-action="start-realtime"]').forEach(b=>b.disabled=["connecting","active"].includes(state));
    document.querySelectorAll('[data-action="end-voice"],[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
  },
- onDraft(summary) { voiceDraft=summary;const field=document.getElementById("voice-summary"); if(field) field.value=summary; }
+ onDraft(summary) {
+   voiceDraft=summary;
+   const field=document.getElementById("voice-summary"); if(field) field.value=summary;
+   const panel=document.getElementById("call-summary-panel"); if(panel) panel.hidden=false;
+ }
 });
 function syncNativeSchedule() {
  const bridge=window.AsikonAndroid;
@@ -66,7 +82,29 @@ function syncNativeSchedule() {
 }
 window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
 function voiceDialog() {
- return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title"><h2 id="voice-title">Voice check-in</h2><p>A two-way study conversation, up to 15 minutes. Your microphone audio is processed by the AI voice provider. Asikon saves only the summary you approve.</p><p id="voice-state" role="status">'+(voice.state==='active'?'Voice check-in connected.':'Ready when you are.')+'</p><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label><div class="task-actions">'+button("Start conversation","start-realtime",["active","connecting"].includes(voice.state)?"disabled":"","primary")+button("Mute","mute-voice",voice.state!=="active"?"disabled":"")+button("End","end-voice",voice.state!=="active"?"disabled":"")+'</div><form data-form="voice-summary" class="stack"><label>Review your session summary<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form><div class="task-actions">'+button("Use voice typing","start-voice")+button("Close","close-voice")+'</div></dialog>';
+ const wave = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+ const phone = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const mute = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+ const end = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2 4-5-2v-3a8 8 0 0 0-4 0v3l-5 2-2-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+ return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title" data-call-state="'+voice.state+'">' +
+  '<section class="call-page">' +
+   '<header class="call-topbar">' +
+    '<button type="button" class="call-back-button" data-action="close-voice" aria-label="Close voice call"><span aria-hidden="true">‹</span></button>' +
+    '<div class="call-brand-lockup"><span class="call-brand-symbol">'+wave+'</span><span><strong>ASIKON</strong><small>VOICE SESSION</small></span></div>' +
+    '<span class="call-private"><i></i> PRIVATE</span>' +
+   '</header>' +
+   '<main class="call-main">' +
+    '<div class="call-orb-stage" aria-hidden="true"><div class="call-orb-halo call-orb-halo-one"></div><div class="call-orb-halo call-orb-halo-two"></div><div class="call-orb"><div class="call-orb-core">'+wave+'</div></div></div>' +
+    '<div class="call-identity"><p class="call-eyebrow">YOUR STUDY COMPANION</p><h2 id="voice-title">Let’s talk it through.</h2><p>A focused voice conversation to help you understand, reflect and move forward.</p></div>' +
+    '<div class="call-status-card"><span class="call-status-indicator"></span><span id="call-status-caption">'+(voice.state==="active"?"LIVE SESSION":voice.state==="connecting"?"CONNECTING":voice.state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE")+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice check-in connected.":"Ready when you are.")+'</p></div>' +
+    '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
+    '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
+    '<div class="call-controls"><button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
+     '<div class="call-active-controls"><button type="button" class="call-control-button" data-action="mute-voice" aria-label="Mute microphone" disabled>'+mute+'<span>Mute</span></button><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled>'+end+'<span>End call</span></button></div></div>' +
+    '<section class="call-summary-panel" id="call-summary-panel" hidden><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
+   '</main>' +
+   '<footer class="call-footer"><span>Prefer not to speak?</span>'+button("Use voice typing","start-voice")+'</footer>' +
+  '</section></dialog>';
 }
 let questionId = "",
   practiceResult = null,

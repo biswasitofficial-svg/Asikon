@@ -2541,3 +2541,243 @@ body { color: var(--ink); }
 }
 #app-root .more-page .more-intro-mark { display: none !important; }
 #app-root .more-page .more-content { order: 2; margin-top: 5px; }
+
+
+/* Full-screen native voice call experience */
+#app-root dialog.voice-checkin-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  color: #f3f7f4;
+  background: #020403;
+  box-shadow: none;
+}
+#app-root dialog.voice-checkin-dialog::backdrop {
+  background: #000;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+#app-root .call-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: max(12px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(13,91,51,.22), transparent 37%),
+    radial-gradient(ellipse at 50% 88%, rgba(7,55,31,.12), transparent 38%),
+    #020403;
+}
+#app-root .call-topbar {
+  display: grid;
+  grid-template-columns: 44px 1fr 76px;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 2px 0;
+}
+#app-root .call-back-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 50%;
+  background: rgba(255,255,255,.045);
+  color: #dce7df;
+  font-size: 29px;
+  line-height: 1;
+}
+#app-root .call-brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#app-root .call-brand-symbol {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid rgba(89,207,137,.2);
+  border-radius: 12px;
+  background: rgba(13,93,53,.2);
+  color: #76dfa2;
+}
+#app-root .call-brand-symbol svg { width: 19px; height: 19px; }
+#app-root .call-brand-lockup strong { display: block; color: #edf6ef; font-size: .77rem; letter-spacing: .13em; }
+#app-root .call-brand-lockup small { display: block; margin-top: 2px; color: #728078; font-size: .57rem; letter-spacing: .14em; }
+#app-root .call-private {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  color: #8da295;
+  font-size: .59rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+#app-root .call-private i,
+#app-root .call-status-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #56d98c;
+  box-shadow: 0 0 12px rgba(86,217,140,.55);
+}
+#app-root .call-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: 18px 0 12px;
+  text-align: center;
+}
+#app-root .call-orb-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 188px;
+  height: 188px;
+  margin: 0 auto 22px;
+}
+#app-root .call-orb-halo {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(76,207,130,.14);
+  border-radius: 50%;
+}
+#app-root .call-orb-halo-one { animation: call-orb-breathe 4.8s ease-in-out infinite; }
+#app-root .call-orb-halo-two { inset: 0; border-color: rgba(76,207,130,.08); animation: call-orb-breathe 4.8s ease-in-out -2.4s infinite; }
+#app-root .call-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 126px;
+  height: 126px;
+  border: 1px solid rgba(108,229,157,.28);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, rgba(49,166,99,.44), rgba(8,47,27,.92) 62%, #06150c 100%);
+  box-shadow: 0 0 50px rgba(16,145,75,.19), inset 0 1px 16px rgba(255,255,255,.09), inset 0 -12px 26px rgba(0,0,0,.4);
+}
+#app-root .call-orb::before,
+#app-root .call-orb::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(144,239,180,.16);
+  border-radius: 50%;
+}
+#app-root .call-orb::after { inset: 23px; border-color: rgba(144,239,180,.11); }
+#app-root .call-orb-core { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #b9f5ce; background: rgba(112,223,157,.09); }
+#app-root .call-orb-core svg { width: 26px; height: 26px; }
+#app-root .call-identity { max-width: 360px; }
+#app-root .call-eyebrow { margin: 0 0 8px; color: #71d99c; font-size: .61rem; font-weight: 750; letter-spacing: .18em; }
+#app-root .call-identity h2 { margin: 0; color: #f3f8f4; font-size: clamp(1.65rem, 7vw, 2.1rem); font-weight: 650; letter-spacing: -.055em; line-height: 1.1; }
+#app-root .call-identity > p:last-child { max-width: 33ch; margin: 10px auto 0; color: #929e96; font-size: .82rem; line-height: 1.55; }
+#app-root .call-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 23px;
+  padding: 10px 15px;
+  border: 1px solid rgba(95,177,125,.13);
+  border-radius: 999px;
+  background: rgba(10,27,17,.72);
+  color: #a6b8ac;
+  font-size: .63rem;
+  font-weight: 750;
+  letter-spacing: .11em;
+}
+#app-root .call-status-card p { flex-basis: 100%; margin: 1px 0 0; color: #8d9c92; font-size: .72rem; font-weight: 450; letter-spacing: 0; }
+#app-root .call-privacy-note { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 330px; margin: 15px auto 0; color: #75847a; font-size: .68rem; line-height: 1.45; }
+#app-root .call-lock-icon { display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%; color: #7ee3a7; background: rgba(37,140,78,.15); font-size: .68rem; }
+#app-root .call-consent { width: min(100%, 390px); margin: 17px auto 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,.075); border-radius: 15px; background: rgba(255,255,255,.035); text-align: left; }
+#app-root .call-consent .check-label,
+#app-root .call-summary-panel .check-label { display: flex; align-items: flex-start; gap: 9px; color: #aab6ae; font-size: .71rem; line-height: 1.45; }
+#app-root .call-consent input,
+#app-root .call-summary-panel input { flex: none; margin-top: 2px; accent-color: #39bd76; }
+#app-root .call-controls { width: min(100%, 390px); margin: 17px auto 0; }
+#app-root .call-start-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid rgba(124,235,165,.25) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(135deg,#16804a,#0d5a35) !important;
+  color: #f4fff7 !important;
+  box-shadow: 0 9px 28px rgba(12,116,60,.22), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  font-size: .9rem;
+  font-weight: 750;
+}
+#app-root .call-start-button svg,
+#app-root .call-control-button svg { width: 20px; height: 20px; }
+#app-root .call-start-button:disabled { opacity: .6; }
+#app-root .call-active-controls { display: flex; align-items: center; justify-content: center; gap: 18px; }
+#app-root .call-control-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 72px;
+  height: 72px;
+  min-height: 72px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 24px !important;
+  background: rgba(255,255,255,.055) !important;
+  color: #d8e3db !important;
+  font-size: .65rem;
+  font-weight: 650;
+}
+#app-root .call-control-button:disabled { opacity: .35; }
+#app-root .call-end-button { border-color: rgba(255,90,90,.15) !important; background: rgba(110,28,31,.32) !important; color: #ffb7b7 !important; }
+#app-root .call-summary-panel { width: 100%; margin: 18px auto 0; padding: 16px; border: 1px solid rgba(91,187,125,.17); border-radius: 18px; background: rgba(10,26,16,.76); text-align: left; }
+#app-root .call-summary-heading { display: grid; gap: 4px; margin-bottom: 12px; }
+#app-root .call-summary-heading span { color: #70d89a; font-size: .59rem; font-weight: 750; letter-spacing: .14em; }
+#app-root .call-summary-heading strong { color: #edf6ef; font-size: .88rem; }
+#app-root .call-summary-panel label { display: grid; gap: 7px; color: #b6c2ba; font-size: .75rem; }
+#app-root .call-summary-panel textarea { width: 100%; box-sizing: border-box; min-height: 105px; border: 1px solid rgba(255,255,255,.1); border-radius: 13px; padding: 12px; background: #050906; color: #f2f6f3; resize: vertical; }
+#app-root .call-summary-panel .primary { width: 100%; }
+#app-root .call-footer { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(100%, 440px); margin: 0 auto; padding: 10px 0 2px; color: #77837b; font-size: .72rem; }
+#app-root .call-footer button { min-height: 38px; padding: 0 11px; border: 0 !important; border-radius: 10px; background: transparent !important; color: #8bdaa9 !important; font-size: .72rem; }
+#app-root dialog.voice-checkin-dialog[data-call-state="connecting"] .call-orb,
+#app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-orb { box-shadow: 0 0 68px rgba(27,191,100,.32), inset 0 1px 16px rgba(255,255,255,.12), inset 0 -12px 26px rgba(0,0,0,.4); }
+#app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-orb-halo { border-color: rgba(94,229,147,.3); }
+#app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-status-indicator { animation: call-live-pulse 1.3s ease-in-out infinite; }
+@keyframes call-orb-breathe { 0%,100% { transform: scale(.92); opacity: .45; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes call-live-pulse { 0%,100% { opacity: .55; box-shadow: 0 0 4px rgba(86,217,140,.35); } 50% { opacity: 1; box-shadow: 0 0 13px rgba(86,217,140,.8); } }
+@media (max-height: 740px) {
+  #app-root .call-orb-stage { width: 148px; height: 148px; margin-bottom: 14px; }
+  #app-root .call-orb { width: 104px; height: 104px; }
+  #app-root .call-main { padding-top: 10px; }
+  #app-root .call-status-card { margin-top: 15px; }
+  #app-root .call-privacy-note { margin-top: 10px; }
+}
+@media (max-width: 380px) {
+  #app-root .call-page { padding-inline: 15px; }
+  #app-root .call-topbar { grid-template-columns: 40px 1fr 68px; gap: 7px; }
+  #app-root .call-orb-stage { width: 164px; height: 164px; }
+  #app-root .call-orb { width: 112px; height: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-root .call-orb-halo,
+  #app-root .call-status-indicator { animation: none !important; }
+}
