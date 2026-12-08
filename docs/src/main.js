@@ -62,6 +62,14 @@ const title = {
   profile: "Profile",
 };
 const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
+const chatIcon = (name) => {
+  const shapes = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    microphone: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  };
+  return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
+};
 const navIcon = (route) => {
   const shapes = {
     home: '<path class="icon-fill" d="M3.25 10.6 12 3.45l8.75 7.15v9.05a1.35 1.35 0 0 1-1.35 1.35H4.6a1.35 1.35 0 0 1-1.35-1.35z"/><path class="icon-cutout" d="M9.15 21v-6.15h5.7V21"/>',
@@ -118,10 +126,10 @@ function shell(content) {
     ? isAiChat
       ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
         '<form class="composer bottom-chat-composer" data-form="ai">' +
-        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + icon("plus") + '</button>' +
+        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
         '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
         '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
-        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + icon("microphone") + '</button>' +
+        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
         '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
         '</form></nav>'
       : '<nav class="bottom-nav" aria-label="Main navigation">' +
@@ -316,7 +324,7 @@ function renderChatContent(content) {
     const language = match[1] || "Plain text";
     const code = match[2].replace(/\n$/, "");
     output += '<section class="chat-code-card"><header><span class="chat-code-mark" aria-hidden="true">&lt;/&gt;</span><span class="chat-code-language">' + esc(language) + '</span>' +
-      button(icon("copy"), "copy-code", 'aria-label="Copy code" title="Copy code"', "chat-copy-button") +
+      button(chatIcon("copy"), "copy-code", 'aria-label="Copy code" title="Copy code"', "chat-copy-button") +
       '</header><pre><code>' + esc(code) + '</code></pre></section>';
     cursor = match.index + match[0].length;
   }
