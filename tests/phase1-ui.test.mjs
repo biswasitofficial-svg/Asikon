@@ -94,8 +94,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const aiBottomBar=window.document.querySelector('.bottom-nav.chat-composer-nav');
   assert.ok(aiBottomBar,'AI Tutor should replace the bottom navigation with a chat composer');
   assert.equal(aiBottomBar.querySelectorAll('a').length,0,'AI Tutor bottom bar should not show navigation links');
-  assert.ok(aiBottomBar.querySelector('form[data-form="ai"] input[name="content"]'),'AI message input should live in the bottom bar');
+  const aiBottomInput=aiBottomBar.querySelector('form[data-form="ai"] input[name="content"]');
+  assert.ok(aiBottomInput,'AI message input should live in the bottom bar');
+  assert.equal(aiBottomInput.disabled,false,'AI message input must remain editable when the AI service is offline');
   assert.ok(aiBottomBar.querySelector('button[type="submit"]'),'AI bottom bar should include a send button');
+  assert.equal(aiBottomBar.querySelector('button[type="submit"]').disabled,false,'Send control should remain available to the user');
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-mode"][data-value="checkin"]');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,5,'Daily Check-in should restore the five-item navigation');
