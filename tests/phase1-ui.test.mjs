@@ -187,9 +187,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="start-voice"]');
   assert.equal(window.document.querySelector('#voice-checkin-dialog[open]'),null);
   assert.match(window.document.getElementById('notification').textContent,/not supported/);
-  const aiBottomBar=window.document.querySelector('.bottom-nav.chat-composer-nav');
-  assert.ok(aiBottomBar,'AI Tutor should replace the bottom navigation with a chat composer');
-  assert.equal(aiBottomBar.querySelectorAll('a').length,0,'AI Tutor bottom bar should not show navigation links');
+  const aiBottomBar=window.document.querySelector('.chat-composer-dock');
+  assert.ok(aiBottomBar,'AI Tutor should show its composer above the persistent navigation');
+  const persistentNav=window.document.querySelector('.bottom-nav');
+  assert.ok(persistentNav,'The bottom navigation should remain visible on AI Tutor');
+  assert.equal(persistentNav.querySelectorAll('a').length,4,'AI Tutor should keep all four navigation destinations');
+  assert.ok(persistentNav.querySelector('#nav-chat[aria-current="page"]'),'Chat should be the active navigation destination');
   const aiBottomInput=aiBottomBar.querySelector('form[data-form="ai"] textarea[name="content"]');
   assert.ok(aiBottomInput,'AI message textarea should live in the bottom bar');
   assert.equal(aiBottomInput.disabled,false,'AI message input must remain editable when the AI service is offline');
@@ -206,7 +209,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-mode"][data-value="checkin"]');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,3,'Daily Check-in should restore the three-item navigation');
-  assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
+  assert.equal(window.document.querySelector('.chat-composer-dock'),null,'Daily Check-in should not show the AI composer');
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4,'Daily Check-in should keep the four-item navigation');
+  assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
   assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
