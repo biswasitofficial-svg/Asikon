@@ -1315,3 +1315,294 @@ input:focus, select:focus, textarea:focus {
   line-height: 1.05;
   margin-block: .65rem;
 }
+
+
+/* ASIKON — LIQUID AMBER GLASS, based on the supplied three-screen reference.
+   Final visual layer: warm light at the edges, black as the dominant surface. */
+:root {
+  color-scheme: dark;
+  --accent: #ff922e;
+  --accent-bright: #ffad59;
+  --accent-soft: #ffd09a;
+  --ink: #fff8f2;
+  --muted: #b8aaa1;
+  --glass-edge: rgba(255, 218, 190, .17);
+  --glass-fill: rgba(11, 9, 8, .68);
+}
+html {
+  min-height: 100%;
+  background: #030303;
+}
+body {
+  min-height: 100vh;
+  color: var(--ink) !important;
+  background:
+    radial-gradient(ellipse 112% 40% at 50% -8%, rgba(255, 121, 17, .52) 0%, rgba(226, 52, 8, .28) 40%, transparent 76%),
+    radial-gradient(ellipse 110% 38% at 50% 108%, rgba(224, 34, 12, .42) 0%, rgba(111, 13, 7, .20) 46%, transparent 78%),
+    linear-gradient(180deg, #100702 0%, #080605 28%, #030303 68%, #100402 100%) !important;
+  background-attachment: fixed !important;
+}
+#app-root, .shell, main, .page {
+  background: transparent !important;
+}
+.shell {
+  position: relative;
+  max-width: 1180px;
+}
+.topbar {
+  background: linear-gradient(180deg, rgba(255, 139, 35, .095), rgba(8, 7, 7, .22)) !important;
+  border-bottom: 1px solid rgba(255, 224, 205, .085) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+.brand {
+  color: #fffaf6 !important;
+  text-shadow: 0 2px 22px rgba(255, 119, 27, .22);
+}
+.brand-dot, .eyebrow, .hero-meta, .profile-kicker {
+  color: #ffb15b !important;
+}
+.page > h1 {
+  color: #fffaf6 !important;
+  text-shadow: 0 5px 28px rgba(0, 0, 0, .32);
+}
+.page > h1 em {
+  color: #ffad59 !important;
+}
+.page-lede, .subtitle, .small, .muted {
+  color: #b8aaa1 !important;
+}
+
+/* Real glass: a translucent dark tint, visible warm reflections and blur. */
+.card, .chat-room, .checkin-side, .dashboard-hero, .profile-hero,
+.profile-stats > div, .ai-chat-room, .auth-panel .card, .support-card,
+.goal-card, .stat-card, .recommend-card, .content-card, .summary-tile,
+.chat-card, .chat-tabs, .dashboard-tabs, .top-tabs[role="tablist"] {
+  color: #fff8f2;
+  background:
+    linear-gradient(145deg, rgba(48, 30, 20, .56), rgba(9, 9, 9, .72) 54%, rgba(49, 15, 7, .42)) !important;
+  border: 1px solid var(--glass-edge) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .105),
+    inset 0 -1px 0 rgba(255, 132, 55, .075) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: blur(26px) saturate(155%);
+}
+.card, .chat-room, .chat-card, .ai-chat-room {
+  border-radius: 23px;
+}
+.card > h2, .section-head h2, .section-head h3 {
+  color: #fff8f2 !important;
+}
+.group-row, .evidence-row {
+  border-color: rgba(255, 226, 207, .105) !important;
+}
+.empty-state {
+  color: #c0b1a7 !important;
+  background: rgba(7, 6, 6, .40) !important;
+  border-color: rgba(255, 164, 93, .25) !important;
+}
+.tag, .profile-chip {
+  color: #ffd1a1 !important;
+  background: rgba(255, 137, 39, .105) !important;
+  border-color: rgba(255, 170, 103, .31) !important;
+}
+
+/* Orange-to-black signature surface: light above, depth below. */
+.hero {
+  min-height: 420px;
+  border: 1px solid rgba(255, 222, 194, .27) !important;
+  background:
+    radial-gradient(ellipse 90% 52% at 50% 0%, rgba(255, 180, 71, .34), transparent 67%),
+    linear-gradient(180deg, #f58a16 0%, #e94b0b 24%, #811809 47%, #210905 69%, #050303 100%) !important;
+  box-shadow:
+    0 24px 72px rgba(0, 0, 0, .52),
+    0 0 46px rgba(255, 91, 14, .15),
+    inset 0 1px 0 rgba(255, 255, 255, .30) !important;
+}
+.hero::before {
+  background:
+    radial-gradient(circle at 34% 24%, #fff7dc 0 4%, #ffe2a5 11%, #ffb94b 25%, #ff851d 44%, #d9410b 63%, rgba(70, 9, 3, .20) 78%) !important;
+  box-shadow:
+    0 0 24px rgba(255, 190, 87, .54),
+    0 0 76px rgba(255, 104, 22, .42),
+    inset -18px -24px 42px rgba(54, 8, 2, .48),
+    inset 12px 10px 28px rgba(255, 255, 255, .34) !important;
+}
+.hero::after {
+  background: linear-gradient(180deg, rgba(20, 6, 2, .02) 0%, rgba(16, 5, 3, .12) 34%, rgba(4, 3, 3, .76) 73%, #030202 100%) !important;
+}
+.hero h2 {
+  color: #fffaf5 !important;
+  text-shadow: 0 5px 25px rgba(0, 0, 0, .38);
+}
+.hero h2 em {
+  color: #ffc078 !important;
+}
+.hero-content > p:not(.hero-meta) {
+  color: #f1e0d5 !important;
+}
+.hero .primary {
+  min-height: 52px;
+}
+
+/* Warm glass controls, with a clear hierarchy and accessible contrast. */
+button.primary, .primary, .auth-submit {
+  color: #251106 !important;
+  background: linear-gradient(120deg, #ffd18c 0%, #ff9c39 48%, #ef6819 100%) !important;
+  border: 1px solid rgba(255, 232, 197, .48) !important;
+  box-shadow:
+    0 8px 24px rgba(255, 103, 20, .25),
+    inset 0 1px 0 rgba(255, 255, 255, .42) !important;
+  font-weight: 800;
+}
+button.primary:hover, .primary:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 10px 28px rgba(255, 103, 20, .32), inset 0 1px 0 rgba(255, 255, 255, .48) !important;
+}
+button.quiet, .quiet {
+  color: #f3eae4 !important;
+  background: rgba(255, 255, 255, .055) !important;
+  border: 1px solid rgba(255, 224, 204, .16) !important;
+}
+a {
+  color: #ffb66a;
+}
+label {
+  color: #f0e5dd;
+}
+input, select, textarea {
+  color: #fff8f2 !important;
+  background: rgba(5, 5, 5, .66) !important;
+  border: 1px solid rgba(255, 224, 204, .15) !important;
+  border-radius: 15px !important;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .28);
+}
+input::placeholder, textarea::placeholder {
+  color: #a99a90 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(255, 165, 83, .78) !important;
+  outline: 3px solid rgba(255, 137, 38, .15) !important;
+}
+
+/* Chat bubbles should look like glass, not solid blocks. */
+.ai-chat-room .chat-header {
+  background: linear-gradient(110deg, rgba(255, 133, 38, .17), rgba(10, 9, 8, .58)) !important;
+  border-bottom: 1px solid rgba(255, 224, 204, .10) !important;
+}
+.ai-avatar, .conversation-empty > span {
+  color: #251106 !important;
+  background: linear-gradient(135deg, #ffd49a, #ff922e) !important;
+  box-shadow: 0 0 24px rgba(255, 119, 24, .26) !important;
+}
+.online-pill i, .ai-status-dot {
+  background: #ff9b42 !important;
+  box-shadow: 0 0 11px rgba(255, 132, 35, .62) !important;
+}
+.conversation {
+  background: rgba(0, 0, 0, .18) !important;
+}
+.bubble {
+  color: #f8eee7 !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .028)) !important;
+  border: 1px solid rgba(255, 226, 205, .14) !important;
+  border-radius: 19px 19px 19px 6px;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.bubble.mine {
+  color: #251106 !important;
+  background: linear-gradient(120deg, #ffd18c, #ff9c39 58%, #ef6819) !important;
+  border-color: rgba(255, 231, 198, .46) !important;
+  border-radius: 19px 19px 6px 19px;
+}
+.composer {
+  background: rgba(6, 5, 5, .76) !important;
+  border-top: 1px solid rgba(255, 224, 204, .11) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+}
+.composer input {
+  background: rgba(255, 255, 255, .045) !important;
+}
+.ai-status {
+  background: rgba(255, 139, 43, .065) !important;
+  border-color: rgba(255, 169, 91, .24) !important;
+}
+.cloud-notification {
+  color: #fff8f2 !important;
+  background: rgba(13, 9, 7, .90) !important;
+  border-color: rgba(255, 164, 84, .34) !important;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+/* Floating smoked-glass navigation, like the reference chat controls. */
+.bottom-nav {
+  background: rgba(8, 7, 7, .74) !important;
+  border: 1px solid rgba(255, 221, 199, .17) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, .58),
+    0 0 30px rgba(255, 102, 19, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(155%) !important;
+  backdrop-filter: blur(28px) saturate(155%) !important;
+}
+.bottom-nav a {
+  color: #c1b3a9 !important;
+}
+.bottom-nav a[aria-current="page"] {
+  color: #fffaf5 !important;
+}
+.bottom-nav a[aria-current="page"] .nav-icon {
+  color: #251106 !important;
+  background: linear-gradient(145deg, #ffd49a 0%, #ff9b39 54%, #ed6818 100%) !important;
+  box-shadow:
+    0 0 22px rgba(255, 117, 24, .36),
+    inset 0 1px 0 rgba(255, 255, 255, .42) !important;
+}
+.bottom-nav a[aria-current="page"] .nav-icon .icon-cutout {
+  stroke: #ef781f !important;
+}
+.bottom-nav a[aria-current="page"] .nav-icon .icon-dot {
+  fill: #ef781f !important;
+}
+
+/* Small screens: keep the glass legible and the controls easy to tap. */
+@media (max-width: 760px) {
+  .bottom-nav {
+    background: rgba(7, 6, 6, .84) !important;
+    width: min(calc(100% - 18px), 560px) !important;
+  }
+  .hero {
+    min-height: 390px;
+  }
+}
+@media (max-width: 420px) {
+  .hero {
+    min-height: 370px;
+  }
+  .hero-content {
+    max-width: 100%;
+  }
+}
+@media (hover: hover) {
+  .card, .chat-room, .chat-card, .ai-chat-room {
+    transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+  }
+  .card:hover, .chat-room:hover, .chat-card:hover, .ai-chat-room:hover {
+    border-color: rgba(255, 174, 111, .25) !important;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, .46), 0 0 24px rgba(255, 104, 22, .075), inset 0 1px 0 rgba(255, 255, 255, .11) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero::before {
+    animation: none !important;
+  }
+  .card, .chat-room, .chat-card, .ai-chat-room {
+    transition: none !important;
+  }
+}
