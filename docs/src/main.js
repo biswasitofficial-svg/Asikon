@@ -620,9 +620,9 @@ function more() {
         moreTile("Profile & settings", "Personal details, preferences and privacy", "user-circle", "profile", "settings")
       ]);
   }
-  return '<section class="page more-page"><div class="more-intro"><div><p class="eyebrow">ONE SPACE. EVERYTHING CONNECTED.</p>' +
-    '<p>Study tools, insights and account controls — all in one place.</p></div><span class="more-intro-mark" aria-hidden="true">' +
-    icon("squares-four") + '</span></div>' + tabBar +
+  return '<section class="page more-page">' + tabBar +
+    '<div class="more-intro"><div><p class="eyebrow">ONE SPACE. EVERYTHING CONNECTED.</p>' +
+    '<p>Study tools, insights and account controls — all in one place.</p></div></div>' +
     '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
 }
 
