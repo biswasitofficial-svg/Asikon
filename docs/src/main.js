@@ -289,7 +289,7 @@ function chat() {
       '<div class="checkin-main">' + checkinView() + '</div>' +
       '</div>'
     : isGuided ? practicePanel(true) : aiChatPanel();
-  const modes = tabMarkup([["checkin", "Check-in"], ["guided", "Practice"], ["tutor", "AI Tutor"]], chatMode, "chat-mode");
+  const modes = tabMarkup([["checkin", "Daily Check-in"], ["guided", "Guided Practice"], ["tutor", "AI Tutor"]], chatMode, "chat-mode");
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     (isAi ? '<div class="ai-chat-mode-switch">' + modes + '</div>' :
       '<p class="eyebrow">Your conversations, all in one place</p><h1>Chat & <em>learn.</em></h1>' +
