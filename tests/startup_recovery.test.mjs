@@ -36,5 +36,17 @@ test('recovery refreshes only Asikon caches and preserves account storage',async
   vm.runInNewContext(script,context);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(deleted,['asikon-old-shell']);assert.deepEqual(unregistered,['app']);
-  assert.equal(destination,'/?release=phase1-9');
+  assert.equal(destination,'/?release=phase1-10');
+});
+
+test('service worker activation completes without waiting on client navigation',async()=>{
+  const handlers={};let completion,claimed=false,navigated=false;
+  const context={self:{addEventListener:(name,handler)=>{handlers[name]=handler;},clients:{claim:async()=>{claimed=true;},matchAll:async()=>[{navigate:()=>{navigated=true;return new Promise(()=>{});}}]}},caches:{keys:async()=>['asikon-old-shell'],delete:async()=>true},URL};
+  vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),context);
+  handlers.activate({waitUntil:promise=>{completion=promise;}});
+  let timer;
+  try {
+    await Promise.race([completion,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Activation deadlocked on navigation')),100);})]);
+    assert.equal(claimed,true);assert.equal(navigated,false);
+  } finally {clearTimeout(timer);}
 });

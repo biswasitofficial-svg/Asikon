@@ -1,4 +1,4 @@
-const CACHE_NAME = "asikon-phase1-shell-16";
+const CACHE_NAME = "asikon-phase1-shell-17";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,8 +30,8 @@ self.addEventListener("activate", (event) => {
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
-      const windows = await self.clients.matchAll({ type: "window" });
-      await Promise.all(windows.map((client) => client.navigate(client.url)));
+      // Navigation requests can wait for activation to finish. Awaiting a
+      // client navigation here creates a cycle and can leave a blank page.
     })(),
   );
 });
