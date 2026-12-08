@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./assets/profile.svg",
   "./assets/bell.svg",
   "./assets/like.svg",
+  "./assets/library.svg",
 ];
 
 self.addEventListener("install", (event) => {
