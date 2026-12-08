@@ -91,6 +91,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
   assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
+  assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));
+  assert.ok(window.document.querySelector('#nav-home .home-svg-filled'));
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);

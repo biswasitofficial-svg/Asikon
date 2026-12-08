@@ -2035,3 +2035,29 @@ input:focus,select:focus,textarea:focus{border-color:rgba(68,203,129,.76)!import
 @media(min-width:780px){.more-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.more-tile{min-height:86px;padding:15px}}
 @media(max-width:430px){.more-page{gap:13px}.more-intro>div>p:last-child{max-width:30ch;font-size:.76rem}.more-hero{min-height:128px;padding:17px;border-radius:19px}.more-hero-mark{width:54px;height:54px;border-radius:18px;font-size:1.55rem}.more-grid{gap:8px}.more-tile{gap:8px;min-height:76px;padding:10px 9px;border-radius:15px}.more-tile-icon{width:35px;height:35px;border-radius:11px;font-size:1.05rem}.more-tile-copy strong{font-size:.74rem}.more-tile-copy small{font-size:.62rem}.more-tile-arrow{font-size:1rem}}
 @media(prefers-reduced-motion:reduce){.more-tile,.more-tab{transition:none}.more-tile:hover{transform:none}}
+
+
+/* User-supplied SVG Repo home icons: outline at rest, filled when selected */
+#app-root .bottom-nav a .home-svg-icons {
+  position:relative; display:block; width:23px; height:23px; flex:none;
+}
+#app-root .bottom-nav a .home-svg-icon {
+  position:absolute; inset:0; display:block; background-color:currentColor;
+  -webkit-mask-position:center; mask-position:center;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-size:contain; mask-size:contain;
+}
+#app-root .bottom-nav a .home-svg-outline {
+  -webkit-mask-image:url("/assets/home-outline.svg");
+  mask-image:url("/assets/home-outline.svg");
+}
+#app-root .bottom-nav a .home-svg-filled {
+  display:none;
+  -webkit-mask-image:url("/assets/home-filled.svg");
+  mask-image:url("/assets/home-filled.svg");
+}
+#app-root .bottom-nav a[aria-current="page"] .home-svg-outline { display:none; }
+#app-root .bottom-nav a[aria-current="page"] .home-svg-filled { display:block; }
+@media(max-width:430px) {
+  #app-root .bottom-nav a .home-svg-icons { width:22px; height:22px; }
+}
