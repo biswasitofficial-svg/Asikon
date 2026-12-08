@@ -309,23 +309,23 @@ function aiChatPanel() {
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
-function focusCard(state) {
+function focusCard(state, savedSeconds = 0) {
   const left = remainingSeconds(state.timer);
   const running = state.timer?.endsAt != null && left > 0;
-  return card("Focus timer", '<p class="small">25 minutes. Sessions are saved to this browser for your account.</p>' +
+  return card("Focus timer", '<p class="small">25 minutes. Completed sessions sync across your signed-in devices. Saved focus time · " + Math.floor(savedSeconds / 60) + " min.</p>' +
     '<p class="focus-clock" data-focus-clock role="timer">' + focusClock(left) + '</p><div class="task-actions">' +
     button(running ? "Pause focus" : state.timer ? "Resume focus" : "Start focus", "focus-toggle", left === 0 ? "disabled" : "", "primary") +
     button("Save session", "focus-save", !state.timer ? "disabled" : "") + '</div>');
 }
 function personalTasksCard(tasks) {
   const rows = tasks.map((task) => '<div class="group-row"><span>' + esc(task.title) +
-    (task.dueDate ? ' <small>' + esc(task.dueDate) + '</small>' : '') + '</span>' +
-    button(task.done ? "Reopen" : "Mark done", "personal-task-toggle", 'data-id="' + esc(task.id) + '"') +
+    (task.due_date ? ' <small>' + esc(task.due_date) + '</small>' : '') + '</span>' +
+    button(task.status === "completed" ? "Reopen" : "Mark done", "personal-task-toggle", 'data-id="' + esc(task.id) + '" data-status="' + (task.status === "completed" ? "planned" : "completed") + '"') +
     button("Remove", "personal-task-remove", 'data-id="' + esc(task.id) + '"') + '</div>').join("");
-  return card("Personal tasks", '<p class="small">Add your own tasks. They are saved to this browser for your account.</p>' +
+  return card("Personal tasks", '<p class="small">Your tasks are saved to your Asikon account and sync across devices.</p>' +
     '<form class="stack" data-form="personal-task">' +
-    field("Task title", "title", "", "text", 'required minlength="3" maxlength="120"') +
-    field("Due date (optional)", "due_date", "", "date") + '<button class="primary">Add task</button></form>' + rows);
+    field("Task title", "title", "", "text", 'required minlength="3" maxlength="240"') +
+    field("Due date", "due_date", "", "date", "required") + '<button class="primary">Add task</button></form>' + rows);
 }
 function reflectionCard() {
   const recent = data.notes.filter((note) => note.content.startsWith(reflectionPrefix)).slice(0, 5);
@@ -334,6 +334,7 @@ function reflectionCard() {
 }
 function dashboard() {
   const focus = studyState(localStorage, user.id);
+  const focusSeconds = data.focus_sessions.reduce((sum, item) => sum + item.duration_seconds, 0);
   const completed = data.tasks.filter((task) => task.status === "completed").length;
   const openTasks = data.tasks.filter((task) => task.status !== "completed");
   const orderedTasks = [...data.tasks].sort((a, b) => a.due_date.localeCompare(b.due_date));
@@ -343,7 +344,7 @@ function dashboard() {
     content =
       '<div class="dashboard-panel-head"><div><p class="eyebrow">Your next small steps</p><h2>Make a plan that works.</h2><p class="small">Keep tasks realistic, then adjust them as your week changes.</p></div>' +
       button("Build today’s plan", "plan", "", "primary") + '</div>' +
-      focusCard(focus) + personalTasksCard(focus.tasks) + reflectionCard() +
+      focusCard(focus, focusSeconds) + personalTasksCard(data.tasks.filter((task) => task.source_key?.startsWith("personal:"))) + reflectionCard() +
       (orderedTasks.length ? orderedTasks.map(taskMarkup).join("") : empty("No tasks yet. Build your first daily plan from your courses and topics.")) +
       card("A gentle reminder", '<p>' + (data.profile.reminder_enabled ? "Your check-in reminder is set for " + esc(data.profile.checkin_time.slice(0, 5)) : "Your daily reminder is currently paused.") + '.</p><p class="small">You can change the time and timezone in Profile.</p>' + button("Open profile settings", "go", 'data-route="profile"')) ;
   } else if (dashboardTab === "progress") {
@@ -591,19 +592,29 @@ root.addEventListener("click", (event) => {
     if (action === "focus-toggle" || action === "focus-save") {
       const previous = studyState(localStorage, user.id);
       const next = action === "focus-toggle" ? toggleFocus(previous) : finishFocus(previous);
+      if (action === "focus-save" && next.history !== previous.history) {
+        const saved = next.history.at(-1);
+        await insert("focus_sessions", {
+          user_id: user.id,
+          duration_seconds: saved.seconds,
+          started_at: new Date(saved.startedAt).toISOString(),
+          local_date: localDate(data.profile.timezone, new Date(saved.startedAt)),
+          source_key: crypto.randomUUID(),
+        });
+        await reload();
+      }
       saveStudyState(localStorage, user.id, next);
       render();
-      if (action === "focus-save") notify(next.history !== previous.history ? "Focus session saved on this browser." : "No elapsed focus time to save.");
+      if (action === "focus-save") notify(next.history !== previous.history ? "Focus session saved to your Asikon account." : "No elapsed focus time to save.");
       return;
     }
-    if (action === "personal-task-toggle" || action === "personal-task-remove") {
-      const previous = studyState(localStorage, user.id);
-      const tasks = action === "personal-task-toggle"
-        ? previous.tasks.map((t) => t.id === node.dataset.id ? { ...t, done: !t.done } : t)
-        : previous.tasks.filter((t) => t.id !== node.dataset.id);
-      saveStudyState(localStorage, user.id, { ...previous, tasks });
-      render();
-      return;
+    if (action === "personal-task-toggle") {
+      await rpc("change_task", { p_id: node.dataset.id, p_status: node.dataset.status, p_date: null });
+      await reload(); render(); return;
+    }
+    if (action === "personal-task-remove") {
+      await rpc("remove_personal_task", { p_id: node.dataset.id });
+      await reload(); render(); return;
     }
     if (action === "read-demo") {
       const previous = studyState(localStorage, user.id);
@@ -757,6 +768,7 @@ root.addEventListener("click", (event) => {
         "checkins",
         "notes",
         "activity_events",
+        "focus_sessions",
         "conversation_sessions",
         "messages",
       ];
@@ -915,15 +927,11 @@ root.addEventListener("submit", (event) => {
       return;
     }
     if (kind === "personal-task") {
-      const previous = studyState(localStorage, user.id);
       const title = values.title.trim();
       if (title.length < 3) throw new Error("Enter a task of at least three characters.");
-      if (previous.tasks.length >= 200) throw new Error("Remove an old personal task before adding another.");
-      const task = { id: crypto.randomUUID(), title, dueDate: values.due_date, done: false };
-      saveStudyState(localStorage, user.id, { ...previous, tasks: [task, ...previous.tasks] });
-      render();
-      notify("Personal task added.");
-      return;
+      if (!values.due_date) throw new Error("Choose a due date.");
+      await rpc("add_personal_task", { p_title: title, p_due_date: values.due_date, p_minutes: 25, p_topic: null });
+      await reload(); render(); notify("Personal task saved to your Asikon account."); return;
     }
     if (kind === "reflection") {
       const content = [values.learned.trim() && "Learned: " + values.learned.trim(),
