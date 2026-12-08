@@ -334,7 +334,7 @@ function reflectionCard() {
 }
 function dashboard() {
   const focus = studyState(localStorage, user.id);
-  const focusSeconds = data.focus_sessions.reduce((sum, item) => sum + item.duration_seconds, 0);
+  const focusSeconds = (data.focus_sessions || []).reduce((sum, item) => sum + item.duration_seconds, 0);
   const completed = data.tasks.filter((task) => task.status === "completed").length;
   const openTasks = data.tasks.filter((task) => task.status !== "completed");
   const orderedTasks = [...data.tasks].sort((a, b) => a.due_date.localeCompare(b.due_date));
