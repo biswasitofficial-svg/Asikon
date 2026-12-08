@@ -101,8 +101,10 @@ const chatIcon = (name) => {
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const navIcon = (route) => {
+  if (route === "home") {
+    return '<span class="home-svg-icons" aria-hidden="true"><span class="home-svg-icon home-svg-outline"></span><span class="home-svg-icon home-svg-filled"></span></span>';
+  }
   const shapes = {
-    home: '<path class="icon-fill" d="M3.25 10.6 12 3.45l8.75 7.15v9.05a1.35 1.35 0 0 1-1.35 1.35H4.6a1.35 1.35 0 0 1-1.35-1.35z"/><path class="icon-cutout" d="M9.15 21v-6.15h5.7V21"/>',
     learn: '<path class="icon-fill" d="M3.5 5.55c3.05-.85 5.9-.35 8.5 1.55 2.6-1.9 5.45-2.4 8.5-1.55v13.1c-3.05-.85-5.9-.35-8.5 1.55-2.6-1.9-5.45-2.4-8.5-1.55z"/><path d="M12 7.1v13.1"/>',
     chat: '<path class="icon-fill" d="M20.45 11.45a8.45 8.45 0 0 1-8.45 8.45c-1.1 0-2.15-.2-3.1-.58L4 20.5l1.35-4.05A8.45 8.45 0 1 1 20.45 11.45Z"/><circle class="icon-dot" cx="8.5" cy="11.5" r=".85"/><circle class="icon-dot" cx="12" cy="11.5" r=".85"/><circle class="icon-dot" cx="15.5" cy="11.5" r=".85"/>',
     dashboard: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',

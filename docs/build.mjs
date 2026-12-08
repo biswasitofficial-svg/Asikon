@@ -29,7 +29,7 @@ const runtimeFiles = [
   "manifest.webmanifest",
   "icon.svg",
 ];
-const runtimeAssets = ["icons.css", "phosphor.woff2", "study.jpg"];
+const runtimeAssets = ["icons.css", "phosphor.woff2", "study.jpg", "home-outline.svg", "home-filled.svg"];
 
 for (const file of runtimeFiles) {
   await cp(path.join(root, file), path.join(output, file));

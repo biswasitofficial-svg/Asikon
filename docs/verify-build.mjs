@@ -25,6 +25,8 @@ const required = [
   "assets/icons.css",
   "assets/phosphor.woff2",
   "assets/study.jpg",
+  "assets/home-outline.svg",
+  "assets/home-filled.svg",
 ];
 
 for (const file of required) {
@@ -52,11 +54,15 @@ for (const name of forbidden) {
 
 const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
 const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
-assert.match(html, /\/phase1\.js\?v=19/);
-assert.match(html, /\/phase1\.css\?v=21/);
+assert.match(html, /\/phase1\.js\?v=20/);
+assert.match(html, /\/phase1\.css\?v=22/);
 assert.match(html, /\/bootstrap\.js\?v=3/);
 const worker = await (await import("node:fs/promises")).readFile(path.join(dist, "sw.js"), "utf8");
-assert.match(worker, /asikon-shell-v6/);
-assert.match(worker, /phase1\.js\?v=19/);
+assert.match(worker, /asikon-shell-v7/);
+assert.match(worker, /phase1\.js\?v=20/);
+const homeOutline = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
+const homeFilled = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
+assert.match(homeOutline, /stroke=/);
+assert.match(homeFilled, /fill=/);
 assert.match(research, /\.\/research\.mjs/);
 console.log(`Production output verified: ${required.length} required files present; source, secrets and development files excluded.`);
