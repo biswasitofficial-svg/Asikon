@@ -4026,3 +4026,61 @@ body { color: var(--ink); }
   #app-root .call-fullscreen-button { width: 58px !important; height: 58px !important; min-height: 58px !important; }
   #app-root .call-main { padding-bottom: 150px !important; }
 }
+
+
+/* Final override: four original Asikon destinations, no square icon tiles. */
+#app-root .bottom-nav:not(.chat-composer-nav) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  width: min(calc(100% - 32px), 360px) !important;
+  max-width: 360px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) > a,
+#app-root .bottom-nav:not(.chat-composer-nav) > button {
+  display: grid !important;
+  place-items: center !important;
+  width: 58px !important;
+  min-width: 58px !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: #fff !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) .nav-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 54px !important;
+  height: 54px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: #fff !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) > a[aria-current="page"] .nav-icon,
+#app-root .bottom-nav:not(.chat-composer-nav) > button[aria-current="page"] .nav-icon,
+#app-root .bottom-nav:not(.chat-composer-nav) > button[aria-expanded="true"] .nav-icon {
+  color: #fff !important;
+  background: #303030 !important;
+  box-shadow: none !important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) .nav-label { display: none !important; }
+#app-root .bottom-nav:not(.chat-composer-nav) .nav-icon svg {
+  display: block !important;
+  width: 25px !important;
+  height: 25px !important;
+}
+@media (max-width: 360px) {
+  #app-root .bottom-nav:not(.chat-composer-nav) { width: calc(100% - 24px) !important; }
+  #app-root .bottom-nav:not(.chat-composer-nav) > a,
+  #app-root .bottom-nav:not(.chat-composer-nav) > button { width: 54px !important; min-width: 54px !important; }
+  #app-root .bottom-nav:not(.chat-composer-nav) .nav-icon { width: 50px !important; height: 50px !important; }
+}
