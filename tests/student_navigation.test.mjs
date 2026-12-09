@@ -30,7 +30,7 @@ assert.match(app,/class="bottom-nav chat-composer-nav"/);
 assert.match(app,/const chatComposerSlot = user && data\?\.profile && isAiChat \? chatComposer : ""/);
 assert.match(app,/route === "chat" \? menuDialog\(\) : ""/);
 assert.match(app,/data-action="chat-menu"/);
-assert.match(app,/data-action="voice-checkin"/);
+assert.match(app,/button\(chatIcon\("phone"\), "voice-checkin"/);
 assert.match(css,/bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 72px\)/);
 assert.match(app,/id="global-search-input"/);
 assert.match(app,/id="settings-search"/);
