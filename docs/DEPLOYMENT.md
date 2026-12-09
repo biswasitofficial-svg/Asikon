@@ -13,9 +13,14 @@ Connect the existing `biswasitofficial-svg/Asikon` repository to the existing Wo
 | Root directory | `docs` |
 | Build command | `npm ci && npm run build` |
 | Deploy command | `npx --yes wrangler@4.171.1 deploy` |
+| Preview command | `npx --yes wrangler@4.171.1 preview` |
 | Production branch | `main` |
 
 The committed `wrangler.jsonc` defines the existing Worker name, the `worker.js` entry point, the `dist/` asset directory, SPA fallback, and Worker-first routing only for `/api/*`. Static files are served directly by Cloudflare's asset network; only API requests need to execute the Worker script.
+
+### Preview builds
+
+Enable Builds for Preview branches and set the Preview command to `npx --yes wrangler@4.171.1 preview`. Preview builds use Preview runtime settings, not Production runtime settings. Configure the required Supabase and OpenAI variables/secrets separately for both environments before testing authenticated features.
 
 ### Runtime variables and secrets
 
