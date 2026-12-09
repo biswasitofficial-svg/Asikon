@@ -257,10 +257,13 @@ function selectedQuestion() {
 function shell(content, ready = true) {
   const route = routeName(location.hash);
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeNav = route === "home" ? "home" : route === "chat" ? "chat" : "more";
+  const activeNav = ["dashboard", "profile", "more", "search", "settings"].includes(route)
+    ? "more"
+    : ["home", "learn", "chat"].includes(route) ? route : "home";
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
     '<a id="nav-home" href="#home" aria-label="Home" ' + (activeNav === "home" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("home") + '</span><span class="nav-label">Home</span></a>' +
-    '<a id="nav-chat" href="#chat" aria-label="Dot" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + dotMark() + '</span><span class="nav-label">Dot</span></a>' +
+    '<a id="nav-learn" href="#learn" aria-label="Learning" ' + (activeNav === "learn" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("learn") + '</span><span class="nav-label">Learning</span></a>' +
+    '<a id="nav-chat" href="#chat" aria-label="Chat" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("chat") + '</span><span class="nav-label">Chat</span></a>' +
     '<button type="button" id="nav-more" data-action="open-menu" aria-label="More" aria-haspopup="dialog" aria-expanded="false" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></button>' +
     '</nav>';
   const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
