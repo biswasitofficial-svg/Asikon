@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../docs/worker.mjs";
+
+const publicEnv = {
+  SUPABASE_URL: "https://asikon-test.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+  SUPABASE_SERVICE_ROLE_KEY: "server-only-test-secret",
+  OPENAI_API_KEY: "server-only-openai-test-secret",
+  ASSETS: {
+    fetch: async () => new Response("static app shell", { status: 200 }),
+  },
+};
+
+test("serves the generated static app through the ASSETS binding", async () => {
+  const response = await worker.fetch(new Request("https://asikon.test/"), publicEnv);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "static app shell");
+});
+
+test("exposes only the Supabase publishable key from the config endpoint", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.test/api/config"),
+    publicEnv,
+  );
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.configured, true);
+  assert.equal(body.supabaseUrl, publicEnv.SUPABASE_URL);
+  assert.equal(body.supabaseKey, publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(JSON.stringify(body).includes(publicEnv.SUPABASE_SERVICE_ROLE_KEY), false);
+  assert.equal(JSON.stringify(body).includes(publicEnv.OPENAI_API_KEY), false);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+});
+
+test("returns a safe unconfigured response when Supabase variables are missing", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.test/api/config"),
+    { ASSETS: publicEnv.ASSETS },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { configured: false });
+});
+
+test("rejects unknown API paths without falling through to static assets", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.test/api/not-a-route"),
+    publicEnv,
+  );
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "API route not found." });
+});
+
+test("requires a signed-in user for student operations", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.test/api/student", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "daily-plan" }),
+    }),
+    publicEnv,
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Please sign in." });
+});
+
+test("enforces methods for API endpoints", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.test/api/student"),
+    publicEnv,
+  );
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+});
