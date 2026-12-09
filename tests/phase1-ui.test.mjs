@@ -161,7 +161,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.profile-page'));
   assert.equal(window.document.querySelector('.profile-page-heading'),null,'The unnecessary Profile page heading should be removed');
   assert.equal(window.document.querySelector('.brand'),null);
-  assert.equal(window.document.querySelector('.profile-social-cover'),null,'The decorative cover banner should be removed until cover uploads are supported');
+  assert.ok(window.document.querySelector('.profile-social-cover'),'Profile should use the reference-inspired cover header');
+  assert.ok(window.document.querySelector('.profile-cover-actions [aria-label="Profile settings"]'),'Profile settings should be accessible from the cover header');
   assert.equal(window.document.querySelector('.profile-social-stats'),null,'Duplicate profile statistics should be removed');
   assert.equal(window.document.querySelector('.profile-page .profile-heading-actions'),null,'Profile page should not show an Edit button');
   assert.equal(window.document.querySelector('.topbar .profile-icon'),null,'The redundant profile shortcut should be hidden on the Profile page');
@@ -172,8 +173,10 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Courses & topics/);
   assert.match(window.document.body.textContent,/Fractions/);
   await click('[data-action="profile-tab"][data-value="results"]');
+  assert.ok(window.document.querySelector('.profile-ring-grid'),'Statistics should show three progress rings');
+  assert.ok(window.document.querySelector('.profile-weekly-chart'),'Statistics should show the eight-week activity trend');
   assert.match(window.document.body.textContent,/Previous practice results/);
-  await click('[data-action="profile-tab"][data-value="overview"]');
+  await click('[data-action="profile-tab"][data-value="learning"]');
   assert.equal(snapshotLoads.filter(route=>route==='profile').length,profileLoads,'Completed profile request should be reused');
   await go('home');
   await click('[data-action="home-shortcut"][data-target="teacher"]');
@@ -287,7 +290,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer.');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
-  assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
+  assert.ok(window.document.querySelector('.profile-learning-summary'),'Profile should show learning metrics');
   await click('[data-action="profile-tab"][data-value="activity"]');
   assert.match(window.document.body.textContent,/Activity timeline/);
   await click('[data-action="profile-tab"][data-value="about"]');
