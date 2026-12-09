@@ -36,6 +36,11 @@ assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon \.icon-fill/)
 assert.match(css,/background:#292929/);
 assert.match(css,/clip:rect\(0,0,0,0\)/);
 assert.match(app,/class="nav-label"/);
+assert.match(app,/class="chat-drawer"/);
+assert.match(app,/data-action="open-session"/);
+assert.match(app,/data-action="speaker-voice"/);
+assert.match(css,/chat-sidebar\\[open\\]/);
+assert.match(css,/forest-to-emerald brand gradient/);
 
 assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
