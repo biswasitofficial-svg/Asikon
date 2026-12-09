@@ -61,6 +61,10 @@ const voice = new VoiceCheckin({request:server,
      if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?"<span>Connecting…</span>":"<span>Start voice call</span>";}
      const activeControls=dialog.querySelector(".call-active-controls");
      if(activeControls) activeControls.hidden=state!=="active";
+     const preCall=dialog.querySelector(".call-precall-controls");
+     if(preCall) preCall.hidden=["connecting","active","ended"].includes(state);
+     const timer=document.getElementById("call-timer");
+     if(timer) timer.textContent=formatCallDuration(voice.elapsedSeconds);
      const summary=document.getElementById("call-summary-panel");
      if(summary && (state==="ended" || voiceDraft)) summary.hidden=false;
    }
@@ -84,28 +88,33 @@ function syncNativeSchedule() {
 }
 window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
 function voiceDialog() {
- const wave = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
- const phone = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const mute = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
- const end = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2 4-5-2v-3a8 8 0 0 0-4 0v3l-5 2-2-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+ const status=voice.state==="active"?"CONNECTED":voice.state==="connecting"?"CONNECTING":voice.state==="ended"?"CALL ENDED":"READY";
+ const phone=chatIcon("phone"), speaker=chatIcon("speaker"), end=chatIcon("end"), mute=chatIcon("mute"), expand=chatIcon("expand");
  return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title" data-call-state="'+voice.state+'">' +
   '<section class="call-page">' +
    '<header class="call-topbar">' +
-    '<button type="button" class="call-back-button" data-action="close-voice" aria-label="Close voice call"><span aria-hidden="true">‹</span></button>' +
-    '<div class="call-brand-lockup"><span class="call-brand-symbol">'+wave+'</span><span><strong>ASIKON</strong><small>VOICE SESSION</small></span></div>' +
+    '<button type="button" class="call-fullscreen-button" data-action="toggle-call-fullscreen" aria-label="Expand call screen" title="Expand call screen">'+expand+'</button>' +
+    '<div class="call-brand-lockup"><strong>ASIKON</strong><small>VOICE CALL</small></div>' +
     '<span class="call-private"><i></i> PRIVATE</span>' +
    '</header>' +
    '<main class="call-main">' +
-    '<div class="call-orb-stage" aria-hidden="true"><div class="call-orb-halo call-orb-halo-one"></div><div class="call-orb-halo call-orb-halo-two"></div><div class="call-orb"><div class="call-orb-core">'+wave+'</div></div></div>' +
-    '<div class="call-identity"><p class="call-eyebrow">YOUR STUDY COMPANION</p><h2 id="voice-title">Let’s talk it through.</h2><p>A focused voice conversation to help you understand, reflect and move forward.</p></div>' +
-    '<div class="call-status-card"><span class="call-status-indicator"></span><span id="call-status-caption">'+(voice.state==="active"?"LIVE SESSION":voice.state==="connecting"?"CONNECTING":voice.state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE")+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice check-in connected.":"Ready when you are.")+'</p></div>' +
-    '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
-    '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
-    '<div class="call-controls"><button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
-     '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'><button type="button" class="call-control-button" data-action="mute-voice" aria-label="Mute microphone" disabled>'+mute+'<span>Mute</span></button><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled>'+end+'<span>End call</span></button></div></div>' +
+    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+dotMark()+'<span class="dot-call-bulb">💡</span></div><h2 id="voice-title">Dot</h2><p>Your Asikon companion</p></div>' +
+    '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
+    '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
     '<section class="call-summary-panel" id="call-summary-panel" hidden><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
    '</main>' +
-   '<footer class="call-footer"><span>Prefer not to speak?</span>'+button("Use voice typing","start-voice")+'</footer>' +
+   '<footer class="call-footer">' +
+    '<div class="call-precall-controls" id="call-precall-controls" '+(["connecting","active","ended"].includes(voice.state)?"hidden":"")+'>' +
+     '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
+     '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
+     '<button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
+    '</div>' +
+    '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
+     '<button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span><span class="call-control-label">Speaker</span></button>' +
+     '<button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span><span class="call-control-label">End</span></button>' +
+     '<button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span><span class="call-control-label">Mute</span></button>' +
+    '</div>' +
+   '</footer>' +
   '</section></dialog>';
 }
 let questionId = "",
@@ -137,8 +146,20 @@ const chatIcon = (name) => {
     plus: '<path d="M12 5v14M5 12h14"/>',
     microphone: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
+    expand: '<path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7"/>',
+    speaker: '<path d="M4 10v4h3l5 4V6l-5 4H4Z"/><path d="M16 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12"/>',
+    end: '<path d="M3 15.5c4.8-4.2 13.2-4.2 18 0l-1.6 4.1-5-1.2-.4-3.2a9.8 9.8 0 0 0-4 0l-.4 3.2-5 1.2L3 15.5Z"/>',
+    mute: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8M4 4l16 16"/>',
+    phone: '<path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/>',
   };
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
+};
+const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
+const formatCallDuration = (seconds) => {
+  const value=Math.max(0,Math.floor(Number(seconds)||0));
+  return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
 };
 const navIcon = (route) => {
   if (route === "home") {
@@ -394,19 +415,42 @@ function chat() {
     : isGuided ? practicePanel(true) : aiChatPanel();
   const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
     .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
+  const allSessions = [...data.conversation_sessions].sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0)).slice(0,40);
+  const historyItems = allSessions.map(session => {
+    const modeLabel = session.mode==="checkin"?"Daily check-in":session.mode==="guided"?"Guided practice":"Dot";
+    return '<button type="button" class="chat-history-item" data-action="open-session" data-id="'+esc(session.id)+'" data-mode="'+esc(session.mode||"tutor")+'" data-search="'+esc(String(session.title||"").toLocaleLowerCase())+'" '+(selectedSession===session.id?'aria-current="true"':'')+'><span class="chat-history-title">'+esc(session.title||"New conversation")+'</span><span class="chat-history-meta">'+modeLabel+'</span></button>';
+  }).join("");
   const sessions = data.conversation_sessions.filter((session) => session.mode === chatMode)
     .map((session) => '<option value="' + esc(session.id) + '">' + esc(session.title) + '</option>').join("");
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
     button(icon("list"), "chat-menu", 'aria-label="Open chat menu" aria-haspopup="dialog"', "chat-round-button") +
-    '<h1 class="route-title">Chat</h1>' +
+    '<h1 class="route-title">Dot</h1>' +
     (isAi ? button(icon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') + '</header>' +
     '<dialog class="chat-sidebar" id="chat-sidebar" aria-labelledby="chat-menu-title">' +
-    '<header><strong id="chat-menu-title">Your conversations</strong>' + button("×", "close-chat-menu", 'aria-label="Close chat menu"', "chat-round-button") + '</header>' +
-    button(chatIcon("plus") + ' New chat', "new-session", '', "chat-sidebar-item") +
-    '<p class="sidebar-label">Learning tools</p><div class="chat-sidebar-modes">' + modes + '</div>' +
-    '<p class="sidebar-label">History</p><label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations"><option value="">New conversation</option>' + sessions + '</select>' +
-    '<nav aria-label="App navigation">' + ROUTES.map(route => '<a href="#' + route + '">' + icon(icons[route]) + title[route] + '</a>').join("") + '</nav></dialog>' +
+     '<section class="chat-drawer">' +
+      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="chat-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-chat-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
+       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">'+navIcon("home")+'</span><span>Home</span></button>' +
+       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-current="page"><span class="chat-drawer-nav-icon chat-drawer-dot">'+dotMark()+'</span><span>Dot</span></button>' +
+       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">'+navIcon("more")+'</span><span>More</span></button>' +
+      '</nav>' +
+      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>'+navIcon("learn")+'</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
+      '<section class="chat-history" aria-label="Recent conversations">' +
+       '<div class="chat-history-heading"><strong>Chats</strong><span>'+allSessions.length+' recent</span></div>' +
+       '<label class="sr-only" for="chat-history-search">Search conversations</label><input id="chat-history-search" class="chat-history-search" type="search" placeholder="Search chats" autocomplete="off" hidden>' +
+       '<div class="chat-history-list">'+(historyItems||'<p class="chat-history-empty">Your conversations will appear here.</p>')+'</div>' +
+       '<p class="chat-history-empty" hidden>No matching conversations.</p>' +
+       '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>'+sessions+'</select>' +
+      '</section>' +
+      '<footer class="chat-drawer-footer">' +
+       button(chatIcon("plus")+'<span>New</span>', "new-session", 'aria-label="Start a new chat"', "chat-drawer-new") +
+       '<div class="chat-drawer-tools">' +
+        button(chatIcon("search"), "chat-search", 'aria-label="Search chats" aria-expanded="false"', "chat-drawer-tool") +
+        button(chatIcon("settings"), "menu-settings", 'aria-label="Open settings"', "chat-drawer-tool") +
+       '</div>' +
+      '</footer>' +
+     '</section></dialog>' +
     voiceDialog() +
     content + '</section>';
 }
@@ -1127,13 +1171,45 @@ root.addEventListener("click", (event) => {
       render();
       return;
     }
-    if (action === "chat-menu") { document.getElementById("chat-sidebar").showModal(); return; }
+    if (action === "chat-menu") { const search=document.getElementById("chat-history-search");if(search){search.value="";search.hidden=true;}document.getElementById("chat-sidebar").showModal();return; }
     if (action === "close-chat-menu") { document.getElementById("chat-sidebar").close(); return; }
+    if (action === "menu-route") {
+      const route=node.dataset.route;
+      document.getElementById("chat-sidebar")?.close();
+      if(route==="chat" && chatMode!=="tutor"){chatMode="tutor";selectedSession="";messages=[];}
+      if(route==="more")moreTab="overview";
+      navigate(route);
+      return;
+    }
+    if (action === "menu-settings") {document.getElementById("chat-sidebar")?.close();moreTab="account";navigate("more");return;}
+    if (action === "chat-search") {
+      const search=document.getElementById("chat-history-search");
+      if(search){search.hidden=!search.hidden;node.setAttribute("aria-expanded",String(!search.hidden));if(search.hidden){search.value="";search.dispatchEvent(new Event("input",{bubbles:true}));}else search.focus();}
+      return;
+    }
+    if (action === "open-session") {
+      chatMode=node.dataset.mode||"tutor";selectedSession=node.dataset.id;await sessionMessages();
+      document.getElementById("chat-sidebar")?.close();render();return;
+    }
     if (action === "voice-checkin") { voiceModalOpen=true;document.getElementById("voice-checkin-dialog").showModal();return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();return; }
+    if (action === "toggle-call-fullscreen") {
+      const dialog=document.getElementById("voice-checkin-dialog");
+      try {if(document.fullscreenElement)await document.exitFullscreen();else if(dialog?.requestFullscreen)await dialog.requestFullscreen();else notify("This device already shows the call full screen.");}
+      catch {notify("Full-screen mode is unavailable in this browser.");}
+      return;
+    }
+    if (action === "speaker-voice") {
+      const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
+      node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
+      node.classList.toggle("is-off",!enabled);node.querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off";return;
+    }
     if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
     if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
-    if (action === "mute-voice") {node.textContent=voice.mute()?"Unmute":"Mute";return;}
+    if (action === "mute-voice") {
+      const muted=voice.mute();node.setAttribute("aria-pressed",String(muted));node.setAttribute("aria-label",muted?"Unmute microphone":"Mute microphone");
+      node.classList.toggle("is-muted",muted);node.querySelector(".call-control-label").textContent=muted?"Unmute":"Mute";return;
+    }
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
@@ -1320,6 +1396,14 @@ root.addEventListener("input", (event) => {
   }
 
   if(event.target.id==="voice-summary") {voiceDraft=event.target.value;return;}
+  if(event.target.matches("#chat-history-search")) {
+    const query=event.target.value.trim().toLocaleLowerCase();
+    let visible=0;
+    root.querySelectorAll(".chat-history-item").forEach(item=>{const match=(item.dataset.search||"").includes(query);item.hidden=!match;if(match)visible++;});
+    const empty=root.querySelector(".chat-history-list .chat-history-empty");
+    if(empty)empty.hidden=visible>0;
+    return;
+  }
   const input = event.target.closest("#ai-message");
   if (!input) return;
   const form = input.closest("form");
