@@ -7,7 +7,7 @@ export class VoiceCheckin {
  async start(consent) {
   if(['connecting','active'].includes(this.state)) return;
   if(!consent) throw Error('Please accept voice processing before starting.');
-  this.sessionId=null;this.startedAt=null;this.endedAt=null;
+  this.sessionId=null;this.startedAt=null;this.endedAt=null;this.speakerEnabled=true;
   const generation=++this.generation;
   this.setState('connecting','Connecting your voice check-in…');
   try {
@@ -42,7 +42,7 @@ export class VoiceCheckin {
  }
  requestSummary() {if(this.channel?.readyState==='open') this.channel.send(JSON.stringify({type:'response.create',response:{instructions:'Summarize the student’s progress, unresolved concepts and next practice task using draft_study_summary. Remind them to review it.'}}));}
  get elapsedSeconds() {const end=this.endedAt??this.clock();return this.startedAt?Math.max(0,Math.floor((end-this.startedAt)/1000)):0;}
- setSpeakerEnabled(enabled) {this.speakerEnabled=Boolean(enabled);if(this.audio)this.audio.muted=!this.speakerEnabled;return this.speakerEnabled;}
+ setSpeakerEnabled(enabled) {this.speakerEnabled=Boolean(enabled);if(this.audio)this.audio.muted=!this.speakerEnabled;window.AsikonAndroid?.setSpeakerEnabled(this.speakerEnabled);return this.speakerEnabled;}
  mute() {const track=this.stream?.getAudioTracks()[0];if(track) track.enabled=!track.enabled;return track ? !track.enabled : false;}
  resumeAudio() {return this.audio?.play();}
  async end(message='Voice check-in ended. Review your summary.') {
