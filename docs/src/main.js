@@ -916,11 +916,19 @@ function profileActivityMarkup(items) {
 function profileInfoRow(label, value) {
   return '<div class="profile-info-row"><span>' + esc(label) + '</span><strong>' + esc(value || "Not added yet") + '</strong></div>';
 }
+function profileAvatarMarkup(profile, sizeClass = "profile-avatar-large") {
+  const initials = String(profile?.name || "Asikon").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
+  const image = profile?.avatar_url
+    ? '<img class="profile-avatar-image" src="' + esc(profile.avatar_url) + '" alt="" draggable="false" decoding="async">'
+    : "";
+  return '<div class="profile-avatar ' + sizeClass + '" role="img" aria-label="Profile picture for ' + esc(profile?.name || "student") + '"><span class="profile-avatar-fallback">' + esc(initials) + '</span>' + image + '</div>';
+}
 function profileSettings() {
   const p = data.profile;
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
-  return '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
+  const photoCard = '<section class="card profile-photo-card"><div class="profile-photo-preview">' + profileAvatarMarkup(p, "profile-avatar-settings") + '</div><div class="profile-photo-copy"><p class="eyebrow">ACCOUNT PHOTO</p><h3>Profile picture</h3><p>Choose a clear JPG or PNG image. Maximum 2 MB. Your photo stays private to your account.</p><div class="profile-photo-actions"><label class="profile-photo-upload"><span>' + (p.avatar_path ? "Change photo" : "Upload photo") + '</span><input type="file" data-change="profile-avatar" accept="image/jpeg,image/png" aria-label="Upload profile picture"></label>' + (p.avatar_path ? button("Remove photo", "remove-profile-avatar", "", "quiet") : "") + '</div></div></section>';
+  return photoCard + '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
@@ -975,36 +983,25 @@ function profileOverview() {
   const p = data.profile;
   const attempts = profileResultEntries();
   const completed = (data.tasks || []).filter((task) => task.status === "completed").length;
+  const totalTasks = (data.tasks || []).length;
   const completedCheckins = (data.checkins || []).filter((checkin) => checkin.status === "completed").length;
-  const focusSeconds = (data.focus_sessions || []).reduce((sum, session) => sum + (session.duration_seconds || 0), 0);
+  const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
+  const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
   const recent = profileActivityEntries().slice(0, 4);
-  const achievements = [
-    ["First practice", "You saved your first practice answer.", attempts.length >= 1, "notebook"],
-    ["Course explorer", "You added a course to your learning space.", data.courses.length >= 1, "house"],
-    ["Task finisher", "You completed five learning tasks.", completed >= 5, "check-circle"],
-    ["Consistent learner", "You were active on three or more days this week.", activeDays() >= 3, "chart-line"],
-    ["Check-in habit", "You completed three daily check-ins.", completedCheckins >= 3, "user-circle"],
-    ["Focus builder", "You saved three or more focus sessions.", (data.focus_sessions || []).length >= 3, "alarm"],
-  ];
-  const achievementMarkup = achievements.map(([name, detail, earned, symbol]) =>
-    '<article class="profile-achievement ' + (earned ? "is-earned" : "is-locked") + '"><span class="profile-achievement-icon">' + icon(symbol) + '</span><div><strong>' + esc(name) + '</strong><p>' + esc(detail) + '</p><span class="profile-achievement-state">' + (earned ? "Milestone reached" : "In progress") + '</span></div></article>'
-  ).join("");
   return '<div class="profile-content">' +
-    '<div class="profile-metrics-grid">' +
+    '<div class="profile-metrics-grid profile-core-metrics">' +
       '<article class="profile-metric"><span class="profile-metric-icon">' + icon("house") + '</span><strong>' + data.courses.length + '</strong><span>Courses</span></article>' +
       '<article class="profile-metric"><span class="profile-metric-icon">' + icon("notebook") + '</span><strong>' + data.topics.length + '</strong><span>Topics</span></article>' +
       '<article class="profile-metric"><span class="profile-metric-icon">' + icon("chart-line") + '</span><strong>' + attempts.length + '</strong><span>Practice results</span></article>' +
       '<article class="profile-metric"><span class="profile-metric-icon">' + icon("check-circle") + '</span><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("calendar-check") + '</span><strong>' + completedCheckins + '</strong><span>Check-ins</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("alarm") + '</span><strong>' + Math.floor(focusSeconds / 60) + '<small>m</small></strong><span>Saved focus time</span></article>' +
     '</div>' +
     '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Keep your momentum</p><h2>Learning milestones</h2></div><span class="tag">' + achievements.filter((item) => item[2]).length + ' / ' + achievements.length + ' earned</span></div><div class="profile-achievements">' + achievementMarkup + '</div></article>' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">What comes next</p><h2>Upcoming learning</h2></div><span class="profile-panel-mark">' + icon("alarm") + '</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + (data.tasks || []).filter((task) => task.status !== "completed").length + ' open</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
+      '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div><div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p><div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div></article>' +
     '</div>' +
     '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your recent scores</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 4) + '</article>' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your journey</p><h2>Recent activity</h2></div>' + button("View all", "profile-tab", 'data-value="activity"', "quiet") + '</div>' + profileActivityMarkup(recent) + '</article>' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR RECENT SCORES</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 4) + '</article>' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Recent activity</h2></div>' + button("View all", "profile-tab", 'data-value="activity"', "quiet") + '</div>' + profileActivityMarkup(recent) + '</article>' +
     '</div></div>';
 }
 function profileLearning() {
@@ -1058,10 +1055,7 @@ function profileAbout() {
 }
 function profile() {
   const p = data.profile;
-  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
   const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
-  const joined = p.created_at || p.consent_at;
-  const memberSince = joined ? new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: p.timezone }).format(new Date(joined)) : "Asikon learner";
   const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"], ["about", "Personal"], ["settings", "Settings"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
     '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
@@ -1072,12 +1066,11 @@ function profile() {
     : profileTab === "about" ? profileAbout()
     : profileTab === "settings" ? profileSettings()
     : profileOverview();
-  const completed = (data.tasks || []).filter((task) => task.status === "completed").length;
   return '<section class="page profile-page">' +
-    '<header class="profile-page-heading"><div><p class="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h1>Personal Profile</h1></div><div class="profile-heading-actions"><span class="profile-private-label">Private to you</span>' + button("Edit profile", "profile-tab", 'data-value="settings"', "primary") + '</div></header>' +
-    '<article class="card profile-social-card"><div class="profile-social-cover"><div><p class="profile-cover-kicker">YOUR LEARNING JOURNEY</p><p class="profile-cover-line">Learn. Grow. Keep going.</p></div><span class="profile-member-since">MEMBER SINCE ' + esc(memberSince.toUpperCase()) + '</span><span class="profile-cover-orb profile-cover-orb-one"></span><span class="profile-cover-orb profile-cover-orb-two"></span></div>' +
-    '<div class="profile-social-main"><div class="profile-avatar profile-avatar-large">' + esc(initials) + '</div><div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Add your institution and programme in Personal to complete your profile.") + '</p></div></div>' +
-    '<div class="profile-social-stats"><div><strong>' + data.courses.length + '</strong><span>Courses</span></div><div><strong>' + data.topics.length + '</strong><span>Topics</span></div><div><strong>' + (data.attempts || []).length + '</strong><span>Practice</span></div><div><strong>' + completed + '</strong><span>Tasks done</span></div></div></article>' +
+    '<article class="card profile-social-card"><div class="profile-social-main">' +
+      profileAvatarMarkup(p) +
+      '<div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Your personal learning space") + '</p></div>' +
+    '</div></article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {
@@ -1425,6 +1418,21 @@ root.addEventListener("click", (event) => {
       await rpc("remove_personal_task", { p_id: node.dataset.id });
       await reload(); render(); return;
     }
+    if (action === "remove-profile-avatar") {
+      const uid = user.id;
+      const oldPath = data.profile?.avatar_path;
+      if (!oldPath) return;
+      checked(await client.from("asikon_profiles").update({ avatar_path: null }).eq("id", uid));
+      let cleanupFailed = false;
+      if (oldPath.startsWith(uid + "/profile/")) {
+        try { checked(await client.storage.from("asikon-private-library").remove([oldPath])); }
+        catch { cleanupFailed = true; }
+      }
+      await reload();
+      render();
+      notify(cleanupFailed ? "Profile picture removed. A stored copy could not be cleaned up." : "Profile picture removed.");
+      return;
+    }
     if (action === "read-demo") {
       const previous = studyState(localStorage, user.id);
       const archive = browserDemoBackup(localStorage);
@@ -1745,6 +1753,43 @@ root.addEventListener("keydown", (event) => {
 });
 root.addEventListener("change", (event) => {
   const type = event.target.dataset.change;
+  if (type === "profile-avatar") {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || !user) return;
+    const uid = user.id;
+    perform(async () => {
+      if (!["image/jpeg", "image/png"].includes(file.type)) throw new Error("Choose a JPG or PNG image.");
+      if (file.size > 2 * 1024 * 1024) throw new Error("Choose a profile picture smaller than 2 MB.");
+      if (file.size === 0) throw new Error("The selected image is empty.");
+      const extension = file.type === "image/png" ? "png" : "jpg";
+      const path = uid + "/profile/" + crypto.randomUUID() + "." + extension;
+      const oldPath = data.profile?.avatar_path;
+      notify("Uploading profile picture…");
+      checked(await client.storage.from("asikon-private-library").upload(path, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+        upsert: false,
+      }));
+      try {
+        if (user?.id !== uid) throw new Error("Your account changed. Please sign in again.");
+        checked(await client.from("asikon_profiles").update({ avatar_path: path }).eq("id", uid));
+      } catch (error) {
+        try { await client.storage.from("asikon-private-library").remove([path]); } catch {}
+        throw error;
+      }
+      let cleanupFailed = false;
+      if (oldPath && oldPath !== path && oldPath.startsWith(uid + "/profile/")) {
+        try { checked(await client.storage.from("asikon-private-library").remove([oldPath])); }
+        catch { cleanupFailed = true; }
+      }
+      await reload();
+      render();
+      notify(cleanupFailed ? "Profile picture updated. The previous image could not be cleaned up." : "Profile picture updated.");
+    });
+    return;
+  }
   if (type === "restore-demo") {
     const input = event.target;
     const file = input.files?.[0];
