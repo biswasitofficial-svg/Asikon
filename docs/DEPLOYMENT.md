@@ -15,17 +15,19 @@ The Cloudflare Worker project root is `docs/`.
 
 ## Required Worker runtime variables
 
-Open **Workers & Pages → asikon → Settings → Variables and Secrets** and configure the runtime values:
+The two public Supabase connection values are source-controlled in `wrangler.jsonc` under `vars`:
 
-| Name | Type | Purpose |
+| Name | Configuration | Purpose |
 |---|---|---|
-| `SUPABASE_URL` | Variable | Existing Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Variable | Browser-safe Supabase key (or use `SUPABASE_ANON_KEY`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Secret | Server-side privileged RPC used by AI request finalization |
-| `OPENAI_API_KEY` | Secret | Server-side AI Tutor provider key |
-| `OPENAI_MODEL` | Variable, optional | Defaults to `gpt-4.1-mini` |
+| `SUPABASE_URL` | `wrangler.jsonc` → `vars` | Existing Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | `wrangler.jsonc` → `vars` | Browser-safe Asikon publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
+| `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
+| `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
 
-The **Build variables and secrets** section is separate. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials. Never place service-role or OpenAI secrets in GitHub, browser code, or a public build artifact.
+The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
+
+Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
 
 ## API behavior
 
