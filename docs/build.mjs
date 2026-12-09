@@ -53,7 +53,8 @@ await build({
 
 // Derive the static app and service-worker cache keys from the actual bundle.
 const bundle = await readFile(path.join(output, "phase1.js"));
-const buildId = createHash("sha256").update(bundle).digest("hex").slice(0, 12);
+const styles = await readFile(path.join(output, "phase1.css"));
+const buildId = createHash("sha256").update(bundle).update(styles).digest("hex").slice(0, 12);
 for (const file of ["index.html", "sw.js"]) {
   const fullPath = path.join(output, file);
   const source = await readFile(fullPath, "utf8");
