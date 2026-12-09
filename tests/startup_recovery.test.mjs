@@ -88,11 +88,13 @@ test('uncaught errors after readiness reveal recovery without clearing saved acc
  assert.equal(w.document.getElementById('boot-recovery').hidden,false);assert.equal(w.document.getElementById('app-root').textContent,'Home');
 });
 
-test('service worker cache is versioned with the current application bundle URL',async()=>{
+test('service worker and app entry receive one automatic content-derived cache key',async()=>{
  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
  const sw=await readFile(new URL('../docs/sw.js',import.meta.url),'utf8');
- const appScript=html.match(/<script type="module" src="([^"]+)"/)?.[1];
- assert.ok(appScript,'index must declare the production app bundle');
- assert.ok(sw.includes(`"${appScript.replace(/^\//,'./')}"`),'service worker must pre-cache the same versioned app bundle');
- assert.match(sw,/const CACHE_NAME = "asikon-shell-v\\d+"/,'shell cache must use a versioned cache name');
+ const build=await readFile(new URL('../docs/build.mjs',import.meta.url),'utf8');
+ assert.match(html,/phase1\\.js\\?v=__BUILD_ID__/,'app entry must use a build-time content hash');
+ assert.match(sw,/asikon-shell-__BUILD_ID__/,'service-worker cache must use the same build-time hash');
+ assert.match(sw,/phase1\\.js\\?v=__BUILD_ID__/,'service worker must pre-cache the same hashed app bundle');
+ assert.match(build,/createHash\\("sha256"\\)/,'build must derive cache versions from bundle contents');
+ assert.match(build,/replaceAll\\("__BUILD_ID__"/,'build must inject the hash into runtime files');
 });
