@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../docs/worker.mjs";
+import { readFile } from "node:fs/promises";
+
+const wranglerConfig = JSON.parse(
+  await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8"),
+);
 
 const publicEnv = {
   SUPABASE_URL: "https://asikon-test.supabase.co",
@@ -11,6 +16,13 @@ const publicEnv = {
     fetch: async () => new Response("static app shell", { status: 200 }),
   },
 };
+
+test("declares Supabase connection values as Cloudflare Worker runtime variables", () => {
+  assert.match(wranglerConfig.vars?.SUPABASE_URL || "", /^https:\/\/[a-z0-9-]+\.supabase\.co$/);
+  assert.match(wranglerConfig.vars?.SUPABASE_PUBLISHABLE_KEY || "", /^sb_publishable_/);
+  assert.equal("SUPABASE_SERVICE_ROLE_KEY" in (wranglerConfig.vars || {}), false);
+  assert.equal("OPENAI_API_KEY" in (wranglerConfig.vars || {}), false);
+});
 
 test("serves the generated static app through the ASSETS binding", async () => {
   const response = await worker.fetch(new Request("https://asikon.test/"), publicEnv);
