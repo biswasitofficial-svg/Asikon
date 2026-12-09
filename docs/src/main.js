@@ -58,21 +58,26 @@ const voice = new VoiceCheckin({request:server,
      dialog.dataset.callState=state;
      const caption=document.getElementById("call-status-caption");
      if(caption) caption.textContent=state==="active"?"LIVE SESSION":state==="connecting"?"CONNECTING":state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE";
-     const consent=document.getElementById("call-consent");
-     if(consent) consent.hidden=["connecting","active"].includes(state);
-     const start=document.getElementById("call-start");
-     if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?"<span>Connecting…</span>":"<span>Start voice call</span>";}
      const activeControls=dialog.querySelector(".call-active-controls");
-     if(activeControls) activeControls.hidden=state!=="active";
-     const preCall=dialog.querySelector(".call-precall-controls");
-     if(preCall) preCall.hidden=["connecting","active"].includes(state);
+     if(activeControls) activeControls.hidden=false;
      const timer=document.getElementById("call-timer");
      if(timer) timer.textContent=formatCallDuration(voice.elapsedSeconds);
+     const endButton=dialog.querySelector('[data-action="end-voice"]');
+     if(endButton) endButton.disabled=state==="idle";
+     const endLabel=endButton?.closest(".call-control-wrap")?.querySelector(".call-control-label");
+     if(endLabel) endLabel.textContent=state==="ended"?"Close":"End";
+     const muteButton=dialog.querySelector('[data-action="mute-voice"]');
+     if(muteButton) muteButton.disabled=state!=="active";
+     const speakerButton=dialog.querySelector('[data-action="speaker-voice"]');
+     if(speakerButton) {
+       speakerButton.classList.toggle("is-off",!voice.speakerEnabled);
+       speakerButton.setAttribute("aria-pressed",String(voice.speakerEnabled));
+     }
      const summary=document.getElementById("call-summary-panel");
      if(summary) summary.hidden=!(state==="ended" || Boolean(voiceDraft));
    }
-   document.querySelectorAll('[data-action="start-realtime"]').forEach(b=>b.disabled=["connecting","active"].includes(state));
-   document.querySelectorAll('[data-action="end-voice"],[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
+   document.querySelectorAll('[data-action="end-voice"]').forEach(b=>b.disabled=state==="idle");
+   document.querySelectorAll('[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
  },
  onDraft(summary) {
    voiceDraft=summary;
@@ -90,38 +95,46 @@ function syncNativeSchedule() {
  else bridge.pause();
 }
 window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
+function openVoiceCall(startImmediately=false) {
+ const dialog=document.getElementById("voice-checkin-dialog");
+ if(!dialog) return;
+ voiceModalOpen=true;
+ syncThemeColor();
+ if(!dialog.open) dialog.showModal();
+ if(!startImmediately || ["connecting","active"].includes(voice.state)) return;
+ voiceDraft="";
+ const field=document.getElementById("voice-summary");
+ if(field) field.value="";
+ voice.start(true).catch(error=>{
+  const status=document.getElementById("voice-state");
+  if(status) status.textContent=error.message || "The voice call could not start.";
+  notify(error.message || "The voice call could not start.");
+ });
+}
 function voiceDialog() {
  const status=voice.state==="active"?"CONNECTED":voice.state==="connecting"?"CONNECTING":voice.state==="ended"?"CALL ENDED":"READY";
- const phone=chatIcon("phone"), speaker=chatIcon("speaker"), end=chatIcon("end"), mute=chatIcon("mute"), expand=chatIcon("expand");
+ const message=voice.state==="active"?"Voice call connected.":voice.state==="connecting"?"Connecting to Asikon…":voice.state==="ended"?"Call ended. You can close this screen or review your session notes.":"Ready when you are.";
+ const speaker=chatIcon("speaker"), end=chatIcon("end"), mute=chatIcon("mute"), expand=chatIcon("expand");
  return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title" data-call-state="'+voice.state+'">' +
   '<section class="call-page">' +
    '<header class="call-topbar">' +
     '<button type="button" class="call-fullscreen-button" data-action="toggle-call-fullscreen" aria-label="Expand call screen" title="Expand call screen">'+expand+'</button>' +
-    '<div class="call-brand-lockup"><strong>ASIKON</strong><small>VOICE CALL</small></div>' +
-    '<span class="call-private"><i></i> PRIVATE</span>' +
    '</header>' +
    '<main class="call-main">' +
-    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+icon("sparkles")+'</div><h2 id="voice-title">Asikon</h2><p>Your learning companion</p></div>' +
+    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true"><img class="call-asikon-logo" src="/icon.svg" alt=""></div><h2 id="voice-title">Asikon</h2></div>' +
     '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
-    '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
+    '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+esc(message)+'</p></div>' +
     '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
    '</main>' +
    '<footer class="call-footer">' +
-    '<div class="call-precall-controls" id="call-precall-controls" '+(["connecting","active"].includes(voice.state)?"hidden":"")+'>' +
-     '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
-     '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
-     '<button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
-     '<button type="button" class="call-voice-typing" data-action="start-voice">Use voice typing instead</button>' +
-    '</div>' +
-    '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
+    '<div class="call-active-controls">' +
      '<div class="call-control-wrap"><button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span></button><span class="call-control-label">Speaker</span></div>' +
-     '<div class="call-control-wrap"><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span></button><span class="call-control-label">End</span></div>' +
-     '<div class="call-control-wrap"><button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span></button><span class="call-control-label">Mute</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" '+(voice.state==="idle"?"disabled":"")+'><span class="call-control-icon">'+end+'</span></button><span class="call-control-label">'+(voice.state==="ended"?"Close":"End")+'</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" '+(voice.state!=="active"?"disabled":"")+'><span class="call-control-icon">'+mute+'</span></button><span class="call-control-label">Mute</span></div>' +
     '</div>' +
    '</footer>' +
   '</section></dialog>';
-}
-let questionId = "",
+}let questionId = "",
   practiceResult = null,
   busy = false,
   revision = 0;
@@ -458,7 +471,7 @@ function chat() {
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
     '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
-    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
+    button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice call" title="Start voice call"', "chat-round-button") +
     '</div></header>' +
     voiceDialog() +
     content +
@@ -507,11 +520,11 @@ function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+    : '<div class="conversation-empty"><strong>Hey, ready to learn? 👋</strong><p>What would you like to work through today?</p><button type="button" class="chat-starter-card" data-action="use-starter-prompt" data-prompt="Explain a topic to me step by step." aria-label="Use a step-by-step explanation prompt"><span class="chat-starter-icon" aria-hidden="true">' + icon("sparkles") + '</span><span class="chat-starter-copy"><strong>Try a step-by-step explanation</strong><small>Start with any topic or question.</small></span></button></div>';
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
     (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
-    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    (messages.length ? '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p>' : "") + '</div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -734,19 +747,23 @@ function menuHistoryItems() {
 }
 function menuDialog() {
   const sessions = data?.conversation_sessions || [];
+  const currentRoute = routeName(location.hash);
   const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
     .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
   const options = sessions.filter(session => session.mode === chatMode)
     .map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
+  const navItem = (route, label, iconName) =>
+    '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="' + route + '" ' +
+    (currentRoute === route ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon(iconName) + '</span><span>' + label + '</span></button>';
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
       '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-label="Open Chat"><span class="chat-drawer-nav-icon">' + navIcon("chat") + '</span><span>Chat</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
+        navItem("home", "Home", "home") +
+        navItem("learn", "Learning", "learn") +
+        navItem("chat", "Chat", "chat") +
+        navItem("more", "More", "more") +
       '</nav>' +
-      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
       '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
       '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + ' recent</span></div>' +
         '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
@@ -760,8 +777,7 @@ function menuDialog() {
         '</div>' +
       '</footer>' +
     '</section></dialog>';
-}
-function setChatMenuExpanded(expanded) {
+}function setChatMenuExpanded(expanded) {
   document.querySelectorAll('.simple-chat-header [data-action="chat-menu"]').forEach(node => node.setAttribute("aria-expanded", String(expanded)));
 }
 function openMenu() {
@@ -985,20 +1001,54 @@ function profileOverview() {
   const completedCheckins = (data.checkins || []).filter((checkin) => checkin.status === "completed").length;
   const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
   const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
+  const focusSeconds = (data.focus_sessions || []).reduce((sum, session) => sum + (session.duration_seconds || 0), 0);
+  const focusTime = focusSeconds >= 3600
+    ? (focusSeconds / 3600).toFixed(1).replace(/\.0$/, "") + "h"
+    : Math.floor(focusSeconds / 60) + "m";
+  const openTasks = [...(data.tasks || [])]
+    .filter((task) => task.status !== "completed")
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const nextTask = openTasks[0] || null;
   const recent = profileActivityEntries().slice(0, 4);
-  return '<div class="profile-content">' +
-    '<div class="profile-metrics-grid profile-core-metrics">' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("house") + '</span><strong>' + data.courses.length + '</strong><span>Courses</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("notebook") + '</span><strong>' + data.topics.length + '</strong><span>Topics</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("chart-line") + '</span><strong>' + attempts.length + '</strong><span>Practice results</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("check-circle") + '</span><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+  const shortcuts = [
+    ["learning", "notebook", "My Learning", "Courses and topics"],
+    ["results", "chart-line", "Practice Results", "Your saved answers"],
+    ["activity", "clock-counter-clockwise", "Learning History", "Your recent activity"],
+    ["about", "user-circle", "Personal Details", "Your profile information"],
+  ];
+  const shortcutMarkup = shortcuts.map(([tab, symbol, label, detail]) =>
+    button(
+      '<span class="profile-shortcut-icon">' + icon(symbol) + '</span><span class="profile-shortcut-copy"><strong>' + label + '</strong><small>' + detail + '</small></span><span class="profile-shortcut-arrow" aria-hidden="true">→</span>',
+      "profile-tab",
+      'data-value="' + tab + '" aria-label="Open ' + label + '"',
+      "profile-shortcut"
+    )
+  ).join("");
+  return '<div class="profile-content profile-overview-v2">' +
+    '<section class="profile-metric-strip" aria-label="Learning summary">' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("notebook") + '</span><div><strong>' + data.courses.length + '</strong><span>Courses</span></div></article>' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("alarm") + '</span><div><strong>' + focusTime + '</strong><span>Focus time</span></div></article>' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("chart-line") + '</span><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div></article>' +
+    '</section>' +
+    '<article class="profile-featured-card">' +
+      '<div class="profile-featured-copy"><p class="eyebrow">YOUR NEXT STEP</p><h2>' + (nextTask ? esc(nextTask.title) : "Build your next learning step") + '</h2>' +
+      '<p>' + (nextTask ? esc(nextTask.due_date) + ' · ' + (nextTask.minutes || 0) + ' minutes planned' : "Create a study task and keep your progress moving.") + '</p>' +
+      '<span class="profile-featured-status">' + (nextTask ? (nextTask.status === "started" ? "In progress" : nextTask.due_date < localDate(p.timezone) ? "Overdue" : "Upcoming") : "Study plan") + '</span></div>' +
+      button(nextTask ? "Open study plan" : "Create study plan", "open-dashboard", 'data-tab="planning"', "profile-featured-action") +
+    '</article>' +
+    '<section class="profile-shortcut-section"><div class="profile-section-head"><div><p class="eyebrow">YOUR SPACE</p><h2>Quick access</h2></div></div><div class="profile-shortcut-grid">' + shortcutMarkup + '</div></section>' +
+    '<div class="profile-overview-grid">' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + openTasks.length + ' open</span></div>' +
+        profileUpcomingTasks(4) +
+        '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div>' +
+      '</article>' +
+      '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div>' +
+        '<div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p>' +
+        '<div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div>' +
+      '</article>' +
     '</div>' +
     '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + (data.tasks || []).filter((task) => task.status !== "completed").length + ' open</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
-      '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div><div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p><div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div></article>' +
-    '</div>' +
-    '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR RECENT SCORES</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 4) + '</article>' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR RECENT SCORES</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 3) + '</article>' +
       '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Recent activity</h2></div>' + button("View all", "profile-tab", 'data-value="activity"', "quiet") + '</div>' + profileActivityMarkup(recent) + '</article>' +
     '</div></div>';
 }
@@ -1018,15 +1068,97 @@ function profileLearning() {
     '<section class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Next steps</p><h2>Upcoming learning</h2></div></div>' + profileUpcomingTasks(8) + '</section>' +
     '</div>';
 }
+function profileRingMarkup(label, value, progress, accent) {
+  const percent = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
+  return '<article class="profile-ring-card"><div class="profile-ring" style="--ring-progress:' + percent + '%;--ring-accent:' + accent + '" role="img" aria-label="' + esc(label + ": " + value) + '"><span>' + esc(value) + '</span></div><p>' + esc(label) + '</p></article>';
+}
 function profileResults() {
+  const p = data.profile;
   const attempts = profileResultEntries();
   const correct = attempts.filter((attempt) => attempt.correct === true).length;
-  const reviewed = attempts.length - correct;
   const accuracy = attempts.length ? Math.round((correct / attempts.length) * 100) : null;
+  const tasks = data.tasks || [];
+  const completedTasks = tasks.filter((task) => task.status === "completed").length;
+  const today = localDate(p.timezone);
+  const todayFocusSeconds = (data.focus_sessions || []).reduce((sum, session) => {
+    const stamp = session.completed_at || session.created_at || session.started_at;
+    if (!stamp || !Number.isFinite(Date.parse(stamp))) return sum;
+    return localDate(p.timezone, new Date(stamp)) === today
+      ? sum + Math.max(0, Number(session.duration_seconds) || 0)
+      : sum;
+  }, 0);
+  const focusMinutes = Math.round(todayFocusSeconds / 60);
+  const dailyGoal = Math.max(1, Number(p.daily_minutes) || 30);
+  const activityItems = profileActivityEntries().filter((item) => Number.isFinite(Date.parse(item.created_at)));
+  const todayUtc = new Date(today + "T00:00:00Z");
+  const mondayOffset = (todayUtc.getUTCDay() + 6) % 7;
+  const currentWeekStart = todayUtc.getTime() - mondayOffset * 86400000;
+  const weeks = Array.from({ length: 8 }, (_, index) => {
+    const start = currentWeekStart - (7 - index) * 7 * 86400000;
+    const end = start + 7 * 86400000;
+    const count = activityItems.filter((item) => {
+      const day = localDate(p.timezone, new Date(item.created_at));
+      const stamp = Date.parse(day + "T00:00:00Z");
+      return Number.isFinite(stamp) && stamp >= start && stamp < end;
+    }).length;
+    const label = new Intl.DateTimeFormat("en", {
+      month: "short", day: "numeric", timeZone: "UTC",
+    }).format(new Date(start));
+    return { start, end, count, label };
+  });
+  const windowStart = weeks[0].start;
+  const windowEnd = weeks[7].end;
+  const windowItems = activityItems.filter((item) => {
+    const day = localDate(p.timezone, new Date(item.created_at));
+    const stamp = Date.parse(day + "T00:00:00Z");
+    return Number.isFinite(stamp) && stamp >= windowStart && stamp < windowEnd;
+  });
+  const weekdayCounts = new Map();
+  windowItems.forEach((item) => {
+    const day = localDate(p.timezone, new Date(item.created_at));
+    const weekday = new Intl.DateTimeFormat("en", {
+      weekday: "long", timeZone: "UTC",
+    }).format(new Date(day + "T12:00:00Z"));
+    weekdayCounts.set(weekday, (weekdayCounts.get(weekday) || 0) + 1);
+  });
+  const bestDay = [...weekdayCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+  const activityTypes = [
+    ["Focus sessions", windowItems.filter((item) => item.title === "Focus session saved").length],
+    ["Practice", windowItems.filter((item) => item.title === "Practice completed").length],
+    ["Check-ins", windowItems.filter((item) => item.title === "Daily check-in completed").length],
+    ["Tasks", windowItems.filter((item) => item.title === "Task completed").length],
+    ["Other activity", windowItems.filter((item) => !["Focus session saved", "Practice completed", "Daily check-in completed", "Task completed"].includes(item.title)).length],
+  ].sort((a, b) => b[1] - a[1]);
+  const topActivity = activityTypes[0]?.[1] ? activityTypes[0][0] : "No activity yet";
+  const averagePerWeek = (windowItems.length / 8).toFixed(1);
+  const maxWeek = Math.max(1, ...weeks.map((week) => week.count));
+  const chart = weeks.map((week) => {
+    const height = week.count ? Math.max(8, Math.round((week.count / maxWeek) * 100)) : 0;
+    return '<div class="profile-week-column"><div class="profile-week-track"><span class="profile-week-bar" style="--bar-height:' + height + '%"></span></div><span class="profile-week-label">' + esc(week.label) + '</span><strong>' + week.count + '</strong></div>';
+  }).join("");
+  const chartDescription = weeks.map((week) => week.label + ": " + week.count + " activities").join(", ");
+  const rings =
+    profileRingMarkup("Focus today", focusMinutes + "m", (focusMinutes / dailyGoal) * 100, "#8584d8") +
+    profileRingMarkup("Tasks complete", tasks.length ? completedTasks + "/" + tasks.length : "—", tasks.length ? (completedTasks / tasks.length) * 100 : 0, "#e5a45a") +
+    profileRingMarkup("Practice accuracy", accuracy === null ? "—" : accuracy + "%", accuracy === null ? 0 : accuracy, "#f36b32");
+  const reviewed = attempts.length - correct;
   return '<div class="profile-content">' +
-    '<div class="profile-results-summary"><article class="profile-result-stat"><strong>' + attempts.length + '</strong><span>Total practice answers</span></article><article class="profile-result-stat"><strong>' + correct + '</strong><span>Correct answers</span></article><article class="profile-result-stat"><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></article></div>' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your saved record</p><h2>Previous practice results</h2><p class="small">Each entry reflects a saved practice answer, not a formal exam grade.</p></div><span class="tag">' + reviewed + ' to review</span></div>' + profileResultMarkup(attempts, 40) + '</article>' +
-    '</div>';
+    '<section class="profile-stat-section"><div class="profile-section-head"><div><p class="eyebrow">YOUR STUDY SNAPSHOT</p><h2>Learning statistics</h2><p class="small">Calculated from your saved study sessions, tasks and practice answers.</p></div></div>' +
+      '<div class="profile-ring-grid">' + rings + '</div>' +
+    '</section>' +
+    '<section class="card profile-panel profile-trend-panel"><div class="profile-section-head"><div><p class="eyebrow">CONSISTENCY</p><h2>Trend for the last 8 weeks</h2></div><span class="tag">' + windowItems.length + ' activities</span></div>' +
+      '<div class="profile-week-summary">' +
+        '<article><span>Top activity</span><strong>' + esc(topActivity) + '</strong></article>' +
+        '<article><span>Best day</span><strong>' + esc(bestDay) + '</strong></article>' +
+        '<article><span>Per week</span><strong>' + averagePerWeek + '</strong></article>' +
+      '</div>' +
+      '<div class="profile-weekly-chart" role="img" aria-label="' + esc(chartDescription) + '">' + chart + '</div>' +
+    '</section>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR SAVED RECORD</p><h2>Previous practice results</h2><p class="small">Each entry reflects a saved practice answer, not a formal exam grade.</p></div><span class="tag">' + reviewed + ' to review</span></div>' +
+      '<div class="profile-results-summary"><article class="profile-result-stat"><strong>' + attempts.length + '</strong><span>Total practice answers</span></article><article class="profile-result-stat"><strong>' + correct + '</strong><span>Correct answers</span></article><article class="profile-result-stat"><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></article></div>' +
+      profileResultMarkup(attempts, 40) +
+    '</article>' +
+  '</div>';
 }
 function profileActivity() {
   const items = profileActivityEntries();
@@ -1053,10 +1185,15 @@ function profileAbout() {
 }
 function profile() {
   const p = data.profile;
-  const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
-  const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"], ["about", "Personal"], ["settings", "Settings"]];
+  const summary = [p.institution, p.department, p.programme].filter(Boolean).join(" · ");
+  const joined = p.created_at || p.consent_at;
+  const joinedLabel = joined && Number.isFinite(Date.parse(joined))
+    ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone || "UTC" }).format(new Date(joined))
+    : "Not available";
+  const activeTab = profileTab === "learning" ? "overview" : profileTab;
+  const tabs = [["overview", "Learning"], ["results", "Statistics"], ["activity", "Activity"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
-    '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
+    '<button type="button" class="profile-tab ' + (activeTab === value ? "active" : "") + '" role="tab" aria-selected="' + (activeTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
   ).join("") + '</nav>';
   const content = profileTab === "learning" ? profileLearning()
     : profileTab === "results" ? profileResults()
@@ -1064,11 +1201,26 @@ function profile() {
     : profileTab === "about" ? profileAbout()
     : profileTab === "settings" ? profileSettings()
     : profileOverview();
-  return '<section class="page profile-page">' +
-    '<article class="card profile-social-card"><div class="profile-social-main">' +
-      profileAvatarMarkup(p) +
-      '<div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Your personal learning space") + '</p></div>' +
-    '</div></article>' +
+  return '<section class="page profile-page profile-page-v2">' +
+    '<article class="profile-hero-card">' +
+      '<div class="profile-hero-cover">' +
+        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><div class="profile-cover-actions">' +
+          button(chatIcon("info"), "profile-tab", 'data-value="about" aria-label="About profile" title="About profile"', "profile-cover-action") +
+          button(chatIcon("settings"), "profile-tab", 'data-value="settings" aria-label="Profile settings" title="Profile settings"', "profile-cover-action") +
+        '</div></div>' +
+        '<span class="profile-cover-ridge profile-cover-ridge-back" aria-hidden="true"></span>' +
+        '<span class="profile-cover-ridge profile-cover-ridge-front" aria-hidden="true"></span>' +
+      '</div>' +
+      '<div class="profile-hero-main">' +
+        '<div class="profile-avatar-stage">' + profileAvatarMarkup(p, "profile-avatar-hero") + '</div>' +
+        '<div class="profile-hero-copy">' +
+          '<div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div>' +
+          '<div class="profile-meta-row"><span>' + esc(summary || "Personal learning space") + '</span><span>Joined ' + esc(joinedLabel) + '</span></div>' +
+          '<p class="profile-summary">Your learning journey, study goals and progress in one place.</p>' +
+          '<p class="profile-email">' + esc(user.email) + '</p>' +
+        '</div>' +
+      '</div>' +
+    '</article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {
@@ -1254,7 +1406,7 @@ root.addEventListener("touchstart", (event) => {
       : null;
     return;
   }
-  menuTouchStart = routeName(location.hash) === "chat" && touch.clientX <= 34
+  menuTouchStart = routeName(location.hash) === "chat" && touch.clientX <= 48
     ? { x: touch.clientX, y: touch.clientY, inDrawer: false }
     : null;
 }, { passive: true });
@@ -1266,11 +1418,11 @@ root.addEventListener("touchend", (event) => {
   if (!touch) return;
   const dx = touch.clientX - start.x;
   const dy = touch.clientY - start.y;
-  if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-  if (start.inDrawer && dx < -76) {
+  if (Math.abs(dx) < 68 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  if (start.inDrawer && dx < -68) {
     document.getElementById("asikon-menu")?.close();
     setChatMenuExpanded(false);
-  } else if (!start.inDrawer && dx > 76) {
+  } else if (!start.inDrawer && dx > 68) {
     openMenu();
   }
 }, { passive: true });
@@ -1298,6 +1450,15 @@ root.addEventListener("click", (event) => {
   }
   perform(async () => {
     const action = node.dataset.action;
+    if (action === "use-starter-prompt") {
+      const input = document.getElementById("ai-message");
+      if (input) {
+        input.value = node.dataset.prompt || "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      }
+      return;
+    }
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
     if (action === "open-menu" || action === "chat-menu") {
       const dialog = document.getElementById("asikon-menu");
@@ -1536,7 +1697,7 @@ root.addEventListener("click", (event) => {
       chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages();
       document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); navigate("chat"); return;
     }
-    if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
+    if (action === "voice-checkin") { openVoiceCall(true); return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
@@ -1549,8 +1710,8 @@ root.addEventListener("click", (event) => {
       node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
       node.classList.toggle("is-off",!enabled);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off");return;
     }
-    if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
-    if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
+    if (action === "start-realtime") {await voice.start(true);return;}
+    if (action === "end-voice") { if (voice.state === "ended") { voiceModalOpen=false; document.getElementById("voice-checkin-dialog")?.close(); syncThemeColor(); return; } voice.requestSummary(); await voice.end(); return; }
     if (action === "mute-voice") {
       const muted=voice.mute();node.setAttribute("aria-pressed",String(muted));node.setAttribute("aria-label",muted?"Unmute microphone":"Mute microphone");
       node.classList.toggle("is-muted",muted);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=muted?"Unmute":"Mute");return;

@@ -33,12 +33,15 @@ assert.match(app,/data-action="chat-menu"/);
 assert.match(app,/button\(chatIcon\("phone"\), "voice-checkin"/);
 assert.match(app,/chatIcon\("menu"\), "chat-menu"/);
 assert.match(app,/class="chat-header-title"><h1 class="route-title">Asikon<\/h1><\/div>/);
-assert.match(app,/data-route="chat" aria-label="Open Chat"><span class="chat-drawer-nav-icon">' \+ navIcon\("chat"\)/);
+assert.match(app,/navItem\("home", "Home", "home"\)/);
+assert.match(app,/navItem\("learn", "Learning", "learn"\)/);
+assert.match(app,/navItem\("chat", "Chat", "chat"\)/);
+assert.match(app,/navItem\("more", "More", "more"\)/);
 assert.match(app,/aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"/);
 assert.match(app,/root\.addEventListener\("touchstart"/);
 assert.match(app,/root\.addEventListener\("touchend"/);
-assert.match(app,/start\.inDrawer && dx < -76/);
-assert.match(app,/!start\.inDrawer && dx > 76/);
+assert.match(app,/start\.inDrawer && dx < -68/);
+assert.match(app,/!start\.inDrawer && dx > 68/);
 assert.match(app,/setChatMenuExpanded\(false\)/);
 assert.doesNotMatch(app,/id="voice-title">Dot/);
 assert.doesNotMatch(app,/class="chat-drawer-nav-icon chat-drawer-dot"/);
@@ -84,6 +87,11 @@ assert.doesNotMatch(primaryNavigation,/dotMark\(\)/);
 assert.match(app,/class="chat-drawer app-menu-panel"/);
 assert.match(app,/data-action="open-session"/);
 assert.match(app,/data-action="speaker-voice"/);
+assert.match(app,/voice.start\(true\)/);
+assert.match(app,/class="call-asikon-logo"/);
+assert.doesNotMatch(app,/id="voice-consent"/);
+assert.match(css,/translateX\(-9px\) !important/);
+assert.match(css,/translateX\(9px\) !important/);
 assert.ok(css.includes("dialog.app-menu-dialog"));
 assert.ok(css.includes("Search page: recent queries/files"));
 assert.ok(css.includes("Blue Dot voice-call reference"));
@@ -98,3 +106,45 @@ assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
 console.log("Asikon original four-icon navigation, More drawer, Search/Settings, voice call, learning routes and authenticated AI endpoint checks passed.");
+
+
+/* Chat menu dialog is hidden until opened; its sidebar icons use the brand palette. */
+assert.ok(css.includes("#app-root dialog.app-menu-dialog:not([open])"));
+assert.ok(css.includes("#app-root dialog.app-menu-dialog[open]"));
+assert.ok(css.includes("chat-drawer-nav-icon .home-svg-icon"));
+assert.ok(css.includes("chat-drawer-nav-icon > svg .icon-fill"));
+
+
+/* Minimal Chat UI: only menu/call controls, centered welcome, one useful starter, four icon-only tabs. */
+assert.match(app,/Hey, ready to learn\? 👋/);
+assert.match(app,/data-action="use-starter-prompt"/);
+assert.match(app,/if \(action === "use-starter-prompt"\)/);
+assert.ok(css.includes("#app-root .chat-page .chat-header-actions"));
+assert.ok(css.includes("grid-template-columns:46px minmax(0,1fr) 46px !important;"));
+assert.ok(css.includes("#app-root .chat-starter-card"));
+assert.ok(css.includes(".simple-chat-shell .bottom-nav:not(.chat-composer-nav) .nav-label"));
+
+
+/* Profile v2: student-first hero, real account metrics, shortcuts and retained history tabs. */
+assert.ok(app.includes('class="page profile-page profile-page-v2"'));
+assert.ok(app.includes("ASIKON / STUDENT PROFILE"));
+assert.ok(app.includes("Joined "));
+assert.ok(app.includes("profile-metric-strip"));
+assert.ok(app.includes("YOUR NEXT STEP"));
+assert.ok(app.includes("profile-shortcut-grid"));
+assert.ok(app.includes("profileUpcomingTasks(4)"));
+assert.ok(app.includes("profileResultMarkup(attempts, 3)"));
+assert.ok(app.includes("profileActivityMarkup(recent)"));
+assert.ok(app.includes("function profileLearning()"));
+assert.ok(app.includes("function profileResults()"));
+assert.ok(app.includes("function profileActivity()"));
+assert.ok(app.includes("function profileAbout()"));
+assert.ok(app.includes("function profileSettings()"));
+assert.ok(app.includes("function profileRingMarkup("));
+assert.ok(app.includes("profile-ring-grid"));
+assert.ok(app.includes("profile-weekly-chart"));
+assert.ok(app.includes("profile-cover-actions"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-hero-card"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-avatar-stage"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-shortcut-grid"));
+assert.ok(css.includes("@media(max-width:470px)"));
