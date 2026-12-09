@@ -92,9 +92,9 @@ test('service worker and app entry receive one automatic content-derived cache k
  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
  const sw=await readFile(new URL('../docs/sw.js',import.meta.url),'utf8');
  const build=await readFile(new URL('../docs/build.mjs',import.meta.url),'utf8');
- assert.match(html,/phase1\\.js\\?v=__BUILD_ID__/,'app entry must use a build-time content hash');
- assert.match(sw,/asikon-shell-__BUILD_ID__/,'service-worker cache must use the same build-time hash');
- assert.match(sw,/phase1\\.js\\?v=__BUILD_ID__/,'service worker must pre-cache the same hashed app bundle');
- assert.match(build,/createHash\\("sha256"\\)/,'build must derive cache versions from bundle contents');
- assert.match(build,/replaceAll\\("__BUILD_ID__"/,'build must inject the hash into runtime files');
+ assert.ok(html.includes('phase1.js?v=__BUILD_ID__'),'app entry must use a build-time content hash');
+ assert.ok(sw.includes('asikon-shell-__BUILD_ID__'),'service-worker cache must use the same build-time hash');
+ assert.ok(sw.includes('phase1.js?v=__BUILD_ID__'),'service worker must pre-cache the same hashed app bundle');
+ assert.ok(build.includes('createHash("sha256")'),'build must derive cache versions from bundle contents');
+ assert.ok(build.includes('replaceAll("__BUILD_ID__"'),'build must inject the hash into runtime files');
 });
