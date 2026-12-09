@@ -35,15 +35,18 @@ The build recreates `dist/` from a strict allow-list and bundles `src/main.js` i
 
 ## Cloudflare runtime variables and secrets
 
-Configure these under **Workers & Pages → asikon → Settings → Variables and Secrets**. These are Worker runtime settings, not the separate Build variables and secrets:
+The two public Supabase connection values are already declared in `wrangler.jsonc` under `vars`, so a Wrangler deployment receives them automatically:
 
-- `SUPABASE_URL` — variable.
-- `SUPABASE_PUBLISHABLE_KEY` — variable (or `SUPABASE_ANON_KEY` as a fallback).
+- `SUPABASE_URL` — public project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — browser-safe Asikon publishable key (or `SUPABASE_ANON_KEY` as a fallback).
+
+Only configure the following under **Workers & Pages → asikon → Settings → Variables and Secrets** as runtime values; do not put them only in the separate Build variables and secrets section:
+
 - `SUPABASE_SERVICE_ROLE_KEY` — secret; server-side only.
 - `OPENAI_API_KEY` — secret; server-side only.
 - `OPENAI_MODEL` — optional variable; defaults to `gpt-4.1-mini`.
 
-Never commit secret values or expose them to browser code.
+Never commit service-role or OpenAI secret values or expose them to browser code. The Worker config endpoint must return `configured: true` after deployment, without returning either secret.
 
 ## Supabase Auth setup
 
