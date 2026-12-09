@@ -162,6 +162,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.profile-page-heading'),null,'The unnecessary Profile page heading should be removed');
   assert.equal(window.document.querySelector('.brand'),null);
   assert.equal(window.document.querySelector('.profile-social-cover'),null,'The decorative cover banner should be removed until cover uploads are supported');
+  assert.ok(window.document.querySelector('.profile-hero-cover'),'Profile should show the reference-inspired monochrome cover');
+  assert.ok(window.document.querySelector('.profile-cover-actions [aria-label="Profile settings"]'),'Profile settings should be accessible from the cover');
   assert.equal(window.document.querySelector('.profile-social-stats'),null,'Duplicate profile statistics should be removed');
   assert.equal(window.document.querySelector('.profile-page .profile-heading-actions'),null,'Profile page should not show an Edit button');
   assert.equal(window.document.querySelector('.topbar .profile-icon'),null,'The redundant profile shortcut should be hidden on the Profile page');
@@ -172,6 +174,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Courses & topics/);
   assert.match(window.document.body.textContent,/Fractions/);
   await click('[data-action="profile-tab"][data-value="results"]');
+  assert.ok(window.document.querySelector('.profile-ring-grid'),'Statistics should show three progress rings');
+  assert.ok(window.document.querySelector('.profile-weekly-chart'),'Statistics should show the eight-week activity trend');
   assert.match(window.document.body.textContent,/Previous practice results/);
   await click('[data-action="profile-tab"][data-value="overview"]');
   assert.equal(snapshotLoads.filter(route=>route==='profile').length,profileLoads,'Completed profile request should be reused');

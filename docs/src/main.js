@@ -1068,15 +1068,97 @@ function profileLearning() {
     '<section class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Next steps</p><h2>Upcoming learning</h2></div></div>' + profileUpcomingTasks(8) + '</section>' +
     '</div>';
 }
+function profileRingMarkup(label, value, progress, accent) {
+  const percent = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
+  return '<article class="profile-ring-card"><div class="profile-ring" style="--ring-progress:' + percent + '%;--ring-accent:' + accent + '" role="img" aria-label="' + esc(label + ": " + value) + '"><span>' + esc(value) + '</span></div><p>' + esc(label) + '</p></article>';
+}
 function profileResults() {
+  const p = data.profile;
   const attempts = profileResultEntries();
   const correct = attempts.filter((attempt) => attempt.correct === true).length;
-  const reviewed = attempts.length - correct;
   const accuracy = attempts.length ? Math.round((correct / attempts.length) * 100) : null;
+  const tasks = data.tasks || [];
+  const completedTasks = tasks.filter((task) => task.status === "completed").length;
+  const today = localDate(p.timezone);
+  const todayFocusSeconds = (data.focus_sessions || []).reduce((sum, session) => {
+    const stamp = session.completed_at || session.created_at || session.started_at;
+    if (!stamp || !Number.isFinite(Date.parse(stamp))) return sum;
+    return localDate(p.timezone, new Date(stamp)) === today
+      ? sum + Math.max(0, Number(session.duration_seconds) || 0)
+      : sum;
+  }, 0);
+  const focusMinutes = Math.round(todayFocusSeconds / 60);
+  const dailyGoal = Math.max(1, Number(p.daily_minutes) || 30);
+  const activityItems = profileActivityEntries().filter((item) => Number.isFinite(Date.parse(item.created_at)));
+  const todayUtc = new Date(today + "T00:00:00Z");
+  const mondayOffset = (todayUtc.getUTCDay() + 6) % 7;
+  const currentWeekStart = todayUtc.getTime() - mondayOffset * 86400000;
+  const weeks = Array.from({ length: 8 }, (_, index) => {
+    const start = currentWeekStart - (7 - index) * 7 * 86400000;
+    const end = start + 7 * 86400000;
+    const count = activityItems.filter((item) => {
+      const day = localDate(p.timezone, new Date(item.created_at));
+      const stamp = Date.parse(day + "T00:00:00Z");
+      return Number.isFinite(stamp) && stamp >= start && stamp < end;
+    }).length;
+    const label = new Intl.DateTimeFormat("en", {
+      month: "short", day: "numeric", timeZone: "UTC",
+    }).format(new Date(start));
+    return { start, end, count, label };
+  });
+  const windowStart = weeks[0].start;
+  const windowEnd = weeks[7].end;
+  const windowItems = activityItems.filter((item) => {
+    const day = localDate(p.timezone, new Date(item.created_at));
+    const stamp = Date.parse(day + "T00:00:00Z");
+    return Number.isFinite(stamp) && stamp >= windowStart && stamp < windowEnd;
+  });
+  const weekdayCounts = new Map();
+  windowItems.forEach((item) => {
+    const day = localDate(p.timezone, new Date(item.created_at));
+    const weekday = new Intl.DateTimeFormat("en", {
+      weekday: "long", timeZone: "UTC",
+    }).format(new Date(day + "T12:00:00Z"));
+    weekdayCounts.set(weekday, (weekdayCounts.get(weekday) || 0) + 1);
+  });
+  const bestDay = [...weekdayCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+  const activityTypes = [
+    ["Focus sessions", windowItems.filter((item) => item.title === "Focus session saved").length],
+    ["Practice", windowItems.filter((item) => item.title === "Practice completed").length],
+    ["Check-ins", windowItems.filter((item) => item.title === "Daily check-in completed").length],
+    ["Tasks", windowItems.filter((item) => item.title === "Task completed").length],
+    ["Other activity", windowItems.filter((item) => !["Focus session saved", "Practice completed", "Daily check-in completed", "Task completed"].includes(item.title)).length],
+  ].sort((a, b) => b[1] - a[1]);
+  const topActivity = activityTypes[0]?.[1] ? activityTypes[0][0] : "No activity yet";
+  const averagePerWeek = (windowItems.length / 8).toFixed(1);
+  const maxWeek = Math.max(1, ...weeks.map((week) => week.count));
+  const chart = weeks.map((week) => {
+    const height = week.count ? Math.max(8, Math.round((week.count / maxWeek) * 100)) : 0;
+    return '<div class="profile-week-column"><div class="profile-week-track"><span class="profile-week-bar" style="--bar-height:' + height + '%"></span></div><span class="profile-week-label">' + esc(week.label) + '</span><strong>' + week.count + '</strong></div>';
+  }).join("");
+  const chartDescription = weeks.map((week) => week.label + ": " + week.count + " activities").join(", ");
+  const rings =
+    profileRingMarkup("Focus today", focusMinutes + "m", (focusMinutes / dailyGoal) * 100, "#8584d8") +
+    profileRingMarkup("Tasks complete", tasks.length ? completedTasks + "/" + tasks.length : "—", tasks.length ? (completedTasks / tasks.length) * 100 : 0, "#e5a45a") +
+    profileRingMarkup("Practice accuracy", accuracy === null ? "—" : accuracy + "%", accuracy === null ? 0 : accuracy, "#f36b32");
+  const reviewed = attempts.length - correct;
   return '<div class="profile-content">' +
-    '<div class="profile-results-summary"><article class="profile-result-stat"><strong>' + attempts.length + '</strong><span>Total practice answers</span></article><article class="profile-result-stat"><strong>' + correct + '</strong><span>Correct answers</span></article><article class="profile-result-stat"><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></article></div>' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your saved record</p><h2>Previous practice results</h2><p class="small">Each entry reflects a saved practice answer, not a formal exam grade.</p></div><span class="tag">' + reviewed + ' to review</span></div>' + profileResultMarkup(attempts, 40) + '</article>' +
-    '</div>';
+    '<section class="profile-stat-section"><div class="profile-section-head"><div><p class="eyebrow">YOUR STUDY SNAPSHOT</p><h2>Learning statistics</h2><p class="small">Calculated from your saved study sessions, tasks and practice answers.</p></div></div>' +
+      '<div class="profile-ring-grid">' + rings + '</div>' +
+    '</section>' +
+    '<section class="card profile-panel profile-trend-panel"><div class="profile-section-head"><div><p class="eyebrow">CONSISTENCY</p><h2>Trend for the last 8 weeks</h2></div><span class="tag">' + windowItems.length + ' activities</span></div>' +
+      '<div class="profile-week-summary">' +
+        '<article><span>Top activity</span><strong>' + esc(topActivity) + '</strong></article>' +
+        '<article><span>Best day</span><strong>' + esc(bestDay) + '</strong></article>' +
+        '<article><span>Per week</span><strong>' + averagePerWeek + '</strong></article>' +
+      '</div>' +
+      '<div class="profile-weekly-chart" role="img" aria-label="' + esc(chartDescription) + '">' + chart + '</div>' +
+    '</section>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR SAVED RECORD</p><h2>Previous practice results</h2><p class="small">Each entry reflects a saved practice answer, not a formal exam grade.</p></div><span class="tag">' + reviewed + ' to review</span></div>' +
+      '<div class="profile-results-summary"><article class="profile-result-stat"><strong>' + attempts.length + '</strong><span>Total practice answers</span></article><article class="profile-result-stat"><strong>' + correct + '</strong><span>Correct answers</span></article><article class="profile-result-stat"><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></article></div>' +
+      profileResultMarkup(attempts, 40) +
+    '</article>' +
+  '</div>';
 }
 function profileActivity() {
   const items = profileActivityEntries();
@@ -1103,12 +1185,12 @@ function profileAbout() {
 }
 function profile() {
   const p = data.profile;
-  const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
+  const summary = [p.institution, p.department, p.programme].filter(Boolean).join(" · ");
   const joined = p.created_at || p.consent_at;
-  const joinedLabel = joined
-    ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone }).format(new Date(joined))
+  const joinedLabel = joined && Number.isFinite(Date.parse(joined))
+    ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone || "UTC" }).format(new Date(joined))
     : "Not available";
-  const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"], ["about", "Personal"], ["settings", "Settings"]];
+  const tabs = [["overview", "Learning"], ["results", "Statistics"], ["activity", "Activity"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
     '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
   ).join("") + '</nav>';
@@ -1121,19 +1203,20 @@ function profile() {
   return '<section class="page profile-page profile-page-v2">' +
     '<article class="profile-hero-card">' +
       '<div class="profile-hero-cover">' +
-        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><span class="profile-private-pill">' + icon("database") + ' Private account</span></div>' +
-        '<span class="profile-cover-orbit profile-cover-orbit-one" aria-hidden="true"></span>' +
-        '<span class="profile-cover-orbit profile-cover-orbit-two" aria-hidden="true"></span>' +
-        '<span class="profile-cover-glow" aria-hidden="true"></span>' +
+        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><div class="profile-cover-actions">' +
+          button(chatIcon("info"), "profile-tab", 'data-value="about" aria-label="About profile" title="About profile"', "profile-cover-action") +
+          button(chatIcon("settings"), "profile-tab", 'data-value="settings" aria-label="Profile settings" title="Profile settings"', "profile-cover-action") +
+        '</div></div>' +
+        '<span class="profile-cover-ridge profile-cover-ridge-back" aria-hidden="true"></span>' +
+        '<span class="profile-cover-ridge profile-cover-ridge-front" aria-hidden="true"></span>' +
       '</div>' +
       '<div class="profile-hero-main">' +
         '<div class="profile-avatar-stage">' + profileAvatarMarkup(p, "profile-avatar-hero") + '</div>' +
         '<div class="profile-hero-copy">' +
           '<div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div>' +
-          '<p class="profile-summary">' + (summary || "Your personal learning space") + '</p>' +
+          '<div class="profile-meta-row"><span>' + esc(summary || "Personal learning space") + '</span><span>Joined ' + esc(joinedLabel) + '</span></div>' +
+          '<p class="profile-summary">Your learning journey, study goals and progress in one place.</p>' +
           '<p class="profile-email">' + esc(user.email) + '</p>' +
-          '<div class="profile-meta-row"><span>' + icon("alarm") + ' Member since ' + joinedLabel + '</span><span>' + icon("check-circle") + ' Your records stay private</span></div>' +
-          button("Edit profile", "profile-tab", 'data-value="settings" aria-label="Edit profile details"', "profile-edit-button") +
         '</div>' +
       '</div>' +
     '</article>' +
