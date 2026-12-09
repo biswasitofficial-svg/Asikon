@@ -436,11 +436,12 @@ function chat() {
        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">'+navIcon("more")+'</span><span>More</span></button>' +
       '</nav>' +
       '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>'+navIcon("learn")+'</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
+      '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>'+modes+'</div>' +
       '<section class="chat-history" aria-label="Recent conversations">' +
        '<div class="chat-history-heading"><strong>Chats</strong><span>'+allSessions.length+' recent</span></div>' +
        '<label class="sr-only" for="chat-history-search">Search conversations</label><input id="chat-history-search" class="chat-history-search" type="search" placeholder="Search chats" autocomplete="off" hidden>' +
        '<div class="chat-history-list">'+(historyItems||'<p class="chat-history-empty">Your conversations will appear here.</p>')+'</div>' +
-       '<p class="chat-history-empty" hidden>No matching conversations.</p>' +
+       '<p class="chat-history-empty" data-search-empty hidden>No matching conversations.</p>' +
        '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>'+sessions+'</select>' +
       '</section>' +
       '<footer class="chat-drawer-footer">' +
@@ -1400,8 +1401,8 @@ root.addEventListener("input", (event) => {
     const query=event.target.value.trim().toLocaleLowerCase();
     let visible=0;
     root.querySelectorAll(".chat-history-item").forEach(item=>{const match=(item.dataset.search||"").includes(query);item.hidden=!match;if(match)visible++;});
-    const empty=root.querySelector(".chat-history-list .chat-history-empty");
-    if(empty)empty.hidden=visible>0;
+    const empty=root.querySelector("[data-search-empty]");
+    if(empty)empty.hidden=!query||visible>0;
     return;
   }
   const input = event.target.closest("#ai-message");
