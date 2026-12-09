@@ -54,6 +54,9 @@ jobs:
       - name: Production bundle startup smoke tests
         run: npm run test:production-startup
         working-directory: docs
+      - name: Cloudflare Worker runtime configuration regression tests
+        run: npm run test:cloudflare
+        working-directory: docs
       - name: PostgreSQL policies, transactions and account isolation
         run: npm run test:database
         working-directory: docs
