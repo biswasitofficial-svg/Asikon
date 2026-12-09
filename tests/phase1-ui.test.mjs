@@ -125,6 +125,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelectorAll('.bottom-nav').length,2);
   assert.ok(window.document.querySelector('#asikon-menu'),'The chat-only sidebar should be mounted on the Chat page.');
   assert.ok(window.document.querySelector('[data-action="voice-checkin"]'),'The voice-call action should remain in the Chat header.');
+  assert.equal(window.document.querySelectorAll('.simple-chat-header [data-action="chat-menu"]').length,1,'Only the Chat header menu button should open the sidebar.');
   await go('home');
   await go('more');
   assert.ok(window.document.querySelector('.more-page'));
