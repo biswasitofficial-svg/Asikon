@@ -5040,7 +5040,10 @@ body { color: var(--ink); }
   width:23px !important;
   height:23px !important;
 }
-#app-root dialog.app-menu-dialog {
+#app-root dialog.app-menu-dialog:not([open]) {
+  display:none !important;
+}
+#app-root dialog.app-menu-dialog[open] {
   display:flex !important;
   align-items:stretch !important;
   justify-content:flex-start !important;
@@ -5403,4 +5406,87 @@ body { color: var(--ink); }
   #app-root .simple-chat-header > [data-action="chat-menu"] { transform:translateX(-7px) !important; }
   #app-root .simple-chat-header .chat-header-actions { transform:translateX(7px) !important; }
   #app-root .call-asikon-logo { width:76px !important; height:76px !important; }
+}
+
+
+/* Chat drawer modal-state and icon corrections. The closed dialog must never paint over the chat page. */
+#app-root dialog.app-menu-dialog:not([open]) {
+  display:none !important;
+}
+#app-root dialog.app-menu-dialog[open] {
+  display:flex !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] {
+  border-color:rgba(76,201,128,.22) !important;
+  background:linear-gradient(100deg,rgba(20,118,74,.22),rgba(20,118,74,.055)) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon {
+  display:grid !important;
+  place-items:center !important;
+  color:#79dca0 !important;
+  background:rgba(20,118,74,.12) !important;
+  border:1px solid rgba(75,196,125,.16) !important;
+  border-radius:12px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .chat-drawer-nav-icon {
+  color:#b0f0c5 !important;
+  background:rgba(20,118,74,.22) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .home-svg-icons,
+#app-root .app-menu-dialog .chat-drawer-nav-icon .learning-medal-icons {
+  position:relative !important;
+  display:block !important;
+  width:24px !important;
+  height:24px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .home-svg-icon,
+#app-root .app-menu-dialog .chat-drawer-nav-icon .learning-medal-icon {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  background-color:currentColor !important;
+  -webkit-mask-position:center !important;
+  mask-position:center !important;
+  -webkit-mask-repeat:no-repeat !important;
+  mask-repeat:no-repeat !important;
+  -webkit-mask-size:contain !important;
+  mask-size:contain !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .home-svg-outline {
+  -webkit-mask-image:url("/assets/home-outline.svg") !important;
+  mask-image:url("/assets/home-outline.svg") !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .home-svg-filled {
+  display:none !important;
+  -webkit-mask-image:url("/assets/home-filled.svg") !important;
+  mask-image:url("/assets/home-filled.svg") !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .home-svg-outline {
+  display:none !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .home-svg-filled {
+  display:block !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .learning-medal-outline {
+  -webkit-mask-image:url("/assets/learning-medal-outline.svg") !important;
+  mask-image:url("/assets/learning-medal-outline.svg") !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon .learning-medal-filled {
+  display:none !important;
+  -webkit-mask-image:url("/assets/learning-medal-filled.svg") !important;
+  mask-image:url("/assets/learning-medal-filled.svg") !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .learning-medal-outline {
+  display:none !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .learning-medal-filled {
+  display:block !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon > svg .icon-fill {
+  fill:currentColor !important;
+  stroke:currentColor !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon > svg .icon-dot {
+  fill:#0b1710 !important;
+  stroke:none !important;
 }

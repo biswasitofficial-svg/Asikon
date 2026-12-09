@@ -106,3 +106,10 @@ assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
 console.log("Asikon original four-icon navigation, More drawer, Search/Settings, voice call, learning routes and authenticated AI endpoint checks passed.");
+
+
+/* Chat menu dialog is hidden until opened; its sidebar icons use the brand palette. */
+assert.match(css, /#app-root dialog\\.app-menu-dialog:not\\(\\[open\\]\\)\\s*\\{\\s*display:none !important;/);
+assert.match(css, /#app-root dialog\\.app-menu-dialog\\[open\\]\\s*\\{\\s*display:flex !important;/);
+assert.match(css, /chat-drawer-nav-icon \\.home-svg-icon/);
+assert.match(css, /chat-drawer-nav-icon > svg \\.icon-fill/);
