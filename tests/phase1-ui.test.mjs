@@ -249,7 +249,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-menu"]');
-  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/AI service is not connected/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hey, ready to learn\?/);assert.match(window.document.body.textContent,/Try a step-by-step explanation/);assert.match(window.document.body.textContent,/AI service is not connected/);
   assert.equal(window.document.querySelector('.ai-chat-mode-switch'),null);
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
   await click('[data-action="voice-checkin"]');
