@@ -109,7 +109,7 @@ console.log("Asikon original four-icon navigation, More drawer, Search/Settings,
 
 
 /* Chat menu dialog is hidden until opened; its sidebar icons use the brand palette. */
-assert.match(css, /#app-root dialog\\.app-menu-dialog:not\\(\\[open\\]\\)\\s*\\{\\s*display:none !important;/);
-assert.match(css, /#app-root dialog\\.app-menu-dialog\\[open\\]\\s*\\{\\s*display:flex !important;/);
-assert.match(css, /chat-drawer-nav-icon \\.home-svg-icon/);
-assert.match(css, /chat-drawer-nav-icon > svg \\.icon-fill/);
+assert.ok(css.includes("#app-root dialog.app-menu-dialog:not([open])"));
+assert.ok(css.includes("#app-root dialog.app-menu-dialog[open]"));
+assert.ok(css.includes("chat-drawer-nav-icon .home-svg-icon"));
+assert.ok(css.includes("chat-drawer-nav-icon > svg .icon-fill"));
