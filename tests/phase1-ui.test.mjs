@@ -110,6 +110,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-filled'));
   assert.ok(window.document.querySelector('.profile-icon .profile-svg-icon'));
+  console.log("DEBUG_HOME_CHECKIN", window.document.querySelector('.home-checkin')?.outerHTML, window.document.querySelector('#main')?.innerHTML?.slice(-1200));
   assert.ok(window.document.querySelector('.home-checkin .bell-svg-icon'));
   assert.ok(window.document.querySelector('.home-teacher .like-svg-icon'));
   assert.ok(window.document.querySelector('.home-overview'));
