@@ -141,7 +141,32 @@ const title = {
   more: "More",
   profile: "Profile",
 };
-const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
+const iconShapes = {
+  "alarm": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M5 3 3 5m16-2 2 2M12 2v2"/>',
+  "arrow-counter-clockwise": '<path d="M3 11a9 9 0 1 1 2.6 6.4M3 4v7h7"/>',
+  "caret-down": '<path d="m6 9 6 6 6-6"/>',
+  "chart-bar": '<path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/>',
+  "chart-line": '<path d="M3 19V5m0 14h18M5 15l4-4 3 2 6-7 2 2"/>',
+  "chat-centered-text": '<path d="M20 11.5a8 8 0 0 1-8 8 8.8 8.8 0 0 1-3.1-.6L4 20l1.2-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/>',
+  "chats-circle": '<path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.1-.6L4 21l1.4-4.1A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
+  "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/>',
+  "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>',
+  "file-text": '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  "house": '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  "list": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  "notebook": '<path d="M6 3h13v18H6zM3 7h3m-3 5h3m-3 5h3M10 8h5m-5 4h5"/>',
+  "paper-plane-tilt": '<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>',
+  "pencil-simple": '<path d="m4 16.5 11.8-11.8a2.1 2.1 0 0 1 3 3L7 19.5 3 21zM14 6l4 4"/>',
+  "phone": '<path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/>',
+  "play": '<path d="m8 5 12 7-12 7z"/>',
+  "user-circle": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/>',
+  "sparkles": '<path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'
+};
+const icon = (name) => {
+  const key = String(name || "sparkles").toLowerCase();
+  const paths = iconShapes[key] || iconShapes.sparkles;
+  return '<svg class="icon icon-svg i-' + key.replace(/[^a-z0-9-]/g, '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+};
 const chatIcon = (name) => {
   const shapes = {
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -219,25 +244,16 @@ function selectedQuestion() {
 }
 function shell(content, ready = true) {
   const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
+  const activeRoute = routeName(location.hash);
+  const activeNav = ["dashboard", "profile", "more"].includes(activeRoute)
+    ? "more"
+    : ["home", "learn", "chat"].includes(activeRoute) ? activeRoute : "home";
   const navigation = user && data?.profile
-    ? isAiChat
-      ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
-        '<form class="composer bottom-chat-composer" data-form="ai">' +
-        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
-        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
-        '</form></nav>'
-      : (() => {
-          const activeRoute = routeName(location.hash);
-          const activeNav = ["dashboard", "profile", "more"].includes(activeRoute) ? "more" : activeRoute === "learn" ? "learn" : "home";
-          return '<nav class="bottom-nav" aria-label="Main navigation">' +
-            ["home", "learn", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-              (activeNav === route ? 'aria-current="page"' : '') +
-              '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-            '</nav>';
-        })()
+    ? '<nav class="bottom-nav" aria-label="Main navigation">' +
+      ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+        (activeNav === route ? 'aria-current="page"' : '') +
+        '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+      '</nav>'
     : "";
   const profileButton = user && data?.profile
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
@@ -454,7 +470,17 @@ function chat() {
       '</footer>' +
      '</section></dialog>' +
     voiceDialog() +
-    content + '</section>';
+    content +
+    (isAi
+      ? '<form class="composer chat-page-composer" data-form="ai">' +
+        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
+        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+        '</form>'
+      : "") +
+    '</section>';
 }
 function safeChatImageUrl(source) {
   try {
