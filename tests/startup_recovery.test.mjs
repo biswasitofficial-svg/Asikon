@@ -96,5 +96,6 @@ test('service worker and app entry receive one automatic content-derived cache k
  assert.ok(sw.includes('asikon-shell-__BUILD_ID__'),'service-worker cache must use the same build-time hash');
  assert.ok(sw.includes('phase1.js?v=__BUILD_ID__'),'service worker must pre-cache the same hashed app bundle');
  assert.ok(build.includes('createHash("sha256")'),'build must derive cache versions from bundle contents');
+ assert.ok(build.includes('path.join(output, "phase1.css")'),'build hash must include the stylesheet contents');
  assert.ok(build.includes('replaceAll("__BUILD_ID__"'),'build must inject the hash into runtime files');
 });
