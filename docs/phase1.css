@@ -3902,3 +3902,58 @@ body { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   #app-root .bottom-nav *, #app-root .chat-page *, #app-root .app-menu-dialog *, #app-root .search-page *, #app-root .settings-page * { transition: none !important; animation: none !important; }
 }
+
+
+/* Blue Dot voice-call reference and keyboard-safe visibility states. */
+#app-root dialog.voice-checkin-dialog[open] { color: #f4faff !important; background: #043e70 !important; }
+#app-root .call-page {
+  background:
+    radial-gradient(ellipse 105% 55% at 48% -8%, rgba(91,190,230,.48) 0%, rgba(27,117,177,.28) 38%, transparent 75%),
+    radial-gradient(ellipse 88% 65% at 0% 82%, rgba(21,122,183,.42), transparent 72%),
+    radial-gradient(ellipse 86% 62% at 100% 62%, rgba(4,57,119,.68), transparent 76%),
+    linear-gradient(155deg, #1684ad 0%, #06699f 38%, #064b86 68%, #032d61 100%) !important;
+}
+#app-root .call-topbar { grid-template-columns: 46px 1fr 46px !important; }
+#app-root .call-brand-lockup, #app-root .call-private { display: none !important; }
+#app-root .call-fullscreen-button {
+  border-color: rgba(255,255,255,.12) !important; color: #fff !important;
+  background: rgba(255,255,255,.14) !important;
+}
+#app-root .dot-call-avatar {
+  border-color: rgba(255,255,255,.38) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.28), rgba(255,255,255,.12)) !important;
+  box-shadow: 0 16px 42px rgba(0,20,55,.22), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+#app-root .dot-call-identity h2 { color: #fff !important; }
+#app-root .dot-call-identity p { color: rgba(238,248,255,.72) !important; }
+#app-root .call-timer { color: #fff !important; text-shadow: 0 5px 22px rgba(0,24,60,.2) !important; }
+#app-root .call-status-line > span { color: #c6eaff !important; }
+#app-root .call-status-line p { color: rgba(230,244,255,.78) !important; }
+#app-root .call-active-controls { margin-bottom: max(22px, env(safe-area-inset-bottom)) !important; }
+#app-root .call-control-button {
+  border-color: rgba(255,255,255,.18) !important; color: #fff !important;
+  background: rgba(9,55,111,.48) !important; box-shadow: 0 10px 28px rgba(0,19,53,.24), inset 0 1px 0 rgba(255,255,255,.13) !important;
+}
+#app-root .call-speaker-button {
+  border-color: rgba(255,255,255,.8) !important; color: #111 !important; background: #fff !important;
+  box-shadow: 0 10px 30px rgba(0,18,48,.2), inset 0 1px 0 #fff !important;
+}
+#app-root .call-speaker-button.is-off { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: rgba(9,55,111,.48) !important; }
+#app-root .call-end-button { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: #e02f38 !important; }
+#app-root .call-mute-button.is-muted { border-color: rgba(255,255,255,.35) !important; color: #fff !important; background: rgba(100,26,49,.82) !important; }
+#app-root .call-privacy-note { color: rgba(235,247,255,.82) !important; }
+#app-root .call-lock-icon { color: #e3f4ff !important; background: rgba(255,255,255,.16) !important; }
+#app-root .call-consent { border-color: rgba(255,255,255,.2) !important; background: rgba(255,255,255,.1) !important; }
+#app-root .call-consent .check-label, #app-root .call-summary-panel .check-label { color: rgba(245,250,255,.92) !important; }
+#app-root .call-consent input, #app-root .call-summary-panel input { accent-color: #8bd7ff !important; }
+#app-root .call-start-button {
+  border-color: rgba(255,255,255,.5) !important; color: #07365d !important;
+  background: linear-gradient(135deg, #f5fbff 0%, #a8e0ff 55%, #68bde9 100%) !important;
+}
+#app-root .call-summary-panel { border-color: rgba(180,224,255,.24) !important; background: rgba(0,25,60,.72) !important; }
+#app-root .call-summary-heading span { color: #9edcff !important; }
+#app-root .call-summary-panel label { color: #e0f2ff !important; }
+#app-root .call-summary-panel textarea { border-color: rgba(255,255,255,.2) !important; color: #fff !important; background: rgba(0,16,44,.42) !important; }
+#app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-status-line { display: none !important; }
+#app-root .settings-page [hidden], #app-root .search-page [hidden] { display: none !important; }
+#app-root .bottom-nav > button[aria-expanded="true"] .nav-icon { background: #303030 !important; color: #fff !important; }

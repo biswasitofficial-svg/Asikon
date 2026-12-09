@@ -257,7 +257,7 @@ function shell(content, ready = true) {
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
     '<a id="nav-home" href="#home" aria-label="Home" ' + (activeNav === "home" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("home") + '</span><span class="nav-label">Home</span></a>' +
     '<a id="nav-chat" href="#chat" aria-label="Dot" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + dotMark() + '</span><span class="nav-label">Dot</span></a>' +
-    '<button type="button" id="nav-more" data-action="open-menu" aria-label="More" aria-haspopup="dialog" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></button>' +
+    '<button type="button" id="nav-more" data-action="open-menu" aria-label="More" aria-haspopup="dialog" aria-expanded="false" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></button>' +
     '</nav>';
   const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
     '<form class="composer bottom-chat-composer" data-form="ai">' +
@@ -603,6 +603,7 @@ function openMenu() {
   const dialog = document.getElementById("asikon-menu");
   if (!dialog) return;
   if (!dialog.open) dialog.showModal();
+  document.getElementById("nav-more")?.setAttribute("aria-expanded", "true");
   if (["chat", "search"].includes(data?._route)) return;
   const owner = user?.id;
   routeCache.get("chat", detailLimit).then(next => {
@@ -1000,9 +1001,9 @@ root.addEventListener("click", (event) => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
     if (action === "open-menu" || action === "chat-menu") { openMenu(); return; }
-    if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); return; }
-    if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); searchQuery = ""; navigate("search"); return; }
-    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); settingsQuery = ""; navigate("settings"); return; }
+    if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); return; }
+    if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); searchQuery = ""; navigate("search"); return; }
+    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); settingsQuery = ""; navigate("settings"); return; }
     if (action === "close-search" || action === "close-settings") { navigate(menuReturnRoute || "home"); return; }
     if (action === "settings-info") { notify("Your profile and learning records stay with your signed-in Asikon account. Export or delete them from your account settings."); return; }
     if (action === "settings-open") {
@@ -1202,8 +1203,6 @@ root.addEventListener("click", (event) => {
       render();
       return;
     }
-    if (action === "chat-menu") { const search=document.getElementById("chat-history-search");if(search){search.value="";search.hidden=true;}document.getElementById("chat-sidebar").showModal();return; }
-    if (action === "close-chat-menu") { document.getElementById("chat-sidebar").close(); return; }
     if (action === "menu-route") {
       const route = node.dataset.route;
       document.getElementById("asikon-menu")?.close();
