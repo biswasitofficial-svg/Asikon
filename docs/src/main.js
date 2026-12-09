@@ -455,6 +455,163 @@ function chat() {
     content +
     '</section>';
 }
+function safeChatImageUrl(source) {
+  try {
+    const url = new URL(source, location.origin);
+    if (url.protocol !== "https:" && url.origin !== location.origin) return "";
+    return url.href;
+  } catch { return ""; }
+}
+function renderChatText(text) {
+  const pattern = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g;
+  let output = "", cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    output += esc(text.slice(cursor, match.index)).replace(/\n/g, "<br>");
+    const src = safeChatImageUrl(match[2]);
+    output += src ? '<figure class="chat-image"><img src="' + esc(src) + '" alt="' + esc(match[1] || "Image shared in chat") + '" loading="lazy"></figure>' : esc(match[0]);
+    cursor = match.index + match[0].length;
+  }
+  output += esc(text.slice(cursor)).replace(/\n/g, "<br>");
+  return output ? '<div class="chat-text">' + output + '</div>' : "";
+}
+function renderChatContent(content) {
+  const source = String(content || "");
+  const fence = /```([a-zA-Z0-9_+.-]*)[ \t]*\n([\s\S]*?)```/g;
+  let output = "", cursor = 0;
+  for (const match of source.matchAll(fence)) {
+    output += renderChatText(source.slice(cursor, match.index));
+    const language = match[1] || "Plain text";
+    const code = match[2].replace(/\n$/, "");
+    output += '<section class="chat-code-card"><header><span class="chat-code-mark" aria-hidden="true">&lt;/&gt;</span><span class="chat-code-language">' + esc(language) + '</span>' +
+      button(chatIcon("copy"), "copy-code", 'aria-label="Copy code" title="Copy code"', "chat-copy-button") +
+      '</header><pre><code>' + esc(code) + '</code></pre></section>';
+    cursor = match.index + match[0].length;
+  }
+  output += renderChatText(source.slice(cursor));
+  return output;
+}
+function renderChatMessage(message) {
+  const mine = message.role === "user";
+  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + '</div></article>';
+}
+function aiChatPanel() {
+  if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const conversation = messages.length
+    ? messages.map(renderChatMessage).join("")
+    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+  return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
+    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
+    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
+    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+}
+function focusClock(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+function focusCard(state, savedSeconds = 0) {
+  const left = remainingSeconds(state.timer);
+  const running = state.timer?.endsAt != null && left > 0;
+  return card("Focus timer", '<p class="small">25 minutes. Completed sessions sync across your signed-in devices. Saved focus time · ' + Math.floor(savedSeconds / 60) + ' min.</p>' +
+    '<p class="focus-clock" data-focus-clock role="timer">' + focusClock(left) + '</p><div class="task-actions">' +
+    button(running ? "Pause focus" : state.timer ? "Resume focus" : "Start focus", "focus-toggle", left === 0 ? "disabled" : "", "primary") +
+    button("Save session", "focus-save", !state.timer ? "disabled" : "") + '</div>');
+}
+function personalTasksCard(tasks) {
+  const rows = tasks.map((task) => '<div class="group-row"><span>' + esc(task.title) +
+    (task.due_date ? ' <small>' + esc(task.due_date) + '</small>' : '') + '</span>' +
+    button(task.status === "completed" ? "Reopen" : "Mark done", "personal-task-toggle", 'data-id="' + esc(task.id) + '" data-status="' + (task.status === "completed" ? "planned" : "completed") + '"') +
+    button("Remove", "personal-task-remove", 'data-id="' + esc(task.id) + '"') + '</div>').join("");
+  return card("Personal tasks", '<p class="small">Your tasks are saved to your Asikon account and sync across devices.</p>' +
+    '<form class="stack" data-form="personal-task">' +
+    field("Task title", "title", "", "text", 'required minlength="3" maxlength="240"') +
+    field("Due date (optional)", "due_date", "", "date") + '<button class="primary">Add task</button></form>' + rows);
+}
+function reflectionCard() {
+  const recent = data.notes.filter((note) => note.content.startsWith(reflectionPrefix)).slice(0, 5);
+  return card("Study reflection", '<form class="stack" data-form="reflection"><label>What did you learn?<textarea name="learned" maxlength="400"></textarea></label><label>What was challenging?<textarea name="challenge" maxlength="400"></textarea></label><button class="primary">Save reflection</button></form>' +
+    recent.map((r) => '<p class="preserve">' + esc(r.content.slice(reflectionPrefix.length)) + ' <small>' + dateLabel(r.created_at) + '</small></p>').join(""));
+}
+function teacherPanel() {
+ const teachers=data.teachers||[], links=data.teacher_links||[], reports=data.shared_reports||[], reviews=data.teacher_reviews||[];
+ const mine=links.filter(l=>l.user_id===user.id);
+ const teacher=teachers.some(t=>t.user_id===user.id&&t.verified);
+ const teacherName=id=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ const linkForm=teachers.filter(t=>t.user_id!==user.id&&!mine.some(l=>l.teacher_id===t.user_id));
+ return '<section class="teacher-workspace"><h2>Teacher support</h2><p class="small">Share only the report you choose. Your private conversations and full learning record stay private. Account verification is managed by the study administrator.</p>' +
+ (linkForm.length ? '<form data-form="teacher-link" class="card stack"><label>Choose a verified teacher<select name="teacher_id" required>'+linkForm.map(t=>'<option value="'+esc(t.user_id)+'">'+esc(t.display_name)+'</option>').join("")+'</select></label><label class="check-label"><input type="checkbox" name="consent" required> I agree to share reports I explicitly submit with this teacher.</label><button class="primary">Connect teacher</button></form>' : (!mine.length?empty("No verified teacher is available yet. Your learning records have not been shared."):"")) +
+ mine.map(l=>'<article class="card stack"><div class="section-head"><h3>'+esc(teacherName(l.teacher_id))+'</h3>'+button("Revoke sharing","revoke-teacher",'data-id="'+esc(l.id)+'"')+'</div><p class="small">Revoking removes shared reports and reviews from this link.</p><form data-form="share-report" class="stack"><input type="hidden" name="link_id" value="'+esc(l.id)+'"><label>Report to share<textarea name="content" minlength="10" maxlength="4000" required rows="4" placeholder="Describe the problem, learning evidence and proposed next task."></textarea></label><button>Share this report</button></form></article>').join("") +
+ card("Your feedback",reviews.filter(r=>r.user_id===user.id).map(r=>'<article class="group-row"><div><strong>'+esc(teacherName(r.teacher_id))+' · '+r.total_score+'/10</strong><p>'+esc(r.feedback)+'</p><p class="small">'+dateLabel(r.created_at)+'</p></div></article>').join("")||empty("No teacher review yet.")) +
+ (teacher ? card("Reports awaiting your review",reports.filter(r=>r.user_id!==user.id&&!reviews.some(v=>v.report_id===r.id)).map(r=>'<article class="teacher-report"><p class="preserve">'+esc(r.content)+'</p><form data-form="teacher-review" class="stack"><input type="hidden" name="report_id" value="'+esc(r.id)+'"><input type="hidden" name="student_id" value="'+esc(r.user_id)+'">'+[["identification","Weak-topic identification"],["relevance","Feedback relevance"],["accuracy","Recommendation accuracy"],["personalization","Personalization"],["safety","Safety and appropriateness"]].map(([key,label])=>'<label>'+label+'<select name="'+key+'" required><option value="">Choose score</option><option value="0">0 · Needs correction</option><option value="1">1 · Partly suitable</option><option value="2">2 · Suitable</option></select></label>').join("")+'<label>Feedback<textarea name="feedback" required minlength="3" maxlength="2000"></textarea></label><button class="primary">Save independent review</button></form></article>').join("")||empty("No shared reports are awaiting review.")) : '') + '</section>';
+}
+function revisionPanel() {
+ const latest=new Map();
+ [...data.attempts].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).forEach(a=>latest.set(a.topic_id+":"+a.question_id,a));
+ const unresolved=[...latest.values()].filter(a=>!a.correct);
+ return '<p class="small">Your latest incorrect answers, with the original explanation. A correct retry clears that question from this list. These are practice signals, not a mastery diagnosis.</p>' + (unresolved.map(a=>{
+ const topic=data.topics.find(t=>t.id===a.topic_id),q=data.practice_questions.find(q=>q.id===a.question_id);
+ return card(topic?.title||"Practice topic",'<p>'+esc(q?.prompt||"Review your saved answer")+'</p><p class="small">Your answer: '+esc(a.answer||"")+'</p><p>'+esc(q?.explanation||"Ask your tutor to help review this answer.")+'</p><p class="small">Suggested review: '+dateLabel(new Date(Date.parse(a.created_at)+86400000).toISOString())+'</p>'+button("Try again","topic",'data-id="'+esc(a.topic_id)+'"'));
+ }).join("")||empty("No unresolved practice answers. Keep checking your understanding over time."));
+}
+function dashboard() {
+  const focus = studyState(localStorage, user.id);
+  const focusSeconds = (data.focus_sessions || []).reduce((sum, item) => sum + item.duration_seconds, 0);
+  const completed = data.home_summary?.completed_tasks ?? data.tasks.filter((task) => task.status === "completed").length;
+  const openTasks = data.tasks.filter((task) => task.status !== "completed");
+  const orderedTasks = [...data.tasks].sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const completedCheckins = data.checkins.filter((checkin) => checkin.status === "completed").length;
+  let content = "";
+  if (dashboardTab === "teacher") {content=teacherPanel();}
+  else if (dashboardTab === "planning") {
+    content =
+      '<div class="dashboard-panel-head"><div><p class="eyebrow">Your plan</p><h2>Planning</h2><p class="small">Tasks and focus sessions.</p></div>' +
+      button("Build today’s plan", "plan", "", "primary") + '</div>' +
+      focusCard(focus, focusSeconds) + personalTasksCard(data.tasks.filter((task) => task.source_key?.startsWith("personal:"))) + reflectionCard() +
+      (orderedTasks.length ? orderedTasks.map(taskMarkup).join("") : empty("No tasks yet. Build your first daily plan from your courses and topics.")) +
+      card("A gentle reminder", '<p>' + (data.profile.reminder_enabled ? "Your check-in reminder is set for " + esc(data.profile.checkin_time.slice(0, 5)) : "Your daily reminder is currently paused.") + '.</p><p class="small">You can change the time and timezone in Profile.</p>' + button("Open profile settings", "go", 'data-route="profile"')) ;
+  } else if (dashboardTab === "progress") {
+    const knowledge = data.topics.map((topic) => {
+      const state = topicEvidence(topic, data.attempts);
+      return '<details class="evidence-row"><summary><span>' + esc(topic.title) + '</span><span class="tag">' + state.label + '</span></summary>' +
+        (state.evidence.length ? state.evidence.slice(0, 5).map((attempt) =>
+          '<p>' + (attempt.correct ? "Correct" : "Needs another look") + ' · ' + dateLabel(attempt.created_at) + '<br><span class="small">Your answer · ' + esc(attempt.answer) + '</span></p>'
+        ).join("") : empty("No scored evidence yet.")) +
+        '<p class="small">Repeated practice on different days provides stronger evidence.</p></details>';
+    }).join("");
+    const history = data.activity_events.filter((event) => event.kind !== "legacy_import").slice(0, 20).map((event) =>
+      '<div class="group-row"><span>' + esc(event.kind.replaceAll("_", " ")) + '</span><span class="small">' + dateLabel(event.created_at) + '</span></div>'
+    ).join("");
+    content =
+      '<div class="metric-grid dashboard-metrics">' +
+        '<article class="card metric"><strong>' + data.attempts.length + '</strong><span>Practice answers</span></article>' +
+        '<article class="card metric"><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+        '<article class="card metric"><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></article>' +
+        '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
+      '</div>' +
+      card("Study time and accuracy",
+        '<p>Saved focus time: ' + Math.floor(focusSeconds / 60) + ' min</p><p>Practice accuracy: ' +
+        (data.attempts.length ? Math.round(100 * data.attempts.filter((a) => a.correct).length / data.attempts.length) + "%" : "Not enough practice yet") + '</p>') +
+      card("Your weekly report", '<p>In the last seven days: ' + data.attempts.filter(a=>Date.parse(a.created_at)>=Date.now()-7*86400000).length + ' practice answers, ' + data.checkins.filter(c=>c.status==="completed"&&Date.parse(c.completed_at)>=Date.now()-7*86400000).length + ' completed check-ins, and ' + Math.floor((data.focus_sessions || []).filter(f=>Date.parse(f.completed_at)>=Date.now()-7*86400000).reduce((sum,f)=>sum+f.duration_seconds,0)/60) + ' saved focus minutes.</p><p class="small">Activity describes participation. It does not by itself establish learning gains.</p>') +
+      card("Experimental academic risk", '<p class="small">Insufficient evidence for a validated personal risk estimate. OULAD benchmark inputs and your live app activity have not been validated as equivalent.</p><a href="/research.html">View the separate research experiments</a>') +
+      card("Your knowledge map", '<p class="small">Labels summarize recorded practice. They are provisional and do not measure mastery.</p>' + (knowledge || empty("Add a topic in Learning to start your map."))) +
+      card("Recent activity", history || empty("Practice, task completions and check-ins will appear here.")) +
+      '<p class="small subtitle">Research-model experiments remain separate in the <a href="/research.html">research workspace</a>.</p>';
+  } else {
+    const nextTask = openTasks.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+    content =
+      '' +
+      '<div class="metric-grid dashboard-metrics">' +
+        '<article class="card metric"><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+        '<article class="card metric"><strong>' + activeDays() + '</strong><span>Active days this week</span></article>' +
+        '<article class="card metric"><strong>' + data.attempts.length + '</strong><span>Practice answers</span></article>' +
+        '<article class="card metric"><strong>' + completedCheckins + '</strong><span>Completed check-ins</span></article>' +
+      '</div>' +
+      card("Your next step", (nextTask ? '<p class="next-task-title">' + esc(nextTask.title) + '</p><p class="small">' + esc(nextTask.reason) + '</p>' : '<p>Your plan is clear. Add a course or topic when you are ready.</p>') + button("Open planning", "dashboard-tab", 'data-value="planning"')) +
+      card("Study activity", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
+  }
+  return '<section class="page dashboard-page">' +
+    tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
+    '<div class="dashboard-content">' + content + '</div></section>';
+}
+
 function moreTile(label, description, glyph, route, tab = "", voice = false) {
   const content = '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
     '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
