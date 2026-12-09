@@ -261,7 +261,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-menu"]');
   await click('[data-action="chat-mode"][data-value="checkin"]');
-  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,3,'Daily Check-in should show the three-icon navigation');
+  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,4,'Daily Check-in should show the four-icon navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer.');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
