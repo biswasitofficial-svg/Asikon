@@ -4999,3 +4999,284 @@ body { color: var(--ink); }
   #app-root .more-page .more-tile:hover,
   #app-root .more-page .more-tile:active { transform:none !important; }
 }
+
+
+/* Chat header and left navigation drawer — Asikon brand-aligned polish. */
+#app-root .simple-chat-header {
+  grid-template-columns:44px minmax(0,1fr) 44px !important;
+  gap:8px !important;
+  padding-inline:0 !important;
+  overflow:visible !important;
+}
+#app-root .simple-chat-header > [data-action="chat-menu"] {
+  justify-self:start !important;
+  transform:translateX(-5px);
+}
+#app-root .simple-chat-header .chat-header-title {
+  justify-self:center !important;
+  min-width:0;
+}
+#app-root .simple-chat-header .chat-header-title h1 {
+  color:#f4fbf6 !important;
+  font-size:1.12rem !important;
+  font-weight:720 !important;
+  letter-spacing:-.035em !important;
+}
+#app-root .simple-chat-header .chat-header-actions {
+  justify-self:end !important;
+  transform:translateX(5px);
+}
+#app-root .simple-chat-header .chat-round-button {
+  width:46px !important;
+  height:46px !important;
+  min-height:46px !important;
+  border-color:rgba(255,255,255,.13) !important;
+  background:rgba(38,40,39,.86) !important;
+  box-shadow:0 6px 20px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(145%) !important;
+  backdrop-filter:blur(24px) saturate(145%) !important;
+}
+#app-root .simple-chat-header .chat-round-button .chat-svg-icon {
+  width:23px !important;
+  height:23px !important;
+}
+#app-root dialog.app-menu-dialog {
+  display:flex !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  background:transparent !important;
+}
+#app-root dialog.app-menu-dialog::backdrop {
+  background:rgba(0,0,0,.48) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(140%) !important;
+  backdrop-filter:blur(26px) saturate(140%) !important;
+}
+#app-root .app-menu-dialog .chat-drawer {
+  width:min(88vw,390px) !important;
+  max-width:390px !important;
+  height:100dvh !important;
+  max-height:100dvh !important;
+  padding:max(25px,env(safe-area-inset-top)) 21px max(15px,env(safe-area-inset-bottom)) !important;
+  border-right:1px solid rgba(87,210,139,.18) !important;
+  border-radius:0 25px 25px 0 !important;
+  background:
+    radial-gradient(ellipse 105% 45% at 0 0,rgba(31,132,78,.18),transparent 72%),
+    linear-gradient(160deg,rgba(20,27,22,.94),rgba(5,8,6,.91)) !important;
+  box-shadow:22px 0 70px rgba(0,0,0,.46),inset -1px 0 0 rgba(255,255,255,.035) !important;
+  -webkit-backdrop-filter:blur(44px) saturate(160%) !important;
+  backdrop-filter:blur(44px) saturate(160%) !important;
+  overscroll-behavior:contain;
+}
+#app-root .app-menu-dialog .chat-drawer-header {
+  min-height:58px !important;
+  margin-bottom:22px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-brand strong {
+  color:#f4fff7 !important;
+  font-size:1.32rem !important;
+  font-weight:760 !important;
+  letter-spacing:-.045em !important;
+}
+#app-root .app-menu-dialog .chat-drawer-brand span {
+  color:#8fcba7 !important;
+  font-size:.68rem !important;
+  font-weight:600 !important;
+  letter-spacing:.105em !important;
+  text-transform:uppercase;
+}
+#app-root .app-menu-dialog .chat-drawer-close {
+  width:43px !important;
+  min-width:43px !important;
+  height:43px !important;
+  min-height:43px !important;
+  border-color:rgba(255,255,255,.14) !important;
+  color:#f3fff7 !important;
+  background:rgba(255,255,255,.085) !important;
+  -webkit-backdrop-filter:blur(20px) !important;
+  backdrop-filter:blur(20px) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-primary {
+  gap:5px !important;
+  margin-bottom:17px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item {
+  min-height:58px !important;
+  padding:6px 12px !important;
+  gap:15px !important;
+  border:1px solid transparent !important;
+  border-radius:16px !important;
+  color:#eaf3ed !important;
+  font-size:1.02rem !important;
+  font-weight:620 !important;
+  letter-spacing:-.018em !important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item:active {
+  transform:scale(.985);
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] {
+  border-color:rgba(76,201,128,.22) !important;
+  color:#f1fff6 !important;
+  background:linear-gradient(100deg,rgba(20,118,74,.24),rgba(20,118,74,.06)) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon {
+  flex:0 0 38px !important;
+  width:38px !important;
+  height:38px !important;
+  border:1px solid rgba(75,196,125,.14);
+  border-radius:13px;
+  color:#65d99a !important;
+  background:rgba(20,118,74,.12);
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon > svg {
+  width:23px !important;
+  height:23px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-learning {
+  min-height:50px !important;
+  margin:0 0 18px !important;
+  padding:0 13px !important;
+  border-color:rgba(80,189,122,.19) !important;
+  border-radius:15px !important;
+  color:#e4f5e9 !important;
+  background:rgba(16,85,49,.16) !important;
+  font-size:.88rem !important;
+  font-weight:600 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-learning > span:first-child {
+  color:#65d99a !important;
+}
+#app-root .app-menu-dialog .chat-drawer-section-label {
+  margin:0 0 3px !important;
+  color:#83b996 !important;
+  font-size:.68rem !important;
+  font-weight:750 !important;
+  letter-spacing:.12em !important;
+  text-transform:uppercase;
+}
+#app-root .app-menu-dialog .chat-drawer-modes .chat-sidebar-item {
+  min-height:36px !important;
+  padding:0 13px !important;
+  border-color:rgba(105,186,132,.17) !important;
+  border-radius:999px !important;
+  color:#d9e9df !important;
+  background:rgba(255,255,255,.045) !important;
+  font-size:.73rem !important;
+  font-weight:620 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-modes .chat-sidebar-item[aria-pressed="true"] {
+  border-color:rgba(69,196,124,.32) !important;
+  color:#c5f5d6 !important;
+  background:rgba(20,118,74,.19) !important;
+}
+#app-root .app-menu-dialog .chat-history-heading {
+  margin:7px 0 11px !important;
+}
+#app-root .app-menu-dialog .chat-history-heading strong {
+  color:#f2faf5 !important;
+  font-size:1rem !important;
+  font-weight:730 !important;
+  letter-spacing:-.02em !important;
+}
+#app-root .app-menu-dialog .chat-history-heading span {
+  color:#86a994 !important;
+  font-size:.7rem !important;
+  font-weight:600 !important;
+}
+#app-root .app-menu-dialog .chat-history-list {
+  gap:4px !important;
+  padding-right:3px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(91,180,120,.35) transparent;
+}
+#app-root .app-menu-dialog .chat-history-item {
+  min-height:52px !important;
+  padding:9px 11px !important;
+  border:1px solid transparent !important;
+  border-radius:12px !important;
+}
+#app-root .app-menu-dialog .chat-history-item:hover,
+#app-root .app-menu-dialog .chat-history-item[aria-current="true"] {
+  border-color:rgba(86,179,119,.14) !important;
+  background:rgba(255,255,255,.045) !important;
+}
+#app-root .app-menu-dialog .chat-history-title {
+  color:#e9f2ec !important;
+  font-size:.84rem !important;
+  font-weight:560 !important;
+  line-height:1.35 !important;
+}
+#app-root .app-menu-dialog .chat-history-meta {
+  color:#87a390 !important;
+  font-size:.68rem !important;
+  font-weight:540 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-footer {
+  position:sticky !important;
+  bottom:0 !important;
+  z-index:4 !important;
+  gap:10px !important;
+  margin-top:12px !important;
+  padding:14px 0 max(8px,env(safe-area-inset-bottom)) !important;
+  border-top:1px solid rgba(90,174,117,.16) !important;
+  background:rgba(5,10,7,.72) !important;
+  -webkit-backdrop-filter:blur(32px) saturate(150%) !important;
+  backdrop-filter:blur(32px) saturate(150%) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-new {
+  min-width:112px !important;
+  min-height:48px !important;
+  padding:0 16px !important;
+  border:1px solid rgba(105,229,157,.25) !important;
+  color:#f1fff6 !important;
+  background:linear-gradient(130deg,#0b4b30,#147d4c 62%,#15965b) !important;
+  box-shadow:0 8px 22px rgba(9,106,59,.25),inset 0 1px 0 rgba(255,255,255,.15) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-new .chat-svg-icon {
+  color:#b5f4ce !important;
+}
+#app-root .app-menu-dialog .chat-drawer-tools {
+  gap:7px !important;
+  min-height:50px !important;
+  padding:4px 6px !important;
+  border-color:rgba(95,186,127,.18) !important;
+  background:rgba(12,39,23,.38) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05) !important;
+  -webkit-backdrop-filter:blur(30px) saturate(155%) !important;
+  backdrop-filter:blur(30px) saturate(155%) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-tool {
+  width:42px !important;
+  min-width:42px !important;
+  height:42px !important;
+  min-height:42px !important;
+  border:1px solid rgba(80,190,122,.12) !important;
+  color:#70dfa1 !important;
+  background:rgba(20,118,74,.11) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-tool .chat-svg-icon {
+  width:21px !important;
+  height:21px !important;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #app-root .app-menu-dialog[open] .chat-drawer {
+    animation:asikon-drawer-enter .24s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes askion-drawer-enter {
+    from { transform:translateX(-22px); opacity:.72; }
+    to { transform:translateX(0); opacity:1; }
+  }
+}
+@media(max-width:380px) {
+  #app-root .app-menu-dialog .chat-drawer {
+    width:min(90vw,360px) !important;
+    padding-inline:17px !important;
+  }
+  #app-root .app-menu-dialog .chat-drawer-nav-item { min-height:54px !important; }
+  #app-root .app-menu-dialog .chat-drawer-footer { gap:7px !important; }
+  #app-root .app-menu-dialog .chat-drawer-new { min-width:102px !important; padding-inline:13px !important; }
+  #app-root .app-menu-dialog .chat-drawer-tool { width:39px !important; min-width:39px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app-root .app-menu-dialog .chat-drawer-nav-item { transition:none !important; }
+}
