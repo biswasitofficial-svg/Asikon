@@ -13,6 +13,12 @@ const manifest=JSON.parse(readFileSync(new URL("../docs/manifest.webmanifest",im
 assert.match(css,/background:#000 !important/);
 assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon/);
 assert.match(css,/background:#303030/);
+const primaryNav=css.slice(css.lastIndexOf("/* Primary mobile navigation: four consistent destinations on every route. */"));
+assert.match(primaryNav,/grid-template-columns:repeat\\(4,minmax\\(0,1fr)\\)!important/);
+assert.match(primaryNav,/a \\.nav-icon \\{[\\s\\S]*?width:32px/);
+assert.match(primaryNav,/a \\.nav-icon svg \\{[\\s\\S]*?width:20px/);
+assert.match(primaryNav,/a \\.nav-label \\{[\\s\\S]*?position:static/);
+assert.doesNotMatch(css,/Bottom navigation — minimal three-icon layout/);
 assert.equal(manifest.background_color,"#000");
 assert.equal(manifest.theme_color,"#000");
 assert.match(app,/function aiChatPanel\(/);
