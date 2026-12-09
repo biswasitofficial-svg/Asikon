@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -50,10 +51,23 @@ await build({
   minify: true,
 });
 
+// Derive the static app and service-worker cache keys from the actual bundle.
+const bundle = await readFile(path.join(output, "phase1.js"));
+const buildId = createHash("sha256").update(bundle).digest("hex").slice(0, 12);
+for (const file of ["index.html", "sw.js"]) {
+  const fullPath = path.join(output, file);
+  const source = await readFile(fullPath, "utf8");
+  if (!source.includes("__BUILD_ID__")) {
+    throw new Error(`Missing build ID placeholder in ${file}`);
+  }
+  await writeFile(fullPath, source.replaceAll("__BUILD_ID__", buildId));
+}
+
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
     version: "phase2-8",
-    commit: process.env.VERCEL_GIT_COMMIT_SHA || "local",
+    build: buildId,
+    commit: process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local",
   }),
 );
