@@ -87,3 +87,12 @@ test('uncaught errors after readiness reveal recovery without clearing saved acc
  w.dispatchEvent(new w.ErrorEvent('error',{error:new Error('render failure')}));
  assert.equal(w.document.getElementById('boot-recovery').hidden,false);assert.equal(w.document.getElementById('app-root').textContent,'Home');
 });
+
+test('service worker cache is versioned with the current application bundle URL',async()=>{
+ const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ const sw=await readFile(new URL('../docs/sw.js',import.meta.url),'utf8');
+ const appScript=html.match(/<script type="module" src="([^"]+)"/)?.[1];
+ assert.ok(appScript,'index must declare the production app bundle');
+ assert.ok(sw.includes(`"${appScript.replace(/^\//,'./')}"`),'service worker must pre-cache the same versioned app bundle');
+ assert.match(sw,/const CACHE_NAME = "asikon-shell-v\\d+"/,'shell cache must use a versioned cache name');
+});
