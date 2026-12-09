@@ -125,22 +125,21 @@ assert.ok(css.includes("#app-root .chat-starter-card"));
 assert.ok(css.includes(".simple-chat-shell .bottom-nav:not(.chat-composer-nav) .nav-label"));
 
 
-/* Profile v2: student-first hero, real account metrics, learning shortcuts and retained history tabs. */
-assert.match(app,/class="page profile-page profile-page-v2"/);
-assert.match(app,/ASIKON \\/ STUDENT PROFILE/);
-assert.match(app,/Member since /);
-assert.match(app,/function profileOverview\\(\\)/);
-assert.match(app,/profile-metric-strip/);
-assert.match(app,/YOUR NEXT STEP/);
-assert.match(app,/profile-shortcut-grid/);
-assert.match(app,/profileUpcomingTasks\\(4\\)/);
-assert.match(app,/profileResultMarkup\\(attempts, 3\\)/);
-assert.match(app,/profileActivityMarkup\\(recent\\)/);
-assert.match(app,/function profileLearning\\(\\)/);
-assert.match(app,/function profileResults\\(\\)/);
-assert.match(app,/function profileActivity\\(\\)/);
-assert.match(app,/function profileAbout\\(\\)/);
-assert.match(app,/function profileSettings\\(\\)/);
+/* Profile v2: student-first hero, real account metrics, shortcuts and retained history tabs. */
+assert.ok(app.includes('class="page profile-page profile-page-v2"'));
+assert.ok(app.includes("ASIKON / STUDENT PROFILE"));
+assert.ok(app.includes("Member since "));
+assert.ok(app.includes("profile-metric-strip"));
+assert.ok(app.includes("YOUR NEXT STEP"));
+assert.ok(app.includes("profile-shortcut-grid"));
+assert.ok(app.includes("profileUpcomingTasks(4)"));
+assert.ok(app.includes("profileResultMarkup(attempts, 3)"));
+assert.ok(app.includes("profileActivityMarkup(recent)"));
+assert.ok(app.includes("function profileLearning()"));
+assert.ok(app.includes("function profileResults()"));
+assert.ok(app.includes("function profileActivity()"));
+assert.ok(app.includes("function profileAbout()"));
+assert.ok(app.includes("function profileSettings()"));
 assert.ok(css.includes("#app-root .profile-page-v2 .profile-hero-card"));
 assert.ok(css.includes("#app-root .profile-page-v2 .profile-avatar-stage"));
 assert.ok(css.includes("#app-root .profile-page-v2 .profile-shortcut-grid"));

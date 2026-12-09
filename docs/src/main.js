@@ -1026,7 +1026,7 @@ function profileOverview() {
   ).join("");
   return '<div class="profile-content profile-overview-v2">' +
     '<section class="profile-metric-strip" aria-label="Learning summary">' +
-      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("book-open") + '</span><div><strong>' + data.courses.length + '</strong><span>Courses</span></div></article>' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("notebook") + '</span><div><strong>' + data.courses.length + '</strong><span>Courses</span></div></article>' +
       '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("alarm") + '</span><div><strong>' + focusTime + '</strong><span>Focus time</span></div></article>' +
       '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("chart-line") + '</span><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div></article>' +
     '</section>' +
@@ -1121,7 +1121,7 @@ function profile() {
   return '<section class="page profile-page profile-page-v2">' +
     '<article class="profile-hero-card">' +
       '<div class="profile-hero-cover">' +
-        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><span class="profile-private-pill">' + icon("lock") + ' Private account</span></div>' +
+        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><span class="profile-private-pill">' + icon("database") + ' Private account</span></div>' +
         '<span class="profile-cover-orbit profile-cover-orbit-one" aria-hidden="true"></span>' +
         '<span class="profile-cover-orbit profile-cover-orbit-two" aria-hidden="true"></span>' +
         '<span class="profile-cover-glow" aria-hidden="true"></span>' +
@@ -1132,7 +1132,7 @@ function profile() {
           '<div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div>' +
           '<p class="profile-summary">' + (summary || "Your personal learning space") + '</p>' +
           '<p class="profile-email">' + esc(user.email) + '</p>' +
-          '<div class="profile-meta-row"><span>' + icon("calendar") + ' Member since ' + joinedLabel + '</span><span>' + icon("shield-check") + ' Your records stay private</span></div>' +
+          '<div class="profile-meta-row"><span>' + icon("alarm") + ' Member since ' + joinedLabel + '</span><span>' + icon("check-circle") + ' Your records stay private</span></div>' +
           button("Edit profile", "profile-tab", 'data-value="settings" aria-label="Edit profile details"', "profile-edit-button") +
         '</div>' +
       '</div>' +
