@@ -92,10 +92,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
     }
     if(route==='chat'){if(window.document.querySelector('#nav-chat'))await click('#nav-chat');return;}
     if(route==='learn'){if(window.document.querySelector('#nav-learn'))await click('#nav-learn');return;}
-    if(route==='more'){
-      const trigger=window.document.querySelector('#nav-more')?'#nav-more':'[data-action="chat-menu"]';
-      await click(trigger);await click('[data-action="menu-route"][data-route="more"]');
-    }
+    if(route==='more'){if(window.document.querySelector('#nav-more'))await click('#nav-more');return;}
   };
   await pause();
   assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
@@ -119,12 +116,19 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Today’s progress/);
   await go('chat');
   assert.ok(window.document.querySelector('.chat-page'));
-  assert.ok(window.document.querySelector('.bottom-nav.chat-composer-nav'),'Dot should use the integrated bottom message bar.');
-  assert.ok(window.document.querySelector('.bottom-chat-composer'),'The composer should occupy the bottom navigation slot.');
-  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,1);
+  assert.ok(window.document.querySelector('.bottom-nav.chat-composer-nav'),'Chat should show its floating message composer.');
+  assert.ok(window.document.querySelector('.bottom-chat-composer'),'The composer should remain in the chat page.');
+  const chatNav=window.document.querySelector('.bottom-nav:not(.chat-composer-nav)');
+  assert.ok(chatNav,'The four-item navigation must remain visible below the composer.');
+  assert.equal(chatNav.children.length,4);
+  assert.ok(chatNav.querySelector('#nav-chat[aria-current="page"]'));
+  assert.equal(window.document.querySelectorAll('.bottom-nav').length,2);
+  assert.ok(window.document.querySelector('#asikon-menu'),'The chat-only sidebar should be mounted on the Chat page.');
+  assert.ok(window.document.querySelector('[data-action="voice-checkin"]'),'The voice-call action should remain in the Chat header.');
   await go('home');
   await go('more');
   assert.ok(window.document.querySelector('.more-page'));
+  assert.equal(window.document.querySelector('#asikon-menu'),null,'The Chat sidebar must not replace the original More page.');
   await click('[data-action="more-tab"][data-value="study"]');
   assert.match(window.document.body.textContent,/Courses & topics/);
   await click('[data-action="more-tab"][data-value="insights"]');
