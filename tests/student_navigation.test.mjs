@@ -39,8 +39,8 @@ assert.match(app,/class="nav-label"/);
 assert.match(app,/class="chat-drawer"/);
 assert.match(app,/data-action="open-session"/);
 assert.match(app,/data-action="speaker-voice"/);
-assert.match(css,/chat-sidebar\\[open\\]/);
-assert.match(css,/forest-to-emerald brand gradient/);
+assert.ok(css.includes("chat-sidebar[open]"));
+assert.ok(css.includes("forest-to-emerald brand gradient"));
 
 assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
