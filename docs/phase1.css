@@ -4084,3 +4084,27 @@ body { color: var(--ink); }
   #app-root .bottom-nav:not(.chat-composer-nav) > button { width: 54px !important; min-width: 54px !important; }
   #app-root .bottom-nav:not(.chat-composer-nav) .nav-icon { width: 50px !important; height: 50px !important; }
 }
+
+
+/* Chat screen: keep the four-tab navigation visible below the floating composer. */
+#app-root .bottom-nav:not(.chat-composer-nav) { z-index: 11 !important; }
+#app-root .bottom-nav.chat-composer-nav {
+  z-index: 12 !important;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px) !important;
+  width: min(calc(100% - 32px), 660px) !important;
+  max-width: 660px !important;
+  animation: asikon-composer-rise .38s cubic-bezier(.2,.82,.2,1) both;
+}
+#app-root main:has(.ai-chat-page) {
+  padding-bottom: calc(210px + env(safe-area-inset-bottom)) !important;
+}
+#app-root .simple-chat-shell .chat-page {
+  min-height: calc(100dvh - 205px - env(safe-area-inset-bottom)) !important;
+}
+@keyframes asikon-composer-rise {
+  from { opacity: 0; transform: translate(-50%, 28px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-root .bottom-nav.chat-composer-nav { animation: none !important; }
+}
