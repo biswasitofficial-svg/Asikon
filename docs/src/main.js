@@ -101,7 +101,7 @@ function voiceDialog() {
     '<span class="call-private"><i></i> PRIVATE</span>' +
    '</header>' +
    '<main class="call-main">' +
-    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+dotMark()+'<span class="dot-call-bulb">💡</span></div><h2 id="voice-title">Dot</h2><p>Your Asikon companion</p></div>' +
+    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+icon("sparkles")+'</div><h2 id="voice-title">Asikon</h2><p>Your learning companion</p></div>' +
     '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
     '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
     '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
@@ -174,6 +174,7 @@ const icon = (name) => {
 };
 const chatIcon = (name) => {
   const shapes = {
+    menu: '<path d="M4 7h16M4 12h12M4 17h16"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     microphone: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
@@ -454,8 +455,8 @@ function chat() {
     : isGuided ? practicePanel(true) : aiChatPanel();
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
-    button(chatIcon("list"), "chat-menu", 'aria-label="Open menu" aria-haspopup="dialog"', "chat-round-button") +
-    '<div class="chat-header-title"><span class="chat-title-mark">' + dotMark() + '</span><h1 class="route-title">Dot</h1></div>' +
+    button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
+    '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
@@ -727,7 +728,7 @@ function menuHistoryItems() {
     .slice(0, 40);
   if (!sessions.length) return '<p class="chat-history-empty">Your conversations will appear here.</p>';
   return sessions.map(session => {
-    const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "Dot";
+    const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
     return '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" data-search="' + esc(String(session.title || "").toLocaleLowerCase()) + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>';
   }).join("");
 }
@@ -742,7 +743,7 @@ function menuDialog() {
       '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
         '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat"><span class="chat-drawer-nav-icon chat-drawer-dot">' + dotMark() + '</span><span>Dot</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-label="Open Chat"><span class="chat-drawer-nav-icon">' + navIcon("chat") + '</span><span>Chat</span></button>' +
         '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
       '</nav>' +
       '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
@@ -812,7 +813,7 @@ function searchMatches(query) {
   });
   (data.tasks || []).forEach(item => add("task", item.id, item.title, item.due_date ? "Due " + item.due_date : "Study task"));
   (data.notes || []).forEach(item => add("note", item.id, (item.content || "Study note").slice(0, 90), "Study note"));
-  (data.conversation_sessions || []).forEach(item => add("session", item.id, item.title || "New conversation", item.mode === "checkin" ? "Daily check-in" : item.mode === "guided" ? "Guided practice" : "Dot", item.mode || "tutor"));
+  (data.conversation_sessions || []).forEach(item => add("session", item.id, item.title || "New conversation", item.mode === "checkin" ? "Daily check-in" : item.mode === "guided" ? "Guided practice" : "AI Tutor", item.mode || "tutor"));
   return results;
 }
 function searchContentMarkup(query = "") {
@@ -869,7 +870,7 @@ function settings() {
       settingsRow("Study reminders", p.reminder_enabled ? "Reminders are enabled" : "Reminders are paused", "sparkles", "profile-settings")
     ]) +
     group("Voice", [
-      settingsRow("Voice check-in", "Talk through your study session with Dot", "phone", "voice")
+      settingsRow("Voice check-in", "Talk through your study session with Asikon AI", "phone", "voice")
     ]) +
     group("Safety & privacy", [
       settingsRow("Research contact and privacy", "Review your consent and account controls", "database", "profile-settings")
@@ -1241,10 +1242,52 @@ async function perform(action) {
   }
 }
 
+let menuTouchStart = null;
+root.addEventListener("touchstart", (event) => {
+  const touch = event.touches?.[0];
+  if (!touch) return;
+  const dialog = document.getElementById("asikon-menu");
+  if (dialog?.open) {
+    const drawer = dialog.querySelector(".chat-drawer");
+    menuTouchStart = drawer?.contains(event.target)
+      ? { x: touch.clientX, y: touch.clientY, inDrawer: true }
+      : null;
+    return;
+  }
+  menuTouchStart = routeName(location.hash) === "chat" && touch.clientX <= 34
+    ? { x: touch.clientX, y: touch.clientY, inDrawer: false }
+    : null;
+}, { passive: true });
+root.addEventListener("touchend", (event) => {
+  if (!menuTouchStart) return;
+  const touch = event.changedTouches?.[0];
+  const start = menuTouchStart;
+  menuTouchStart = null;
+  if (!touch) return;
+  const dx = touch.clientX - start.x;
+  const dy = touch.clientY - start.y;
+  if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  if (start.inDrawer && dx < -76) {
+    document.getElementById("asikon-menu")?.close();
+    setChatMenuExpanded(false);
+  } else if (!start.inDrawer && dx > 76) {
+    openMenu();
+  }
+}, { passive: true });
+root.addEventListener("touchcancel", () => { menuTouchStart = null; }, { passive: true });
+root.addEventListener("close", (event) => {
+  if (event.target?.id === "asikon-menu") setChatMenuExpanded(false);
+}, true);
+
 root.addEventListener("click", (event) => {
   if (event.target.matches("dialog[open]")) {
-    const bounds = event.target.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.target.close();
+    const panel = event.target.querySelector(".chat-drawer") || event.target;
+    const bounds = panel.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      event.target.close();
+      if (event.target.id === "asikon-menu") setChatMenuExpanded(false);
+      return;
+    }
   }
   const node = event.target.closest("[data-action]");
   if (!node) return;
@@ -1256,7 +1299,12 @@ root.addEventListener("click", (event) => {
   perform(async () => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
-    if (action === "open-menu" || action === "chat-menu") { openMenu(); return; }
+    if (action === "open-menu" || action === "chat-menu") {
+      const dialog = document.getElementById("asikon-menu");
+      if (dialog?.open) { dialog.close(); setChatMenuExpanded(false); }
+      else openMenu();
+      return;
+    }
     if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return; }
     if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
     if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; navigate("settings"); return; }
