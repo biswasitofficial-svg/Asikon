@@ -1,67 +1,63 @@
-# Asikon web app deployment
+# Asikon deployment
 
-## Vercel project configuration
+## Primary hosting: Cloudflare Workers
 
-The Vercel project root is `docs/` (not the repository root).
+Asikon is deployed as one Cloudflare Worker with static assets. The browser-facing application is built into `docs/dist/`; `docs/worker.js` serves the API routes and delegates ordinary files to the Cloudflare `ASSETS` binding. The API implementation uses the Workers Fetch runtime and does not depend on Vercel Functions, Node.js server processes, or Vercel environment variables.
+
+### Cloudflare Workers Builds settings
+
+Connect the existing `biswasitofficial-svg/Asikon` repository to the existing Worker named `asikon`. Keep the production branch as `main` and configure:
 
 | Setting | Value |
 |---|---|
 | Root directory | `docs` |
-| Install command | `npm ci` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Runtime | Node.js 22 |
+| Build command | `npm ci && npm run build` |
+| Deploy command | `npx --yes wrangler@4.171.1 deploy` |
+| Preview command | `npx --yes wrangler@4.171.1 preview` |
+| Production branch | `main` |
 
-The build script recreates `dist/` from a strict allow-list and bundles `src/main.js` into `phase1.js`. It includes the student app shell, the separate research page and only the runtime assets those pages need. It excludes legacy prototypes, source modules, tests, raw data, research training code and local secrets. Vercel API functions are discovered from `docs/api/` and import server helpers from `docs/lib/`.
+The committed `wrangler.jsonc` defines the existing Worker name, the `worker.js` entry point, the `dist/` asset directory, SPA fallback, and Worker-first routing only for `/api/*`. Static files are served directly by Cloudflare's asset network; only API requests need to execute the Worker script.
 
-## Required environment variables
+### Preview builds
 
-Set these in Vercel's encrypted project settings; never commit their values.
+Enable Builds for Preview branches and set the Preview command to `npx --yes wrangler@4.171.1 preview`. Preview builds use Preview runtime settings, not Production runtime settings. Configure the required Supabase and OpenAI variables/secrets separately for both environments before testing authenticated features.
 
-| Variable | Purpose |
-|---|---|
-| `SUPABASE_URL` | Existing shared Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Browser-safe Supabase key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only privileged operations |
-| `OPENAI_API_KEY` | Server-only AI Tutor provider key |
-| `OPENAI_MODEL` | Optional model override; default `gpt-4.1-mini` |
+### Runtime variables and secrets
 
-The API does not expose service-role or OpenAI credentials to browser code.
+Add these under the Worker-level **Settings → Variables and Secrets** section. Do not add them under the Build configuration's **Build variables and secrets** section: build-time values are not automatically available to the deployed Worker.
 
-## Supabase Auth setup
+| Name | Cloudflare type | Purpose |
+|---|---|---|
+| `SUPABASE_URL` | Variable | Existing Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Variable | Browser-safe Supabase publishable key returned by `/api/config` |
+| `OPENAI_MODEL` | Variable (optional) | Responses model; defaults to `gpt-4.1-mini` |
+| `OPENAI_REALTIME_MODEL` | Variable (optional) | Realtime model; defaults to `gpt-realtime` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret | Server-only Supabase privileged operations |
+| `OPENAI_API_KEY` | Secret | Server-only OpenAI requests |
 
-1. Keep the shared project's existing Site URL.
-2. Add `https://asikon.vercel.app/` and `https://asikon.vercel.app/#recovery` to allowed redirect destinations.
-3. Add only the exact preview hostname used for a test deployment.
-4. Configure a verified sender and SMTP provider.
-5. Test confirmation and password-reset emails with real inboxes before inviting students.
+Never commit secret values, put them in `wrangler.jsonc`, or expose the service-role key in browser code. The public Supabase publishable key is intentionally returned by `/api/config`; the service-role key and OpenAI key are never returned to the client.
 
-The database migrations are in `../supabase/migrations/`. All app tables and RPCs are Asikon-prefixed so the app remains isolated from other applications sharing the Supabase project.
+### API routes
 
-## Local validation
+- `GET /api/config` — browser-safe Supabase configuration.
+- `POST|DELETE /api/student` — authenticated daily-plan, check-in completion, and Asikon-only learning-data deletion.
+- `GET|POST /api/ai-chat` — authenticated AI readiness and Responses API tutoring.
+- `GET|POST|PATCH /api/voice-session` — authenticated voice-session reservation, OpenAI Realtime connection, ownership checks, and student-approved summaries.
+
+The Worker reuses the existing Supabase project, tables, RLS policies, and RPCs. No database migration is required for the hosting move. Student endpoints validate the Supabase access token against Auth; privileged credentials remain server-side.
+
+### Local verification
 
 ```bash
 cd docs
 npm ci
-npm test
 npm run build
+npm run verify:build
+npm run test:cloudflare
 ```
 
-For API-backed local development, configure the environment variables and run `vercel dev`. Serving `dist/` with Python's static HTTP server previews the shell only; it does not run serverless functions.
+Before production use, verify the real Worker deployment, `/api/config`, email sign-in, password recovery, account isolation, daily plan, check-in saving, AI Tutor, voice consent/session lifecycle, and service-worker refresh on a physical phone and desktop browser. A successful static asset upload alone is not proof that the API is operational.
 
-## Release checklist
+## Optional legacy fallback: Vercel
 
-- Review the GitHub pull request and require passing GitHub Actions checks.
-- Confirm Vercel preview deployment uses the latest commit SHA.
-- Register a real test account; verify email, sign-in, password reset and sign-out.
-- Test the five navigation destinations, one Chat page with its modes, and Dashboard top tabs on a physical phone and desktop browser.
-- Verify two-account data isolation, export/import and Asikon-only deletion.
-- Verify AI unavailable/timeout behavior and confirm provider credentials remain server-side.
-- Confirm service-worker updates replace the old cached shell and authenticated API traffic is not cached.
-- Check email redirects, sender delivery, backups, privacy notice, consent, retention and incident response before production rollout.
-
-A preview build marked READY is not by itself production approval. Do not enroll real students until the real-account, security, privacy and operational checks are complete.
-
-## Separate research workspace
-
-The research page is available at `/research.html`. It uses aggregate research evidence and a synthetic local profile; it is not connected to student account records. The private Android pilot is a separate application documented in `../pilot/README.md`.
+The existing Vercel project can remain available as a rollback target while Cloudflare is validated. Its legacy project root is `docs/`, with `npm ci`, `npm run build`, output directory `dist`, and the existing Vercel API handlers under `docs/api/`. The Cloudflare Worker does not call Vercel or depend on Vercel's API runtime. Do not delete the Vercel project until the Cloudflare production checks have passed and the owner explicitly approves retirement.

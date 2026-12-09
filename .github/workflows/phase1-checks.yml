@@ -72,9 +72,15 @@ jobs:
       - name: Research workspace regression tests
         run: npm run test:research-workspace
         working-directory: docs
-      - name: Check browser source syntax
-        run: node --check src/main.js && node --check research.mjs && node --check sw.js
+      - name: Cloudflare Worker API regression tests
+        run: npm run test:cloudflare
         working-directory: docs
-      - name: Check serverless API syntax
+      - name: Validate Cloudflare Worker bundle and static asset configuration
+        run: npx --yes wrangler@4.171.1 deploy --dry-run
+        working-directory: docs
+      - name: Check browser and Worker source syntax
+        run: node --check src/main.js && node --check research.mjs && node --check sw.js && node --check worker.js
+        working-directory: docs
+      - name: Check legacy Vercel API syntax
         run: node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
         working-directory: docs
