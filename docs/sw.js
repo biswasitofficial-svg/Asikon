@@ -3,7 +3,7 @@ const APP_SHELL = [
   "./index.html",
   "./recover.html",
   "./style.css?v=phase1-6",
-  "./phase1.css?v=34",
+  "./phase1.css?v=__BUILD_ID__",
   "./phase1.js?v=__BUILD_ID__",
   "./bootstrap.js?v=3",
   "./manifest.webmanifest",
