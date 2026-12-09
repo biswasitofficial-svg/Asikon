@@ -10,9 +10,10 @@
     "test:models": "node ../tests/web_models.test.mjs",
     "test:legacy-demo": "node ../tests/original_web_demo.test.mjs",
     "test:research-workspace": "node ../tests/research_workspace.test.mjs",
+    "test:cloudflare": "node --test ../tests/cloudflare_worker.test.mjs",
     "test:app": "npm run test:database && npm run test:ui && npm run test:navigation",
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
-    "test": "npm run test:app && npm run test:research",
+    "test": "npm run test:app && npm run test:research && npm run test:cloudflare",
     "test:production-startup": "node --test ../tests/production_startup.test.mjs"
   },
   "dependencies": {
