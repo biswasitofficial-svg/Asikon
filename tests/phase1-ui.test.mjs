@@ -91,9 +91,10 @@ test('student can navigate, practise, resume check-in and sign out without priva
       return;
     }
     if(route==='chat'){if(window.document.querySelector('#nav-chat'))await click('#nav-chat');return;}
-    if(route==='more'||route==='learn'){
+    if(route==='learn'){if(window.document.querySelector('#nav-learn'))await click('#nav-learn');return;}
+    if(route==='more'){
       const trigger=window.document.querySelector('#nav-more')?'#nav-more':'[data-action="chat-menu"]';
-      await click(trigger);await click('[data-action="menu-route"][data-route="'+route+'"]');
+      await click(trigger);await click('[data-action="menu-route"][data-route="more"]');
     }
   };
   await pause();
@@ -101,9 +102,10 @@ test('student can navigate, practise, resume check-in and sign out without priva
   releaseSnapshot();
   await pause();
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
-  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,3);
-  assert.deepEqual([...window.document.querySelectorAll('.bottom-nav > *')].map(node=>node.id),['nav-home','nav-chat','nav-more']);
-  assert.ok(window.document.querySelector('#nav-chat .dot-mark-svg'));
+  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,4);
+  assert.deepEqual([...window.document.querySelectorAll('.bottom-nav > *')].map(node=>node.id),['nav-home','nav-learn','nav-chat','nav-more']);
+  assert.ok(window.document.querySelector('#nav-learn .learning-medal-icons'));
+  assert.ok(window.document.querySelector('#nav-chat .nav-icon svg'));
   assert.ok(window.document.querySelector('#nav-more .nav-icon svg'));
   assert.ok(window.document.querySelector('#nav-chat .nav-label'));
   assert.ok(window.document.querySelector('#nav-more .nav-label'));
@@ -259,7 +261,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   await click('[data-action="chat-menu"]');
   await click('[data-action="chat-mode"][data-value="checkin"]');
-  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,3,'Daily Check-in should show the three-icon navigation');
+  assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,4,'Daily Check-in should show the four-icon navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer.');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
   await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
