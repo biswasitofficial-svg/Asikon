@@ -3957,3 +3957,11 @@ body { color: var(--ink); }
 #app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-status-line { display: none !important; }
 #app-root .settings-page [hidden], #app-root .search-page [hidden] { display: none !important; }
 #app-root .bottom-nav > button[aria-expanded="true"] .nav-icon { background: #303030 !important; color: #fff !important; }
+
+#app-root .call-active-controls { width: min(100%, 660px) !important; gap: clamp(16px, 8vw, 60px) !important; }
+#app-root .call-control-button { width: clamp(100px, 21vw, 148px) !important; height: clamp(100px, 21vw, 148px) !important; min-height: clamp(100px, 21vw, 148px) !important; }
+#app-root .call-control-label { font-size: clamp(14px, 2.5vw, 19px) !important; }
+@media (max-width: 400px) {
+  #app-root .call-active-controls { gap: 10px !important; }
+  #app-root .call-control-button { width: 88px !important; height: 88px !important; min-height: 88px !important; }
+}

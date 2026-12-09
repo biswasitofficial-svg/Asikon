@@ -191,6 +191,10 @@ const chatIcon = (name) => {
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
+function syncThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = voiceModalOpen ? "#08699d" : "#000000";
+}
 const formatCallDuration = (seconds) => {
   const value=Math.max(0,Math.floor(Number(seconds)||0));
   return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
@@ -284,6 +288,7 @@ function shell(content, ready = true) {
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
     header + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile ? menuDialog() : "") + '</div>';
+  syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
@@ -1039,7 +1044,7 @@ function render() {
       activeCheckin?.topic_id || data.topics[0]?.id || "";
   if (voiceModalOpen) document.getElementById("voice-checkin-dialog")?.showModal();
   const voiceModal=document.getElementById("voice-checkin-dialog");
-  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();});
+  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();syncThemeColor();});
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
@@ -1373,8 +1378,8 @@ root.addEventListener("click", (event) => {
       chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages();
       document.getElementById("asikon-menu")?.close(); navigate("chat"); return;
     }
-    if (action === "voice-checkin") { voiceModalOpen=true;document.getElementById("voice-checkin-dialog").showModal();return; }
-    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();return; }
+    if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
+    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
       try {if(document.fullscreenElement)await document.exitFullscreen();else if(dialog?.requestFullscreen)await dialog.requestFullscreen();else notify("This device already shows the call full screen.");}
