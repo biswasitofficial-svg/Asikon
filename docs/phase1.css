@@ -5280,3 +5280,127 @@ body { color: var(--ink); }
 @media(prefers-reduced-motion:reduce) {
   #app-root .app-menu-dialog .chat-drawer-nav-item { transition:none !important; }
 }
+
+
+/* Focused Chat-only refinement: symmetric header controls and the Asikon sidebar. */
+#app-root .simple-chat-header {
+  display:grid !important;
+  grid-template-columns:46px minmax(0,1fr) 46px !important;
+  align-items:center !important;
+  gap:8px !important;
+  padding-inline:0 !important;
+  overflow:visible !important;
+}
+#app-root .simple-chat-header > [data-action="chat-menu"] {
+  justify-self:start !important;
+  transform:translateX(-9px) !important;
+}
+#app-root .simple-chat-header .chat-header-title {
+  justify-self:center !important;
+  min-width:0 !important;
+  text-align:center !important;
+}
+#app-root .simple-chat-header .chat-header-actions {
+  display:flex !important;
+  justify-self:end !important;
+  align-items:center !important;
+  transform:translateX(9px) !important;
+}
+#app-root .simple-chat-header .chat-round-button {
+  width:46px !important;
+  height:46px !important;
+  min-height:46px !important;
+}
+#app-root .app-menu-dialog .chat-drawer {
+  background:
+    radial-gradient(ellipse 95% 42% at 0 0,rgba(255,255,255,.075),transparent 72%),
+    linear-gradient(112deg,rgba(39,39,39,.97) 0%,rgba(15,15,15,.98) 52%,rgba(4,4,4,.99) 100%) !important;
+  border-right:1px solid rgba(255,255,255,.09) !important;
+  -webkit-backdrop-filter:blur(46px) saturate(145%) !important;
+  backdrop-filter:blur(46px) saturate(145%) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-primary {
+  display:grid !important;
+  gap:3px !important;
+  margin-bottom:16px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item {
+  min-height:54px !important;
+  padding:5px 12px !important;
+  gap:15px !important;
+  border-radius:15px !important;
+  color:#f4f4f4 !important;
+  font-size:1.02rem !important;
+  font-weight:560 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] {
+  border-color:rgba(255,255,255,.08) !important;
+  background:rgba(255,255,255,.075) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-item[aria-current="page"] .chat-drawer-nav-icon {
+  color:#9aded0 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-nav-icon {
+  flex:0 0 34px !important;
+  width:34px !important;
+  height:34px !important;
+  color:#f5f5f5 !important;
+}
+#app-root .app-menu-dialog .chat-drawer-modes {
+  margin:0 0 16px !important;
+}
+#app-root .app-menu-dialog .chat-history {
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+}
+#app-root .app-menu-dialog .chat-drawer-footer {
+  background:rgba(5,5,5,.82) !important;
+  border-top-color:rgba(255,255,255,.09) !important;
+}
+
+/* Call screen follows the supplied blue layout, branded as Asikon (not Dot). */
+#app-root .call-asikon-logo {
+  display:block !important;
+  width:82px !important;
+  height:82px !important;
+  border-radius:25px !important;
+  object-fit:cover !important;
+  box-shadow:0 12px 30px rgba(0,22,58,.22) !important;
+}
+#app-root .dot-call-avatar {
+  display:grid !important;
+  place-items:center !important;
+  width:124px !important;
+  height:124px !important;
+}
+#app-root .dot-call-identity {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:10px !important;
+}
+#app-root .dot-call-identity h2 {
+  margin:0 !important;
+  color:#fff !important;
+  font-size:1.42rem !important;
+  font-weight:650 !important;
+}
+#app-root .call-precall-controls,
+#app-root .call-consent,
+#app-root .call-start-button,
+#app-root .call-voice-typing {
+  display:none !important;
+}
+#app-root .call-active-controls {
+  display:flex !important;
+  visibility:visible !important;
+}
+#app-root .call-control-button:disabled {
+  opacity:.58 !important;
+}
+@media(max-width:400px) {
+  #app-root .simple-chat-header > [data-action="chat-menu"] { transform:translateX(-7px) !important; }
+  #app-root .simple-chat-header .chat-header-actions { transform:translateX(7px) !important; }
+  #app-root .call-asikon-logo { width:76px !important; height:76px !important; }
+}
