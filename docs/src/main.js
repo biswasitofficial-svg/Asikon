@@ -277,8 +277,8 @@ function shell(content, ready = true) {
   const hideNavigation = ["search", "settings"].includes(route);
   const navigation = user && data?.profile && !hideNavigation ? mainNavigation : "";
   const chatComposerSlot = user && data?.profile && isAiChat ? chatComposer : "";
-  const profileButton = user && data?.profile
-    ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (route === "profile" ? ' aria-current="page"' : ''), "profile-icon")
+  const profileButton = user && data?.profile && route !== "profile"
+    ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
     : "";
   const libraryButton = user && data?.profile && route === "learn"
     ? button(icon("notebook"), "learn-tab", 'data-value="library" aria-label="Open My Library"', "profile-icon")
@@ -286,7 +286,7 @@ function shell(content, ready = true) {
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings"].includes(route);
   const pageTitle = route === "home"
     ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
-    : title[route];
+    : route === "profile" ? "Personal Profile" : title[route];
   const header = showHeader
     ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
@@ -886,16 +886,35 @@ function settings() {
     '</section>';
 }
 function profileActivityEntries() {
-  const labels = {
-    practice: ["Practice completed", "A practice answer was saved.", "notebook"],
-    checkin: ["Daily check-in completed", "Your reflection and next step were saved.", "check-circle"],
-    task_completed: ["Task completed", "You completed a planned learning task.", "check-circle"],
-  };
+  const attempts = data.attempts || [];
+  const checkins = data.checkins || [];
+  const tasks = data.tasks || [];
+  const topics = data.topics || [];
   const events = (data.activity_events || [])
     .filter((event) => event.kind !== "legacy_import")
     .map((event) => {
-      const item = labels[event.kind] || ["Learning activity", "Saved to your account.", "chart-line"];
-      return { title: item[0], detail: item[1], icon: item[2], created_at: event.created_at };
+      const source = String(event.source_key || "");
+      let title = "Learning activity";
+      let detail = "Saved to your account.";
+      let glyph = "chart-line";
+      if (event.kind === "practice") {
+        const attempt = attempts.find((item) => source === "attempt:" + item.id);
+        const topic = attempt && topics.find((item) => item.id === attempt.topic_id);
+        title = attempt ? (attempt.correct ? "Practice answer correct" : "Practice answer needs review") : "Practice completed";
+        detail = (topic?.title || "Practice topic") + (attempt?.answer ? " · Your answer: " + attempt.answer : "");
+        glyph = attempt?.correct ? "check-circle" : "notebook";
+      } else if (event.kind === "checkin") {
+        const checkin = checkins.find((item) => source === "checkin:" + item.id);
+        title = "Daily check-in completed";
+        detail = checkin?.summary || checkin?.next_task || "Your reflection and next step were saved.";
+        glyph = "check-circle";
+      } else if (event.kind === "task_completed") {
+        const task = tasks.find((item) => source === "task:" + item.id);
+        title = "Task completed";
+        detail = task?.title || "You completed a planned learning task.";
+        glyph = "check-circle";
+      }
+      return { title, detail, icon: glyph, created_at: event.created_at };
     });
   const focus = (data.focus_sessions || []).map((session) => ({
     title: "Focus session saved",
@@ -903,7 +922,32 @@ function profileActivityEntries() {
     icon: "alarm",
     created_at: session.completed_at || session.created_at || session.started_at,
   }));
-  return [...events, ...focus]
+  const notes = (data.notes || []).map((note) => ({
+    title: "Learning note saved",
+    detail: String(note.content || "").slice(0, 150),
+    icon: "pencil-simple",
+    created_at: note.created_at,
+  }));
+  const conversations = (data.conversation_sessions || []).map((session) => ({
+    title: session.mode === "checkin" ? "Check-in conversation" : "Tutor conversation",
+    detail: session.title || "A saved Asikon learning conversation.",
+    icon: "chats-circle",
+    created_at: session.created_at,
+  }));
+  const reviews = (data.teacher_reviews || []).map((review) => ({
+    title: "Teacher feedback received",
+    detail: (review.total_score != null ? review.total_score + "/10 · " : "") + String(review.feedback || "Your review was saved.").slice(0, 130),
+    icon: "graduation-cap",
+    created_at: review.created_at,
+  }));
+  const eventSources = new Set((data.activity_events || []).map((event) => String(event.source_key || "")));
+  const unlinkedCheckins = checkins.filter((item) => item.status === "completed" && !eventSources.has("checkin:" + item.id)).map((item) => ({
+    title: "Daily check-in completed",
+    detail: item.summary || item.next_task || "Your reflection was saved.",
+    icon: "check-circle",
+    created_at: item.completed_at || item.created_at,
+  }));
+  return [...events, ...focus, ...notes, ...conversations, ...reviews, ...unlinkedCheckins]
     .filter((item) => item.created_at)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
@@ -947,19 +991,100 @@ function profileSettings() {
     '<button class="danger">Delete Asikon records</button></form></details></article>' +
     '<details class="card support-card"><summary>Report a problem</summary><p>Describe the screen and what happened. Never include passwords or private account details.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details>';
 }
+function profileTaskMarkup(items) {
+  if (!items.length) return empty("No upcoming learning tasks. Your next planned step will appear here.");
+  const today = localDate(data.profile.timezone);
+  return '<div class="profile-upcoming-list">' + items.map((task) => {
+    const overdue = task.due_date < today;
+    const topic = (data.topics || []).find((item) => item.id === task.topic_id);
+    return '<article class="profile-task-row"><div class="profile-task-copy"><strong>' + esc(task.title) + '</strong><p>' + esc(topic?.title || task.reason || "Learning task") + '</p><span>' + esc(task.due_date || "Date not set") + ' · ' + esc(String(task.minutes || 0)) + ' min</span></div><span class="profile-task-status ' + (overdue ? "is-overdue" : "") + '">' + (overdue ? "Overdue" : esc(task.status || "Planned")) + '</span></article>';
+  }).join("") + '</div>';
+}
+function profileUpcomingTasks() {
+  const today = localDate(data.profile.timezone);
+  return [...(data.tasks || [])]
+    .filter((task) => task.status !== "completed")
+    .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")))
+    .filter((task) => task.due_date >= today || task.due_date < today)
+    .slice(0, 6);
+}
+function profileResultMarkup(items) {
+  if (!items.length) return empty("Your saved practice results will appear here when you answer questions in Learning.");
+  return '<div class="profile-results-list">' + items.map((attempt) => {
+    const topic = (data.topics || []).find((item) => item.id === attempt.topic_id);
+    const question = (data.practice_questions || []).find((item) => item.id === attempt.question_id);
+    const correct = attempt.correct === true;
+    return '<article class="profile-result-item"><div class="profile-result-top"><span class="profile-result-status ' + (correct ? "is-correct" : "needs-review") + '">' + (correct ? "Correct" : "Review needed") + '</span><time>' + dateLabel(attempt.created_at) + '</time></div><strong>' + esc(topic?.title || "Practice result") + '</strong><p>' + esc(question?.prompt || "Saved practice answer") + '</p><div class="profile-result-answer"><span>Your answer</span><strong>' + esc(attempt.answer || "—") + '</strong></div>' + (correct ? "" : '<p class="profile-result-explanation">' + esc(question?.explanation || "Review this topic and try another question.") + '</p>') + '</article>';
+  }).join("") + '</div>';
+}
+function profileCourseMarkup() {
+  const courses = data.courses || [];
+  if (!courses.length) return empty("Your courses will appear here after you add them in Learning.");
+  return '<div class="profile-course-list">' + courses.map((course) => {
+    const topics = (data.topics || []).filter((topic) => topic.course_id === course.id);
+    const topicIds = new Set(topics.map((topic) => topic.id));
+    const attempts = (data.attempts || []).filter((attempt) => topicIds.has(attempt.topic_id));
+    const practiced = topics.filter((topic) => attempts.some((attempt) => attempt.topic_id === topic.id)).length;
+    const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct).length / attempts.length) : null;
+    const percent = topics.length ? Math.round(100 * practiced / topics.length) : 0;
+    return '<article class="profile-course-card"><div class="profile-course-heading"><div><p class="eyebrow">Your course</p><h3>' + esc(course.title) + '</h3></div><span class="tag">' + topics.length + ' topics</span></div><div class="profile-course-track"><span style="width:' + percent + '%"></span></div><p class="profile-course-meta">' + practiced + ' of ' + topics.length + ' topics practiced · ' + attempts.length + ' answers' + (accuracy === null ? "" : ' · ' + accuracy + '% accuracy') + '</p>' + (topics.length ? '<div class="profile-topic-list">' + topics.map((topic) => {
+      const rows = attempts.filter((attempt) => attempt.topic_id === topic.id);
+      const correct = rows.filter((attempt) => attempt.correct).length;
+      return '<div class="profile-topic-row"><span>' + esc(topic.title) + '</span><small>' + (rows.length ? rows.length + ' attempts · ' + Math.round(100 * correct / rows.length) + '% correct' : "Not started") + '</small></div>';
+    }).join("") + '</div>' : empty("Add a topic to this course to begin learning.")) + '</article>';
+  }).join("") + '</div>';
+}
 function profileOverview() {
- const p=data.profile;
- return '<div class="profile-content"><article class="card profile-panel"><div class="section-head"><h2>Study routine</h2>'+button("Edit","profile-tab",'data-value="settings"')+'</div>'+profileInfoRow("Daily goal",p.daily_minutes+" min")+profileInfoRow("Check-in",p.checkin_time.slice(0,5))+profileInfoRow("Timezone",p.timezone)+profileInfoRow("Reminders",p.reminder_enabled?"On":"Paused")+'</article><article class="card profile-panel"><div class="section-head"><h2>Recent activity</h2>'+button("View all","profile-tab",'data-value="activity"')+'</div>'+profileActivityMarkup(profileActivityEntries().slice(0,3))+'</article></div>';
+  const p = data.profile;
+  const attempts = [...(data.attempts || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const upcoming = profileUpcomingTasks();
+  const focusMinutes = Math.floor((data.focus_sessions || []).reduce((sum, item) => sum + (item.duration_seconds || 0), 0) / 60);
+  const completed = (data.home_summary?.completed_tasks ?? (data.tasks || []).filter((task) => task.status === "completed").length);
+  const accuracy = attempts.length ? Math.round(100 * attempts.filter((item) => item.correct).length / attempts.length) + "%" : "—";
+  const review = (data.teacher_reviews || [])[0];
+  return '<div class="profile-content profile-overview-content">' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your next steps</p><h2>Upcoming learning</h2></div><span class="tag">' + upcoming.length + ' open</span></div>' + profileTaskMarkup(upcoming.slice(0, 4)) + '</article>' +
+    '<div class="profile-overview-grid"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your progress</p><h2>Learning snapshot</h2></div><button type="button" class="quiet" data-action="profile-tab" data-value="learning">View learning</button></div>' + profileCourseMarkup() + '</article>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your latest work</p><h2>Recent results</h2></div><button type="button" class="quiet" data-action="profile-tab" data-value="results">All results</button></div>' + profileResultMarkup(attempts.slice(0, 3)) + '</article></div>' +
+    '<div class="profile-metric-strip"><div><strong>' + (data.courses || []).length + '</strong><span>Courses</span></div><div><strong>' + attempts.length + '</strong><span>Practice answers</span></div><div><strong>' + accuracy + '</strong><span>Practice accuracy</span></div><div><strong>' + focusMinutes + 'm</strong><span>Saved focus time</span></div><div><strong>' + completed + '</strong><span>Tasks completed</span></div></div>' +
+    (review ? '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Teacher support</p><h2>Latest feedback</h2></div><span class="tag">' + esc(String(review.total_score)) + '/10</span></div><p>' + esc(review.feedback || "Your teacher review is saved.") + '</p><p class="small">' + dateLabel(review.created_at) + '</p></article>' : "") +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your account</p><h2>Recent activity</h2></div><button type="button" class="quiet" data-action="profile-tab" data-value="activity">View history</button></div>' + profileActivityMarkup(profileActivityEntries().slice(0, 4)) + '</article>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your routine</p><h2>Study routine</h2></div><button type="button" class="quiet" data-action="profile-tab" data-value="settings">Edit</button></div>' + profileInfoRow("Daily goal", p.daily_minutes + " min") + profileInfoRow("Check-in", p.checkin_time.slice(0, 5)) + profileInfoRow("Timezone", p.timezone) + profileInfoRow("Reminders", p.reminder_enabled ? "On" : "Paused") + '</article>' +
+  '</div>';
+}
+function profileLearning() {
+  const notes = [...(data.notes || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const resources = data.saved_resources || [];
+  const upcoming = profileUpcomingTasks();
+  return '<div class="profile-content profile-learning-content">' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your study map</p><h2>Courses & topics</h2></div><span class="tag">' + (data.courses || []).length + ' courses</span></div>' + profileCourseMarkup() + '</article>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your plan</p><h2>Upcoming learning</h2></div><span class="tag">' + upcoming.length + ' open</span></div>' + profileTaskMarkup(upcoming) + '</article>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your saved work</p><h2>Learning notes</h2></div><span class="tag">' + notes.length + ' saved</span></div>' + (notes.length ? '<div class="profile-notes-list">' + notes.slice(0, 12).map((note) => {
+      const topic = (data.topics || []).find((item) => item.id === note.topic_id);
+      return '<article class="profile-note-row"><strong>' + esc(topic?.title || "Personal note") + '</strong><p>' + esc(note.content || "") + '</p><time>' + dateLabel(note.created_at) + '</time></article>';
+    }).join("") + '</div>' : empty("Your saved learning notes will appear here.")) + '</article>' +
+    (resources.length ? '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your library</p><h2>Saved resources</h2></div><span class="tag">' + resources.length + ' saved</span></div><div class="profile-notes-list">' + resources.slice(0, 12).map((resource) => '<article class="profile-note-row"><strong>' + esc(resource.title || resource.resource_key || "Saved resource") + '</strong><p>' + esc(resource.description || resource.category || "Saved to your learning library.") + '</p></article>').join("") + '</div></article>' : "") +
+  '</div>';
+}
+function profileResults() {
+  const attempts = [...(data.attempts || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const correct = attempts.filter((attempt) => attempt.correct).length;
+  const completedCheckins = (data.checkins || []).filter((checkin) => checkin.status === "completed").sort((a, b) => Date.parse(b.completed_at || b.created_at) - Date.parse(a.completed_at || a.created_at));
+  const accuracy = attempts.length ? Math.round(100 * correct / attempts.length) + "%" : "Not available yet";
+  return '<div class="profile-content profile-results-content"><div class="profile-result-summary"><div><strong>' + attempts.length + '</strong><span>Practice answers</span></div><div><strong>' + correct + '</strong><span>Correct</span></div><div><strong>' + accuracy + '</strong><span>Accuracy</span></div><div><strong>' + completedCheckins.length + '</strong><span>Completed check-ins</span></div></div>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Saved assessment history</p><h2>Practice results</h2><p class="small">Each entry reflects a saved answer, not a prediction of future performance.</p></div><span class="tag">' + attempts.length + ' records</span></div>' + profileResultMarkup(attempts.slice(0, 40)) + '</article>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your reflections</p><h2>Completed check-ins</h2></div><span class="tag">' + completedCheckins.length + ' records</span></div>' + (completedCheckins.length ? '<div class="profile-checkin-list">' + completedCheckins.slice(0, 20).map((item) => '<article class="profile-note-row"><strong>' + dateLabel(item.completed_at || item.created_at) + '</strong><p>' + esc(item.summary || "Check-in completed.") + '</p>' + (item.next_task ? '<small>Next step · ' + esc(item.next_task) + '</small>' : '') + '</article>').join("") + '</div>' : empty("Completed check-ins will appear here.")) + '</article>' +
+  '</div>';
 }
 function profileActivity() {
   const items = profileActivityEntries();
-  return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Private to you.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 30)) + '</article></div>';
+  return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Practice, check-ins, notes, conversations and focus sessions saved to your account.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 60)) + '</article></div>';
 }
 function profileAbout() {
   const p = data.profile;
   const joined = p.created_at || p.consent_at;
   return '<div class="profile-content"><div class="profile-info-grid">' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">About you</p><h2>Personal information</h2></div><span class="profile-panel-mark">' + icon("user-circle") + '</span></div>' +
+    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">About you</p><h2>Personal information</h2></div></div>' +
       profileInfoRow("Full name", p.name) + profileInfoRow("Email address", user.email) +
       profileInfoRow("Institution", p.institution) + profileInfoRow("Department", p.department) +
       profileInfoRow("Programme", p.programme) + profileInfoRow("Semester", p.semester) +
@@ -977,10 +1102,33 @@ function profileAbout() {
 function profile() {
  const p=data.profile;
  const initials=p.name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"A";
- const education=[p.institution,p.programme].filter(Boolean).join(" · ");
- const tabs=[["overview","Overview"],["activity","Activity"],["about","About"],["settings","Settings"]];
- const content=profileTab==="activity"?profileActivity():profileTab==="about"?profileAbout():profileTab==="settings"?profileSettings():profileOverview();
- return '<section class="page profile-page minimal-profile"><header class="profile-page-heading">'+button("Edit profile","profile-tab",'data-value="settings"')+'</header><article class="profile-social-card profile-identity-card"><div class="profile-avatar profile-avatar-large">'+esc(initials)+'</div><div class="profile-social-identity"><h2>'+esc(p.name)+'</h2><p class="profile-email">'+esc(user.email)+'</p>'+(education?'<p class="profile-summary">'+esc(education)+'</p>':"")+'</div></article><div class="profile-metrics-grid profile-compact-stats"><div><strong>'+data.courses.length+'</strong><span>Courses</span></div><div><strong>'+(data.home_summary?.completed_tasks??data.tasks.filter(t=>t.status==="completed").length)+'</strong><span>Tasks done</span></div><div><strong>'+activeDays()+'</strong><span>Active days / week</span></div></div><nav class="profile-tabs" role="tablist" aria-label="Profile sections">'+tabs.map(([value,label])=>'<button type="button" class="profile-tab '+(profileTab===value?'active':'')+'" role="tab" aria-selected="'+(profileTab===value)+'" data-action="profile-tab" data-value="'+value+'">'+label+'</button>').join("")+'</nav>'+content+'</section>';
+ const education=[p.institution,p.department,p.programme].filter(Boolean).join(" · ");
+ const attempts=data.attempts||[];
+ const correct=attempts.filter((item)=>item.correct).length;
+ const accuracy=attempts.length?Math.round(100*correct/attempts.length)+"%":"—";
+ const focusMinutes=Math.floor((data.focus_sessions||[]).reduce((sum,item)=>sum+(item.duration_seconds||0),0)/60);
+ const completed=(data.home_summary?.completed_tasks??(data.tasks||[]).filter((task)=>task.status==="completed").length);
+ const stats=[
+  ["notebook",(data.courses||[]).length,"Courses"],
+  ["check-circle",attempts.length,"Practice answers"],
+  ["chart-line",accuracy,"Accuracy"],
+  ["alarm",focusMinutes+"m","Focus time"],
+ ];
+ const tabs=[["overview","Overview"],["learning","Learning"],["results","Results"],["activity","Activity"],["about","About"],["settings","Settings"]];
+ const content=profileTab==="learning"?profileLearning():profileTab==="results"?profileResults():profileTab==="activity"?profileActivity():profileTab==="about"?profileAbout():profileTab==="settings"?profileSettings():profileOverview();
+ return '<section class="page profile-page minimal-profile">' +
+  '<header class="profile-page-heading">'+button("Edit profile","profile-tab",'data-value="settings"')+'</header>' +
+  '<article class="profile-social-card profile-identity-card">' +
+    '<div class="profile-avatar profile-avatar-large" aria-hidden="true">'+esc(initials)+'</div>' +
+    '<div class="profile-social-identity"><div class="profile-name-line"><h2>'+esc(p.name)+'</h2><span class="profile-student-pill">STUDENT</span></div>' +
+    '<p class="profile-email">'+esc(user.email)+'</p>' +
+    (education?'<p class="profile-summary">'+esc(education)+'</p>':"") +
+    '<span class="profile-private-label">Private personal profile</span></div>' +
+  '</article>' +
+  '<div class="profile-metrics-grid profile-compact-stats">'+stats.map(([glyph,value,label])=>'<div class="profile-metric"><span class="profile-metric-icon">'+icon(glyph)+'</span><strong>'+esc(String(value))+'</strong><span>'+label+'</span></div>').join("")+'</div>' +
+  '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">'+tabs.map(([value,label])=>'<button type="button" class="profile-tab '+(profileTab===value?'active':'')+'" role="tab" aria-selected="'+(profileTab===value)+'" data-action="profile-tab" data-value="'+value+'">'+label+'</button>').join("")+'</nav>' +
+  content +
+ '</section>';
 }
 function stopFocusTimer() {
   if (focusTimer !== null) clearInterval(focusTimer);
