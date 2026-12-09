@@ -1001,20 +1001,54 @@ function profileOverview() {
   const completedCheckins = (data.checkins || []).filter((checkin) => checkin.status === "completed").length;
   const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
   const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
+  const focusSeconds = (data.focus_sessions || []).reduce((sum, session) => sum + (session.duration_seconds || 0), 0);
+  const focusTime = focusSeconds >= 3600
+    ? (focusSeconds / 3600).toFixed(1).replace(/\.0$/, "") + "h"
+    : Math.floor(focusSeconds / 60) + "m";
+  const openTasks = [...(data.tasks || [])]
+    .filter((task) => task.status !== "completed")
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const nextTask = openTasks[0] || null;
   const recent = profileActivityEntries().slice(0, 4);
-  return '<div class="profile-content">' +
-    '<div class="profile-metrics-grid profile-core-metrics">' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("house") + '</span><strong>' + data.courses.length + '</strong><span>Courses</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("notebook") + '</span><strong>' + data.topics.length + '</strong><span>Topics</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("chart-line") + '</span><strong>' + attempts.length + '</strong><span>Practice results</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("check-circle") + '</span><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
+  const shortcuts = [
+    ["learning", "notebook", "My Learning", "Courses and topics"],
+    ["results", "chart-line", "Practice Results", "Your saved answers"],
+    ["activity", "clock-counter-clockwise", "Learning History", "Your recent activity"],
+    ["about", "user-circle", "Personal Details", "Your profile information"],
+  ];
+  const shortcutMarkup = shortcuts.map(([tab, symbol, label, detail]) =>
+    button(
+      '<span class="profile-shortcut-icon">' + icon(symbol) + '</span><span class="profile-shortcut-copy"><strong>' + label + '</strong><small>' + detail + '</small></span><span class="profile-shortcut-arrow" aria-hidden="true">→</span>',
+      "profile-tab",
+      'data-value="' + tab + '" aria-label="Open ' + label + '"',
+      "profile-shortcut"
+    )
+  ).join("");
+  return '<div class="profile-content profile-overview-v2">' +
+    '<section class="profile-metric-strip" aria-label="Learning summary">' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("book-open") + '</span><div><strong>' + data.courses.length + '</strong><span>Courses</span></div></article>' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("alarm") + '</span><div><strong>' + focusTime + '</strong><span>Focus time</span></div></article>' +
+      '<article class="profile-summary-metric"><span class="profile-summary-icon">' + icon("chart-line") + '</span><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div></article>' +
+    '</section>' +
+    '<article class="profile-featured-card">' +
+      '<div class="profile-featured-copy"><p class="eyebrow">YOUR NEXT STEP</p><h2>' + (nextTask ? esc(nextTask.title) : "Build your next learning step") + '</h2>' +
+      '<p>' + (nextTask ? esc(nextTask.due_date) + ' · ' + (nextTask.minutes || 0) + ' minutes planned' : "Create a study task and keep your progress moving.") + '</p>' +
+      '<span class="profile-featured-status">' + (nextTask ? (nextTask.status === "started" ? "In progress" : nextTask.due_date < localDate(p.timezone) ? "Overdue" : "Upcoming") : "Study plan") + '</span></div>' +
+      button(nextTask ? "Open study plan" : "Create study plan", "open-dashboard", 'data-tab="planning"', "profile-featured-action") +
+    '</article>' +
+    '<section class="profile-shortcut-section"><div class="profile-section-head"><div><p class="eyebrow">YOUR SPACE</p><h2>Quick access</h2></div></div><div class="profile-shortcut-grid">' + shortcutMarkup + '</div></section>' +
+    '<div class="profile-overview-grid">' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + openTasks.length + ' open</span></div>' +
+        profileUpcomingTasks(4) +
+        '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div>' +
+      '</article>' +
+      '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div>' +
+        '<div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p>' +
+        '<div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div>' +
+      '</article>' +
     '</div>' +
     '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + (data.tasks || []).filter((task) => task.status !== "completed").length + ' open</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
-      '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div><div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p><div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div></article>' +
-    '</div>' +
-    '<div class="profile-overview-grid">' +
-      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR RECENT SCORES</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 4) + '</article>' +
+      '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR RECENT SCORES</p><h2>Practice results</h2></div>' + button("View all", "profile-tab", 'data-value="results"', "quiet") + '</div>' + profileResultMarkup(attempts, 3) + '</article>' +
       '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Recent activity</h2></div>' + button("View all", "profile-tab", 'data-value="activity"', "quiet") + '</div>' + profileActivityMarkup(recent) + '</article>' +
     '</div></div>';
 }
@@ -1070,6 +1104,10 @@ function profileAbout() {
 function profile() {
   const p = data.profile;
   const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
+  const joined = p.created_at || p.consent_at;
+  const joinedLabel = joined
+    ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone }).format(new Date(joined))
+    : "Not available";
   const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"], ["about", "Personal"], ["settings", "Settings"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
     '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
@@ -1080,11 +1118,25 @@ function profile() {
     : profileTab === "about" ? profileAbout()
     : profileTab === "settings" ? profileSettings()
     : profileOverview();
-  return '<section class="page profile-page">' +
-    '<article class="card profile-social-card"><div class="profile-social-main">' +
-      profileAvatarMarkup(p) +
-      '<div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Your personal learning space") + '</p></div>' +
-    '</div></article>' +
+  return '<section class="page profile-page profile-page-v2">' +
+    '<article class="profile-hero-card">' +
+      '<div class="profile-hero-cover">' +
+        '<div class="profile-cover-topline"><span>ASIKON / STUDENT PROFILE</span><span class="profile-private-pill">' + icon("lock") + ' Private account</span></div>' +
+        '<span class="profile-cover-orbit profile-cover-orbit-one" aria-hidden="true"></span>' +
+        '<span class="profile-cover-orbit profile-cover-orbit-two" aria-hidden="true"></span>' +
+        '<span class="profile-cover-glow" aria-hidden="true"></span>' +
+      '</div>' +
+      '<div class="profile-hero-main">' +
+        '<div class="profile-avatar-stage">' + profileAvatarMarkup(p, "profile-avatar-hero") + '</div>' +
+        '<div class="profile-hero-copy">' +
+          '<div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div>' +
+          '<p class="profile-summary">' + (summary || "Your personal learning space") + '</p>' +
+          '<p class="profile-email">' + esc(user.email) + '</p>' +
+          '<div class="profile-meta-row"><span>' + icon("calendar") + ' Member since ' + joinedLabel + '</span><span>' + icon("shield-check") + ' Your records stay private</span></div>' +
+          button("Edit profile", "profile-tab", 'data-value="settings" aria-label="Edit profile details"', "profile-edit-button") +
+        '</div>' +
+      '</div>' +
+    '</article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {

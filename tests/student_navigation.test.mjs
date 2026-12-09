@@ -123,3 +123,25 @@ assert.ok(css.includes("#app-root .chat-page .chat-header-actions"));
 assert.ok(css.includes("grid-template-columns:46px minmax(0,1fr) 46px !important;"));
 assert.ok(css.includes("#app-root .chat-starter-card"));
 assert.ok(css.includes(".simple-chat-shell .bottom-nav:not(.chat-composer-nav) .nav-label"));
+
+
+/* Profile v2: student-first hero, real account metrics, learning shortcuts and retained history tabs. */
+assert.match(app,/class="page profile-page profile-page-v2"/);
+assert.match(app,/ASIKON \\/ STUDENT PROFILE/);
+assert.match(app,/Member since /);
+assert.match(app,/function profileOverview\\(\\)/);
+assert.match(app,/profile-metric-strip/);
+assert.match(app,/YOUR NEXT STEP/);
+assert.match(app,/profile-shortcut-grid/);
+assert.match(app,/profileUpcomingTasks\\(4\\)/);
+assert.match(app,/profileResultMarkup\\(attempts, 3\\)/);
+assert.match(app,/profileActivityMarkup\\(recent\\)/);
+assert.match(app,/function profileLearning\\(\\)/);
+assert.match(app,/function profileResults\\(\\)/);
+assert.match(app,/function profileActivity\\(\\)/);
+assert.match(app,/function profileAbout\\(\\)/);
+assert.match(app,/function profileSettings\\(\\)/);
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-hero-card"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-avatar-stage"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-shortcut-grid"));
+assert.ok(css.includes("@media(max-width:470px)"));
