@@ -131,6 +131,7 @@ const title = {
   more: "More",
   profile: "Profile",
 };
+const navLabel = { home: "Home", learn: "Learn", chat: "Chat", more: "More" };
 const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
 const chatIcon = (name) => {
   const shapes = {
@@ -198,24 +199,28 @@ function selectedQuestion() {
 function shell(content, ready = true) {
   const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
   const navigation = user && data?.profile
-    ? isAiChat
-      ? '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
-        '<form class="composer bottom-chat-composer" data-form="ai">' +
-        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
-        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
-        '</form></nav>'
-      : (() => {
-          const activeRoute = routeName(location.hash);
-          const activeNav = ["dashboard", "profile", "more"].includes(activeRoute) ? "more" : activeRoute === "learn" ? "learn" : "home";
-          return '<nav class="bottom-nav" aria-label="Main navigation">' +
-            ["home", "learn", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-              (activeNav === route ? 'aria-current="page"' : '') +
-              '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-            '</nav>';
-        })()
+    ? (() => {
+        const activeRoute = routeName(location.hash);
+        const activeNav = ["dashboard", "profile", "more"].includes(activeRoute)
+          ? "more"
+          : ["learn", "chat"].includes(activeRoute)
+            ? activeRoute
+            : "home";
+        return '<nav class="bottom-nav" aria-label="Main navigation">' +
+          ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
+            (activeNav === route ? 'aria-current="page"' : '') +
+            '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + navLabel[route] + '</span></a>').join("") +
+          '</nav>';
+      })()
+    : "";
+  const chatComposer = isAiChat
+    ? '<div class="chat-composer-dock"><form class="composer bottom-chat-composer" data-form="ai" aria-label="Message Asikon AI">' +
+      '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+      '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
+      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+      '</form></div>'
     : "";
   const profileButton = user && data?.profile
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
@@ -232,7 +237,7 @@ function shell(content, ready = true) {
     ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
-    header + navigation + '<main id="main">' + content + '</main></div>';
+    header + navigation + '<main id="main">' + content + '</main>' + chatComposer + '</div>';
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {

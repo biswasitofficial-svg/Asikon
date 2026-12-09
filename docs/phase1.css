@@ -2785,111 +2785,7 @@ body { color: var(--ink); }
 }
 
 
-/* Bottom navigation — minimal three-icon layout from the supplied reference */
-#app-root .bottom-nav:not(.chat-composer-nav) {
-  position: fixed !important;
-  z-index: 30 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  transform: none !important;
-  width: 100% !important;
-  max-width: none !important;
-  min-height: 80px !important;
-  box-sizing: border-box !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  align-items: center !important;
-  gap: 0 !important;
-  padding: 7px 10px max(7px, env(safe-area-inset-bottom)) !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: #000 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav)::before { display: none !important; }
-#app-root .bottom-nav:not(.chat-composer-nav) a {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  justify-items: center !important;
-  min-width: 0 !important;
-  min-height: 66px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: #c8c8c8 !important;
-  font-size: 0 !important;
-  line-height: 1 !important;
-  text-decoration: none !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) .nav-label {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0,0,0,0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon {
-  display: grid !important;
-  place-items: center !important;
-  flex: none !important;
-  width: min(104px, 78%) !important;
-  height: 64px !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: #c8c8c8 !important;
-  font-size: 1.2rem !important;
-  transition: background .2s ease, color .2s ease !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a[aria-current="page"] {
-  color: #fff !important;
-  background: transparent !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a[aria-current="page"] .nav-icon {
-  background: #202020 !important;
-  color: #fff !important;
-  box-shadow: none !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a .home-svg-icons {
-  width: 36px !important;
-  height: 36px !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a .learning-medal-icons {
-  width: 38px !important;
-  height: 38px !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon svg {
-  display: block !important;
-  width: 38px !important;
-  height: 38px !important;
-  fill: none !important;
-  stroke: currentColor !important;
-  stroke-width: 2.25 !important;
-  stroke-linecap: round !important;
-  stroke-linejoin: round !important;
-}
-#app-root .bottom-nav:not(.chat-composer-nav) a:focus-visible {
-  outline: 2px solid #aaa !important;
-  outline-offset: -3px !important;
-  border-radius: 16px !important;
-}
-@media (max-width: 380px) {
-  #app-root .bottom-nav:not(.chat-composer-nav) { min-height: 74px !important; }
-  #app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon { height: 60px !important; }
-  #app-root .bottom-nav:not(.chat-composer-nav) a .home-svg-icons { width: 32px !important; height: 32px !important; }
-  #app-root .bottom-nav:not(.chat-composer-nav) a .learning-medal-icons,
-  #app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon svg { width: 34px !important; height: 34px !important; }
-}
+/* Removed the superseded three-icon override; compact four-tab rules follow. */
 
 /* Keep navigation neutral and use evergreen on the controls that take action. */
 #app-root { --forest:#10583c; --mint:#9aded0; }
@@ -2905,3 +2801,196 @@ body { color: var(--ink); }
 #app-root .more-tile:focus-visible { outline-offset:-3px; }
 #app-root .more-tile-copy small { font-size:.76rem; }
 @media(max-width:580px){ #app-root .more-grid {grid-template-columns:1fr;} }
+
+
+/* Asikon four-destination bottom navigation: compact 60px bar, full-width tap targets. */
+#app-root .bottom-nav {
+  position: fixed !important;
+  z-index: 40 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: calc(60px + env(safe-area-inset-bottom)) !important;
+  min-height: calc(60px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  padding: 3px 8px env(safe-area-inset-bottom) !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid #191d1a !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+  box-shadow: 0 -5px 22px #0007 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#app-root .bottom-nav::before { display: none !important; }
+#app-root .bottom-nav a {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  height: 52px !important;
+  padding: 1px 2px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: #858d87 !important;
+  font-size: .66rem !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+#app-root .bottom-nav a .nav-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+  width: 29px !important;
+  height: 29px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: currentColor !important;
+  font-size: 1rem !important;
+  box-shadow: none !important;
+}
+#app-root .bottom-nav a .nav-icon svg {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.9 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+#app-root .bottom-nav a .home-svg-icons,
+#app-root .bottom-nav a .learning-medal-icons {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  flex: none !important;
+}
+#app-root .bottom-nav a .home-svg-icon,
+#app-root .bottom-nav a .learning-medal-icon { inset: 0 !important; }
+#app-root .bottom-nav a .nav-label {
+  position: static !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  white-space: nowrap !important;
+}
+#app-root .bottom-nav a[aria-current="page"] {
+  color: #f2f5f2 !important;
+  background: transparent !important;
+}
+#app-root .bottom-nav a[aria-current="page"] .nav-icon {
+  width: 29px !important;
+  height: 29px !important;
+  border-radius: 10px !important;
+  color: #8ee2a9 !important;
+  background: #14241a !important;
+}
+#app-root .bottom-nav a[aria-current="page"] .nav-label { color: #fff !important; }
+#app-root .bottom-nav a:focus-visible {
+  outline: 2px solid #8ee2a9 !important;
+  outline-offset: -2px !important;
+}
+#app-root main {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Keep the AI message composer above the persistent four-tab navigation. */
+#app-root .chat-composer-dock {
+  position: fixed !important;
+  z-index: 41 !important;
+  left: 50% !important;
+  bottom: calc(60px + env(safe-area-inset-bottom) + 7px) !important;
+  transform: translateX(-50%) !important;
+  width: min(calc(100% - 20px), 660px) !important;
+  box-sizing: border-box !important;
+  padding: 4px 7px !important;
+  border: 1px solid #292f2a !important;
+  border-radius: 23px !important;
+  background: rgba(13, 16, 14, .97) !important;
+  box-shadow: 0 8px 28px #0009 !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+#app-root .chat-composer-dock .bottom-chat-composer {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#app-root .chat-composer-dock .bottom-chat-composer textarea {
+  flex: 1 !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  max-height: 96px !important;
+  margin: 0 !important;
+  padding: 10px 7px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  outline: none !important;
+  color: #f5f7f5 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: none !important;
+  font: inherit !important;
+  line-height: 1.4 !important;
+}
+#app-root .chat-composer-dock .chat-composer-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: #e8eee9 !important;
+  background: transparent !important;
+}
+#app-root .chat-composer-dock .chat-composer-icon .chat-svg-icon {
+  width: 22px !important;
+  height: 22px !important;
+}
+#app-root .chat-composer-dock .chat-composer-send {
+  color: #07120b !important;
+  background: #8ee2a9 !important;
+}
+#app-root .chat-composer-dock .chat-composer-send[hidden] { display: none !important; }
+#app-root main:has(.ai-chat-page) {
+  padding-bottom: calc(136px + env(safe-area-inset-bottom)) !important;
+}
+@media (max-width: 380px) {
+  #app-root .bottom-nav { padding-inline: 4px !important; }
+  #app-root .bottom-nav a { font-size: .61rem !important; }
+  #app-root .bottom-nav a .nav-icon { width: 28px !important; height: 28px !important; }
+}
