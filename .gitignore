@@ -40,6 +40,7 @@ pilot/*.sqlite3*
 *.jks
 *.keystore
 *.idsig
+.dev.vars*
 
 # Operating system and logs
 .DS_Store
