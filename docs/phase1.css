@@ -4105,3 +4105,15 @@ body { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   #app-root .bottom-nav.chat-composer-nav { animation: none !important; }
 }
+
+/* Solid black backing behind the fixed four-tab bar: scrolling content stays visually quiet. */
+#app-root:has(> .bottom-nav:not(.chat-composer-nav))::after,
+#app-root:has(.bottom-nav:not(.chat-composer-nav))::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(82px + env(safe-area-inset-bottom, 0px));
+  background: #000;
+  pointer-events: none;
+  z-index: 10;
+}
