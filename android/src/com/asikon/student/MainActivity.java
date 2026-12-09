@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,7 +25,9 @@ import java.time.ZoneId;
 public final class MainActivity extends Activity {
  private static final String ORIGIN="https://asikon.vercel.app";
  private WebView browser;
- private boolean incoming, trusted;
+ private boolean incoming, trusted, voiceAudioRouteSaved;
+ private int previousAudioMode=AudioManager.MODE_NORMAL;
+ private boolean previousSpeakerphoneOn;
  private PermissionRequest microphone;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final Runnable hardStop=()->{
@@ -66,10 +69,30 @@ public final class MainActivity extends Activity {
   });
   browser.loadUrl(ORIGIN+"/");
  }
+ private void setVoiceAudioRoute(boolean speaker){
+  AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+  if(audio==null)return;
+  if(!voiceAudioRouteSaved){
+   previousAudioMode=audio.getMode();
+   previousSpeakerphoneOn=audio.isSpeakerphoneOn();
+   voiceAudioRouteSaved=true;
+  }
+  audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+  audio.setSpeakerphoneOn(speaker);
+ }
+ private void restoreVoiceAudioRoute(){
+  if(!voiceAudioRouteSaved)return;
+  AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+  if(audio!=null){
+   audio.setSpeakerphoneOn(previousSpeakerphoneOn);
+   audio.setMode(previousAudioMode);
+  }
+  voiceAudioRouteSaved=false;
+ }
  private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&"asikon.vercel.app".equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
- @Override protected void onDestroy(){handler.removeCallbacks(hardStop);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
+ @Override protected void onDestroy(){handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
   super.onRequestPermissionsResult(request,permissions,results);
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
@@ -95,7 +118,8 @@ public final class MainActivity extends Activity {
    return exact?"Daily invitation scheduled.":"Approximate daily invitation scheduled.";
   }
   @JavascriptInterface public void pause(){if(trusted)DailyAlarm.pause(MainActivity.this);}
-  @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
-  @JavascriptInterface public void voiceEnded(){if(trusted)handler.removeCallbacks(hardStop);}
+  @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
+  @JavascriptInterface public void setSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
+  @JavascriptInterface public void voiceEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();});}
  }
 }

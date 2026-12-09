@@ -17,9 +17,10 @@ test('voice consent, configuration, 14-minute summary, hard stop and approved sa
  const f=fixture(async(path,body,method)=>{calls.push({path,body,method});if(method==='GET')return {configured:true};if(method==='PATCH')return {saved:true};return {session_id:'11111111-1111-4111-8111-111111111111',sdp:'v=0\r\nanswer',ends_at:new Date(900000).toISOString()};});
  await assert.rejects(f.voice.start(false),/accept/);assert.equal(calls.length,0);
  await f.voice.start(true);assert.equal(f.voice.state,'active');
+ assert.equal(f.voice.elapsedSeconds,0);assert.equal(f.voice.setSpeakerEnabled(false),false);assert.equal(f.voice.audio.muted,true);assert.equal(f.voice.setSpeakerEnabled(true),true);assert.equal(f.voice.audio.muted,false);
  assert.equal(f.voice.mute(),true);assert.equal(f.track.enabled,false);
- f.setNow(840000);f.voice.tick();assert.equal(f.channel.sent[0].type,'response.create');
- f.setNow(900000);f.voice.tick();assert.equal(f.track.stopped,true);assert.equal(f.peer.closed,true);assert.equal(f.voice.state,'ended');
+ f.setNow(840000);f.voice.tick();assert.equal(f.voice.elapsedSeconds,840);assert.equal(f.channel.sent[0].type,'response.create');
+ f.setNow(900000);f.voice.tick();assert.equal(f.voice.elapsedSeconds,900);assert.equal(f.track.stopped,true);assert.equal(f.peer.closed,true);assert.equal(f.voice.state,'ended');
  await f.voice.save('Review equivalent fractions tomorrow.');assert.equal(calls.at(-1).body.approved,true);
  const unavailable=fixture(async()=>({configured:false}));await assert.rejects(unavailable.voice.start(true),/not configured/);assert.equal(unavailable.peer.closed,false);
  } finally {globalThis.window=originalWindow;globalThis.document=originalDocument;}
