@@ -3698,8 +3698,8 @@ body { color: var(--ink); }
 #app-root .bottom-nav {
   position: fixed !important; z-index: 60 !important; left: 50% !important; right: auto !important;
   bottom: max(10px, env(safe-area-inset-bottom)) !important; display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-items: center !important; gap: 12px !important;
-  width: min(calc(100% - 92px), 270px) !important; max-width: 270px !important; margin: 0 !important; padding: 0 !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important; align-items: center !important; gap: 8px !important;
+  width: min(calc(100% - 32px), 360px) !important; max-width: 360px !important; margin: 0 !important; padding: 0 !important;
   border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
   transform: translateX(-50%) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
