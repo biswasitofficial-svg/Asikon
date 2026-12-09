@@ -264,7 +264,7 @@ function shell(content, ready = true) {
     '<a id="nav-home" href="#home" aria-label="Home" ' + (activeNav === "home" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("home") + '</span><span class="nav-label">Home</span></a>' +
     '<a id="nav-learn" href="#learn" aria-label="Learning" ' + (activeNav === "learn" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("learn") + '</span><span class="nav-label">Learning</span></a>' +
     '<a id="nav-chat" href="#chat" aria-label="Chat" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("chat") + '</span><span class="nav-label">Chat</span></a>' +
-    '<button type="button" id="nav-more" data-action="open-menu" aria-label="More" aria-haspopup="dialog" aria-expanded="false" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></button>' +
+    '<a id="nav-more" href="#more" aria-label="More" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></a>' +
     '</nav>';
   const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
     '<form class="composer bottom-chat-composer" data-form="ai">' +
@@ -275,7 +275,8 @@ function shell(content, ready = true) {
     '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
-  const navigation = user && data?.profile && !hideNavigation ? (isAiChat ? chatComposer : mainNavigation) : "";
+  const navigation = user && data?.profile && !hideNavigation ? mainNavigation : "";
+  const chatComposerSlot = user && data?.profile && isAiChat ? chatComposer : "";
   const profileButton = user && data?.profile
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (route === "profile" ? ' aria-current="page"' : ''), "profile-icon")
     : "";
@@ -290,7 +291,7 @@ function shell(content, ready = true) {
     ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
-    header + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile ? menuDialog() : "") + '</div>';
+    header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
@@ -457,7 +458,7 @@ function chat() {
     '<div class="chat-header-title"><span class="chat-title-mark">' + dotMark() + '</span><h1 class="route-title">Dot</h1></div>' +
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
-    button(chatIcon("more"), "chat-menu", 'aria-label="More options" aria-haspopup="dialog"', "chat-round-button") +
+    "" +
     '</div></header>' +
     voiceDialog() +
     content +
@@ -763,12 +764,15 @@ function menuDialog() {
       '</footer>' +
     '</section></dialog>';
 }
+function setChatMenuExpanded(expanded) {
+  document.querySelectorAll('.simple-chat-header [data-action="chat-menu"]').forEach(node => node.setAttribute("aria-expanded", String(expanded)));
+}
 function openMenu() {
   menuReturnRoute = routeName(location.hash);
   const dialog = document.getElementById("asikon-menu");
   if (!dialog) return;
   if (!dialog.open) dialog.showModal();
-  document.getElementById("nav-more")?.setAttribute("aria-expanded", "true");
+  setChatMenuExpanded(true);
   if (["chat", "search"].includes(data?._route)) return;
   const owner = user?.id;
   routeCache.get("chat", detailLimit).then(next => {
@@ -1166,9 +1170,9 @@ root.addEventListener("click", (event) => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
     if (action === "open-menu" || action === "chat-menu") { openMenu(); return; }
-    if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); return; }
-    if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); searchQuery = ""; navigate("search"); return; }
-    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); settingsQuery = ""; navigate("settings"); return; }
+    if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return; }
+    if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
+    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; navigate("settings"); return; }
     if (action === "close-search" || action === "close-settings") { navigate(menuReturnRoute || "home"); return; }
     if (action === "settings-info") { notify("Your profile and learning records stay with your signed-in Asikon account. Export or delete them from your account settings."); return; }
     if (action === "settings-open") {
@@ -1371,6 +1375,7 @@ root.addEventListener("click", (event) => {
     if (action === "menu-route") {
       const route = node.dataset.route;
       document.getElementById("asikon-menu")?.close();
+      setChatMenuExpanded(false);
       if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
       if (route === "more") moreTab = "overview";
       if (route === "learn") learnTab = "courses";
@@ -1379,7 +1384,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "open-session") {
       chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages();
-      document.getElementById("asikon-menu")?.close(); navigate("chat"); return;
+      document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); navigate("chat"); return;
     }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
@@ -1415,6 +1420,7 @@ root.addEventListener("click", (event) => {
       selectedSession = "";
       messages = [];
       document.getElementById("asikon-menu")?.close();
+      setChatMenuExpanded(false);
       navigate("chat");
       return;
     }    if (action === "copy-code") {
