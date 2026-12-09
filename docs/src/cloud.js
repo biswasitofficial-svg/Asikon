@@ -56,6 +56,8 @@ const routeRecords = {
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
   profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","call_preferences"],
   more: [],
+  search: ["courses","topics","tasks","attempts","notes","conversation_sessions","resources","saved_resources"],
+  settings: ["activity_events","call_preferences"],
 };
 export async function snapshot({ route = "home", limit = 200 } = {}) {
   const summary = checked(await client.rpc("asikon_home_summary"));
