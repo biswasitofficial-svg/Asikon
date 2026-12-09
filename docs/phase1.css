@@ -3574,3 +3574,36 @@ body { color: var(--ink); }
   #app-root .call-control-button,
   #app-root .chat-drawer-nav-item { transition: none !important; }
 }
+
+#app-root .chat-drawer-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin: 0 0 10px;
+}
+#app-root .chat-drawer-section-label {
+  flex-basis: 100%;
+  margin: 0 0 1px;
+  color: #809287;
+  font-size: .63rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+#app-root .chat-drawer-modes .chat-sidebar-item {
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  border-radius: 999px !important;
+  color: #c7d5cb !important;
+  background: rgba(255,255,255,.045) !important;
+  font-size: .69rem !important;
+  font-weight: 600 !important;
+}
+#app-root .chat-drawer-modes .chat-sidebar-item[aria-pressed="true"] {
+  border-color: rgba(137,222,167,.24) !important;
+  color: #f1fff5 !important;
+  background: rgba(19,105,64,.32) !important;
+}
