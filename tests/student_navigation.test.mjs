@@ -29,6 +29,7 @@ assert.match(app,/\["tutor", "AI Tutor"\]/);
 assert.match(app,/\["planning", "Planning"\]/);
 assert.match(app,/\["progress", "Progress"\]/);
 assert.match(app,/id="nav-/);
+assert.match(app,/\["home", "learn", "chat", "more"\]/);
 assert.match(app,/class="nav-icon"/);
 assert.match(app,/const navIcon = \(route\) =>/);
 assert.match(app,/viewBox="0 0 24 24"/);
