@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readdir, stat } from "node:fs/promises";
+import { access, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -58,23 +58,26 @@ for (const name of forbidden) {
   assert.ok(!topLevel.includes(name), `Unexpected source/development content in dist/: ${name}`);
 }
 
-const html = await (await import("node:fs/promises")).readFile(path.join(dist, "index.html"), "utf8");
-const research = await (await import("node:fs/promises")).readFile(path.join(dist, "research.html"), "utf8");
-assert.match(html, /\/phase1\.js\?v=29/);
+const html = await readFile(path.join(dist, "index.html"), "utf8");
+const research = await readFile(path.join(dist, "research.html"), "utf8");
+const appBundle = html.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
+assert.ok(appBundle, "app entry must include a content-derived bundle version");
 assert.match(html, /\/phase1\.css\?v=34/);
 assert.match(html, /\/bootstrap\.js\?v=3/);
-const worker = await (await import("node:fs/promises")).readFile(path.join(dist, "sw.js"), "utf8");
-assert.match(worker, /asikon-shell-v19/);
-assert.match(worker, /phase1\.js\?v=29/);
-const homeOutline = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
-const homeFilled = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
+const buildId = appBundle[1];
+const worker = await readFile(path.join(dist, "sw.js"), "utf8");
+assert.ok(worker.includes(`asikon-shell-${buildId}`), "service-worker cache must match the app bundle build");
+assert.ok(worker.includes(`phase1.js?v=${buildId}`), "service worker must pre-cache the exact current app bundle");
+assert.ok(!html.includes("__BUILD_ID__") && !worker.includes("__BUILD_ID__"), "build placeholders must be replaced before deployment");
+const homeOutline = await readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
+const homeFilled = await readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
 assert.match(homeOutline, /stroke=/);
 assert.match(homeFilled, /fill=/);
-const learningMedalOutline = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/learning-medal-outline.svg"), "utf8");
-const learningMedalFilled = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/learning-medal-filled.svg"), "utf8");
-const profileIcon = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/profile.svg"), "utf8");
-const bellIcon = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/bell.svg"), "utf8");
-const likeIcon = await (await import("node:fs/promises")).readFile(path.join(dist, "assets/like.svg"), "utf8");
+const learningMedalOutline = await readFile(path.join(dist, "assets/learning-medal-outline.svg"), "utf8");
+const learningMedalFilled = await readFile(path.join(dist, "assets/learning-medal-filled.svg"), "utf8");
+const profileIcon = await readFile(path.join(dist, "assets/profile.svg"), "utf8");
+const bellIcon = await readFile(path.join(dist, "assets/bell.svg"), "utf8");
+const likeIcon = await readFile(path.join(dist, "assets/like.svg"), "utf8");
 assert.match(learningMedalOutline, /stroke=/);
 assert.match(learningMedalFilled, /fill=/);
 assert.match(profileIcon, /<svg/);
