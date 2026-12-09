@@ -621,24 +621,21 @@ function dashboard() {
 }
 
 function moreTile(label, description, glyph, route, tab = "", voice = false) {
-  const content = '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
-    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
-    '<span class="more-tile-arrow" aria-hidden="true">›</span>';
+  const content = '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
+    '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span>';
   const attrs = 'data-route="' + route + '" data-tab="' + tab + '"' +
     (voice ? ' data-voice="true"' : '') + ' aria-label="' + esc(label + '. ' + description) + '"';
   return button(content, "more-open", attrs, "more-tile");
 }
 function moreActionTile(label, description, glyph, action) {
-  const content = '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
-    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
-    '<span class="more-tile-arrow" aria-hidden="true">›</span>';
+  const content = '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
+    '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span>';
   return button(content, action, 'aria-label="' + esc(label + '. ' + description) + '"', "more-tile");
 }
 function moreLinkTile(label, description, glyph, href) {
-  return '<a class="more-tile more-tile-link" href="' + href + '">' +
-    '<span class="more-tile-icon">' + icon(glyph) + '</span>' +
-    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span>' +
-    '<span class="more-tile-arrow" aria-hidden="true">↗</span></a>';
+  return '<a class="more-tile more-tile-link" href="' + href + '" aria-label="' + esc(label + '. ' + description) + '">' +
+    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
+    '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span></a>';
 }
 function moreSection(heading, description, items) {
   return '<section class="more-section"><div class="more-section-heading"><div><h2>' + esc(heading) +
