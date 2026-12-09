@@ -288,7 +288,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="checkin"]');
   assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,4,'Daily Check-in should show the four-icon navigation');
   assert.equal(window.document.querySelector('.bottom-nav.chat-composer-nav'),null,'Daily Check-in should not show the AI composer.');assert.match(window.document.body.textContent,/7 thoughtful prompts/);
-  await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
+  await go('home');await click('[aria-label="Open profile"]');assert.match(window.document.body.textContent,/student@example.test/);
   assert.ok(window.document.querySelector('.profile-social-card'),'Profile should keep the compact identity panel');
   assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
   await click('[data-action="profile-tab"][data-value="activity"]');
