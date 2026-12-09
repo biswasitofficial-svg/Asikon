@@ -3692,3 +3692,337 @@ body { color: var(--ink); }
 @media(prefers-reduced-motion:reduce) {
   #app-root .bottom-nav:not(.chat-composer-nav) a .nav-icon { transition:none; }
 }
+
+
+/* Asikon mobile navigation, menu, Search and Settings — reference-matched surfaces. */
+#app-root .bottom-nav {
+  position: fixed !important; z-index: 60 !important; left: 50% !important; right: auto !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important; display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-items: center !important; gap: 12px !important;
+  width: min(calc(100% - 92px), 270px) !important; max-width: 270px !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  transform: translateX(-50%) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+#app-root .bottom-nav::before { display: none !important; }
+#app-root .bottom-nav > a, #app-root .bottom-nav > button {
+  display: grid !important; place-items: center !important; width: 58px !important; min-width: 58px !important;
+  height: 58px !important; min-height: 58px !important; margin: 0 auto !important; padding: 0 !important;
+  border: 0 !important; border-radius: 50% !important; color: #fff !important; background: transparent !important;
+  font-size: 0 !important; box-shadow: none !important;
+}
+#app-root .bottom-nav .nav-icon {
+  display: grid !important; place-items: center !important; width: 54px !important; height: 54px !important;
+  border: 0 !important; border-radius: 50% !important; color: #fff !important; background: transparent !important;
+  box-shadow: none !important; font-size: 1.55rem !important;
+}
+#app-root .bottom-nav .nav-icon svg { display: block !important; width: 25px !important; height: 25px !important; }
+#app-root .bottom-nav .nav-icon .dot-mark-svg { width: 34px !important; height: 34px !important; }
+#app-root .bottom-nav .nav-label { display: none !important; }
+#app-root .bottom-nav > a[aria-current="page"] .nav-icon,
+#app-root .bottom-nav > button[aria-current="page"] .nav-icon { color: #fff !important; background: #303030 !important; box-shadow: none !important; }
+#app-root .bottom-nav > a:focus-visible, #app-root .bottom-nav > button:focus-visible { outline: 2px solid #aaa !important; outline-offset: 3px !important; }
+#app-root .shell { padding-bottom: max(92px, calc(env(safe-area-inset-bottom) + 82px)) !important; }
+#app-root .shell.simple-chat-shell { padding-bottom: 0 !important; }
+#app-root .bottom-nav.chat-composer-nav {
+  display: block !important; width: min(calc(100% - 28px), 660px) !important; max-width: 660px !important;
+  bottom: max(12px, env(safe-area-inset-bottom)) !important; padding: 0 !important; border: 0 !important;
+  border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transform: translateX(-50%) !important;
+}
+#app-root .bottom-chat-composer {
+  display: flex !important; align-items: center !important; gap: 8px !important; width: 100% !important;
+  min-height: 58px !important; box-sizing: border-box !important; padding: 6px 10px !important;
+  border: 1px solid #444 !important; border-radius: 999px !important; background: rgba(47,47,47,.96) !important;
+  box-shadow: 0 5px 24px rgba(0,0,0,.4) !important; -webkit-backdrop-filter: blur(24px) !important; backdrop-filter: blur(24px) !important;
+}
+#app-root .bottom-chat-composer textarea {
+  flex: 1 1 auto !important; min-width: 0 !important; min-height: 42px !important; max-height: 112px !important;
+  margin: 0 !important; padding: 11px 4px !important; border: 0 !important; outline: 0 !important; resize: none !important;
+  color: #fff !important; background: transparent !important; font: inherit !important; font-size: .96rem !important; line-height: 1.35 !important;
+}
+#app-root .bottom-chat-composer textarea::placeholder { color: #b5b5b5 !important; opacity: 1 !important; }
+#app-root .bottom-chat-composer .chat-composer-icon {
+  display: grid !important; place-items: center !important; flex: 0 0 42px !important; width: 42px !important;
+  height: 42px !important; min-height: 42px !important; padding: 0 !important; border: 0 !important;
+  border-radius: 50% !important; color: #fff !important; background: transparent !important;
+}
+#app-root .bottom-chat-composer .chat-composer-icon svg { width: 23px !important; height: 23px !important; }
+#app-root .chat-page {
+  display: flex !important; flex-direction: column !important; gap: 0 !important; width: 100% !important; max-width: 100% !important;
+  min-height: 100dvh !important; box-sizing: border-box !important; margin: 0 !important;
+  padding: max(8px, env(safe-area-inset-top)) 16px 88px !important; background: #000 !important;
+}
+#app-root .simple-chat-header {
+  position: sticky !important; top: 0 !important; z-index: 12 !important; display: grid !important;
+  grid-template-columns: 46px minmax(0,1fr) auto !important; align-items: center !important; gap: 10px !important;
+  width: 100% !important; min-height: 58px !important; margin: 0 0 14px !important; padding: 0 !important;
+  border: 0 !important; background: rgba(0,0,0,.9) !important; -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
+}
+#app-root .chat-header-title { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+#app-root .chat-header-title h1 { margin: 0 !important; color: #fff !important; font-size: 1.08rem !important; font-weight: 650 !important; }
+#app-root .chat-title-mark { display: grid; place-items: center; width: 28px; height: 28px; }
+#app-root .chat-title-mark .dot-mark-svg { width: 28px; height: 28px; }
+#app-root .chat-header-actions { display: flex; align-items: center; gap: 7px; }
+#app-root .chat-round-button {
+  display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important;
+  min-height: 44px !important; padding: 0 !important; border: 1px solid #393939 !important; border-radius: 50% !important;
+  color: #fff !important; background: #242424 !important; text-decoration: none !important;
+}
+#app-root .chat-round-button .chat-svg-icon { width: 22px; height: 22px; }
+#app-root .chat-page .ai-chat-room { flex: 1 1 auto; min-height: 0; }
+#app-root .chat-page .conversation { max-height: none !important; min-height: 0; }
+#app-root .chat-page .chat-page-composer { display: none !important; }
+#app-root .chat-page .ai-chat-room .chat-header { background: #000 !important; border-color: #222 !important; }
+#app-root .chat-page .bubble { color: #f5f5f5 !important; background: #262626 !important; border-color: #363636 !important; }
+#app-root .chat-page .bubble.mine, #app-root .chat-page .user-message .message-content { color: #fff !important; background: #303030 !important; border-color: #414141 !important; }
+
+/* Full-screen More drawer */
+#app-root dialog.app-menu-dialog {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; max-width: none !important;
+  height: 100dvh !important; max-height: 100dvh !important; margin: 0 !important; padding: 0 !important;
+  overflow: hidden !important; border: 0 !important; border-radius: 0 !important; color: #f7f7f7 !important;
+  background: transparent !important; box-shadow: none !important;
+}
+#app-root dialog.app-menu-dialog::backdrop { background: rgba(0,0,0,.72) !important; -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important; }
+#app-root .app-menu-dialog .chat-drawer {
+  display: flex !important; flex-direction: column !important; gap: 0 !important; width: min(100%, 520px) !important;
+  height: 100% !important; max-height: 100dvh !important; box-sizing: border-box !important; margin: 0 !important;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(14px, env(safe-area-inset-bottom)) !important;
+  overflow: hidden !important; border: 0 !important; border-radius: 0 !important; color: #f5f5f5 !important;
+  background: linear-gradient(180deg, #1c1c1c 0%, #111 38%, #050505 100%) !important; box-shadow: 20px 0 70px rgba(0,0,0,.42) !important;
+}
+#app-root .app-menu-dialog .chat-drawer-header { display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 48px; margin-bottom: 22px; }
+#app-root .app-menu-dialog .chat-drawer-brand strong { color: #fff !important; font-size: 1.15rem !important; letter-spacing: -.02em; }
+#app-root .app-menu-dialog .chat-drawer-brand span { color: #aaa !important; font-size: .78rem !important; }
+#app-root .app-menu-dialog .chat-drawer-close { display: grid !important; place-items: center !important; width: 42px !important; height: 42px !important; min-height: 42px !important; padding: 0 !important; border: 1px solid #3b3b3b !important; border-radius: 50% !important; color: #fff !important; background: #303030 !important; font-size: 1.5rem !important; }
+#app-root .app-menu-dialog .chat-drawer-primary { display: grid !important; gap: 5px !important; flex: none !important; margin-bottom: 20px !important; }
+#app-root .app-menu-dialog .chat-drawer-nav-item { display: flex !important; align-items: center !important; gap: 18px !important; width: 100% !important; min-height: 54px !important; padding: 6px 4px !important; border: 0 !important; border-radius: 14px !important; color: #f4f4f4 !important; background: transparent !important; text-align: left !important; font-size: 1.14rem !important; font-weight: 520 !important; }
+#app-root .app-menu-dialog .chat-drawer-nav-icon { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; color: #fff !important; }
+#app-root .app-menu-dialog .chat-drawer-nav-icon svg { width: 28px; height: 28px; }
+#app-root .app-menu-dialog .chat-drawer-dot .dot-mark-svg { width: 34px; height: 34px; }
+#app-root .app-menu-dialog .chat-drawer-learning { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 48px !important; margin: 0 0 16px !important; padding: 8px 10px !important; border: 1px solid #343434 !important; border-radius: 14px !important; color: #eee !important; background: #202020 !important; font-size: .9rem !important; }
+#app-root .app-menu-dialog .chat-drawer-learning > span:first-child { display: grid; place-items: center; width: 28px; height: 28px; color: #fff; }
+#app-root .app-menu-dialog .chat-drawer-modes { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 7px !important; flex: none !important; margin: 0 0 18px !important; }
+#app-root .app-menu-dialog .chat-drawer-section-label { flex-basis: 100%; margin: 0; color: #aaa !important; font-size: .67rem !important; letter-spacing: .08em; }
+#app-root .app-menu-dialog .chat-drawer-modes .chat-sidebar-item { min-height: 34px !important; padding: 0 12px !important; border: 1px solid #414141 !important; border-radius: 999px !important; color: #ddd !important; background: #262626 !important; font-size: .72rem !important; }
+#app-root .app-menu-dialog .chat-history { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; margin: 0 !important; overflow: hidden !important; }
+#app-root .app-menu-dialog .chat-history-heading { display: flex; align-items: center; justify-content: space-between; flex: none; margin: 0 0 10px; color: #f5f5f5 !important; }
+#app-root .app-menu-dialog .chat-history-heading strong { font-size: 1.08rem !important; }
+#app-root .app-menu-dialog .chat-history-heading span { color: #999 !important; font-size: .72rem !important; }
+#app-root .app-menu-dialog .chat-history-list { display: grid !important; align-content: start !important; gap: 2px !important; flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; }
+#app-root .app-menu-dialog .chat-history-item { display: grid !important; gap: 3px !important; width: 100% !important; min-height: 48px !important; padding: 8px 2px !important; border: 0 !important; border-radius: 8px !important; color: #f1f1f1 !important; background: transparent !important; text-align: left !important; }
+#app-root .app-menu-dialog .chat-history-title { color: #f1f1f1 !important; font-size: .92rem !important; font-weight: 480 !important; }
+#app-root .app-menu-dialog .chat-history-meta { color: #929292 !important; font-size: .7rem !important; }
+#app-root .app-menu-dialog .chat-history-empty { margin: 10px 0; color: #999 !important; font-size: .82rem !important; }
+#app-root .app-menu-dialog .chat-drawer-footer { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; flex: none !important; margin-top: 14px !important; padding-top: 12px !important; border-top: 1px solid #333 !important; }
+#app-root .app-menu-dialog .chat-drawer-new { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 9px !important; min-width: 118px !important; min-height: 48px !important; padding: 0 17px !important; border: 0 !important; border-radius: 999px !important; color: #fff !important; background: #168de0 !important; font-size: .88rem !important; font-weight: 700 !important; }
+#app-root .app-menu-dialog .chat-drawer-new .chat-svg-icon { width: 21px; height: 21px; }
+#app-root .app-menu-dialog .chat-drawer-tools { display: flex; align-items: center; gap: 10px; }
+#app-root .app-menu-dialog .chat-drawer-tool { display: grid !important; place-items: center !important; width: 48px !important; height: 48px !important; min-height: 48px !important; padding: 0 !important; border: 1px solid #3a3a3a !important; border-radius: 50% !important; color: #fff !important; background: #282828 !important; }
+#app-root .app-menu-dialog .chat-drawer-tool .chat-svg-icon { width: 22px; height: 22px; }
+
+/* Search page: recent queries/files and a bottom search field that follows the mobile keyboard. */
+#app-root .search-page, #app-root .settings-page {
+  position: relative !important; display: flex !important; flex-direction: column !important; width: 100% !important;
+  max-width: 760px !important; min-height: 100dvh !important; box-sizing: border-box !important; margin: 0 auto !important;
+  padding: max(20px, env(safe-area-inset-top)) 24px max(112px, calc(env(safe-area-inset-bottom) + 100px)) !important;
+  color: #f7f7f7 !important; background: #000 !important;
+}
+#app-root .search-page-heading { flex: none; margin: 6px 0 28px; }
+#app-root .search-page-heading h1 { margin: 0; color: #fff !important; font-size: 1.42rem !important; font-weight: 720 !important; letter-spacing: -.025em; }
+#app-root .search-content { display: grid; align-content: start; gap: 30px; min-height: 0; overflow: auto; padding-bottom: 12px; }
+#app-root .search-section { display: grid; gap: 12px; }
+#app-root .search-section h2 { margin: 0; color: #fff !important; font-size: 1.08rem !important; font-weight: 700 !important; }
+#app-root .search-section-heading { display: flex; align-items: center; justify-content: space-between; }
+#app-root .search-section-heading span { color: #999; font-size: .76rem; }
+#app-root .search-empty { margin: 0; color: #999 !important; font-size: .85rem !important; }
+#app-root .recent-search-list { display: grid; gap: 3px; }
+#app-root .recent-search-item { display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 48px !important; padding: 7px 0 !important; border: 0 !important; border-radius: 10px !important; color: #f1f1f1 !important; background: transparent !important; text-align: left !important; font-size: .92rem !important; }
+#app-root .recent-search-clock { color: #aaa; font-size: 1.2rem; }
+#app-root .search-result-list { display: grid; gap: 3px; }
+#app-root .search-result-row { display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 60px !important; padding: 8px 0 !important; border: 0 !important; border-radius: 12px !important; color: #f5f5f5 !important; background: transparent !important; text-align: left !important; text-decoration: none !important; }
+#app-root .search-result-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border: 1px solid #3b3b3b; border-radius: 13px; color: #fff; background: #242424; }
+#app-root .search-result-icon .icon { width: 21px; height: 21px; }
+#app-root .search-result-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+#app-root .search-result-copy strong { overflow: hidden; color: #f5f5f5; font-size: .86rem; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+#app-root .search-result-copy small { overflow: hidden; color: #999; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+#app-root .search-result-arrow { color: #999; font-size: 1.2rem; }
+#app-root .search-footer, #app-root .settings-search-footer {
+  position: fixed !important; z-index: 70 !important; right: 0 !important; bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  left: 0 !important; display: flex !important; align-items: center !important; gap: 10px !important;
+  width: min(calc(100% - 40px), 700px) !important; margin: 0 auto !important;
+}
+#app-root .search-input-shell, #app-root .settings-search-shell {
+  display: flex !important; align-items: center !important; gap: 12px !important; flex: 1 1 auto !important; min-width: 0 !important;
+  min-height: 58px !important; box-sizing: border-box !important; padding: 0 17px !important; border: 1px solid #414141 !important;
+  border-radius: 999px !important; color: #fff !important; background: #303030 !important;
+}
+#app-root .search-input-shell > span, #app-root .settings-search-shell > span { display: grid; place-items: center; color: #c5c5c5; }
+#app-root .search-input-shell .chat-svg-icon, #app-root .settings-search-shell .chat-svg-icon { width: 23px; height: 23px; }
+#app-root .search-input-shell input, #app-root .settings-search-shell input {
+  width: 100% !important; min-width: 0 !important; height: 54px !important; padding: 0 !important; border: 0 !important;
+  outline: 0 !important; color: #fff !important; background: transparent !important; font: inherit !important; font-size: .98rem !important;
+}
+#app-root .search-input-shell input::placeholder, #app-root .settings-search-shell input::placeholder { color: #aaa !important; opacity: 1 !important; }
+#app-root .search-close-button {
+  display: grid !important; place-items: center !important; flex: 0 0 58px !important; width: 58px !important; height: 58px !important;
+  min-height: 58px !important; padding: 0 !important; border: 1px solid #414141 !important; border-radius: 50% !important;
+  color: #fff !important; background: #303030 !important; font-size: 1.7rem !important;
+}
+#app-root .settings-topbar { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; gap: 10px; margin: 0 0 28px; }
+#app-root .settings-topbar h1 { margin: 0; color: #fff !important; text-align: center; font-size: 1.25rem !important; font-weight: 690 !important; }
+#app-root .settings-round-button { display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; border: 1px solid #3b3b3b !important; border-radius: 50% !important; color: #fff !important; background: #2a2a2a !important; }
+#app-root .settings-round-button .chat-svg-icon { width: 21px; height: 21px; }
+#app-root .settings-account-card { display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 82px !important; margin: 0 0 28px !important; padding: 15px 17px !important; border: 1px solid #424242 !important; border-radius: 24px !important; color: #fff !important; background: #303030 !important; text-align: left !important; }
+#app-root .settings-account-avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: #b04f91; font-size: .78rem; font-weight: 700; }
+#app-root .settings-account-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+#app-root .settings-account-copy strong { color: #fff; font-size: 1rem; font-weight: 620; }
+#app-root .settings-account-copy small { overflow: hidden; color: #aaa; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+#app-root .settings-group { display: grid; gap: 9px; margin-bottom: 22px; }
+#app-root .settings-group h2 { margin: 0 0 1px 3px; color: #bdbdbd; font-size: .8rem; font-weight: 700; letter-spacing: .03em; }
+#app-root .settings-list { overflow: hidden; border: 1px solid #424242; border-radius: 23px; background: #303030; }
+#app-root .settings-row { display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 67px !important; padding: 11px 16px !important; border: 0 !important; border-bottom: 1px solid #454545 !important; border-radius: 0 !important; color: #f5f5f5 !important; background: transparent !important; text-align: left !important; }
+#app-root .settings-row:last-child { border-bottom: 0 !important; }
+#app-root .settings-row-icon { display: grid; place-items: center; flex: 0 0 31px; width: 31px; height: 31px; color: #fff; }
+#app-root .settings-row-icon .icon { width: 24px; height: 24px; }
+#app-root .settings-row-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
+#app-root .settings-row-copy strong { color: #f5f5f5; font-size: .91rem; font-weight: 540; }
+#app-root .settings-row-copy small { color: #aaa; font-size: .72rem; line-height: 1.35; }
+#app-root .settings-row-arrow { flex: none; color: #aaa; font-size: 1.3rem; }
+#app-root .settings-search-empty { position: fixed; right: 0; bottom: 90px; left: 0; margin: 0 auto; color: #aaa; text-align: center; font-size: .82rem; }
+@media (max-width: 430px) {
+  #app-root .search-page, #app-root .settings-page { padding-right: 22px !important; padding-left: 22px !important; }
+  #app-root .app-menu-dialog .chat-drawer { padding-right: 22px !important; padding-left: 22px !important; }
+}
+@media (max-height: 620px) {
+  #app-root .search-page, #app-root .settings-page { padding-top: 10px !important; }
+  #app-root .search-page-heading { margin-bottom: 16px !important; }
+  #app-root .search-footer, #app-root .settings-search-footer { bottom: 6px !important; }
+  #app-root .settings-topbar { margin-bottom: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-root .bottom-nav *, #app-root .chat-page *, #app-root .app-menu-dialog *, #app-root .search-page *, #app-root .settings-page * { transition: none !important; animation: none !important; }
+}
+
+
+/* Blue Dot voice-call reference and keyboard-safe visibility states. */
+#app-root dialog.voice-checkin-dialog[open] { color: #f4faff !important; background: #043e70 !important; }
+#app-root .call-page {
+  background:
+    radial-gradient(ellipse 105% 55% at 48% -8%, rgba(91,190,230,.48) 0%, rgba(27,117,177,.28) 38%, transparent 75%),
+    radial-gradient(ellipse 88% 65% at 0% 82%, rgba(21,122,183,.42), transparent 72%),
+    radial-gradient(ellipse 86% 62% at 100% 62%, rgba(4,57,119,.68), transparent 76%),
+    linear-gradient(155deg, #1684ad 0%, #06699f 38%, #064b86 68%, #032d61 100%) !important;
+}
+#app-root .call-topbar { grid-template-columns: 46px 1fr 46px !important; }
+#app-root .call-brand-lockup, #app-root .call-private { display: none !important; }
+#app-root .call-fullscreen-button {
+  border-color: rgba(255,255,255,.12) !important; color: #fff !important;
+  background: rgba(255,255,255,.14) !important;
+}
+#app-root .dot-call-avatar {
+  border-color: rgba(255,255,255,.38) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.28), rgba(255,255,255,.12)) !important;
+  box-shadow: 0 16px 42px rgba(0,20,55,.22), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+#app-root .dot-call-identity h2 { color: #fff !important; }
+#app-root .dot-call-identity p { color: rgba(238,248,255,.72) !important; }
+#app-root .call-timer { color: #fff !important; text-shadow: 0 5px 22px rgba(0,24,60,.2) !important; }
+#app-root .call-status-line > span { color: #c6eaff !important; }
+#app-root .call-status-line p { color: rgba(230,244,255,.78) !important; }
+#app-root .call-active-controls { margin-bottom: max(22px, env(safe-area-inset-bottom)) !important; }
+#app-root .call-control-button {
+  border-color: rgba(255,255,255,.18) !important; color: #fff !important;
+  background: rgba(9,55,111,.48) !important; box-shadow: 0 10px 28px rgba(0,19,53,.24), inset 0 1px 0 rgba(255,255,255,.13) !important;
+}
+#app-root .call-speaker-button {
+  border-color: rgba(255,255,255,.8) !important; color: #111 !important; background: #fff !important;
+  box-shadow: 0 10px 30px rgba(0,18,48,.2), inset 0 1px 0 #fff !important;
+}
+#app-root .call-speaker-button.is-off { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: rgba(9,55,111,.48) !important; }
+#app-root .call-end-button { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: #e02f38 !important; }
+#app-root .call-mute-button.is-muted { border-color: rgba(255,255,255,.35) !important; color: #fff !important; background: rgba(100,26,49,.82) !important; }
+#app-root .call-privacy-note { color: rgba(235,247,255,.82) !important; }
+#app-root .call-lock-icon { color: #e3f4ff !important; background: rgba(255,255,255,.16) !important; }
+#app-root .call-consent { border-color: rgba(255,255,255,.2) !important; background: rgba(255,255,255,.1) !important; }
+#app-root .call-consent .check-label, #app-root .call-summary-panel .check-label { color: rgba(245,250,255,.92) !important; }
+#app-root .call-consent input, #app-root .call-summary-panel input { accent-color: #8bd7ff !important; }
+#app-root .call-start-button {
+  border-color: rgba(255,255,255,.5) !important; color: #07365d !important;
+  background: linear-gradient(135deg, #f5fbff 0%, #a8e0ff 55%, #68bde9 100%) !important;
+}
+#app-root .call-summary-panel { border-color: rgba(180,224,255,.24) !important; background: rgba(0,25,60,.72) !important; }
+#app-root .call-summary-heading span { color: #9edcff !important; }
+#app-root .call-summary-panel label { color: #e0f2ff !important; }
+#app-root .call-summary-panel textarea { border-color: rgba(255,255,255,.2) !important; color: #fff !important; background: rgba(0,16,44,.42) !important; }
+#app-root dialog.voice-checkin-dialog[data-call-state="active"] .call-status-line { display: none !important; }
+#app-root .settings-page [hidden], #app-root .search-page [hidden] { display: none !important; }
+#app-root .bottom-nav > button[aria-expanded="true"] .nav-icon { background: #303030 !important; color: #fff !important; }
+
+#app-root .call-active-controls { width: min(100%, 660px) !important; gap: clamp(16px, 8vw, 60px) !important; }
+#app-root .call-control-button { width: clamp(100px, 21vw, 148px) !important; height: clamp(100px, 21vw, 148px) !important; min-height: clamp(100px, 21vw, 148px) !important; }
+#app-root .call-control-label { font-size: clamp(14px, 2.5vw, 19px) !important; }
+@media (max-width: 400px) {
+  #app-root .call-active-controls { gap: 10px !important; }
+  #app-root .call-control-button { width: 88px !important; height: 88px !important; min-height: 88px !important; }
+}
+
+
+/* Final Dot call geometry: cloud identity, large circular controls and labels below. */
+#app-root .call-page { position: relative !important; overflow: hidden !important; padding: calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 18px) !important; }
+#app-root .call-topbar {
+  position: absolute !important; top: calc(env(safe-area-inset-top) + 26px) !important; right: 24px !important; left: 24px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important; width: auto !important; min-height: 72px !important;
+  margin: 0 !important; padding: 0 !important; z-index: 4 !important;
+}
+#app-root .call-fullscreen-button {
+  display: grid !important; place-items: center !important; width: 72px !important; height: 72px !important; min-height: 72px !important;
+  border-radius: 50% !important; background: rgba(255,255,255,.16) !important;
+}
+#app-root .call-fullscreen-button svg { width: 26px !important; height: 26px !important; }
+#app-root .call-main {
+  width: min(100%, 460px) !important; min-height: 0 !important; margin: 0 auto !important;
+  padding: calc(env(safe-area-inset-top) + 24px) 0 180px !important; overflow-y: auto !important;
+}
+#app-root .dot-call-identity { gap: 10px !important; }
+#app-root .dot-call-avatar {
+  width: 124px !important; height: 124px !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+#app-root .dot-call-avatar .dot-mark-svg { width: 116px !important; height: 116px !important; filter: drop-shadow(0 10px 18px rgba(0,25,65,.16)) !important; }
+#app-root .dot-call-bulb { top: -2px !important; right: -10px !important; border: 0 !important; background: rgba(255,255,255,.13) !important; }
+#app-root .dot-call-identity h2 { font-size: 1.42rem !important; }
+#app-root .dot-call-identity p { display: none !important; }
+#app-root .call-timer { margin-top: clamp(90px, 12vh, 132px) !important; font-size: clamp(2.5rem, 8vw, 3rem) !important; }
+#app-root .call-status-line { margin-top: 14px !important; }
+#app-root .call-footer {
+  position: absolute !important; right: 20px !important; bottom: calc(env(safe-area-inset-bottom) + 28px) !important; left: 20px !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; width: auto !important; margin: 0 !important; padding: 0 !important;
+  background: transparent !important;
+}
+#app-root .call-active-controls {
+  display: flex !important; align-items: flex-start !important; justify-content: center !important; width: min(100%, 660px) !important;
+  gap: clamp(10px, 7vw, 54px) !important; margin: 0 auto !important;
+}
+#app-root .call-control-wrap { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; }
+#app-root .call-control-button {
+  display: grid !important; place-items: center !important; width: clamp(88px, 21vw, 148px) !important; height: clamp(88px, 21vw, 148px) !important;
+  min-height: clamp(88px, 21vw, 148px) !important; padding: 0 !important; border: 1px solid rgba(255,255,255,.22) !important;
+  border-radius: 50% !important; color: #fff !important; background: rgba(9,55,111,.48) !important;
+  box-shadow: 0 10px 30px rgba(0,18,48,.22), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+#app-root .call-control-icon { display: grid !important; place-items: center !important; }
+#app-root .call-control-icon .chat-svg-icon { width: clamp(30px, 6vw, 48px) !important; height: clamp(30px, 6vw, 48px) !important; }
+#app-root .call-control-label { display: block !important; color: #fff !important; font-size: clamp(14px, 2.5vw, 19px) !important; font-weight: 520 !important; line-height: 1.2 !important; }
+#app-root .call-speaker-button { border-color: rgba(255,255,255,.9) !important; color: #111 !important; background: #fff !important; }
+#app-root .call-speaker-button .call-control-icon { color: #111 !important; }
+#app-root .call-speaker-button .call-control-label { color: #fff !important; }
+#app-root .call-end-button { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: #e02f38 !important; }
+#app-root .call-mute-button { border-color: rgba(255,255,255,.18) !important; color: #fff !important; background: rgba(8,51,104,.72) !important; }
+#app-root .call-mute-button.is-muted { background: rgba(100,26,49,.86) !important; }
+#app-root .call-precall-controls { width: min(100%, 520px) !important; }
+@media (max-width: 400px) {
+  #app-root .call-footer { right: 12px !important; left: 12px !important; }
+  #app-root .call-topbar { right: 18px !important; left: 18px !important; }
+  #app-root .call-fullscreen-button { width: 58px !important; height: 58px !important; min-height: 58px !important; }
+  #app-root .call-main { padding-bottom: 150px !important; }
+}

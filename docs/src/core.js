@@ -7,7 +7,7 @@ export const CHECKIN_QUESTIONS = [
   "How confident do you feel, from 1 to 5?",
   "What is a realistic task for your next study session?",
 ];
-export const ROUTES = ["home", "learn", "chat", "dashboard", "more", "profile"]
+export const ROUTES = ["home", "learn", "chat", "dashboard", "more", "profile", "search", "settings"]
 export async function withTimeout(operation, message, milliseconds = 15000) {
   let timer;
   try {

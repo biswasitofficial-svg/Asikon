@@ -44,7 +44,10 @@ let learnTab = "courses",
   aiStatusUser = "",
   selectedTopic = "",
   selectedSession = "",
-  messages = [];
+  messages = [],
+  searchQuery = "",
+  settingsQuery = "",
+  menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
@@ -111,9 +114,9 @@ function voiceDialog() {
      '<button type="button" class="call-voice-typing" data-action="start-voice">Use voice typing instead</button>' +
     '</div>' +
     '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
-     '<button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span><span class="call-control-label">Speaker</span></button>' +
-     '<button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span><span class="call-control-label">End</span></button>' +
-     '<button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span><span class="call-control-label">Mute</span></button>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span></button><span class="call-control-label">Speaker</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span></button><span class="call-control-label">End</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span></button><span class="call-control-label">Mute</span></div>' +
     '</div>' +
    '</footer>' +
   '</section></dialog>';
@@ -140,6 +143,8 @@ const title = {
   dashboard: "Dashboard",
   more: "More",
   profile: "Profile",
+  search: "Search",
+  settings: "Settings",
 };
 const iconShapes = {
   "alarm": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M5 3 3 5m16-2 2 2M12 2v2"/>',
@@ -179,10 +184,17 @@ const chatIcon = (name) => {
     end: '<path d="M3 15.5c4.8-4.2 13.2-4.2 18 0l-1.6 4.1-5-1.2-.4-3.2a9.8 9.8 0 0 0-4 0l-.4 3.2-5 1.2L3 15.5Z"/>',
     mute: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8M4 4l16 16"/>',
     phone: '<path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/>',
+    more: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
+    back: '<path d="M19 12H5m7 7-7-7 7-7"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   };
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
+function syncThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = voiceModalOpen ? "#08699d" : "#000000";
+}
 const formatCallDuration = (seconds) => {
   const value=Math.max(0,Math.floor(Number(seconds)||0));
   return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
@@ -243,26 +255,31 @@ function selectedQuestion() {
   return questions.find((q) => q.id === questionId) || questions[0];
 }
 function shell(content, ready = true) {
-  const isAiChat = user && data?.profile && routeName(location.hash) === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeRoute = routeName(location.hash);
-  const activeNav = ["dashboard", "profile", "more"].includes(activeRoute)
-    ? "more"
-    : ["home", "learn", "chat"].includes(activeRoute) ? activeRoute : "home";
-  const navigation = user && data?.profile
-    ? '<nav class="bottom-nav" aria-label="Main navigation">' +
-      ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
-        (activeNav === route ? 'aria-current="page"' : '') +
-        '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
-      '</nav>'
-    : "";
+  const route = routeName(location.hash);
+  const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
+  const activeNav = route === "home" ? "home" : route === "chat" ? "chat" : "more";
+  const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
+    '<a id="nav-home" href="#home" aria-label="Home" ' + (activeNav === "home" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("home") + '</span><span class="nav-label">Home</span></a>' +
+    '<a id="nav-chat" href="#chat" aria-label="Dot" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + dotMark() + '</span><span class="nav-label">Dot</span></a>' +
+    '<button type="button" id="nav-more" data-action="open-menu" aria-label="More" aria-haspopup="dialog" aria-expanded="false" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></button>' +
+    '</nav>';
+  const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
+    '<form class="composer bottom-chat-composer" data-form="ai">' +
+    '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+    '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+    '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+    '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
+    '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+    '</form></nav>';
+  const hideNavigation = ["search", "settings"].includes(route);
+  const navigation = user && data?.profile && !hideNavigation ? (isAiChat ? chatComposer : mainNavigation) : "";
   const profileButton = user && data?.profile
-    ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (routeName(location.hash) === 'profile' ? ' aria-current="page"' : ''), "profile-icon")
+    ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"' + (route === "profile" ? ' aria-current="page"' : ''), "profile-icon")
     : "";
-  const libraryButton = user && data?.profile && routeName(location.hash) === "learn"
+  const libraryButton = user && data?.profile && route === "learn"
     ? button(icon("notebook"), "learn-tab", 'data-value="library" aria-label="Open My Library"', "profile-icon")
     : "";
-  const route = routeName(location.hash);
-  const showHeader = ready && user && data?.profile && route !== "chat";
+  const showHeader = ready && user && data?.profile && !["chat", "search", "settings"].includes(route);
   const pageTitle = route === "home"
     ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
     : title[route];
@@ -270,7 +287,8 @@ function shell(content, ready = true) {
     ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
-    header + navigation + '<main id="main">' + content + '</main></div>';
+    header + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile ? menuDialog() : "") + '</div>';
+  syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
@@ -430,56 +448,16 @@ function chat() {
       '<div class="checkin-main">' + checkinView() + '</div>' +
       '</div>'
     : isGuided ? practicePanel(true) : aiChatPanel();
-  const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
-    .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
-  const allSessions = [...data.conversation_sessions].sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0)).slice(0,40);
-  const historyItems = allSessions.map(session => {
-    const modeLabel = session.mode==="checkin"?"Daily check-in":session.mode==="guided"?"Guided practice":"Dot";
-    return '<button type="button" class="chat-history-item" data-action="open-session" data-id="'+esc(session.id)+'" data-mode="'+esc(session.mode||"tutor")+'" data-search="'+esc(String(session.title||"").toLocaleLowerCase())+'" '+(selectedSession===session.id?'aria-current="true"':'')+'><span class="chat-history-title">'+esc(session.title||"New conversation")+'</span><span class="chat-history-meta">'+modeLabel+'</span></button>';
-  }).join("");
-  const sessions = data.conversation_sessions.filter((session) => session.mode === chatMode)
-    .map((session) => '<option value="' + esc(session.id) + '">' + esc(session.title) + '</option>').join("");
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
-    button(icon("list"), "chat-menu", 'aria-label="Open chat menu" aria-haspopup="dialog"', "chat-round-button") +
-    '<h1 class="route-title">Dot</h1>' +
-    (isAi ? button(icon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') + '</header>' +
-    '<dialog class="chat-sidebar" id="chat-sidebar" aria-labelledby="chat-menu-title">' +
-     '<section class="chat-drawer">' +
-      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="chat-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-chat-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
-      '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
-       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">'+navIcon("home")+'</span><span>Home</span></button>' +
-       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-current="page"><span class="chat-drawer-nav-icon chat-drawer-dot">'+dotMark()+'</span><span>Dot</span></button>' +
-       '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">'+navIcon("more")+'</span><span>More</span></button>' +
-      '</nav>' +
-      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>'+navIcon("learn")+'</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
-      '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>'+modes+'</div>' +
-      '<section class="chat-history" aria-label="Recent conversations">' +
-       '<div class="chat-history-heading"><strong>Chats</strong><span>'+allSessions.length+' recent</span></div>' +
-       '<label class="sr-only" for="chat-history-search">Search conversations</label><input id="chat-history-search" class="chat-history-search" type="search" placeholder="Search chats" autocomplete="off" hidden>' +
-       '<div class="chat-history-list">'+(historyItems||'<p class="chat-history-empty">Your conversations will appear here.</p>')+'</div>' +
-       '<p class="chat-history-empty" data-search-empty hidden>No matching conversations.</p>' +
-       '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>'+sessions+'</select>' +
-      '</section>' +
-      '<footer class="chat-drawer-footer">' +
-       button(chatIcon("plus")+'<span>New</span>', "new-session", 'aria-label="Start a new chat"', "chat-drawer-new") +
-       '<div class="chat-drawer-tools">' +
-        button(chatIcon("search"), "chat-search", 'aria-label="Search chats" aria-expanded="false"', "chat-drawer-tool") +
-        button(chatIcon("settings"), "menu-settings", 'aria-label="Open settings"', "chat-drawer-tool") +
-       '</div>' +
-      '</footer>' +
-     '</section></dialog>' +
+    button(chatIcon("list"), "chat-menu", 'aria-label="Open menu" aria-haspopup="dialog"', "chat-round-button") +
+    '<div class="chat-header-title"><span class="chat-title-mark">' + dotMark() + '</span><h1 class="route-title">Dot</h1></div>' +
+    '<div class="chat-header-actions">' +
+    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
+    button(chatIcon("more"), "chat-menu", 'aria-label="More options" aria-haspopup="dialog"', "chat-round-button") +
+    '</div></header>' +
     voiceDialog() +
     content +
-    (isAi
-      ? '<form class="composer chat-page-composer" data-form="ai">' +
-        '<button type="button" class="chat-composer-icon" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-        '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-        '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
-        '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-        '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
-        '</form>'
-      : "") +
     '</section>';
 }
 function safeChatImageUrl(source) {
@@ -716,7 +694,7 @@ function more() {
         moreTile("Profile overview", "Your details and learning summary", "user-circle", "profile", "overview"),
         moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
         moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
-        moreTile("Settings & privacy", "Preferences, reminders and data controls", "gear", "profile", "settings")
+        moreTile("Settings & privacy", "Preferences, reminders and data controls", "sparkles", "settings")
        ]);
   } else if (moreTab === "support") {
     content = moreSection("Your data & support", "Keep control of your records and get help when needed.", [
@@ -736,13 +714,171 @@ function more() {
         moreTile("Daily check-in", "Reflect and choose your next task", "calendar-check", "chat", "checkin"),
         moreTile("Progress", "Review your activity and practice evidence", "chart-line", "dashboard", "progress"),
         moreTile("Teacher support", "Share selected work for feedback", "users", "dashboard", "teacher"),
-        moreTile("Profile & settings", "Personal details, preferences and privacy", "user-circle", "profile", "settings")
+        moreTile("Settings", "Personal details, preferences and privacy", "sparkles", "settings")
       ]);
   }
   return '<section class="page more-page">' + tabBar +
     '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
 }
 
+function menuHistoryItems() {
+  const sessions = [...(data?.conversation_sessions || [])]
+    .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))
+    .slice(0, 40);
+  if (!sessions.length) return '<p class="chat-history-empty">Your conversations will appear here.</p>';
+  return sessions.map(session => {
+    const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "Dot";
+    return '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" data-search="' + esc(String(session.title || "").toLocaleLowerCase()) + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>';
+  }).join("");
+}
+function menuDialog() {
+  const sessions = data?.conversation_sessions || [];
+  const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
+    .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
+  const options = sessions.filter(session => session.mode === chatMode)
+    .map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
+  return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
+    '<section class="chat-drawer app-menu-panel">' +
+      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat"><span class="chat-drawer-nav-icon chat-drawer-dot">' + dotMark() + '</span><span>Dot</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
+      '</nav>' +
+      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
+      '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
+      '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + ' recent</span></div>' +
+        '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
+        '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>' + options + '</select>' +
+      '</section>' +
+      '<footer class="chat-drawer-footer">' +
+        button(chatIcon("plus") + '<span>New</span>', "new-session", 'aria-label="Start a new chat"', "chat-drawer-new") +
+        '<div class="chat-drawer-tools">' +
+          button(chatIcon("search"), "menu-search", 'aria-label="Search"', "chat-drawer-tool") +
+          button(chatIcon("settings"), "menu-settings", 'aria-label="Open settings"', "chat-drawer-tool") +
+        '</div>' +
+      '</footer>' +
+    '</section></dialog>';
+}
+function openMenu() {
+  menuReturnRoute = routeName(location.hash);
+  const dialog = document.getElementById("asikon-menu");
+  if (!dialog) return;
+  if (!dialog.open) dialog.showModal();
+  document.getElementById("nav-more")?.setAttribute("aria-expanded", "true");
+  if (["chat", "search"].includes(data?._route)) return;
+  const owner = user?.id;
+  routeCache.get("chat", detailLimit).then(next => {
+    if (user?.id !== owner || !document.getElementById("asikon-menu")?.open) return;
+    data = { ...data, conversation_sessions: next.conversation_sessions || [] };
+    const list = document.querySelector(".app-menu-history-list");
+    if (list) list.innerHTML = menuHistoryItems();
+    const count = document.getElementById("app-menu-chat-count");
+    if (count) count.textContent = (data.conversation_sessions || []).length + " recent";
+    const select = document.getElementById("session-select");
+    if (select) select.innerHTML = '<option value="">New conversation</option>' + (data.conversation_sessions || []).filter(session => session.mode === chatMode).map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
+  }).catch(() => {});
+}
+function recentSearchKey() { return "asikon.search.recent." + (user?.id || "guest"); }
+function recentSearches() {
+  try {
+    const value = JSON.parse(localStorage.getItem(recentSearchKey()) || "[]");
+    return Array.isArray(value) ? value.filter(item => typeof item === "string").slice(0, 8) : [];
+  } catch { return []; }
+}
+function saveRecentSearch(value) {
+  const query = String(value || "").trim().slice(0, 120);
+  if (!query) return;
+  const next = [query, ...recentSearches().filter(item => item.toLocaleLowerCase() !== query.toLocaleLowerCase())].slice(0, 8);
+  try { localStorage.setItem(recentSearchKey(), JSON.stringify(next)); } catch {}
+}
+function searchMatches(query) {
+  const q = String(query || "").trim().toLocaleLowerCase();
+  if (!q) return [];
+  const results = [];
+  const add = (kind, id, titleText, detail, mode = "") => {
+    if (results.length >= 30 || (!String(titleText || "").toLocaleLowerCase().includes(q) && !String(detail || "").toLocaleLowerCase().includes(q))) return;
+    results.push({ kind, id: String(id || ""), title: String(titleText || "Untitled"), detail: String(detail || ""), mode });
+  };
+  (data.resources || []).forEach(item => add("resource", item.id, item.title || item.file_name, item.description || item.file_name));
+  (data.saved_resources || []).forEach(item => add("saved", item.resource_key, item.title, item.source_url));
+  (data.courses || []).forEach(item => add("course", item.id, item.title, "Course"));
+  (data.topics || []).forEach(item => {
+    const course = (data.courses || []).find(course => course.id === item.course_id);
+    add("topic", item.id, item.title, course?.title || "Learning topic");
+  });
+  (data.tasks || []).forEach(item => add("task", item.id, item.title, item.due_date ? "Due " + item.due_date : "Study task"));
+  (data.notes || []).forEach(item => add("note", item.id, (item.content || "Study note").slice(0, 90), "Study note"));
+  (data.conversation_sessions || []).forEach(item => add("session", item.id, item.title || "New conversation", item.mode === "checkin" ? "Daily check-in" : item.mode === "guided" ? "Guided practice" : "Dot", item.mode || "tutor"));
+  return results;
+}
+function searchContentMarkup(query = "") {
+  const q = String(query || "").trim();
+  if (q) {
+    const results = searchMatches(q);
+    return '<section class="search-section"><div class="search-section-heading"><h2>Search results</h2><span>' + results.length + '</span></div>' +
+      (results.length ? '<div class="search-result-list">' + results.map(item => {
+        const content = '<span class="search-result-icon">' + icon(item.kind === "resource" || item.kind === "saved" ? "file-text" : item.kind === "session" ? "chat-centered-text" : item.kind === "task" ? "alarm" : "notebook") + '</span><span class="search-result-copy"><strong>' + esc(item.title) + '</strong><small>' + esc(item.detail) + '</small></span><span class="search-result-arrow">›</span>';
+        if (item.kind === "resource") return button(content, "open-library-file", 'data-id="' + esc(item.id) + '"', "search-result-row");
+        if (item.kind === "saved") {
+          const saved = (data.saved_resources || []).find(row => row.resource_key === item.id);
+          const url = /^https:\/\//i.test(saved?.source_url || "") ? saved.source_url : "#";
+          return '<a class="search-result-row" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + content + '</a>';
+        }
+        return button(content, "open-search-result", 'data-kind="' + esc(item.kind) + '" data-id="' + esc(item.id) + '" data-mode="' + esc(item.mode) + '"', "search-result-row");
+      }).join("") + '</div>' : '<p class="search-empty">No matching Asikon records.</p>') + '</section>';
+  }
+  const recent = recentSearches();
+  const resources = [...(data.resources || [])].sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0)).slice(0, 8);
+  const saved = [...(data.saved_resources || [])].slice(0, Math.max(0, 8 - resources.length));
+  return '<section class="search-section"><h2>Recent searches</h2>' +
+    (recent.length ? '<div class="recent-search-list">' + recent.map(term => button('<span class="recent-search-clock">↺</span><span>' + esc(term) + '</span>', "use-search", 'data-query="' + esc(term) + '"', "recent-search-item")).join("") + '</div>' : '<p class="search-empty">Your recent searches will appear here.</p>') +
+    '</section><section class="search-section"><h2>Recent files</h2>' +
+    ((resources.length || saved.length) ? '<div class="search-result-list">' +
+      resources.map(item => button('<span class="search-result-icon">' + icon("file-text") + '</span><span class="search-result-copy"><strong>' + esc(item.title || item.file_name || "Study file") + '</strong><small>' + esc(item.description || item.file_name || "Private document") + '</small></span><span class="search-result-arrow">›</span>', "open-library-file", 'data-id="' + esc(item.id) + '"', "search-result-row")).join("") +
+      saved.map(item => '<a class="search-result-row" href="' + esc(/^https:\/\//i.test(item.source_url || "") ? item.source_url : "#") + '" target="_blank" rel="noopener noreferrer"><span class="search-result-icon">' + icon("notebook") + '</span><span class="search-result-copy"><strong>' + esc(item.title || "Saved resource") + '</strong><small>' + esc(item.source_url || "Saved learning resource") + '</small></span><span class="search-result-arrow">↗</span></a>').join("") +
+    '</div>' : '<p class="search-empty">Your uploaded study files will appear here.</p>') +
+    '</section>';
+}
+function search() {
+  return '<section class="page search-page">' +
+    '<header class="search-page-heading"><h1>Recent searches</h1></header>' +
+    '<div class="search-content" id="search-content">' + searchContentMarkup(searchQuery) + '</div>' +
+    '<footer class="search-footer"><label class="search-input-shell" for="global-search-input"><span>' + chatIcon("search") + '</span><input id="global-search-input" type="search" value="' + esc(searchQuery) + '" placeholder="Search" autocomplete="off" enterkeyhint="search"></label>' +
+    button("×", "close-search", 'aria-label="Close search"', "search-close-button") + '</footer>' +
+    '</section>';
+}
+function settingsRow(label, description, glyph, target, action = "settings-open") {
+  return button('<span class="settings-row-icon">' + icon(glyph) + '</span><span class="settings-row-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span><span class="settings-row-arrow">›</span>', action, 'data-target="' + esc(target) + '" data-settings-item="true" data-search="' + esc((label + " " + description).toLocaleLowerCase()) + '" aria-label="' + esc(label + ". " + description) + '"', "settings-row");
+}
+function settings() {
+  const p = data.profile;
+  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
+  const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
+  return '<section class="page settings-page">' +
+    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About settings"', "settings-round-button") + '</header>' +
+    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>Account</strong><small>' + esc(user.email) + '</small></span><span class="settings-row-arrow">›</span></button>' +
+    group("General", [
+      settingsRow("Personal details", "Name, institution and programme", "user-circle", "profile-settings"),
+      settingsRow("Study routine", "Daily goal, timezone and check-in time", "alarm", "profile-settings")
+    ]) +
+    group("Notifications", [
+      settingsRow("Study reminders", p.reminder_enabled ? "Reminders are enabled" : "Reminders are paused", "sparkles", "profile-settings")
+    ]) +
+    group("Voice", [
+      settingsRow("Voice check-in", "Talk through your study session with Dot", "phone", "voice")
+    ]) +
+    group("Safety & privacy", [
+      settingsRow("Research contact and privacy", "Review your consent and account controls", "database", "profile-settings")
+    ]) +
+    group("Security & data", [
+      settingsRow("Export or delete records", "Manage your Asikon learning data", "file-text", "profile-settings"),
+      settingsRow("Sign out", "Securely sign out of this account", "user-circle", "signout", "signout")
+    ]) +
+    '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
+    '<p class="settings-search-empty" hidden>No matching settings.</p>' +
+    '</section>';
+}
 function profileActivityEntries() {
   const labels = {
     practice: ["Practice completed", "A practice answer was saved.", "notebook"],
@@ -895,7 +1031,7 @@ function render() {
     }
   }
   const previousView=root.dataset.viewRoute;
-  shell({ home, learn, chat, dashboard, more, profile }[route]() + (data._hasMore ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  shell({ home, learn, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute=route;
   if(previousView!==route)window.scrollTo(0,0);
   syncFocusTimer();
@@ -908,7 +1044,7 @@ function render() {
       activeCheckin?.topic_id || data.topics[0]?.id || "";
   if (voiceModalOpen) document.getElementById("voice-checkin-dialog")?.showModal();
   const voiceModal=document.getElementById("voice-checkin-dialog");
-  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();});
+  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();syncThemeColor();});
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
@@ -1026,6 +1162,36 @@ root.addEventListener("click", (event) => {
   perform(async () => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
+    if (action === "open-menu" || action === "chat-menu") { openMenu(); return; }
+    if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); return; }
+    if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); searchQuery = ""; navigate("search"); return; }
+    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); document.getElementById("nav-more")?.setAttribute("aria-expanded", "false"); settingsQuery = ""; navigate("settings"); return; }
+    if (action === "close-search" || action === "close-settings") { navigate(menuReturnRoute || "home"); return; }
+    if (action === "settings-info") { notify("Your profile and learning records stay with your signed-in Asikon account. Export or delete them from your account settings."); return; }
+    if (action === "settings-open") {
+      const target = node.dataset.target;
+      if (target === "profile") { profileTab = "overview"; navigate("profile"); }
+      else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
+      else if (target === "profile-settings") { profileTab = "settings"; navigate("profile"); }
+      return;
+    }
+    if (action === "use-search") {
+      searchQuery = node.dataset.query || "";
+      const input = document.getElementById("global-search-input");
+      if (input) { input.value = searchQuery; input.focus(); }
+      const content = document.getElementById("search-content");
+      if (content) content.innerHTML = searchContentMarkup(searchQuery);
+      return;
+    }
+    if (action === "open-search-result") {
+      const kind = node.dataset.kind;
+      if (kind === "session") { chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages(); navigate("chat"); }
+      else if (kind === "course") { learnTab = "courses"; selectedTopic = ""; navigate("learn"); }
+      else if (kind === "topic") { learnTab = "courses"; selectedTopic = node.dataset.id; navigate("learn"); }
+      else if (kind === "task") { dashboardTab = "planning"; navigate("dashboard"); }
+      else if (kind === "note") { learnTab = "notes"; navigate("learn"); }
+      return;
+    }
     if (action === "more-tab") {
       moreTab = node.dataset.value;
       render();
@@ -1199,28 +1365,21 @@ root.addEventListener("click", (event) => {
       render();
       return;
     }
-    if (action === "chat-menu") { const search=document.getElementById("chat-history-search");if(search){search.value="";search.hidden=true;}document.getElementById("chat-sidebar").showModal();return; }
-    if (action === "close-chat-menu") { document.getElementById("chat-sidebar").close(); return; }
     if (action === "menu-route") {
-      const route=node.dataset.route;
-      document.getElementById("chat-sidebar")?.close();
-      if(route==="chat" && chatMode!=="tutor"){chatMode="tutor";selectedSession="";messages=[];}
-      if(route==="more")moreTab="overview";
+      const route = node.dataset.route;
+      document.getElementById("asikon-menu")?.close();
+      if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
+      if (route === "more") moreTab = "overview";
+      if (route === "learn") learnTab = "courses";
       navigate(route);
       return;
     }
-    if (action === "menu-settings") {document.getElementById("chat-sidebar")?.close();moreTab="account";navigate("more");return;}
-    if (action === "chat-search") {
-      const search=document.getElementById("chat-history-search");
-      if(search){search.hidden=!search.hidden;node.setAttribute("aria-expanded",String(!search.hidden));if(search.hidden){search.value="";search.dispatchEvent(new Event("input",{bubbles:true}));}else search.focus();}
-      return;
-    }
     if (action === "open-session") {
-      chatMode=node.dataset.mode||"tutor";selectedSession=node.dataset.id;await sessionMessages();
-      document.getElementById("chat-sidebar")?.close();render();return;
+      chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages();
+      document.getElementById("asikon-menu")?.close(); navigate("chat"); return;
     }
-    if (action === "voice-checkin") { voiceModalOpen=true;document.getElementById("voice-checkin-dialog").showModal();return; }
-    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();return; }
+    if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
+    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
       try {if(document.fullscreenElement)await document.exitFullscreen();else if(dialog?.requestFullscreen)await dialog.requestFullscreen();else notify("This device already shows the call full screen.");}
@@ -1230,13 +1389,13 @@ root.addEventListener("click", (event) => {
     if (action === "speaker-voice") {
       const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
       node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
-      node.classList.toggle("is-off",!enabled);node.querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off";return;
+      node.classList.toggle("is-off",!enabled);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off");return;
     }
     if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
     if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
     if (action === "mute-voice") {
       const muted=voice.mute();node.setAttribute("aria-pressed",String(muted));node.setAttribute("aria-label",muted?"Unmute microphone":"Mute microphone");
-      node.classList.toggle("is-muted",muted);node.querySelector(".call-control-label").textContent=muted?"Unmute":"Mute";return;
+      node.classList.toggle("is-muted",muted);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=muted?"Unmute":"Mute");return;
     }
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
@@ -1252,7 +1411,8 @@ root.addEventListener("click", (event) => {
       chatMode = "tutor";
       selectedSession = "";
       messages = [];
-      render();
+      document.getElementById("asikon-menu")?.close();
+      navigate("chat");
       return;
     }    if (action === "copy-code") {
       const code = node.closest(".chat-code-card")?.querySelector("pre code")?.textContent || "";
@@ -1417,6 +1577,27 @@ root.addEventListener("click", (event) => {
   });
 });
 root.addEventListener("input", (event) => {
+  if (event.target.id === "global-search-input") {
+    searchQuery = event.target.value;
+    const content = root.querySelector("#search-content");
+    if (content) content.innerHTML = searchContentMarkup(searchQuery);
+    return;
+  }
+  if (event.target.id === "settings-search") {
+    settingsQuery = event.target.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    root.querySelectorAll("[data-settings-item]").forEach(item => {
+      const match = !settingsQuery || (item.dataset.search || item.textContent).toLocaleLowerCase().includes(settingsQuery);
+      item.hidden = !match;
+      if (match) visible++;
+    });
+    root.querySelectorAll("[data-settings-group]").forEach(group => {
+      group.hidden = ![...group.querySelectorAll("[data-settings-item]")].some(item => !item.hidden);
+    });
+    const empty = root.querySelector(".settings-search-empty");
+    if (empty) empty.hidden = !settingsQuery || visible > 0;
+    return;
+  }
   if(event.target.id==="learn-search"){
     const q=event.target.value.trim().toLowerCase();
     root.querySelectorAll("#learn-resource-grid .learn-resource-card").forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(q);});
@@ -1444,6 +1625,13 @@ root.addEventListener("input", (event) => {
   input.style.height = 48 + "px";
 });
 root.addEventListener("keydown", (event) => {
+  if (event.target.matches("#global-search-input") && event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    saveRecentSearch(searchQuery);
+    const content = root.querySelector("#search-content");
+    if (content) content.innerHTML = searchContentMarkup(searchQuery);
+    return;
+  }
   if (!event.target.matches("#ai-message") || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   event.preventDefault();
   const form = event.target.closest("form");
