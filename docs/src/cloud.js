@@ -71,7 +71,16 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
     return [name, rows];
   }));
   const records = { ...base, ...Object.fromEntries(entries) };
-  return { ...records, profile: summary.profile, home_summary: summary.home_summary, _route: route,
+  let profile = summary.profile;
+  if (route === "profile" && profile?.avatar_path) {
+    try {
+      const avatar = checked(await client.storage.from("asikon-private-library").createSignedUrl(profile.avatar_path, 3600));
+      profile = { ...profile, avatar_url: avatar?.signedUrl || "" };
+    } catch {
+      profile = { ...profile, avatar_url: "" };
+    }
+  }
+  return { ...records, profile, home_summary: summary.home_summary, _route: route,
     _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
 export async function rpc(name, args = {}) {
