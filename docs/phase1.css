@@ -3607,3 +3607,14 @@ body { color: var(--ink); }
   color: #f1fff5 !important;
   background: rgba(19,105,64,.32) !important;
 }
+
+#app-root .call-voice-typing {
+  justify-self: center;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  color: rgba(225,247,232,.82) !important;
+  background: transparent !important;
+  font-size: .72rem !important;
+  font-weight: 600 !important;
+}
