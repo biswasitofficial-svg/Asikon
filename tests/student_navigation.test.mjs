@@ -56,6 +56,9 @@ assert.match(app,/data-action="speaker-voice"/);
 assert.ok(css.includes("dialog.app-menu-dialog"));
 assert.ok(css.includes("Search page: recent queries/files"));
 assert.ok(css.includes("Blue Dot voice-call reference"));
+assert.match(app,/class="call-control-wrap"/);
+assert.match(app,/closest\("\.call-control-wrap"\)/);
+
 assert.match(app,/function syncThemeColor\(/);
 assert.match(android,/setVoiceSystemBars\(true\)/);
 assert.match(android,/setVoiceSystemBars\(false\)/);

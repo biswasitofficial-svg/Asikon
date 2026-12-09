@@ -114,9 +114,9 @@ function voiceDialog() {
      '<button type="button" class="call-voice-typing" data-action="start-voice">Use voice typing instead</button>' +
     '</div>' +
     '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
-     '<button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span><span class="call-control-label">Speaker</span></button>' +
-     '<button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span><span class="call-control-label">End</span></button>' +
-     '<button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span><span class="call-control-label">Mute</span></button>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span></button><span class="call-control-label">Speaker</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span></button><span class="call-control-label">End</span></div>' +
+     '<div class="call-control-wrap"><button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span></button><span class="call-control-label">Mute</span></div>' +
     '</div>' +
    '</footer>' +
   '</section></dialog>';
@@ -1389,13 +1389,13 @@ root.addEventListener("click", (event) => {
     if (action === "speaker-voice") {
       const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
       node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
-      node.classList.toggle("is-off",!enabled);node.querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off";return;
+      node.classList.toggle("is-off",!enabled);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off");return;
     }
     if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
     if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
     if (action === "mute-voice") {
       const muted=voice.mute();node.setAttribute("aria-pressed",String(muted));node.setAttribute("aria-label",muted?"Unmute microphone":"Mute microphone");
-      node.classList.toggle("is-muted",muted);node.querySelector(".call-control-label").textContent=muted?"Unmute":"Mute";return;
+      node.classList.toggle("is-muted",muted);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=muted?"Unmute":"Mute");return;
     }
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
