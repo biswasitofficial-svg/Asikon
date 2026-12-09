@@ -47,14 +47,19 @@ test('student can navigate, practise, resume check-in and sign out without priva
   window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
-  const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
+  const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
+  const avatarUploads=[],avatarRemovals=[];
   let authCallback, releaseSnapshot, routeGate = null;
   const snapshotLoads = [];
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
   window.testCloud={
     checked:result=>{if(result.error)throw result.error;return result.data;},
-    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;return {...structuredClone(state),_route:options?.route};},allRows:async name=>state[name],
-    client:{auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}}},
+    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;const copy=structuredClone(state);if(copy.profile?.avatar_path)copy.profile.avatar_url='https://signed.test/'+copy.profile.avatar_path;return {...copy,_route:options?.route};},allRows:async name=>state[name],
+    client:{
+      auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}},
+      from:table=>({update:values=>({eq:async(column,id)=>{assert.equal(table,'asikon_profiles');assert.equal(column,'id');assert.equal(id,uid);Object.assign(state.profile,values);return {data:state.profile,error:null};}})}),
+      storage:{from:bucket=>({upload:async(path,file,options)=>{assert.equal(bucket,'asikon-private-library');avatarUploads.push({path,file,options});return {data:{path},error:null};},remove:async paths=>{avatarRemovals.push(...paths);return {data:paths,error:null};}})}
+    },
     rpc:async(name,args)=>{
       if(name==='submit_practice'){
         const row={id:args.p_request,topic_id:args.p_topic,correct:args.p_answer==='5/6',answer:args.p_answer,created_at:now};state.attempts.push(row);return row;
@@ -154,9 +159,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const profileLoads=snapshotLoads.filter(route=>route==='profile').length;
   await click('[aria-label="Open profile"]');
   assert.ok(window.document.querySelector('.profile-page'));
-  assert.equal(window.document.querySelector('h1').textContent,'Personal Profile');
+  assert.equal(window.document.querySelector('.profile-page-heading'),null,'The unnecessary Profile page heading should be removed');
   assert.equal(window.document.querySelector('.brand'),null);
-  assert.ok(window.document.querySelector('.profile-social-cover'),'Profile should use the social-inspired cover layout');
+  assert.equal(window.document.querySelector('.profile-social-cover'),null,'The decorative cover banner should be removed until cover uploads are supported');
+  assert.equal(window.document.querySelector('.profile-social-stats'),null,'Duplicate profile statistics should be removed');
+  assert.equal(window.document.querySelector('.profile-page .profile-heading-actions'),null,'Profile page should not show an Edit button');
   assert.equal(window.document.querySelector('.topbar .profile-icon'),null,'The redundant profile shortcut should be hidden on the Profile page');
   assert.ok(window.document.querySelector('[data-action="profile-tab"][data-value="learning"]'));
   assert.ok(window.document.querySelector('[data-action="profile-tab"][data-value="results"]'));
@@ -288,6 +295,20 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.doesNotMatch(window.document.body.textContent,/Not stored in this profile yet/);
   await click('[data-action="profile-tab"][data-value="settings"]');
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Existing profile settings should remain available');
+  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile picture upload should be available only in Settings');
+  const photoInput=window.document.querySelector('[data-change="profile-avatar"]');
+  const photoFile=new window.File(['image-bytes'],'profile.png',{type:'image/png'});
+  Object.defineProperty(photoInput,'files',{configurable:true,value:[photoFile]});
+  photoInput.dispatchEvent(new window.Event('change',{bubbles:true}));
+  await pause();
+  assert.equal(avatarUploads.length,1,'Selecting a profile picture should upload it to private storage');
+  assert.match(state.profile.avatar_path,/^student-a\/profile\/.+\.png$/);
+  assert.ok(window.document.querySelector('.profile-avatar-image'),'The uploaded profile picture should appear in the identity card');
+  const uploadedPath=state.profile.avatar_path;
+  await click('[data-action="remove-profile-avatar"]');
+  assert.equal(state.profile.avatar_path,null,'Removing the photo should clear the saved profile path');
+  assert.ok(avatarRemovals.includes(uploadedPath),'Removing the photo should delete the private storage object');
+  assert.equal(window.document.querySelector('.profile-avatar-image'),null,'The avatar should return to initials after removal');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
   await go('more');await click('[data-action="more-open"][data-route="dashboard"][data-tab="overview"]');
   await click('[aria-label="Open profile"]');
