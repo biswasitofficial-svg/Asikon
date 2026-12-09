@@ -1190,9 +1190,10 @@ function profile() {
   const joinedLabel = joined && Number.isFinite(Date.parse(joined))
     ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone || "UTC" }).format(new Date(joined))
     : "Not available";
+  const activeTab = profileTab === "learning" ? "overview" : profileTab;
   const tabs = [["overview", "Learning"], ["results", "Statistics"], ["activity", "Activity"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
-    '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
+    '<button type="button" class="profile-tab ' + (activeTab === value ? "active" : "") + '" role="tab" aria-selected="' + (activeTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
   ).join("") + '</nav>';
   const content = profileTab === "learning" ? profileLearning()
     : profileTab === "results" ? profileResults()

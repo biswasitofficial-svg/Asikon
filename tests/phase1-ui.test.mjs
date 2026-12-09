@@ -172,6 +172,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('[data-action="profile-tab"][data-value="results"]'));
   assert.match(window.document.body.textContent,/Upcoming learning/);
   await click('[data-action="profile-tab"][data-value="learning"]');
+  assert.ok(window.document.querySelector('.profile-tab[data-value="overview"].active'),'The Learning tab should remain selected when its course shortcut is opened');
   assert.match(window.document.body.textContent,/Courses & topics/);
   assert.match(window.document.body.textContent,/Fractions/);
   await click('[data-action="profile-tab"][data-value="results"]');
