@@ -54,7 +54,7 @@ const routeRecords = {
   learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources"],
   chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
-  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","call_preferences"],
+  profile: ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","saved_resources","call_preferences"],
   more: [],
   search: ["courses","topics","tasks","attempts","notes","conversation_sessions","resources","saved_resources"],
   settings: ["activity_events","call_preferences"],
