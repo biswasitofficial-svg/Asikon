@@ -5262,7 +5262,7 @@ body { color: var(--ink); }
   #app-root .app-menu-dialog[open] .chat-drawer {
     animation:asikon-drawer-enter .24s cubic-bezier(.2,.8,.2,1) both;
   }
-  @keyframes askion-drawer-enter {
+  @keyframes asikon-drawer-enter {
     from { transform:translateX(-22px); opacity:.72; }
     to { transform:translateX(0); opacity:1; }
   }
