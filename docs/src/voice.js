@@ -41,7 +41,7 @@ export class VoiceCheckin {
   this.onState('active',Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' remaining');
  }
  requestSummary() {if(this.channel?.readyState==='open') this.channel.send(JSON.stringify({type:'response.create',response:{instructions:'Summarize the student’s progress, unresolved concepts and next practice task using draft_study_summary. Remind them to review it.'}}));}
- get elapsedSeconds() {const end=this.endedAt??this.clock();return this.startedAt?Math.max(0,Math.floor((end-this.startedAt)/1000)):0;}
+ get elapsedSeconds() {const end=this.endedAt??this.clock();return this.startedAt!==null?Math.max(0,Math.floor((end-this.startedAt)/1000)):0;}
  setSpeakerEnabled(enabled) {this.speakerEnabled=Boolean(enabled);if(this.audio)this.audio.muted=!this.speakerEnabled;window.AsikonAndroid?.setSpeakerEnabled(this.speakerEnabled);return this.speakerEnabled;}
  mute() {const track=this.stream?.getAudioTracks()[0];if(track) track.enabled=!track.enabled;return track ? !track.enabled : false;}
  resumeAudio() {return this.audio?.play();}
@@ -52,7 +52,7 @@ export class VoiceCheckin {
   if(this.peer) {this.peer.onconnectionstatechange=null;this.peer.close();this.peer=null;}
   this.channel=null;
   if(this.audio){this.audio.pause();this.audio.srcObject=null;this.audio=null;}
-  if(this.startedAt&&!this.endedAt)this.endedAt=this.clock();
+  if(this.startedAt!==null&&this.endedAt===null)this.endedAt=this.clock();
   this.setState('ended',message);
   const id=this.sessionId;
   if(id) await this.request('voice-session',{session_id:id},'PATCH').catch(()=>{});
