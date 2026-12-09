@@ -62,11 +62,11 @@ const voice = new VoiceCheckin({request:server,
      const activeControls=dialog.querySelector(".call-active-controls");
      if(activeControls) activeControls.hidden=state!=="active";
      const preCall=dialog.querySelector(".call-precall-controls");
-     if(preCall) preCall.hidden=["connecting","active","ended"].includes(state);
+     if(preCall) preCall.hidden=["connecting","active"].includes(state);
      const timer=document.getElementById("call-timer");
      if(timer) timer.textContent=formatCallDuration(voice.elapsedSeconds);
      const summary=document.getElementById("call-summary-panel");
-     if(summary && (state==="ended" || voiceDraft)) summary.hidden=false;
+     if(summary) summary.hidden=!(state==="ended" || Boolean(voiceDraft));
    }
    document.querySelectorAll('[data-action="start-realtime"]').forEach(b=>b.disabled=["connecting","active"].includes(state));
    document.querySelectorAll('[data-action="end-voice"],[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
@@ -101,10 +101,10 @@ function voiceDialog() {
     '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+dotMark()+'<span class="dot-call-bulb">💡</span></div><h2 id="voice-title">Dot</h2><p>Your Asikon companion</p></div>' +
     '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
     '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
-    '<section class="call-summary-panel" id="call-summary-panel" hidden><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
+    '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
    '</main>' +
    '<footer class="call-footer">' +
-    '<div class="call-precall-controls" id="call-precall-controls" '+(["connecting","active","ended"].includes(voice.state)?"hidden":"")+'>' +
+    '<div class="call-precall-controls" id="call-precall-controls" '+(["connecting","active"].includes(voice.state)?"hidden":"")+'>' +
      '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
      '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
      '<button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
