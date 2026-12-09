@@ -89,7 +89,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   releaseSnapshot();
   await pause();
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
-  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,3);
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
+  assert.deepEqual([...window.document.querySelectorAll('.bottom-nav a')].map(link=>link.getAttribute('href')),['#home','#learn','#chat','#more']);
+  assert.ok(window.document.querySelector('#nav-chat .nav-icon svg'));
+  assert.ok(window.document.querySelector('#nav-more .nav-icon svg'));
+  assert.ok(window.document.querySelector('#nav-chat .nav-label'));
+  assert.ok(window.document.querySelector('#nav-more .nav-label'));
   assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-filled'));
@@ -101,6 +106,13 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);
+  await click('a[href="#chat"]');
+  assert.ok(window.document.querySelector('.chat-page'));
+  assert.ok(window.document.querySelector('#nav-chat[aria-current="page"]'));
+  assert.ok(window.document.querySelector('.bottom-nav'),'The four-tab navigation must remain visible on Chat.');
+  assert.ok(window.document.querySelector('.chat-page-composer'),'The message composer must sit above, not replace, the navigation.');
+  assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
+  await click('a[href="#home"]');
   await click('a[href="#more"]');
   assert.ok(window.document.querySelector('.more-page'));
   await click('[data-action="more-tab"][data-value="study"]');
