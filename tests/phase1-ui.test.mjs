@@ -161,8 +161,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.profile-page'));
   assert.equal(window.document.querySelector('.profile-page-heading'),null,'The unnecessary Profile page heading should be removed');
   assert.equal(window.document.querySelector('.brand'),null);
-  assert.equal(window.document.querySelector('.profile-social-cover'),null,'The decorative cover banner should be removed until cover uploads are supported');
+  assert.equal(window.document.querySelector('.profile-social-cover'),null,'The old social cover should not replace the new Profile hero');
   assert.ok(window.document.querySelector('.profile-hero-cover'),'Profile should show the reference-inspired monochrome cover');
+  assert.ok(window.document.querySelector('.profile-cover-actions [aria-label="About profile"]'),'Profile information should be accessible from the cover');
   assert.ok(window.document.querySelector('.profile-cover-actions [aria-label="Profile settings"]'),'Profile settings should be accessible from the cover');
   assert.equal(window.document.querySelector('.profile-social-stats'),null,'Duplicate profile statistics should be removed');
   assert.equal(window.document.querySelector('.profile-page .profile-heading-actions'),null,'Profile page should not show an Edit button');

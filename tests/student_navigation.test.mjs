@@ -128,7 +128,7 @@ assert.ok(css.includes(".simple-chat-shell .bottom-nav:not(.chat-composer-nav) .
 /* Profile v2: student-first hero, real account metrics, shortcuts and retained history tabs. */
 assert.ok(app.includes('class="page profile-page profile-page-v2"'));
 assert.ok(app.includes("ASIKON / STUDENT PROFILE"));
-assert.ok(app.includes("Member since "));
+assert.ok(app.includes("Joined "));
 assert.ok(app.includes("profile-metric-strip"));
 assert.ok(app.includes("YOUR NEXT STEP"));
 assert.ok(app.includes("profile-shortcut-grid"));
