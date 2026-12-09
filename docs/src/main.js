@@ -941,13 +941,28 @@ function profileActivityEntries() {
     created_at: review.created_at,
   }));
   const eventSources = new Set((data.activity_events || []).map((event) => String(event.source_key || "")));
+  const unlinkedAttempts = attempts.filter((item) => !eventSources.has("attempt:" + item.id)).map((attempt) => {
+    const topic = topics.find((item) => item.id === attempt.topic_id);
+    return {
+      title: attempt.correct ? "Practice answer correct" : "Practice answer needs review",
+      detail: (topic?.title || "Practice topic") + (attempt.answer ? " · Your answer: " + attempt.answer : ""),
+      icon: attempt.correct ? "check-circle" : "notebook",
+      created_at: attempt.created_at,
+    };
+  });
+  const unlinkedTasks = tasks.filter((item) => item.status === "completed" && !eventSources.has("task:" + item.id)).map((task) => ({
+    title: "Task completed",
+    detail: task.title || "A planned learning task was completed.",
+    icon: "check-circle",
+    created_at: task.completed_at || task.created_at,
+  }));
   const unlinkedCheckins = checkins.filter((item) => item.status === "completed" && !eventSources.has("checkin:" + item.id)).map((item) => ({
     title: "Daily check-in completed",
     detail: item.summary || item.next_task || "Your reflection was saved.",
     icon: "check-circle",
     created_at: item.completed_at || item.created_at,
   }));
-  return [...events, ...focus, ...notes, ...conversations, ...reviews, ...unlinkedCheckins]
+  return [...events, ...focus, ...notes, ...conversations, ...reviews, ...unlinkedAttempts, ...unlinkedTasks, ...unlinkedCheckins]
     .filter((item) => item.created_at)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
@@ -1005,7 +1020,7 @@ function profileUpcomingTasks() {
   return [...(data.tasks || [])]
     .filter((task) => task.status !== "completed")
     .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")))
-    .filter((task) => task.due_date >= today || task.due_date < today)
+    .filter((task) => Boolean(task.due_date))
     .slice(0, 6);
 }
 function profileResultMarkup(items) {
