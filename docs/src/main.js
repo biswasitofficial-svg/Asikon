@@ -108,6 +108,7 @@ function voiceDialog() {
      '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
      '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
      '<button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
+     '<button type="button" class="call-voice-typing" data-action="start-voice">Use voice typing instead</button>' +
     '</div>' +
     '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
      '<button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span><span class="call-control-label">Speaker</span></button>' +
