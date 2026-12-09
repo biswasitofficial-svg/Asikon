@@ -520,11 +520,11 @@ function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+    : '<div class="conversation-empty"><strong>Hey, ready to learn? 👋</strong><p>What would you like to work through today?</p><button type="button" class="chat-starter-card" data-action="use-starter-prompt" data-prompt="Explain a topic to me step by step." aria-label="Use a step-by-step explanation prompt"><span class="chat-starter-icon" aria-hidden="true">' + icon("sparkles") + '</span><span class="chat-starter-copy"><strong>Try a step-by-step explanation</strong><small>Start with any topic or question.</small></span></button></div>';
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
     (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
-    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    (messages.length ? '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p>' : "") + '</div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -1314,6 +1314,15 @@ root.addEventListener("click", (event) => {
   }
   perform(async () => {
     const action = node.dataset.action;
+    if (action === "use-starter-prompt") {
+      const input = document.getElementById("ai-message");
+      if (input) {
+        input.value = node.dataset.prompt || "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      }
+      return;
+    }
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
     if (action === "open-menu" || action === "chat-menu") {
       const dialog = document.getElementById("asikon-menu");

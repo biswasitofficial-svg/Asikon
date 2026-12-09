@@ -113,3 +113,13 @@ assert.ok(css.includes("#app-root dialog.app-menu-dialog:not([open])"));
 assert.ok(css.includes("#app-root dialog.app-menu-dialog[open]"));
 assert.ok(css.includes("chat-drawer-nav-icon .home-svg-icon"));
 assert.ok(css.includes("chat-drawer-nav-icon > svg .icon-fill"));
+
+
+/* Minimal Chat UI: only menu/call controls, centered welcome, one useful starter, four icon-only tabs. */
+assert.match(app,/Hey, ready to learn\? 👋/);
+assert.match(app,/data-action="use-starter-prompt"/);
+assert.match(app,/if \(action === "use-starter-prompt"\)/);
+assert.ok(css.includes("#app-root .chat-page .chat-header-actions"));
+assert.ok(css.includes("grid-template-columns:46px minmax(0,1fr) 46px !important;"));
+assert.ok(css.includes("#app-root .chat-starter-card"));
+assert.ok(css.includes(".simple-chat-shell .bottom-nav:not(.chat-composer-nav) .nav-label"));
