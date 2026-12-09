@@ -131,6 +131,7 @@ const title = {
   more: "More",
   profile: "Profile",
 };
+const navLabel = { home: "Home", learn: "Learn", chat: "Chat", more: "More" };
 const icon = (name) => `<i class="icon i-${name}" aria-hidden="true"></i>`;
 const chatIcon = (name) => {
   const shapes = {
@@ -208,7 +209,7 @@ function shell(content, ready = true) {
         return '<nav class="bottom-nav" aria-label="Main navigation">' +
           ["home", "learn", "chat", "more"].map((route) => '<a id="nav-' + route + '" href="#' + route + '" ' +
             (activeNav === route ? 'aria-current="page"' : '') +
-            '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + title[route] + '</span></a>').join("") +
+            '><span class="nav-icon">' + navIcon(route) + '</span><span class="nav-label">' + navLabel[route] + '</span></a>').join("") +
           '</nav>';
       })()
     : "";

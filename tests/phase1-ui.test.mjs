@@ -90,6 +90,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await pause();
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
   assert.equal(window.document.querySelectorAll('.bottom-nav a').length,4);
+  assert.deepEqual([...window.document.querySelectorAll('.bottom-nav .nav-label')].map(node=>node.textContent),['Home','Learn','Chat','More']);
   assert.ok(window.document.querySelector('.bottom-nav a[href="#chat"]'));
   assert.ok(window.document.querySelector('.bottom-nav a[href="#more"]'));
   assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));

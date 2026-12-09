@@ -47,6 +47,10 @@ assert.match(app,/aria-label="Main navigation"/);
 assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
 assert.match(css,/height: calc\(60px \+ env\(safe-area-inset-bottom\)\)/);
 assert.match(css,/min-height: 48px !important/);
+assert.doesNotMatch(css, /#app-root \.bottom-nav:not\(\.chat-composer-nav\) \{/);
+assert.match(css, /#app-root \.bottom-nav a \.nav-label \{\s*position: static !important;/);
+assert.match(css, /#app-root \.bottom-nav a \.nav-icon svg \{[\s\S]*?width: 24px !important;[\s\S]*?height: 24px !important;/);
+assert.match(app, /const navLabel = \{ home: "Home", learn: "Learn", chat: "Chat", more: "More" \}/);
 assert.match(css,/\.chat-composer-dock/);
 assert.doesNotMatch(app,/const navigation = user && data\?\.profile\s*\?\s*isAiChat\s*\?/);
 
