@@ -426,6 +426,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="close-settings"]');
   await go('more');await click('[data-action="more-open"][data-route="dashboard"][data-tab="overview"]');
   await click('[aria-label="Open profile"]');
+  await go('more');await click('[aria-label="Open settings"]');
   await click('[data-action="read-demo"]');
   assert.match(window.document.body.textContent,/Old task/);
   assert.match(window.document.body.textContent,/current account records are unchanged/i);
