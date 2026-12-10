@@ -1453,6 +1453,42 @@ root.addEventListener("click", (event) => {
       catalogCourse = node.dataset.id;
       render(); return;
     }
+    if (action === "library-back") {
+      libraryCourse = "";
+      render(); return;
+    }
+    if (action === "open-library-course") {
+      libraryCourse = node.dataset.id;
+      navigate("library");
+      return;
+    }
+    if (action === "enroll-course") {
+      const course = (data.platform_courses || []).find((item) => item.id === node.dataset.id);
+      if (!course || course.status !== "published" || course.visibility !== "public") {
+        notify("This course is not open for enrollment yet.");
+        return;
+      }
+      const amount = course.offer_active && course.offer_price_paisa != null
+        ? Number(course.offer_price_paisa)
+        : Number(course.regular_price_paisa || 0);
+      if (amount > 0) {
+        notify("Secure checkout is not connected yet. No payment has been taken and enrollment has not been activated.");
+        return;
+      }
+      const alreadyEnrolled = (data.course_enrollments || []).some((item) => item.course_id === course.id && item.status !== "cancelled");
+      if (!alreadyEnrolled) {
+        checked(await client.from("asikon_course_enrollments").upsert({
+          user_id: user.id,
+          course_id: course.id,
+          status: "active",
+          progress_percent: 0,
+        }, { onConflict: "user_id,course_id" }));
+      }
+      routeCache.clear();
+      libraryCourse = course.id;
+      navigate("library");
+      return;
+    }
     if (action === "catalog-back") {
       if (catalogCourse) catalogCourse = "";
       else catalogCategory = "";
