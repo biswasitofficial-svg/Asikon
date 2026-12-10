@@ -166,6 +166,8 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.equal(window.location.hash, "#library");
   assert.match(window.document.body.textContent, /Course details/);
   assert.match(window.document.body.textContent, /Python Foundations|পাইথন ফাউন্ডেশন/);
+  window.document.querySelector('[data-action="library-back"]').click();
+  await pause();
   assert.ok(window.document.querySelector(".library-course-card"));
 });
 
