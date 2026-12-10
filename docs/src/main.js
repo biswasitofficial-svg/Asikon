@@ -1591,6 +1591,118 @@ root.addEventListener("close", (event) => {
   if (event.target?.id === "asikon-menu") setChatMenuExpanded(false);
 }, true);
 
+
+/* Keep navigation and local view changes responsive while background actions are running. */
+function handleFastNavigationAction(node) {
+  const action = node?.dataset?.action || "";
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return true; }
+  if (action === "open-menu" || action === "chat-menu") {
+    const dialog = document.getElementById("asikon-menu");
+    if (dialog?.open) { dialog.close(); setChatMenuExpanded(false); }
+    else openMenu();
+    return true;
+  }
+  if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return true; }
+  if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return true; }
+  if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return true; }
+  if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return true; }
+  if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return true; }
+  if (action === "settings-section") {
+    const target = document.getElementById(node.dataset.target || "");
+    if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    return true;
+  }
+  if (action === "menu-route") {
+    const route = node.dataset.route;
+    document.getElementById("asikon-menu")?.close();
+    setChatMenuExpanded(false);
+    if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
+    if (route === "more") moreTab = "overview";
+    if (route === "learn") learnTab = "courses";
+    navigate(route);
+    return true;
+  }
+  if (action === "more-open") {
+    const target = node.dataset.route, tab = node.dataset.tab || "";
+    if (target === "dashboard") dashboardTab = tab || "overview";
+    if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
+    if (target === "chat") { chatMode = tab || "tutor"; if (node.dataset.voice === "true") voiceModalOpen = true; }
+    if (target === "profile") profileTab = tab || "overview";
+    navigate(target);
+    return true;
+  }
+  if (action === "open-voice") { voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true; }
+  if (action === "home-shortcut") {
+    const target = node.dataset.target;
+    if (["planning", "progress", "teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
+    else navigate(target);
+    return true;
+  }
+  if (action === "go") { navigate(node.dataset.route); return true; }
+  if (action === "open-library-section") {
+    const value = node.dataset.value;
+    navigate("library");
+    requestAnimationFrame(() => {
+      const target = document.getElementById("library-" + value);
+      target?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+      root.querySelectorAll(".library-tab").forEach(tab => {
+        const active = tab.dataset.value === value;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+    });
+    return true;
+  }
+  if (action === "open-library-course") { libraryCourse = node.dataset.id; navigate("library"); return true; }
+  if (action === "open-search-result") {
+    const kind = node.dataset.kind;
+    if (kind === "session") {
+      chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; messages = [];
+      navigate("chat");
+      const selected = selectedSession;
+      sessionMessages().then(() => { if (selectedSession === selected && routeName(location.hash) === "chat") render(); })
+        .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
+    } else if (kind === "course") { learnTab = "courses"; selectedTopic = ""; navigate("learn"); }
+    else if (kind === "topic") { learnTab = "courses"; selectedTopic = node.dataset.id; navigate("learn"); }
+    else if (kind === "task") { dashboardTab = "planning"; navigate("dashboard"); }
+    else if (kind === "note") navigate("library");
+    return true;
+  }
+  if (action === "use-search") {
+    searchQuery = node.dataset.query || "";
+    const input = document.getElementById("global-search-input");
+    if (input) { input.value = searchQuery; input.focus(); }
+    const content = document.getElementById("search-content");
+    if (content) content.innerHTML = searchContentMarkup(searchQuery);
+    return true;
+  }
+  if (action === "library-tab") {
+    const value = node.dataset.value, target = document.getElementById("library-" + node.dataset.value);
+    if (target) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    root.querySelectorAll(".library-tab").forEach(tab => {
+      const active = tab.dataset.value === value;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    return true;
+  }
+  if (action === "more-tab") {
+    moreTab = node.dataset.value; render();
+    const selected = root.querySelector('.more-tab[aria-selected="true"]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    return true;
+  }
+  if (action === "dashboard-tab") { dashboardTab = node.dataset.value; render(); return true; }
+  if (action === "profile-tab") { profileTab = node.dataset.value; render(); return true; }
+  if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
+  if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
+  if (action === "library-back") { libraryCourse = ""; render(); return true; }
+  if (action === "catalog-back") { if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; render(); return true; }
+  return false;
+}
+
 root.addEventListener("click", (event) => {
   if (event.target.matches("dialog[open]")) {
     const panel = event.target.querySelector(".chat-drawer") || event.target;
@@ -1603,6 +1715,7 @@ root.addEventListener("click", (event) => {
   }
   const node = event.target.closest("[data-action]");
   if (!node) return;
+  if (handleFastNavigationAction(node)) return;
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
     voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
