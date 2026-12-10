@@ -67,7 +67,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
-  const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:[],practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
+  const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:Array.from({length:65},(_,i)=>({id:'saved-session-'+i,title:'Saved conversation '+i,mode:'tutor',created_at:new Date(Date.now()-i*1000).toISOString()})),practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
   const avatarUploads=[],avatarRemovals=[];
   let authCallback, releaseSnapshot, routeGate = null;
   const snapshotLoads = [];
@@ -208,12 +208,6 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const practice=window.document.querySelector('[data-form="practice"]');practice.elements.answer.value='5/6';
   practice.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.equal(state.attempts.length,1);assert.match(window.document.body.textContent,/Correct answer/);
-  state.conversation_sessions = Array.from({length:65},(_,i)=>({
-    id:'saved-session-'+i,
-    title:'Saved conversation '+i,
-    mode:'tutor',
-    created_at:new Date(Date.now()-i*1000).toISOString()
-  }));
   await go('more');await click('[data-action="more-open"][data-tab="tutor"]');await click('[data-action="chat-menu"]');await click('[data-action="chat-mode"][data-value="checkin"]');await click('[data-action="begin-checkin"]');
   for(let i=0;i<7;i++){
     const form=window.document.querySelector('[data-form="checkin-answer"]');assert.ok(form);
