@@ -35,7 +35,7 @@ const catalogState = {
   topics: [{ id: "personal-topic", course_id: "personal-course", title: "HTML Basics", practice_key: null }],
   tasks: [], attempts: [], checkins: [], notes: [], activity_events: [],
   focus_sessions: [], conversation_sessions: [], practice_questions: [],
-  call_preferences: [], resources: [], saved_resources: [],
+  call_preferences: [], resources: [], saved_resources: [], course_enrollments: [],
   _catalogAvailable: true,
   course_categories: [{ id: "cat-programming", slug: "programming", sort_order: 10, is_active: true }],
   course_category_localizations: [
@@ -46,8 +46,8 @@ const catalogState = {
   platform_courses: [{
     id: "python-course", slug: "python-foundations", category_id: "cat-programming",
     status: "published", visibility: "public", level: "beginner", language_mode: "both",
-    estimated_minutes: 600, regular_price_paisa: 149900, offer_price_paisa: null,
-    offer_active: false,
+    estimated_minutes: 600, regular_price_paisa: 0, offer_price_paisa: null,
+    offer_active: false, cover_image_url: "https://cdn.example.test/python-cover.jpg", rating_average: 4.8, rating_count: 18,
   }],
   course_localizations: [
     {
@@ -105,6 +105,17 @@ async function openApp(state, hash = "#learn") {
     insert: async () => ({}),
     allRows: async () => [],
     client: {
+      from: (table) => ({
+        upsert: async (row) => {
+          if (table === "asikon_course_enrollments") {
+            state.course_enrollments ||= [];
+            const existing = state.course_enrollments.find((item) => item.course_id === row.course_id);
+            if (existing) Object.assign(existing, row);
+            else state.course_enrollments.push({ ...row, created_at: now });
+          }
+          return { data: null, error: null };
+        },
+      }),
       auth: {
         getSession: async () => ({ data: { session: { user: { id: "student-a", email: "student@example.test" } } } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
@@ -117,39 +128,97 @@ async function openApp(state, hash = "#learn") {
   return { dom, window };
 }
 
-test("Learning Courses opens a bilingual catalog, category, course curriculum and preserves My Courses", async (t) => {
+test("Learning opens a Home-matched ecommerce marketplace and enrolls free courses into Library", async (t) => {
   const { dom, window } = await openApp(catalogState);
   t.after(() => dom.window.close());
-  const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
-  assert.ok(window.document.querySelector(".course-catalog-heading"));
-  assert.match(window.document.querySelector(".course-catalog-heading").textContent, /Build your own learning path/);
-  assert.equal(window.document.querySelectorAll(".course-category-card").length, 1);
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 90));
 
-  window.document.querySelector('[data-action="catalog-category"]').click();
+  assert.ok(window.document.querySelector(".course-catalog-heading"));
+  assert.match(window.document.querySelector(".course-catalog-heading").textContent, /Find your next skill/);
+  assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 1);
+  assert.equal(window.document.querySelectorAll(".course-cover img").length, 1);
+  assert.match(window.document.body.textContent, /4\.8/);
+  assert.match(window.document.body.textContent, /Free/);
+  assert.ok(window.document.querySelector(".course-rating"));
+  assert.ok(window.document.querySelector(".course-price-row"));
+  assert.equal(window.document.querySelector(".course-view-tabs"), null);
+  assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
+  assert.equal(window.document.querySelector('[data-action="learn-tab"][data-value="library"]'), null);
+
+  window.document.querySelector('[data-action="catalog-category"][data-id="cat-programming"]').click();
   await pause();
   assert.match(window.document.body.textContent, /Programming/);
-  assert.ok(window.document.querySelector(".course-catalog-card"));
   assert.match(window.document.body.textContent, /Python Foundations/);
 
   window.document.querySelector('[data-action="catalog-course"]').click();
   await pause();
   assert.match(window.document.body.textContent, /Your first program/);
   assert.match(window.document.body.textContent, /Python Documentation/);
+  assert.match(window.document.body.textContent, /Enroll for free/);
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
   assert.match(window.document.body.textContent, /পাইথন ফাউন্ডেশন/);
   assert.match(window.document.body.textContent, /আপনার প্রথম প্রোগ্রাম/);
 
-  window.document.querySelector('[data-action="catalog-view"][data-value="mine"]').click();
+  window.document.querySelector('[data-action="enroll-course"][data-id="python-course"]').click();
   await pause();
-  assert.match(window.document.body.textContent, /My Web Learning/);
-  assert.ok(window.document.querySelector('[data-form="course"]'));
-  assert.ok(window.document.querySelector('[data-form="topic"]'));
-  assert.equal(window.document.querySelectorAll(".course-builder").length, 2);
+  assert.equal(window.location.hash, "#library");
+  assert.match(window.document.body.textContent, /Course details/);
+  assert.match(window.document.body.textContent, /Python Foundations|পাইথন ফাউন্ডেশন/);
+  window.document.querySelector('[data-action="library-back"]').click();
+  await pause();
+  assert.ok(window.document.querySelector(".library-course-card"));
 });
 
-test("Learning Courses clearly reports pending catalog migration and still shows fallback categories", async (t) => {
+test("Library contains enrolled course details, personal learning paths, private documents and saved resources", async (t) => {
+  const state = structuredClone(catalogState);
+  state.course_enrollments = [{
+    id: "enrollment-a", user_id: "student-a", course_id: "python-course",
+    status: "active", progress_percent: 35, created_at: now,
+  }];
+  state.resources = [{ id: "private-doc", title: "My Study PDF", description: "Private revision notes", file_name: "revision.pdf" }];
+  state.saved_resources = [{ resource_key: "python-docs", title: "Python Docs", source_url: "https://docs.python.org/3/" }];
+  const { dom, window } = await openApp(state, "#library");
+  t.after(() => dom.window.close());
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 90));
+
+  assert.match(window.document.body.textContent, /Enrolled courses/);
+  assert.match(window.document.body.textContent, /Python Foundations/);
+  assert.match(window.document.body.textContent, /My Web Learning/);
+  assert.match(window.document.body.textContent, /My Study PDF/);
+  assert.match(window.document.body.textContent, /Python Docs/);
+  assert.ok(window.document.querySelector(".library-course-card"));
+
+  window.document.querySelector('[data-action="open-library-course"][data-id="python-course"]').click();
+  await pause();
+  assert.match(window.document.body.textContent, /Your first program/);
+  assert.match(window.document.body.textContent, /35%/);
+  assert.ok(window.document.querySelector('[data-action="library-back"]'));
+});
+
+test("Profile Learning shows enrolled courses and provides a direct route to their Library details", async (t) => {
+  const state = structuredClone(catalogState);
+  state.course_enrollments = [{
+    id: "enrollment-a", user_id: "student-a", course_id: "python-course",
+    status: "active", progress_percent: 35, created_at: now,
+  }];
+  const { dom, window } = await openApp(state, "#profile");
+  t.after(() => dom.window.close());
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 90));
+
+  window.document.querySelector('[data-action="profile-tab"][data-value="learning"]').click();
+  await pause();
+  assert.match(window.document.body.textContent, /Enrolled courses/);
+  assert.match(window.document.body.textContent, /Python Foundations/);
+  assert.ok(window.document.querySelector(".profile-social-actions [data-route='library']"));
+  window.document.querySelector('[data-action="open-library-course"][data-id="python-course"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#library");
+  assert.match(window.document.body.textContent, /Your first program/);
+});
+
+test("Learning catalog reports pending setup without bringing back a My Courses tab", async (t) => {
   const state = {
     ...structuredClone(catalogState),
     _catalogAvailable: false,
@@ -160,18 +229,18 @@ test("Learning Courses clearly reports pending catalog migration and still shows
   };
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  assert.match(window.document.body.textContent, /Course catalog setup is pending/);
-  assert.ok(window.document.querySelectorAll(".course-category-card").length >= 10);
-  assert.ok(window.document.querySelector('[data-action="catalog-view"][data-value="mine"]'));
+  assert.match(window.document.body.textContent, /Course catalog is being connected/);
+  assert.ok(window.document.querySelectorAll(".course-category-chip").length >= 10);
+  assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
 });
 
-test("planned catalog courses appear as Coming soon and do not claim enrollment is open", async (t) => {
+test("planned catalog courses show coming-soon pricing and never offer enrollment", async (t) => {
   const state = structuredClone(catalogState);
   state.platform_courses.push({
     id: "planned-course", slug: "react-js", category_id: "cat-programming",
     status: "planned", visibility: "public", level: "all", language_mode: "both",
     sort_order: 20, estimated_minutes: 0, regular_price_paisa: 0,
-    offer_price_paisa: null, offer_active: false,
+    offer_price_paisa: null, offer_active: false, rating_average: 0, rating_count: 0,
   });
   state.course_localizations.push(
     { course_id: "planned-course", locale: "en", title: "React.js", summary: "Planned course. The curriculum and resources will be added after review.", description: "", learning_outcomes: [], prerequisites: [] },
@@ -179,18 +248,13 @@ test("planned catalog courses appear as Coming soon and do not claim enrollment 
   );
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
-  assert.match(window.document.querySelector(".course-category-count").textContent, /2 courses/);
-  window.document.querySelector('[data-action="catalog-category"]').click();
-  await pause();
-  assert.match(window.document.body.textContent, /React\.js/);
-  assert.match(window.document.body.textContent, /Coming soon/);
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 90));
+
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 2);
-  const plannedButton = window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]');
-  assert.equal(
-    plannedButton.closest(".course-catalog-card").querySelector(".course-catalog-price").getAttribute("aria-label"),
-    "Coming soon; enrollment is not open",
-  );
+  const plannedCard = window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').closest(".course-catalog-card");
+  assert.match(plannedCard.textContent, /React\.js/);
+  assert.match(plannedCard.textContent, /Coming soon/);
+  assert.equal(plannedCard.querySelector('[data-action="enroll-course"]'), null);
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
