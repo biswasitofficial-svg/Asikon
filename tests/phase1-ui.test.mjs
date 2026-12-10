@@ -405,8 +405,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Activity timeline/);
   assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="about"]'),null);
   assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="settings"]'),null);
-  await click('[data-action="chat-menu"]');
-  await click('[data-action="menu-settings"]');
+  await go('more');
+  await click('[aria-label="Open settings"]');
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing should be available directly on the main Settings page');
   assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile picture upload should be available directly in Settings');
   const photoInput=window.document.querySelector('[data-change="profile-avatar"]');
