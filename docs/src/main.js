@@ -294,7 +294,7 @@ function shell(content, ready = true) {
     ? button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-icon")
     : "";
   const moreSettingsButton = user && data?.profile && route === "more"
-    ? button(icon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-icon")
+    ? button(chatIcon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-icon")
     : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
   const pageTitle = route === "home"
