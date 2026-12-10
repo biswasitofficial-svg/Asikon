@@ -62,7 +62,7 @@ const html = await readFile(path.join(dist, "index.html"), "utf8");
 const research = await readFile(path.join(dist, "research.html"), "utf8");
 const appBundle = html.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
 assert.ok(appBundle, "app entry must include a content-derived bundle version");
-assert.match(html, /\/bootstrap\.js\?v=3/);
+assert.match(html, /\/bootstrap\.js\?v=4/);
 const buildId = appBundle[1];
 assert.ok(html.includes(`/phase1.css?v=${buildId}`), "stylesheet URL must use the current content hash");
 const worker = await readFile(path.join(dist, "sw.js"), "utf8");
