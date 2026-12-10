@@ -65,6 +65,7 @@ let learnTab = "courses",
   pendingMfaRemoval = null,
   pendingLoginMfa = null,
   authSignInFlow = false,
+  authBootstrapPending = false,
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
@@ -1032,6 +1033,25 @@ async function loadSecurityFactors() {
   } finally {
     securityLoading = false;
   }
+}
+async function gateMfaSession(session) {
+  if (!session?.access_token) return false;
+  const assurance = checked(await client.auth.mfa.getAuthenticatorAssuranceLevel());
+  if (assurance.nextLevel !== "aal2" || assurance.currentLevel === "aal2") return false;
+  const factors = checked(await client.auth.mfa.listFactors());
+  const factor = (factors.totp || []).find(item => item.status === "verified");
+  if (!factor) {
+    try { await client.auth.signOut({ scope: "local" }); } catch {}
+    throw new Error("This account requires two-step verification, but no verified authenticator is available. Contact support before continuing.");
+  }
+  const challenge = checked(await client.auth.mfa.challenge({ factorId: factor.id }));
+  pendingLoginMfa = { factorId: factor.id, challengeId: challenge.id };
+  authSignInFlow = true;
+  authMode = "mfa";
+  user = null;
+  data = null;
+  render();
+  return true;
 }
 function securitySettings() {
   const verified = securityFactors.filter(factor => factor.status === "verified");
@@ -2313,7 +2333,7 @@ root.addEventListener("submit", (event) => {
       pendingLoginMfa = null; authSignInFlow = false; authMode = "login";
       const session = checked(await client.auth.getSession()).session;
       if (!session) throw new Error("The secure sign-in session is missing. Please sign in again.");
-      await changeUser(session); render(); refreshAiStatus(); return;
+      await changeUser(session); render(); syncFocusTimer(); refreshAiStatus(); return;
     }
     if (kind === "security-email") {
       const email = String(values.email || "").trim().toLowerCase();
@@ -2396,6 +2416,7 @@ root.addEventListener("submit", (event) => {
         aiStatus = "checking";
         await changeUser({ user: result.user });
         render();
+        syncFocusTimer();
         refreshAiStatus();
         return;
       } catch (error) {
@@ -2646,14 +2667,16 @@ async function start() {
     reportAdminDiagnostic(new Error("Cloud accounts are not configured."), "Application startup");
     return;
   }
+  authBootstrapPending = true;
   client.auth.onAuthStateChange((event, session) => {
+    if (event === "INITIAL_SESSION" || (authBootstrapPending && event !== "SIGNED_OUT")) return;
     if (event === "PASSWORD_RECOVERY") {
       recovery = true;
       setTimeout(() => render(), 0);
     }
     if (authSignInFlow && event !== "SIGNED_OUT") return;
     if (event === "SIGNED_OUT") {
-      authSignInFlow = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
+      authSignInFlow = false; authBootstrapPending = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
       loading = false;
       routeCache.clear();routeLoading="";
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
@@ -2668,13 +2691,20 @@ async function start() {
       render();
       return;
     }
-    setTimeout(
-      () => changeUser(session).catch(error => reportAdminDiagnostic(error, "Authentication state change")),
-      0,
-    );
+    setTimeout(async () => {
+      try {
+        if (["SIGNED_IN", "TOKEN_REFRESHED"].includes(event) && await gateMfaSession(session)) return;
+        await changeUser(session);
+      } catch (error) {
+        reportAdminDiagnostic(error, "Authentication state change");
+      }
+    }, 0);
   });
   const session = checked(await withTimeout(client.auth.getSession(), "Sign-in is taking too long. Please retry.")).session;
-  await changeUser(session);
+  let gated = false;
+  try { gated = await gateMfaSession(session); }
+  finally { authBootstrapPending = false; }
+  if (!gated) await changeUser(session);
   syncFocusTimer();
   reminderTimer = setInterval(() => {
     if (!user || !data?.profile) return;
