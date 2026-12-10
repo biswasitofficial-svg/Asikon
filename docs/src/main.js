@@ -1073,7 +1073,8 @@ function settings() {
     group("Account & security", [
       settingsRow("Personal details", "Profile photo, institution and study routine", "user-circle", "profile-settings"),
       settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security"),
-      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile")
+      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile"),
+      settingsRow("Sign out of this device", "End this session on this device", "user-circle", "signout", "signout")
     ]) +
     group("Learning & progress", [
       settingsRow("Home", "Your daily overview and next steps", "house", "route:home"),
@@ -2650,7 +2651,7 @@ async function start() {
       recovery = true;
       setTimeout(() => render(), 0);
     }
-    if (event === "SIGNED_IN" && authSignInFlow) return;
+    if (authSignInFlow && event !== "SIGNED_OUT") return;
     if (event === "SIGNED_OUT") {
       authSignInFlow = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
       loading = false;
