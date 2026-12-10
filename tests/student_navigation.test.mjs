@@ -26,6 +26,12 @@ assert.match(app,/data-route="library" aria-label="Open Library"/);
 assert.match(app,/id="nav-chat"/);
 assert.match(app,/id="nav-more" href="#more"/);
 assert.match(app,/function menuDialog\(/);
+
+assert.match(app,/function handleFastNavigationAction\(node\)/);
+assert.match(app,/if \(handleFastNavigationAction\(node\)\) return;/);
+assert.match(app,/if \(action === "menu-route"\)/);
+assert.match(app,/if \(action === "open-search-result"\)/);
+
 assert.match(app,/function search\(/);
 assert.match(app,/function settings\(/);
 assert.match(app,/class="bottom-nav chat-composer-nav"/);
