@@ -100,11 +100,13 @@ async function loadCourseCatalog(limit = 200) {
   const failed = results.find(([, result]) => result.error);
   if (failed) throw failed[1].error;
   const statsResult = await client.from("asikon_course_catalog_stats").select("*");
-  if (statsResult.error) throw statsResult.error;
+  // Engagement counters are supplementary; never block the Learning page if
+  // this optional aggregate endpoint is temporarily unavailable.
+  if (statsResult.error) console.warn("Course catalog statistics are temporarily unavailable.", statsResult.error);
   return {
     _catalogAvailable: true,
     ...Object.fromEntries(results.map(([name, result]) => [name, result.data || []])),
-    course_catalog_stats: statsResult.data || [],
+    course_catalog_stats: statsResult.error ? [] : (statsResult.data || []),
   };
 }
 const routeRecords = {
