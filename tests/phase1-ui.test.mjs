@@ -48,7 +48,7 @@ test('startup remains visually quiet on cloud errors and sign-out clears a pendi
 test('only a trusted Supabase admin claim receives technical diagnostics',async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(()=>dom.window.close());
-  const window=dom.window;window.scrollTo=()=>{};
+  const window=dom.window;window.scrollTo=()=>{};window.confirm=()=>true;
   window.testCloud={
     connect:async()=>true,
     checked:result=>result.data,
@@ -69,7 +69,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:Array.from({length:65},(_,i)=>({id:'saved-session-'+i,title:'Saved conversation '+i,mode:'tutor',created_at:new Date(Date.now()-i*1000).toISOString()})),practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
-  const avatarUploads=[],avatarRemovals=[];
+  const avatarUploads=[],avatarRemovals=[],mfaFactors=[],authUpdates=[],signOutScopes=[];
+  let authAal2=false;
   let authCallback, releaseSnapshot, routeGate = null;
   const snapshotLoads = [];
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
@@ -77,7 +78,22 @@ test('student can navigate, practise, resume check-in and sign out without priva
     checked:result=>{if(result.error)throw result.error;return result.data;},
     connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;const copy=structuredClone(state);if(copy.profile?.avatar_path)copy.profile.avatar_url='https://signed.test/'+copy.profile.avatar_path;return {...copy,_route:options?.route};},allRows:async name=>state[name],
     client:{
-      auth:{getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),onAuthStateChange:cb=>{authCallback=cb;},signOut:async()=>{authCallback('SIGNED_OUT',null);return {data:{}};}},
+      auth:{
+        getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),
+        onAuthStateChange:cb=>{authCallback=cb;},
+        signOut:async({scope='local'}={})=>{signOutScopes.push(scope);if(scope!=='others'){authAal2=false;authCallback('SIGNED_OUT',null);}return {data:{},error:null};},
+        signInWithPassword:async()=>({data:{user:{id:uid,email:'student@example.test'},session:{user:{id:uid,email:'student@example.test'}}},error:null}),
+        updateUser:async attributes=>{authUpdates.push(structuredClone(attributes));return {data:{user:{id:uid,email:'student@example.test'}},error:null};},
+        getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:authAal2?'aal2':'aal1',nextLevel:mfaFactors.some(f=>f.status==='verified')?'aal2':'aal1'},error:null}),
+        refreshSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}},error:null}),
+        mfa:{
+          listFactors:async()=>({data:{totp:structuredClone(mfaFactors),phone:[]},error:null}),
+          enroll:async()=>{const factor={id:'mfa-factor-a',status:'unverified',friendly_name:'Asikon authenticator'};mfaFactors.push(factor);return {data:{...factor,totp:{qr_code:'data:image/svg+xml;base64,PHN2Zy8+',secret:'TESTSECRET',uri:'otpauth://totp/Asikon'}},error:null};},
+          challenge:async({factorId})=>({data:{id:'challenge-a',factorId},error:null}),
+          verify:async({factorId})=>{const factor=mfaFactors.find(f=>f.id===factorId);if(factor)factor.status='verified';authAal2=true;return {data:{},error:null};},
+          unenroll:async({factorId})=>{const index=mfaFactors.findIndex(f=>f.id===factorId);if(index>=0)mfaFactors.splice(index,1);authAal2=false;return {data:{},error:null};}
+        }
+      },
       from:table=>({update:values=>({eq:async(column,id)=>{assert.equal(table,'asikon_profiles');assert.equal(column,'id');assert.equal(id,uid);Object.assign(state.profile,values);return {data:state.profile,error:null};}})}),
       storage:{from:bucket=>({upload:async(path,file,options)=>{assert.equal(bucket,'asikon-private-library');avatarUploads.push({path,file,options});return {data:{path},error:null};},remove:async paths=>{avatarRemovals.push(...paths);return {data:paths,error:null};}})}
     },
@@ -267,6 +283,40 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="menu-settings"]');
   assert.ok(window.document.querySelector('.settings-page'));
   assert.ok(window.document.querySelector('#settings-search'));
+  for(const label of ['Account security','Home','Learning space','Course library','Study dashboard','Study plan & focus timer','Practice results','AI tutor & chat history','Daily check-in','Voice check-in','Teacher support','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Search Asikon','Reduce motion']) {
+    assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Settings should expose '+label);
+  }
+  await click('[data-action="settings-open"][data-target="security"]');
+  assert.ok(window.document.querySelector('.settings-security-page'));
+  assert.match(window.document.body.textContent,/Change email address/);
+  assert.match(window.document.body.textContent,/Change password/);
+  assert.match(window.document.body.textContent,/Sign out other sessions/);
+  await click('[data-action="security-enroll"]');
+  assert.ok(window.document.querySelector('.security-qr'),'Authenticator setup should display the QR code');
+  assert.ok(window.document.querySelector('[data-form="mfa-enroll"]'));
+  const enrollForm=window.document.querySelector('[data-form="mfa-enroll"]');
+  enrollForm.elements.code.value='123456';
+  enrollForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await pause();
+  assert.equal(mfaFactors[0].status,'verified','TOTP should be marked verified only after a valid code is submitted');
+  assert.match(window.document.body.textContent,/Enabled/);
+  const emailForm=window.document.querySelector('[data-form="security-email"]');
+  emailForm.elements.email.value='new@example.test';
+  emailForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await pause();
+  assert.equal(authUpdates.at(-1).email,'new@example.test','Email changes should use Supabase Auth');
+  const passwordForm=window.document.querySelector('[data-form="security-password"]');
+  passwordForm.elements.current_password.value='OldPassword!123';
+  passwordForm.elements.password.value='NewPassword!2026';
+  passwordForm.elements.confirm_password.value='NewPassword!2026';
+  passwordForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await pause();
+  assert.equal(authUpdates.at(-1).password,'NewPassword!2026','Password changes should use Supabase Auth');
+  assert.equal(authUpdates.at(-1).current_password,'OldPassword!123');
+  await click('[data-action="security-signout-others"]');
+  assert.ok(signOutScopes.includes('others'),'Other sessions should be revocable without signing out the current device');
+  await click('[data-action="settings-back"]');
+  assert.ok(window.document.querySelector('#settings-search'));
   const settingsSearch=window.document.querySelector('#settings-search');
   settingsSearch.value='voice';
   settingsSearch.dispatchEvent(new window.Event('input',{bubbles:true}));
@@ -348,4 +398,16 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="signout"]');
   assert.match(window.document.body.textContent,/Welcome back/);
   assert.doesNotMatch(window.document.body.textContent,/student@example.test|Response 1/);
+  const loginForm=window.document.querySelector('[data-form="auth"]');
+  assert.ok(loginForm,'Signed-out users should see the login form');
+  loginForm.elements.email.value='student@example.test';
+  loginForm.elements.password.value='ExistingPassword!123';
+  loginForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await pause();
+  assert.ok(window.document.querySelector('.auth-mfa-page'),'Accounts with an authenticator must complete MFA before the app opens');
+  const loginMfaForm=window.document.querySelector('[data-form="auth-mfa"]');
+  loginMfaForm.elements.code.value='123456';
+  loginMfaForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+  await pause();
+  assert.ok(window.document.querySelector('.shell'),'A verified MFA challenge should complete sign-in');
 });
