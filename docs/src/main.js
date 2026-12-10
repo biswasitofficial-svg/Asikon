@@ -1,3 +1,4 @@
+import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
@@ -1242,16 +1243,29 @@ function profileOverview() {
   const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
   const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
   const recent = profileActivityEntries().slice(0, 4);
-  const studyDays = Math.min(7, activeDays());
+  const growth = knowledgeGrowth(attempts);
+  const risk = earlyRiskSignal(p.support_checkin);
+  const change = growth ? (growth.change > 0 ? "+" : "") + growth.change + " pp" : "—";
+  const checkin = p.support_checkin || {};
+  const scores = [
+    [change, "Knowledge growth", growth?.accuracy ?? 0,
+      growth ? growth.count + " repeated questions · " + growth.accuracy + "% recent accuracy" :
+        "Repeat at least 3 questions across two weekly windows."],
+    [risk === null ? "—" : risk + "/100", "Early risk signal", risk ?? 0,
+      risk === null ? "Add a weekly check-in to see your support signal." : "Weekly self-report · Higher means more support may help."],
+  ];
   return '<div class="profile-content">' +
-    '<div class="profile-study-rings">' + [
-      [progress + "%", "Tasks complete", progress],
-      [accuracy === null ? "—" : accuracy + "%", "Practice accuracy", accuracy ?? 0],
-      [studyDays + "/7", "Active days", Math.round(studyDays / 7 * 100)],
-    ].map(([value, label, percent]) =>
+    '<div class="profile-study-rings profile-learning-rings">' + scores.map(([value, label, percent, note]) =>
       '<div class="profile-ring-item"><div class="profile-ring" style="--percent:' + percent +
-      '%"><strong>' + value + '</strong></div><span>' + label + '</span></div>'
+      '%"><strong>' + value + '</strong></div><strong>' + label + '</strong><small>' + note + '</small></div>'
     ).join("") + '</div>' +
+    '<details class="card profile-panel profile-risk-checkin"><summary>' + (risk === null ? "Add weekly check-in" : "Update weekly check-in") + '</summary>' +
+    '<form class="stack" data-form="profile-support-checkin"><p>Think about the last seven days. This experimental score helps identify when you may benefit from study support.</p>' +
+    field("Planned study days", "expected", checkin.expected ?? "", "number", 'min="0" max="7" required') +
+    field("Missed planned days", "missed", checkin.missed ?? "", "number", 'min="0" max="7" required') +
+    field("Difficulty (1 easy, 5 very difficult)", "difficulty", checkin.difficulty ?? "", "number", 'min="1" max="5" required') +
+    field("Confidence (1 low, 5 high)", "confidence", checkin.confidence ?? "", "number", 'min="1" max="5" required') +
+    '<button class="primary">Save check-in</button></form></details>' +
     '<div class="profile-overview-grid">' +
       '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + (data.tasks || []).filter((task) => task.status !== "completed").length + ' open</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
       '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div><div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p><div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div></article>' +
@@ -2342,6 +2356,14 @@ root.addEventListener("submit", (event) => {
   const values = Object.fromEntries(new FormData(form));
   perform(async () => {
     const kind = form.dataset.form;
+    if (kind === "profile-support-checkin") {
+      const checkin = supportCheckin(values);
+      checked(await client.from("asikon_profiles").update({ support_checkin: checkin }).eq("id", user.id));
+      await reload();
+      render();
+      notify("Weekly check-in saved.");
+      return;
+    }
     if (kind === "profile-links") {
       const links = {};
       for (const [key,label] of profileAccounts) {

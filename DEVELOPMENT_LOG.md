@@ -1,3 +1,9 @@
+## 2026-12-10 16:35:27 UTC / 2026-12-10 22:35:27 Asia/Dhaka — Knowledge growth and early support signals
+
+- Replaced the Profile rings with two indicators. [Knowledge growth](docs/src/profile-learning-signals.mjs) pairs the latest answers to the same question across two seven-day windows. The second ring shows a transparent weekly support score from planned and missed study days, difficulty and confidence. A stale check-in leaves the ring unscored.
+- Applied a private [profile check-in column](supabase/migrations/20261210164434_asikon_profile_support_checkin.sql). The support score is a heuristic. Deployment of a personal OULAD risk model requires compatible inputs and validation on local outcomes.
+- Verified using `node --test tests/profile_learning_signals.test.mjs`, `npm run build`, `npm run verify:build`, `npm run test:ui` and `git diff --check`. This change is local pending publication. Physical device verification is pending.
+
 ## 2026-12-10 16:27:01 UTC / 2026-12-10 22:27:01 Asia/Dhaka — Full-width Profile cover and private social links
 
 - Added an edge-to-edge mobile cover with overlay shortcuts, circular avatar, rounded tabs, and responsive learning cards. Settings supports cover upload and removal and editing five optional contact links.

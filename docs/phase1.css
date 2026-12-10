@@ -6793,3 +6793,7 @@ body { color: var(--ink); }
 #app-root .profile-reference .profile-backdrop {
   background:linear-gradient(180deg,#0005,#101714bd), url("/assets/study.jpg") center 48% / cover, #16201a;
 }
+
+#app-root .profile-learning-rings { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+#app-root .profile-learning-rings small { max-width:24ch; font-size:.8rem; line-height:1.45; }
+#app-root .profile-risk-checkin summary { display:flex; align-items:center; min-height:44px; cursor:pointer; }

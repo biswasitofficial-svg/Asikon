@@ -229,7 +229,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.profile-page-heading'),null,'The unnecessary Profile page heading should be removed');
   assert.equal(window.document.querySelector('.brand'),null);
   assert.ok(window.document.querySelector('.profile-backdrop'));
-  assert.equal(window.document.querySelectorAll('.profile-ring-item').length,3);
+  assert.equal(window.document.querySelectorAll('.profile-ring-item').length,2);
   assert.equal(window.document.querySelector('.profile-social-stats'),null,'Duplicate profile statistics should be removed');
   assert.equal(window.document.querySelector('.profile-page .profile-heading-actions'),null,'Profile page should not show an Edit button');
   assert.equal(window.document.querySelector('.topbar .profile-icon'),null,'The redundant profile shortcut should be hidden on the Profile page');
