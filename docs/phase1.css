@@ -6922,3 +6922,42 @@ html.chat-keyboard-open #app-root .simple-chat-shell .bottom-nav.chat-composer-n
   outline-offset:-4px;
   border-radius:20px!important;
 }
+
+/* Quiet, readable chat and search inputs. */
+#app-root .bottom-nav.chat-composer-nav,
+#app-root .bottom-nav.chat-composer-nav:focus-within { outline:none!important; box-shadow:none!important; }
+#app-root .bottom-chat-composer,
+#app-root .search-input-shell,
+#app-root .settings-search-shell {
+  background:#292929!important;
+  border:1px solid #414141!important;
+  border-radius:28px!important;
+  box-shadow:none!important;
+}
+#app-root .bottom-chat-composer textarea,
+#app-root .search-input-shell input,
+#app-root .settings-search-shell input {
+  background:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  color:#f5f5f5!important;
+  font-size:1rem!important;
+  caret-color:#f5f5f5;
+}
+#app-root :is(.bottom-chat-composer textarea,.search-input-shell input,.settings-search-shell input)::placeholder {
+  color:#bdbdbd!important;
+}
+#app-root :is(.search-input-shell,.settings-search-shell):focus-within {
+  border-color:#777!important;
+  outline:none!important;
+}
+#app-root :is(.bottom-chat-composer,.search-input-shell,.settings-search-shell) :is(button,a):focus-visible {
+  outline:2px solid #ddd!important;
+  outline-offset:-3px;
+}
+@media (forced-colors:active) {
+  #app-root :is(.bottom-chat-composer textarea,.search-input-shell input,.settings-search-shell input):focus-visible {
+    outline:2px solid Highlight!important;
+  }
+}

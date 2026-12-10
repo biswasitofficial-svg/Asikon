@@ -1,3 +1,8 @@
+## 2026-12-10 19:52:34 UTC / 2026-12-11 01:52:34 Asia/Dhaka — Quiet chat and search inputs
+
+- Refined chat composer, global search and settings search to use neutral rounded input surfaces and readable text. Removed the green input focus ring, retaining keyboard focus feedback for buttons and forced-colors mode.
+- Passed `npm run build`, `npm run verify:build`, `npm run test:ui`, and `git diff --check`. Android keyboard appearance still needs physical-device verification.
+
 ## 2026-12-10 19:47:47 UTC / 2026-12-11 01:47:47 Asia/Dhaka — Chat keyboard layout
 
 - Hide the main navigation only when the chat composer is focused and the mobile viewport shrinks for the keyboard. Place the composer above the visual viewport inset and restore navigation after keyboard dismissal.
