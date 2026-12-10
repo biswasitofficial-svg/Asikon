@@ -1,5 +1,5 @@
 import { createRouteCache } from "./route-cache.js";
-import { renderCatalogPage } from "./course-catalog.js";
+import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -37,7 +37,7 @@ let user = null,
   recovery = false,
   authMode = "login";
 let learnTab = "courses",
-  catalogView = "catalog",
+  libraryCourse = "",
   catalogCategory = "",
   catalogCourse = "",
   catalogLocale = "en",
@@ -147,6 +147,7 @@ const icons = {
 const title = {
   home: "Home",
   learn: "Learning",
+  library: "Library",
   chat: "Chat",
   dashboard: "Dashboard",
   more: "More",
@@ -398,38 +399,22 @@ function learnResourceCard(r,saved=false){
  return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
 }
 function courseExperience() {
- const viewTabs = [["catalog", "Explore catalog"], ["mine", "My courses"]];
- const tabMarkup = '<div class="course-view-tabs" role="tablist" aria-label="Course views">' + viewTabs.map(([value, label]) =>
-   '<button type="button" role="tab" aria-selected="' + (catalogView === value) + '" class="' + (catalogView === value ? "active" : "") + '" data-action="catalog-view" data-value="' + value + '">' + label + '</button>'
- ).join("") + '</div>';
- if (catalogView === "mine") {
-   const courses = (data.courses || []).map((course) => {
-     const topics = (data.topics || []).filter((topic) => topic.course_id === course.id);
-     return '<article class="course-personal-card"><div class="course-personal-card-head"><div><span class="course-catalog-eyebrow">YOUR PRIVATE COURSE</span><h3>' + esc(course.title) + '</h3><p>Priority ' + course.priority + '</p></div><span class="course-personal-count">' + topics.length + ' topics</span></div>' +
-       (topics.map((topic) => '<div class="course-personal-topic"><div><strong>' + esc(topic.title) + '</strong><small>' + esc(topicEvidence(topic, data.attempts || []).label) + '</small></div>' + button(topic.practice_key ? "Practice" : "Discuss", "topic", 'data-id="' + esc(topic.id) + '"') + '</div>').join("") || '<p class="course-empty-note">No topics yet. Add a topic to build your roadmap.</p>') + '</article>';
-   }).join("");
-   return tabMarkup +
-     '<section class="course-personal-hero"><span class="course-catalog-eyebrow">YOUR LEARNING WORKSPACE</span><h2>My courses</h2><p>Keep your personal subjects, topics and learning goals organized. These courses are private to your account.</p><div class="course-personal-stats"><span><strong>' + (data.courses || []).length + '</strong> courses</span><span><strong>' + (data.topics || []).length + '</strong> topics</span></div></section>' +
-     (courses || '<div class="course-empty-state"><strong>No personal courses yet</strong><p>Create your own course to organize what you want to learn. It stays private to your account.</p></div>') +
-     '<details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a course</strong><small>Create a private custom learning path</small></span></summary><form class="stack" data-form="course">' + field("Course title", "title", "", "text", 'required maxlength="120"') + '<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Create course</button></form></details>' +
-     '<details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a topic</strong><small>Add a subject inside one of your courses</small></span></summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>' + courseOptions() + '</select></label>' + field("Topic title", "title", "", "text", 'required maxlength="120"') + '<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>' + practiceOptions() + '</select></label><button class="primary" ' + ((data.courses || []).length ? "" : "disabled") + '>Save topic</button></form></details>';
- }
- return tabMarkup + renderCatalogPage(data, {
-   locale: catalogLocale,
-   categoryId: catalogCategory,
-   courseId: catalogCourse,
-   search: catalogSearch,
-   level: catalogLevel,
-   language: catalogLanguage,
- }, esc);
+  return renderCatalogPage(data, {
+    locale: catalogLocale,
+    categoryId: catalogCategory,
+    courseId: catalogCourse,
+    search: catalogSearch,
+    level: catalogLevel,
+    language: catalogLanguage,
+  }, esc);
 }
 function learn(){
- const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["practice","Practice"],["revision","Revision"],["notes","Notes"],["library","My Library"]];
+ const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["practice","Practice"],["revision","Revision"],["notes","Notes"]];
  const saved=data.saved_resources||[],resources=data.resources||[];
  let content="";
  if(learnTab==="for-you"){
   content='<section class="learn-promo glass-card"><div class="learn-promo-copy"><span class="learn-kicker">YOUR LEARNING JOURNEY</span><h2>Learn smarter.<br><em>Grow every day.</em></h2><p>Your courses, practice and research resources — all in one calm space.</p><div class="learn-promo-actions">'+button("Continue learning","learn-tab",'data-value="courses"',"primary")+button("Ask AI tutor","learn-ai")+'</div></div><div class="learn-promo-art" aria-hidden="true"><span class="learn-orbit orbit-one"></span><span class="learn-orbit orbit-two"></span><span class="learn-orbit orbit-three"></span><span class="learn-art-core">A</span></div></section>'+
-  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","notebook"],["Practice","practice","check-circle"],["Revision","revision","arrow-counter-clockwise"],["My Notes","notes","pencil-simple"],["Explore","explore","chart-line"],["Library","library","notebook"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="learn-tab" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
+  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","notebook"],["Practice","practice","check-circle"],["Revision","revision","arrow-counter-clockwise"],["My Notes","notes","pencil-simple"],["Explore","explore","chart-line"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="learn-tab" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
   '<div class="learn-heading"><div><h2>Pick up where you left off</h2><p>Your courses and current topics</p></div>'+button("See all","learn-tab",'data-value="courses"')+'</div>'+
   (data.courses.length?'<div class="learn-course-rail">'+data.courses.map(c=>'<article class="learn-course-card glass-card"><span class="learn-course-label">YOUR COURSE</span><h3>'+esc(c.title)+'</h3><p>'+data.topics.filter(t=>t.course_id===c.id).length+' learning topics</p>'+data.topics.filter(t=>t.course_id===c.id).slice(0,2).map(t=>'<div class="learn-topic-row"><span>'+esc(t.title)+'</span>'+button("Open","topic",'data-id="'+t.id+'"')+'</div>').join("")+'</article>').join("")+'</div>':empty("Add a course to build your personal learning path."))+
   '<div class="learn-heading"><div><h2>Discover something new</h2><p>Open resources selected for independent learning</p></div>'+button("Explore","learn-tab",'data-value="explore"')+'</div><div class="learn-resource-rail">'+OPEN_RESOURCES.slice(0,4).map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
@@ -439,7 +424,7 @@ function learn(){
  if(learnTab==="practice")content=practicePanel();
  if(learnTab==="revision")content=revisionPanel();
  if(learnTab==="notes")content='<form class="card stack glass-card" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>'+topicOptions()+'</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>'+(data.notes.map(n=>card(n.origin==="legacy_demo"?"Imported demo note":"Study note",'<p class="preserve">'+esc(n.content)+'</p><p class="small">'+dateLabel(n.created_at)+'</p>')).join("")||empty("Your notes will appear here."));
- if(learnTab==="library")content='<section class="learn-library-hero glass-card"><span class="learn-kicker">YOUR PRIVATE WORKSPACE</span><h2>My Library</h2><p>Upload personal study files and keep useful resources in one place. Documents are private to your account.</p></section><form class="card stack glass-card" data-form="resource-upload"><h3>Add a document</h3><label>Document title<input name="title" required maxlength="180" placeholder="e.g. Chapter 4 — Study Notes"></label><label>Description<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Choose a file<input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png"></label><p class="small">Private upload · Maximum 20 MB</p><button class="primary">Upload document</button></form><div class="learn-heading"><div><h2>My documents</h2><p>'+resources.length+' private files</p></div></div><div class="learn-resource-grid">'+(resources.map(r=>'<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon("file-text")+'</div><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||r.file_name||"Private document")+'</p><div class="learn-resource-actions">'+button("Open","open-library-file",'data-id="'+r.id+'"')+button("Delete","delete-library-file",'data-id="'+r.id+'"')+'</div></article>').join("")||empty("Your uploaded documents will appear here."))+'</div><div class="learn-heading"><div><h2>Saved resources</h2><p>Bookmarks from Explore</p></div></div><div class="learn-resource-grid">'+(saved.map(r=>'<article class="learn-resource-card glass-card"><h3>'+esc(r.title)+'</h3><p>'+esc(r.source_url)+'</p><div class="learn-resource-actions">'+button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'')+'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>').join("")||empty("Save useful resources from Explore to see them here."))+'</div>';
+
  return '<section class="page learning-page">'+tabMarkup(tabs,learnTab,"learn-tab")+'<div class="learn-panel">'+content+'</div></section>';
 }
 function practicePanel(guided = false) {
@@ -1237,7 +1222,7 @@ async function changeUser(session) {
   user = session?.user || null;
   if (user) {
     catalogLocale = localStorage.getItem("asikon-course-locale:" + user.id) || "en";
-    catalogCategory = ""; catalogCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all"; catalogView = "catalog";
+    catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
   }
   aiStatusUser = "";
   aiStatus = "checking";
@@ -1422,11 +1407,6 @@ root.addEventListener("click", (event) => {
       profileTab = node.dataset.value;
       render();
       return;
-    }
-    if (action === "catalog-view") {
-      catalogView = node.dataset.value === "mine" ? "mine" : "catalog";
-      catalogCategory = ""; catalogCourse = ""; catalogSearch = "";
-      render(); return;
     }
     if (action === "catalog-locale") {
       catalogLocale = node.dataset.value === "bn" ? "bn" : "en";
