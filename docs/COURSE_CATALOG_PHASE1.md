@@ -28,6 +28,19 @@ Bengali and English are separate locale rows, not a forced translation. Resource
 
 No course, category, instructor, resource, rating or learner sample content is fabricated or seeded. Existing verified teachers are imported as instructor role rows in the new role table; the existing teacher records are not changed.
 
+## Phase 2 Learning UI — implemented on the feature branch
+
+- The Learning → Courses view now opens a bilingual course catalog by default, rather than the legacy personal-course list.
+- Students can browse the Computer Science & Technology category taxonomy, search categories/courses, filter published courses by level/language, and open a course detail page.
+- Course detail reads localized overview, outcomes, prerequisites, ordered modules/topics/lessons and published resource links from the new catalog tables.
+- The separate **My Courses** view preserves the existing personal `asikon_courses` / `asikon_topics` workflow, including Add a course and Add a topic. Existing records and practice navigation are not migrated or overwritten.
+- Course language selection (English/Bengali) is remembered per signed-in user.
+- Catalog reads are bounded and optional until the additive Supabase migration is applied. If the new catalog tables are absent, the UI shows the planned category taxonomy and a clear migration-pending notice instead of breaking the existing Learning route.
+- A separate idempotent category seed migration adds the 12 requested bilingual CS & Technology categories only. It does not create placeholder courses, prices, instructors, resources or student records.
+- Automated UI regression tests cover category navigation, bilingual course detail/curriculum/resources, migration-pending fallback, and preservation of personal courses.
+
+**Release boundary:** Phase 2 UI is implemented in this feature branch. The category seed and catalog schema migrations have not been applied to the shared Supabase project. The existing production URL remains on `main`; use the branch Preview URL to review this UI. A course can appear in the catalog only after an authorized instructor/admin creates and publishes it.
+
 ## RLS permission matrix
 
 | Capability | Student (implicit role) | Instructor | Reviewer | Admin |
@@ -68,7 +81,7 @@ All catalog and curriculum tables have RLS enabled. Role assignment is database-
 
 ## Deliberately deferred to later phases
 
-- Phase 2: Learning → Course Catalog UI, category navigation, filters, course detail and curriculum/resource views.
+- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — implemented on the feature branch; Preview review and database migration remain release gates.
 - Phase 3: Student mobile Add Course, private custom courses, personal modules/topics/resources and publication suggestions.
 - Phase 4: diagnostic, roadmap, daily logs, reflections and adaptive progress.
 - Phase 5: 15-minute mentorship, topic-aware AI/instructor conversation, approved summaries and mentor dashboard.
