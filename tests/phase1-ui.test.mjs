@@ -179,7 +179,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="home-shortcut"][data-target="teacher"]');
   assert.match(window.document.body.textContent,/No verified teacher/);
   await go('home');
-  await go('library');
+  await go('learn');
+  await click('[aria-label="Open Library"]');
   await click('[data-action="topic"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   const practice=window.document.querySelector('[data-form="practice"]');practice.elements.answer.value='5/6';
