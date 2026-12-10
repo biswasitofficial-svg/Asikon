@@ -1,3 +1,15 @@
+## 2026-12-10 05:03 UTC / 2026-12-10 11:03 Asia/Dhaka — Existing Free Supabase catalog activation and release preparation
+
+- **User constraints:** keep all Asikon work on free tiers; no paid upgrades, new Supabase projects, or new Supabase branches. Keep the existing GitHub repository, Supabase project and Cloudflare Worker.
+- **Supabase:** applied the additive course catalog foundation as migration `20261210045853_asikon_course_catalog_foundation` and the bilingual category seed as `20261210045856_asikon_course_catalog_seed_categories` to the existing project `howlgoylhbuorzlojpaj`. The database now contains 12 categories and 24 English/Bengali localization rows. No placeholder catalog courses are created; published catalog course count is currently zero.
+- **Compatibility:** existing `asikon_courses`, `asikon_topics`, profile and learner data remain intact; current counts are one personal course, one personal topic and one profile. No table was dropped, renamed, truncated or repurposed.
+- **Security:** all 20 new catalog tables have RLS enabled; anonymous SELECT is not granted; authenticated access is policy-controlled. The single verified owner account was bootstrapped as the initial platform admin. Migration `20261210050304_asikon_course_helper_functions_private` moved SECURITY DEFINER authorization helpers into non-exposed `asikon_private`; public RPC wrappers now run as SECURITY INVOKER. Post-migration Supabase security checks report no findings for these four course helper RPCs.
+- **Migration consistency:** GitHub migration filenames were aligned to the exact versions recorded by Supabase. The database regression test was updated to load the versioned migration files and the private-helper hardening migration.
+- **GitHub:** changes remain in Draft PR #30 from `feat/learning-course-engine-2026-12-10` into `main`. The latest CI run after migration/test updates is pending verification; do not merge until it succeeds.
+- **Cloudflare:** the connected GitHub integration reported the branch Preview deployed at `https://b3bb701f-asikon.asikon.workers.dev` for commit `7a1f729`. Production branch remains `main`; production deployment is pending PR merge and Cloudflare confirmation.
+- **Vercel:** the Vercel bot reported the free daily deployment cap was reached. Do not upgrade; Vercel is not the production target. Keep Cloudflare as the primary deployment path.
+- **Remaining:** verify the latest GitHub CI, merge PR #30, verify Cloudflare production deployment and run a real Android smoke test. The catalog UI can show the 12 categories now; actual course cards require real courses to be authored and published by an authorized admin/instructor.
+
 ## 2026-12-10 04:38 UTC / 2026-12-10 10:38 Asia/Dhaka — Phase 2 Learning Course Catalog UI
 
 - **User-visible issue:** the supplied screenshot showed the legacy personal-course list on the production hostname `asikon.asikon.workers.dev`. The earlier Phase 1 work was a database foundation only; it had not replaced the Courses UI.
