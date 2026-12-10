@@ -6646,3 +6646,80 @@ body { color: var(--ink); }
 @media(prefers-reduced-motion:reduce) {
   #app-root .settings-page * { transition:none !important; animation:none !important; }
 }
+
+
+/* Profile personal details and account controls now live inside Settings. */
+#app-root .settings-personal-group {
+  gap:12px !important;
+  scroll-margin-top:22px !important;
+}
+#app-root .settings-personal-content {
+  display:grid !important;
+  gap:13px !important;
+  min-width:0 !important;
+}
+#app-root .settings-page .profile-photo-card {
+  display:flex !important;
+  align-items:center !important;
+  gap:16px !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:16px !important;
+  border:1px solid rgba(89,178,122,.2) !important;
+  border-radius:18px !important;
+  background:linear-gradient(145deg,#101a13,#080d09) !important;
+}
+#app-root .settings-page .profile-form,
+#app-root .settings-page .account-card {
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  scroll-margin-top:22px !important;
+}
+#app-root .settings-page .profile-form .form-grid {
+  min-width:0 !important;
+}
+#app-root .settings-page .settings-member-since {
+  margin:0 !important;
+  padding-top:10px !important;
+  border-top:1px solid rgba(255,255,255,.07) !important;
+  color:#94a69a !important;
+}
+#app-root .settings-page .account-card details {
+  min-width:0 !important;
+}
+#app-root .settings-page .account-card details summary {
+  min-height:44px !important;
+  display:flex !important;
+  align-items:center !important;
+  color:#dce8df !important;
+  cursor:pointer !important;
+}
+#app-root .settings-page .account-card input[type="file"] {
+  display:block !important;
+  width:100% !important;
+  margin-top:8px !important;
+  color:#b8c7bd !important;
+  font-size:.75rem !important;
+}
+#app-root .settings-page .account-card .danger-zone {
+  padding-top:10px !important;
+  border-top:1px solid rgba(255,110,110,.16) !important;
+}
+#app-root .settings-page .account-card .danger-zone summary {
+  color:#efaaaa !important;
+}
+@media(max-width:430px) {
+  #app-root .settings-page .profile-photo-card {
+    align-items:flex-start !important;
+    gap:12px !important;
+    padding:13px !important;
+  }
+  #app-root .settings-page .profile-avatar-settings {
+    width:64px !important;
+    height:64px !important;
+  }
+  #app-root .settings-page .profile-photo-actions {
+    gap:7px !important;
+  }
+}
