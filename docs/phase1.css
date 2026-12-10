@@ -6065,3 +6065,27 @@ body { color: var(--ink); }
   height:22px !important;
   color:currentColor !important;
 }
+
+
+/* Admin-only technical diagnostics. Never shown to student accounts. */
+.admin-diagnostics-dialog {
+  width:min(92vw,680px) !important;
+  max-width:680px !important;
+  max-height:min(82dvh,760px) !important;
+  margin:auto !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:1px solid #5a684f !important;
+  border-radius:22px !important;
+  color:#f4f7f2 !important;
+  background:#101712 !important;
+  box-shadow:0 24px 90px #000b !important;
+}
+.admin-diagnostics-dialog::backdrop { background:#000b !important; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.admin-diagnostics-panel { display:grid; gap:14px; padding:20px; }
+.admin-diagnostics-panel header,.admin-diagnostics-panel footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.admin-diagnostics-panel h2 { margin:2px 0 0; font-size:1.15rem; }
+.admin-diagnostics-panel .eyebrow { margin:0; color:#91d6a2; font-size:.65rem; font-weight:800; letter-spacing:.12em; }
+.admin-diagnostics-note { margin:0; color:#aeb8b0; font-size:.76rem; line-height:1.45; }
+.admin-diagnostics-panel pre { max-height:48dvh; margin:0; padding:13px; overflow:auto; border:1px solid #354138; border-radius:12px; background:#080c09; color:#d8e8dc; font: .72rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-diagnostics-panel button { min-width:44px; min-height:44px; padding:0 13px; border:1px solid #435448; border-radius:12px; color:#f4f7f2; background:#1b2920; font-weight:700; }
