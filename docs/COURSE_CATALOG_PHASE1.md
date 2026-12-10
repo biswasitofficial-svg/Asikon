@@ -58,7 +58,7 @@ No course, category, instructor, resource, rating or learner sample content is f
 | Publish resource | No | No | No | Yes |
 | Read course audit log | No | No | No | Yes |
 
-All catalog and curriculum tables have RLS enabled. Role assignment is database-controlled; the browser cannot grant itself instructor/admin status. Existing verified instructors receive instructor capability through a one-time insert into the new asikon_platform_roles table. Admin role grants are reserved for a privileged service-role operation.
+All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; authenticated access is governed by RLS. Role assignment is database-controlled; the browser cannot grant itself instructor/admin status. Existing verified instructors receive instructor capability through a one-time insert into the new asikon_platform_roles table. The initial platform-owner admin role was bootstrapped once through a privileged database operation. The four public RLS helper RPCs are SECURITY INVOKER wrappers; their SECURITY DEFINER implementations live in the non-exposed `asikon_private` schema.
 
 ## Compatibility and migration risks
 
@@ -77,11 +77,11 @@ All catalog and curriculum tables have RLS enabled. Role assignment is database-
 - The test checks additive compatibility with legacy personal course/topic tables, verified-teacher role import, role self-escalation denial, draft/public visibility, instructor-vs-admin publication, bilingual curriculum/resource rows, external URL validation and audit-log visibility.
 - The database suite includes the new test through docs/package.json.
 - Existing CI continues to run the production bundle build, bundle verification, startup, Cloudflare Worker, database isolation, UI, navigation, research and syntax suites.
-- Physical Cloudflare Preview deployment and mobile UI behavior must be verified separately; a passing GitHub build is not evidence of a successful Cloudflare deployment.
+- Cloudflare Preview deployment was confirmed by the Cloudflare GitHub integration for the feature branch. A real Android/mobile browser smoke test remains pending; a passing GitHub build alone is not proof of the full user journey.
 
 ## Deliberately deferred to later phases
 
-- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — implemented on the feature branch; Preview review and database migration remain release gates.
+- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — implemented on the feature branch; the Supabase schema and category seed are applied, Cloudflare Preview is deployed, and production promotion remains gated by PR #30 merge.
 - Phase 3: Student mobile Add Course, private custom courses, personal modules/topics/resources and publication suggestions.
 - Phase 4: diagnostic, roadmap, daily logs, reflections and adaptive progress.
 - Phase 5: 15-minute mentorship, topic-aware AI/instructor conversation, approved summaries and mentor dashboard.
