@@ -125,6 +125,10 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
   );
   await q("insert into public.asikon_learning_resource_localizations(resource_id,locale,title) values ($1,'en','Python Documentation'),($1,'bn','পাইথন ডকুমেন্টেশন')", [ids.resource]);
   await q("insert into public.asikon_course_resource_tags(resource_id,tag) values ($1,'official'),($1,'python')", [ids.resource]);
+  await assert.rejects(
+    q("insert into public.asikon_learning_resources(course_id,resource_type,source_url,added_by) values ($1,'video','javascript:alert(1)',$2)", [ids.course, ids.instructor]),
+    /violates check constraint/i,
+  );
 
   await assert.rejects(
     q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
@@ -161,11 +165,6 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
   assert.equal((await q("select * from public.asikon_learning_resource_localizations")).rows.length, 2);
   assert.equal((await q("select * from public.asikon_course_resource_tags")).rows.length, 2);
   assert.equal((await q("select * from public.asikon_course_audit_log")).rows.length, 0);
-
-  await assert.rejects(
-    q("insert into public.asikon_learning_resources(course_id,resource_type,source_url,added_by) values ($1,'video','javascript:alert(1)',$2)", [ids.course, ids.student]),
-    /row-level security|violates check constraint|permission denied/i,
-  );
 
   await asUser(db, ids.instructor);
   await assert.rejects(
