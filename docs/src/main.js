@@ -868,8 +868,7 @@ function more() {
 
 function menuHistoryItems() {
   const sessions = [...(data?.conversation_sessions || [])]
-    .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))
-    .slice(0, 40);
+    .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
   if (!sessions.length) return '<p class="chat-history-empty">Your conversations will appear here.</p>';
   return sessions.map(session => {
     const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
@@ -878,6 +877,7 @@ function menuHistoryItems() {
 }
 function menuDialog() {
   const sessions = data?.conversation_sessions || [];
+  const currentRoute = routeName(location.hash);
   const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
     .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
   const options = sessions.filter(session => session.mode === chatMode)
@@ -885,17 +885,18 @@ function menuDialog() {
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
       '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Navigation and conversation history" tabindex="0">' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home"><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-label="Open Chat"><span class="chat-drawer-nav-icon">' + navIcon("chat") + '</span><span>Chat</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more"><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home" ' + (currentRoute === "home" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-label="Open Chat" ' + (currentRoute === "chat" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("chat") + '</span><span>Chat</span></button>' +
+        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more" ' + (currentRoute === "more" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
       '</nav>' +
-      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn"><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
+      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn" ' + (currentRoute === "learn" ? 'aria-current="page"' : '') + '><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
       '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
-      '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + ' recent</span></div>' +
+      '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + (sessions.length === 1 ? ' conversation' : ' conversations') + '</span></div>' +
         '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
         '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>' + options + '</select>' +
-      '</section>' +
+      '</section></div>' +
       '<footer class="chat-drawer-footer">' +
         button(chatIcon("plus") + '<span>New</span>', "new-session", 'aria-label="Start a new chat"', "chat-drawer-new") +
         '<div class="chat-drawer-tools">' +
@@ -922,7 +923,10 @@ function openMenu() {
     const list = document.querySelector(".app-menu-history-list");
     if (list) list.innerHTML = menuHistoryItems();
     const count = document.getElementById("app-menu-chat-count");
-    if (count) count.textContent = (data.conversation_sessions || []).length + " recent";
+    if (count) {
+      const total = (data.conversation_sessions || []).length;
+      count.textContent = total + (total === 1 ? " conversation" : " conversations");
+    }
     const select = document.getElementById("session-select");
     if (select) select.innerHTML = '<option value="">New conversation</option>' + (data.conversation_sessions || []).filter(session => session.mode === chatMode).map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
   }).catch(() => {});
