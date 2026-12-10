@@ -57,6 +57,7 @@ function languageLabel(language, locale) {
 }
 
 function priceLabel(course, locale) {
+  if (course.status === "planned") return locale === "bn" ? "শিগগির আসছে" : "Coming soon";
   const amount = course.offer_active && course.offer_price_paisa != null
     ? Number(course.offer_price_paisa)
     : Number(course.regular_price_paisa || 0);
@@ -92,7 +93,7 @@ function courseSummary(data, course, locale) {
 
 function renderCategoryCard(category, data, locale, search, escape) {
   const count = (data.platform_courses || []).filter((course) =>
-    course.category_id === category.id && course.status === "published" && course.visibility === "public"
+    course.category_id === category.id && ["published", "planned"].includes(course.status) && course.visibility === "public"
   ).length;
   const searchable = (category.title + " " + category.description).toLocaleLowerCase();
   const countLabel = locale === "bn" ? count + "টি কোর্স" : count + (count === 1 ? " course" : " courses");
@@ -105,14 +106,14 @@ function renderCourseCard(course, data, locale, search, level, language, escape)
   const title = courseTitle(data, course, locale);
   const summary = courseSummary(data, course, locale);
   const searchable = (title + " " + summary + " " + course.slug).toLocaleLowerCase();
-  const levelMatch = level === "all" || course.level === level;
-  const languageMatch = language === "all" || course.language_mode === language;
+  const levelMatch = level === "all" || course.level === "all" || course.level === level;
+  const languageMatch = language === "all" || course.language_mode === "both" || course.language_mode === language;
   const visible = (!search || searchable.includes(search)) && levelMatch && languageMatch;
   return '<article class="course-catalog-card" data-catalog-search="' + escape(searchable) + '" data-level="' + escape(course.level) + '" data-language="' + escape(course.language_mode) + '" ' + (visible ? "" : "hidden") + '>' +
     '<div class="course-catalog-card-top"><span class="course-catalog-level">' + escape(levelLabel(course.level, locale)) + '</span><span class="course-catalog-price">' + escape(priceLabel(course, locale)) + '</span></div>' +
     '<h3>' + escape(title) + '</h3><p>' + escape(summary || (locale === "bn" ? "এই কোর্সের বিস্তারিত ও শেখার উপকরণ দেখুন।" : "Explore the course overview, curriculum and learning resources.")) + '</p>' +
     '<div class="course-catalog-meta"><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span></div>' +
-    '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "কোর্স দেখুন" : "View course") + ' <span aria-hidden="true">→</span></button></article>';
+    '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">' + (course.status === "planned" ? (locale === "bn" ? "পরিকল্পনা দেখুন" : "Preview plan") : (locale === "bn" ? "কোর্স দেখুন" : "View course")) + ' <span aria-hidden="true">→</span></button></article>';
 }
 
 function renderCourseDetail(course, data, locale, escape, category) {
@@ -144,10 +145,15 @@ function renderCourseDetail(course, data, locale, escape, category) {
     return '<details class="course-module" ' + (index === 0 ? "open" : "") + '><summary><span class="course-module-index">' + (index + 1) + '</span><span><strong>' + escape(moduleTitle) + '</strong><small>' + topics.length + (locale === "bn" ? "টি টপিক" : " topics") + '</small></span><span class="course-module-chevron">⌄</span></summary>' +
       (moduleDescription ? '<p class="course-module-description">' + escape(moduleDescription) + '</p>' : '') + (topicMarkup || '<p class="course-empty-note">' + (locale === "bn" ? "টপিক যোগ করা হয়নি।" : "Topics are being prepared.") + '</p>') + '</details>';
   }).join("");
+  const plannedNotice = course.status === "planned"
+    ? '<div class="course-empty-note">' + (locale === "bn"
+      ? "এই কোর্সটি পরিকল্পনাধীন। কারিকুলাম ও শেখার রিসোর্স প্রস্তুত হলে প্রকাশ করা হবে; এখনো এনরোলমেন্ট চালু হয়নি।"
+      : "This course is planned. Its curriculum and learning resources will be added after review; enrollment is not open yet.") + '</div>'
+    : "";
   return '<section class="course-detail-view">' +
     '<button type="button" class="course-back-button" data-action="catalog-back">← ' + (locale === "bn" ? "ক্যাটাগরিতে ফিরে যান" : "Back to catalog") + '</button>' +
     '<div class="course-detail-hero"><span class="course-detail-kicker">' + escape(category?.title || (locale === "bn" ? "কোর্স" : "COURSE")) + '</span><h2>' + escape(title) + '</h2><p>' + escape(courseSummary(data, course, locale) || "") + '</p>' +
-    '<div class="course-detail-badges"><span>' + escape(levelLabel(course.level, locale)) + '</span><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span><span>' + escape(priceLabel(course, locale)) + '</span></div></div>' +
+    '<div class="course-detail-badges"><span>' + escape(levelLabel(course.level, locale)) + '</span><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span><span>' + escape(priceLabel(course, locale)) + '</span></div></div>' + plannedNotice +
     (localization?.description ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "কোর্স পরিচিতি" : "About this course") + '</h3><p>' + escape(localization.description) + '</p></section>' : '') +
     (outcomes.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "যা শিখবেন" : "What you will learn") + '</h3><ul>' + outcomes.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
@@ -167,7 +173,7 @@ export function renderCatalogPage(data, state, escape) {
   const locale = state.locale === "bn" ? "bn" : "en";
   const search = (state.search || "").trim().toLocaleLowerCase();
   const categories = categoryList(data, locale);
-  const courses = (data.platform_courses || []).filter((course) => course.status === "published" && course.visibility === "public");
+  const courses = (data.platform_courses || []).filter((course) => ["published", "planned"].includes(course.status) && course.visibility === "public");
   const category = categories.find((item) => item.id === state.categoryId);
   const selectedCourse = courses.find((item) => item.id === state.courseId);
   const header = '<div class="course-catalog-heading"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "ASIKON SELF-LEARNING" : "ASIKON SELF-LEARNING") + '</span><h2>' + (locale === "bn" ? "নিজের শেখার পথ তৈরি করুন" : "Build your own learning path") + '</h2><p>' + (locale === "bn" ? "গাইডেড রোডম্যাপ, রিসোর্স ও প্রজেক্টের মাধ্যমে দক্ষতা গড়ে তুলুন।" : "Explore structured courses, trusted resources and project-based learning.") + '</p></div><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (locale === "en" ? "active" : "") + '" aria-pressed="' + (locale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (locale === "bn" ? "active" : "") + '" aria-pressed="' + (locale === "bn") + '">বাংলা</button></div></div>';
@@ -190,7 +196,7 @@ export function renderCatalogPage(data, state, escape) {
     const filters = '<div class="course-catalog-filters"><label><span>' + (locale === "bn" ? "লেভেল" : "Level") + '</span><select data-change="catalog-level"><option value="all" ' + ((state.level || "all") === "all" ? "selected" : "") + '>All levels</option><option value="beginner" ' + (state.level === "beginner" ? "selected" : "") + '>Beginner</option><option value="foundational" ' + (state.level === "foundational" ? "selected" : "") + '>Foundational</option><option value="intermediate" ' + (state.level === "intermediate" ? "selected" : "") + '>Intermediate</option><option value="advanced" ' + (state.level === "advanced" ? "selected" : "") + '>Advanced</option></select></label><label><span>' + (locale === "bn" ? "ভাষা" : "Language") + '</span><select data-change="catalog-language"><option value="all" ' + ((state.language || "all") === "all" ? "selected" : "") + '>All languages</option><option value="en" ' + (state.language === "en" ? "selected" : "") + '>English</option><option value="bn" ' + (state.language === "bn" ? "selected" : "") + '>বাংলা</option><option value="both" ' + (state.language === "both" ? "selected" : "") + '>বাংলা ও English</option></select></label></div>';
     return header + notice + '<div class="course-catalog-toolbar"><button type="button" class="course-back-button" data-action="catalog-back">← ' + (locale === "bn" ? "সব ক্যাটাগরি" : "All categories") + '</button><span class="course-catalog-selected">' + escape(category.title) + '</span></div>' + searchBox + filters +
       (visibleCourses.length ? '<div class="course-catalog-grid">' + visibleCourses.map((course) => renderCourseCard(course, data, locale, search, state.level || "all", state.language || "all", escape)).join("") + '</div>' :
-      '<div class="course-empty-state"><strong>' + (locale === "bn" ? "এখনো কোনো কোর্স প্রকাশিত হয়নি" : "No published courses yet") + '</strong><p>' + (locale === "bn" ? "এই ক্যাটাগরিতে কোর্স প্রকাশিত হলে এখানে দেখা যাবে।" : "Courses will appear here after an instructor or admin publishes them.") + '</p></div>');
+      '<div class="course-empty-state"><strong>' + (locale === "bn" ? "এখনো কোনো কোর্স তালিকাভুক্ত হয়নি" : "No courses listed yet") + '</strong><p>' + (locale === "bn" ? "এই ক্যাটাগরিতে কোর্স যুক্ত হলে এখানে দেখা যাবে।" : "Courses will appear here when they are added to this category.") + '</p></div>');
   }
   const filteredCategories = categories.filter((item) => !search || (item.title + " " + item.description).toLocaleLowerCase().includes(search));
   return header + notice + searchBox + '<div class="course-catalog-section-head"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "বিষয় নির্বাচন করুন" : "CHOOSE A SUBJECT") + '</span><h3>' + (locale === "bn" ? "ক্যাটাগরি" : "Browse categories") + '</h3></div><span class="course-category-total">' + categories.length + (locale === "bn" ? "টি ক্যাটাগরি" : " categories") + '</span></div>' +
