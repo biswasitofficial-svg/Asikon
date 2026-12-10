@@ -180,11 +180,12 @@ test("planned catalog courses appear as Coming soon and do not claim enrollment 
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
   const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
+  assert.match(window.document.querySelector(".course-category-count").textContent, /2 courses/);
   window.document.querySelector('[data-action="catalog-category"]').click();
   await pause();
   assert.match(window.document.body.textContent, /React\.js/);
   assert.match(window.document.body.textContent, /Coming soon/);
-  assert.match(window.document.body.textContent, /2 courses/);
+  assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 2);
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
