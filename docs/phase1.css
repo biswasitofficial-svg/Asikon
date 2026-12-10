@@ -7227,6 +7227,7 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   z-index:45;
   left:50%!important;
   top:auto!important;
+  bottom:18px!important;
   transform:translateX(-50%)!important;
   width:min(calc(100% - 24px),760px)!important;
   max-width:760px!important;
