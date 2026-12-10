@@ -67,7 +67,7 @@ for (const file of ["index.html", "sw.js"]) {
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
-    version: "phase2-10",
+    version: "phase2-11",
     build: buildId,
     commit: process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local",
   }),
