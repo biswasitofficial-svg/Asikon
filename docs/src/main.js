@@ -1,4 +1,5 @@
 import { createRouteCache } from "./route-cache.js";
+import { renderCatalogPage } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -36,6 +37,13 @@ let user = null,
   recovery = false,
   authMode = "login";
 let learnTab = "courses",
+  catalogView = "catalog",
+  catalogCategory = "",
+  catalogCourse = "",
+  catalogLocale = "en",
+  catalogSearch = "",
+  catalogLevel = "all",
+  catalogLanguage = "all",
   dashboardTab = "overview",
   moreTab = "overview",
   profileTab = "overview",
@@ -389,6 +397,32 @@ function learnResourceCard(r,saved=false){
  const safeUrl=esc(r.source_url||r.url||"");
  return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
 }
+function courseExperience() {
+ const viewTabs = [["catalog", "Explore catalog"], ["mine", "My courses"]];
+ const tabMarkup = '<div class="course-view-tabs" role="tablist" aria-label="Course views">' + viewTabs.map(([value, label]) =>
+   '<button type="button" role="tab" aria-selected="' + (catalogView === value) + '" class="' + (catalogView === value ? "active" : "") + '" data-action="catalog-view" data-value="' + value + '">' + label + '</button>'
+ ).join("") + '</div>';
+ if (catalogView === "mine") {
+   const courses = (data.courses || []).map((course) => {
+     const topics = (data.topics || []).filter((topic) => topic.course_id === course.id);
+     return '<article class="course-personal-card"><div class="course-personal-card-head"><div><span class="course-catalog-eyebrow">YOUR PRIVATE COURSE</span><h3>' + esc(course.title) + '</h3><p>Priority ' + course.priority + '</p></div><span class="course-personal-count">' + topics.length + ' topics</span></div>' +
+       (topics.map((topic) => '<div class="course-personal-topic"><div><strong>' + esc(topic.title) + '</strong><small>' + esc(topicEvidence(topic, data.attempts || []).label) + '</small></div>' + button(topic.practice_key ? "Practice" : "Discuss", "topic", 'data-id="' + esc(topic.id) + '"') + '</div>').join("") || '<p class="course-empty-note">No topics yet. Add a topic to build your roadmap.</p>') + '</article>';
+   }).join("");
+   return tabMarkup +
+     '<section class="course-personal-hero"><span class="course-catalog-eyebrow">YOUR LEARNING WORKSPACE</span><h2>My courses</h2><p>Keep your personal subjects, topics and learning goals organized. These courses are private to your account.</p><div class="course-personal-stats"><span><strong>' + (data.courses || []).length + '</strong> courses</span><span><strong>' + (data.topics || []).length + '</strong> topics</span></div></section>' +
+     (courses || '<div class="course-empty-state"><strong>No personal courses yet</strong><p>Create your own course to organize what you want to learn. It stays private to your account.</p></div>') +
+     '<details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a course</strong><small>Create a private custom learning path</small></span></summary><form class="stack" data-form="course">' + field("Course title", "title", "", "text", 'required maxlength="120"') + '<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Create course</button></form></details>' +
+     '<details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a topic</strong><small>Add a subject inside one of your courses</small></span></summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>' + courseOptions() + '</select></label>' + field("Topic title", "title", "", "text", 'required maxlength="120"') + '<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>' + practiceOptions() + '</select></label><button class="primary" ' + ((data.courses || []).length ? "" : "disabled") + '>Save topic</button></form></details>';
+ }
+ return tabMarkup + renderCatalogPage(data, {
+   locale: catalogLocale,
+   categoryId: catalogCategory,
+   courseId: catalogCourse,
+   search: catalogSearch,
+   level: catalogLevel,
+   language: catalogLanguage,
+ }, esc);
+}
 function learn(){
  const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["practice","Practice"],["revision","Revision"],["notes","Notes"],["library","My Library"]];
  const saved=data.saved_resources||[],resources=data.resources||[];
@@ -401,7 +435,7 @@ function learn(){
   '<div class="learn-heading"><div><h2>Discover something new</h2><p>Open resources selected for independent learning</p></div>'+button("Explore","learn-tab",'data-value="explore"')+'</div><div class="learn-resource-rail">'+OPEN_RESOURCES.slice(0,4).map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
  }
  if(learnTab==="explore")content='<div class="learn-search glass-card"><label for="learn-search">Find a learning resource</label><input id="learn-search" type="search" placeholder="Search textbooks, research, courses..." autocomplete="off"></div><div class="learn-heading"><div><h2>Explore open resources</h2><p>External learning destinations · licenses vary by resource</p></div></div><div class="learn-resource-grid" id="learn-resource-grid">'+OPEN_RESOURCES.map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
- if(learnTab==="courses")content='<div class="learn-heading"><div><h2>My courses & topics</h2><p>Organize your subjects and goals</p></div></div>'+(data.courses.map(c=>card(esc(c.title),'<p class="small">Priority '+c.priority+'</p>'+data.topics.filter(t=>t.course_id===c.id).map(t=>'<div class="group-row"><div><strong>'+esc(t.title)+'</strong><p class="small">'+esc(topicEvidence(t,data.attempts).label)+'</p></div>'+button(t.practice_key?"Practice":"Discuss","topic",'data-id="'+t.id+'"')+'</div>').join("") )).join("")||empty("Add your first course below."))+'<details class="card glass-card"><summary>Add a course</summary><form class="stack" data-form="course">'+field("Course title","title","","text",'required maxlength="120"')+'<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Save course</button></form></details><details class="card glass-card"><summary>Add a topic</summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>'+courseOptions()+'</select></label>'+field("Topic title","title","","text",'required maxlength="120"')+'<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>'+practiceOptions()+'</select></label><button class="primary" '+(data.courses.length?"":"disabled")+'>Save topic</button></form></details>';
+ if(learnTab==="courses")content=courseExperience();
  if(learnTab==="practice")content=practicePanel();
  if(learnTab==="revision")content=revisionPanel();
  if(learnTab==="notes")content='<form class="card stack glass-card" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>'+topicOptions()+'</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>'+(data.notes.map(n=>card(n.origin==="legacy_demo"?"Imported demo note":"Study note",'<p class="preserve">'+esc(n.content)+'</p><p class="small">'+dateLabel(n.created_at)+'</p>')).join("")||empty("Your notes will appear here."));
@@ -1201,6 +1235,10 @@ async function changeUser(session) {
   routeCache.clear();routeLoading="";
   await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
   user = session?.user || null;
+  if (user) {
+    catalogLocale = localStorage.getItem("asikon-course-locale:" + user.id) || "en";
+    catalogCategory = ""; catalogCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all"; catalogView = "catalog";
+  }
   aiStatusUser = "";
   aiStatus = "checking";
   data = null;
@@ -1384,6 +1422,30 @@ root.addEventListener("click", (event) => {
       profileTab = node.dataset.value;
       render();
       return;
+    }
+    if (action === "catalog-view") {
+      catalogView = node.dataset.value === "mine" ? "mine" : "catalog";
+      catalogCategory = ""; catalogCourse = ""; catalogSearch = "";
+      render(); return;
+    }
+    if (action === "catalog-locale") {
+      catalogLocale = node.dataset.value === "bn" ? "bn" : "en";
+      try { localStorage.setItem("asikon-course-locale:" + user.id, catalogLocale); } catch {}
+      render(); return;
+    }
+    if (action === "catalog-category") {
+      catalogCategory = node.dataset.id; catalogCourse = ""; catalogSearch = "";
+      catalogLevel = "all"; catalogLanguage = "all";
+      render(); return;
+    }
+    if (action === "catalog-course") {
+      catalogCourse = node.dataset.id;
+      render(); return;
+    }
+    if (action === "catalog-back") {
+      if (catalogCourse) catalogCourse = "";
+      else catalogCategory = "";
+      render(); return;
     }
     if (action === "learn-tab") {
       learnTab = node.dataset.value;
@@ -1757,6 +1819,17 @@ root.addEventListener("input", (event) => {
     if (empty) empty.hidden = !settingsQuery || visible > 0;
     return;
   }
+  if(event.target.id==="course-catalog-search") {
+    catalogSearch = event.target.value;
+    const q = catalogSearch.trim().toLocaleLowerCase();
+    root.querySelectorAll("[data-catalog-search]").forEach((item) => {
+      const matches = (item.dataset.catalogSearch || "").includes(q);
+      const levelMatches = !item.dataset.level || catalogLevel === "all" || item.dataset.level === catalogLevel;
+      const languageMatches = !item.dataset.language || catalogLanguage === "all" || item.dataset.language === catalogLanguage;
+      item.hidden = !(matches && levelMatches && languageMatches);
+    });
+    return;
+  }
   if(event.target.id==="learn-search"){
     const q=event.target.value.trim().toLowerCase();
     root.querySelectorAll("#learn-resource-grid .learn-resource-card").forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(q);});
@@ -1853,6 +1926,14 @@ root.addEventListener("change", (event) => {
       notify("Old backup opened. Your current account records are unchanged.");
     });
     return;
+  }
+  if (type === "catalog-level") {
+    catalogLevel = event.target.value || "all";
+    render(); return;
+  }
+  if (type === "catalog-language") {
+    catalogLanguage = event.target.value || "all";
+    render(); return;
   }
   if (type === "practice-topic") {
     selectedTopic = event.target.value;
