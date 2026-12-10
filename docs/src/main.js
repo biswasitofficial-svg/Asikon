@@ -1339,9 +1339,7 @@ root.addEventListener("touchstart", (event) => {
       : null;
     return;
   }
-  menuTouchStart = routeName(location.hash) === "chat" && touch.clientX <= 34
-    ? { x: touch.clientX, y: touch.clientY, inDrawer: false }
-    : null;
+  menuTouchStart = null;
 }, { passive: true });
 root.addEventListener("touchend", (event) => {
   if (!menuTouchStart) return;
@@ -1355,8 +1353,6 @@ root.addEventListener("touchend", (event) => {
   if (start.inDrawer && dx < -76) {
     document.getElementById("asikon-menu")?.close();
     setChatMenuExpanded(false);
-  } else if (!start.inDrawer && dx > 76) {
-    openMenu();
   }
 }, { passive: true });
 root.addEventListener("touchcancel", () => { menuTouchStart = null; }, { passive: true });
