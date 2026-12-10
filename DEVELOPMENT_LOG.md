@@ -1,3 +1,8 @@
+## 2026-12-10 17:04:20 UTC / 2026-12-10 23:04:20 Asia/Dhaka — Shared More-style tab bars
+
+- Reused More's horizontal tab treatment throughout in-page tablists. [Shared styles](docs/phase1.css) provide scrollable pills, a green selection and visible keyboard focus. [Tab navigation](docs/src/main.js) supports arrow keys, Home and End and restores focus after rerender.
+- Passed `npm run build`, `npm run verify:build`, `npm run test:ui` and `git diff --check`. Production and physical phone verification are pending.
+
 ## 2026-12-10 16:59:45 UTC / 2026-12-10 22:59:45 Asia/Dhaka — Shared Home palette across Asikon
 
 - Applied Home's black canvas, charcoal surfaces and evergreen actions to navigation, course and library cards, chat, Profile, Settings, and account screens through [shared theme tokens](docs/phase1.css). Matched the standalone [research workspace](docs/research.css) to the same palette.

@@ -6858,3 +6858,46 @@ body { color: var(--ink); }
   background:radial-gradient(circle,var(--app-surface) 63%,transparent 64%),
     conic-gradient(var(--app-highlight) var(--percent),var(--app-border) 0);
 }
+
+/* In-page navigation shares the More tab bar. */
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] {
+  display:flex!important;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:5px!important;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  border:1px solid var(--app-border)!important;
+  border-radius:18px!important;
+  background:var(--app-surface)!important;
+  box-shadow:none!important;
+  scrollbar-width:thin;
+  scrollbar-color:var(--app-border) transparent;
+}
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"] {
+  flex:0 0 auto;
+  min-width:0;
+  min-height:44px;
+  padding:0 15px;
+  border:1px solid transparent!important;
+  border-radius:14px!important;
+  background:transparent!important;
+  color:var(--app-muted)!important;
+  box-shadow:none!important;
+  white-space:nowrap;
+  font-size:.875rem;
+}
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"][aria-selected="true"] {
+  background:var(--app-accent)!important;
+  color:var(--app-accent-text)!important;
+  border-color:var(--app-border)!important;
+}
+#app-root .page [role="tablist"] > [role="tab"]::after { display:none; }
+#app-root .page [role="tablist"] > [role="tab"]:focus-visible {
+  outline:2px solid var(--app-highlight)!important;
+  outline-offset:-3px!important;
+}

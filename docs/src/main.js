@@ -805,13 +805,19 @@ function moreSection(heading, description, items) {
     '</div></section>';
 }
 root.addEventListener("keydown", event => {
-  if (!event.target.matches('.more-tab')) return;
+  if (!event.target.matches('[role="tab"]')) return;
   const tabs = [...event.target.parentElement.children];
   const index = tabs.indexOf(event.target);
   const next = { ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1 }[event.key];
   if (next === undefined) return;
   event.preventDefault();
-  tabs[next].click();
+  const target = tabs[next];
+  target.click();
+  const selected = target.isConnected ? target : [...root.querySelectorAll('[role="tab"][aria-selected="true"]')].find(
+    tab => tab.dataset.action === target.dataset.action
+  );
+  selected?.focus({preventScroll:true});
+  selected?.scrollIntoView?.({block:"nearest", inline:"nearest"});
 });
 function more() {
   const tabs = [["overview", "Overview"], ["study", "Study"], ["routine", "Daily routine"], ["insights", "Insights"], ["account", "Account"], ["support", "Data & help"]];
