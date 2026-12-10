@@ -1831,7 +1831,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "voice-input" || action === "start-voice") {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) { reportAdminDiagnostic(new Error("Voice typing is not supported in this browser."), "Voice input"); return; }
+      if (!SpeechRecognition) { notify("Voice typing is not supported in this browser. You can type your message instead."); return; }
       const input = document.getElementById("ai-message");
       const recognition = new SpeechRecognition();
       recognition.lang = navigator.language || "en-US";
