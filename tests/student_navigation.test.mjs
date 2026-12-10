@@ -16,6 +16,13 @@ const css=readFileSync(new URL("../docs/phase1.css",import.meta.url),"utf8");
 const manifest=JSON.parse(readFileSync(new URL("../docs/manifest.webmanifest",import.meta.url),"utf8"));
 assert.match(css,/background:#000 !important/);
 assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon/);
+
+assert.match(css,/Responsive chat workspace: narrow screens, split keyboards and landscape phones/);
+assert.match(css,/min-height:min\(280px,calc\(100dvh - 250px\)\)/);
+assert.match(css,/max-height:calc\(100dvh - 250px\)/);
+assert.match(css,/orientation:landscape/);
+assert.match(css,/chat-code-card pre/);
+
 assert.match(css,/background:#303030/);
 const primaryNav=css.slice(css.lastIndexOf("/* Asikon mobile navigation, menu, Search and Settings — reference-matched surfaces. */"));
 assert.ok(primaryNav.includes("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;"));
