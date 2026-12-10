@@ -214,6 +214,25 @@ const chatIcon = (name) => {
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
+// Detect a mobile software keyboard without hiding navigation for desktop typing.
+let chatViewportBaseline = window.innerHeight;
+function syncChatKeyboard() {
+  const input = document.getElementById("ai-message");
+  const viewport = window.visualViewport;
+  const height = viewport?.height ?? window.innerHeight;
+  if (document.activeElement !== input) chatViewportBaseline = window.innerHeight;
+  const keyboardOpen = Boolean(input && document.activeElement === input &&
+    window.matchMedia("(max-width: 760px)").matches &&
+    Math.max(window.innerHeight, chatViewportBaseline) - height > 140);
+  document.documentElement.classList.toggle("chat-keyboard-open", keyboardOpen);
+  const offset = keyboardOpen && viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+  document.documentElement.style.setProperty("--chat-keyboard-offset", offset + "px");
+}
+window.addEventListener("resize", syncChatKeyboard);
+window.visualViewport?.addEventListener("resize", syncChatKeyboard);
+document.addEventListener("focusin", syncChatKeyboard);
+document.addEventListener("focusout", () => setTimeout(syncChatKeyboard, 0));
+
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = voiceModalOpen ? "#08699d" : "#000000";

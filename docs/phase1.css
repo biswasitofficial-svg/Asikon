@@ -6908,3 +6908,17 @@ body { color: var(--ink); }
 .scheduled-call-invitation div { display:flex; justify-content:flex-end; gap:10px; }
 .scheduled-call-invitation button { min-height:44px; padding:0 18px; border-radius:12px; border:1px solid #304237; color:white; background:#252e28; }
 .scheduled-call-invitation button.primary { background:#10583c; }
+
+/* The chat composer sits directly above the open mobile keyboard. */
+html.chat-keyboard-open #app-root .simple-chat-shell .bottom-nav:not(.chat-composer-nav) {
+  display:none!important;
+}
+html.chat-keyboard-open #app-root .simple-chat-shell .bottom-nav.chat-composer-nav {
+  bottom:calc(8px + var(--chat-keyboard-offset, 0px))!important;
+}
+#app-root .chat-composer-nav:focus-within { outline:none!important; }
+#app-root .bottom-chat-composer textarea:focus-visible {
+  outline:2px solid #78c6a0!important;
+  outline-offset:-4px;
+  border-radius:20px!important;
+}

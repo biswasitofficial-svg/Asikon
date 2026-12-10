@@ -1,3 +1,9 @@
+## 2026-12-10 19:47:47 UTC / 2026-12-11 01:47:47 Asia/Dhaka — Chat keyboard layout
+
+- Hide the main navigation only when the chat composer is focused and the mobile viewport shrinks for the keyboard. Place the composer above the visual viewport inset and restore navigation after keyboard dismissal.
+- Removed the rectangular container focus outline and retained a rounded focus indicator around the input.
+- `npm run test:ui` passed 26 tests. `npm run build`, `npm run verify:build`, and `git diff --check` passed. Actual Android keyboard and phone-screen validation remain pending.
+
 ## 2026-12-10 18:00:35 UTC / 2026-12-11 00:00:35 Asia/Dhaka — Web voice endpoint and open-tab invitation
 
 - Added a Cloudflare Worker voice-session endpoint matching the existing authenticated voice flow, with quota reservation, owner checks and provider connection. Added an Answer/Later invitation while the signed-in web tab is open at the scheduled time.
