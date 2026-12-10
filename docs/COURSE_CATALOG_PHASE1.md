@@ -1,6 +1,6 @@
 # Asikon course catalog — Phase 0 audit and Phase 1 foundation
 
-**Status:** Phase 1 database foundation and bilingual category seed are applied to the existing Supabase Free project. Phase 2 Learning catalog UI was merged into `main` (commit `5cdb2ab`) and Cloudflare Workers production build completed successfully. Production URL: https://asikon.asikon.workers.dev. The catalog has 12 categories and zero published catalog courses; Android smoke test remains pending.
+**Status:** The existing Supabase Free project contains 12 categories and 123 public planned courses with 246 Bengali/English localizations; zero courses are published. The base catalog UI is deployed to Cloudflare Production. The planned-course / Coming Soon UI enhancement is in `main` and awaits the release PR's Cloudflare production build. Production URL: https://asikon.asikon.workers.dev. Android smoke test remains pending.
 
 ## Existing architecture and integration points
 
@@ -26,27 +26,27 @@ Migration: supabase/migrations/20261210045853_asikon_course_catalog_foundation.s
 
 Bengali and English are separate locale rows, not a forced translation. Resource metadata records type, provider, URL, access model, language, difficulty, estimated time, rights/licence note, author, review date and publication status. Only HTTP(S) links are accepted. Price fields use integer poisha and are metadata only; this phase does not implement checkout or payment entitlement.
 
-No course, category, instructor, resource, rating or learner sample content is fabricated or seeded. Existing verified teachers are imported as instructor role rows in the new role table; the existing teacher records are not changed.
+No course curriculum, module, lesson, resource, rating or learner sample content is fabricated. The 123 planned course-title records are imported directly from Section 9 of the Master Prompt, each with an English and Bengali title/summary and a Coming Soon status. No price, enrollment or assessment is enabled. Existing verified teachers are imported as instructor role rows in the new role table; the existing teacher records are not changed.
 
-## Phase 2 Learning UI — implemented on the feature branch
+## Phase 2 Learning UI — merged into main
 
 - The Learning → Courses view now opens a bilingual course catalog by default, rather than the legacy personal-course list.
-- Students can browse the Computer Science & Technology category taxonomy, search categories/courses, filter published courses by level/language, and open a course detail page.
+- Students can browse the Computer Science & Technology category taxonomy, search categories/courses, filter public planned/published courses by level/language, and open a course detail page. Planned cards display Coming Soon, do not show a price, and clearly state enrollment is not open.
 - Course detail reads localized overview, outcomes, prerequisites, ordered modules/topics/lessons and published resource links from the new catalog tables.
 - The separate **My Courses** view preserves the existing personal `asikon_courses` / `asikon_topics` workflow, including Add a course and Add a topic. Existing records and practice navigation are not migrated or overwritten.
 - Course language selection (English/Bengali) is remembered per signed-in user.
 - Catalog reads are bounded and optional until the additive Supabase migration is applied. If the new catalog tables are absent, the UI shows the planned category taxonomy and a clear migration-pending notice instead of breaking the existing Learning route.
-- A separate idempotent category seed migration adds the 12 requested bilingual CS & Technology categories only. It does not create placeholder courses, prices, instructors, resources or student records.
+- The category seed adds the 12 requested bilingual CS & Technology categories. A separate idempotent planned-course seed imports the 123 requested course titles from the Master Prompt as planned public records with 246 Bengali/English localizations; it does not create curriculum, resources, pricing or student records.
 - Automated UI regression tests cover category navigation, bilingual course detail/curriculum/resources, migration-pending fallback, and preservation of personal courses.
 
-**Release boundary:** Phase 2 UI is implemented in this feature branch. The catalog schema and 12-category bilingual seed are applied to the existing shared Supabase project. The existing production URL remains on `main` until PR #30 is merged. The catalog currently contains 12 categories and zero published catalog courses; real courses must be authored and published by an authorized admin/instructor before course cards appear.
+**Release boundary:** The base Phase 2 UI was merged in PR #30 and deployed. The 123 planned-course seed and Coming Soon UI enhancement are now in `main`; the latest UI requires the release PR's Cloudflare Workers Build before production reflects it. The catalog contains 12 categories, 123 planned course cards and zero published courses. Real curriculum, lessons and resources must be reviewed before an admin publishes a course.
 
 ## RLS permission matrix
 
 | Capability | Student (implicit role) | Instructor | Reviewer | Admin |
 |---|---|---|---|---|
 | Read active categories/subcategories | Yes | Yes | Yes | Yes, including inactive |
-| Read public published courses | Yes | Yes | Yes | Yes |
+| Read public planned/published course cards | Yes | Yes | Yes | Yes |
 | Read private/draft course | No | Assigned course only | Assigned course only | Yes |
 | Create catalog course | No in Phase 1 | Own private draft | No | Yes |
 | Edit curriculum | No | Assigned course while draft/in review | No | Yes |
@@ -66,7 +66,7 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 - Public catalog tables use distinct asikon_platform_* / asikon_course_* names to avoid collision with personal study records.
 - Course ownership is assigned automatically when an instructor creates a draft. Course staff access is scoped by asikon_course_instructors.
 - Instructors cannot publish their own courses or resources. Admin publication is required.
-- Public course/resource reads are restricted to published records. Draft content is visible only to assigned course staff and the owner.
+- Public planned/published course metadata is readable to authenticated students; planned entries contain only titles and preparation summaries. Curriculum and resources remain unpublished until review. Draft content is visible only to assigned course staff and the owner.
 - Category deletion is constrained by foreign keys when courses depend on that category.
 - No payment flow is introduced. Stored price fields do not grant access or represent a completed payment.
 - No real learner records are collected by a public static deployment. Authenticated student data remains behind the existing API/Supabase RLS model.
@@ -74,21 +74,21 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 ## Verification plan
 
 - PostgreSQL/PGlite regression test: tests/course_catalog.test.mjs.
-- The test checks additive compatibility with legacy personal course/topic tables, verified-teacher role import, role self-escalation denial, draft/public visibility, instructor-vs-admin publication, bilingual curriculum/resource rows, external URL validation and audit-log visibility.
+- The test checks additive compatibility with legacy personal course/topic tables, verified-teacher role import, role self-escalation denial, draft/public visibility, planned-course student visibility, instructor-vs-admin publication, bilingual curriculum/resource rows, external URL validation and audit-log visibility. It also verifies the 123-course planned seed is idempotent.
 - The database suite includes the new test through docs/package.json.
 - Existing CI continues to run the production bundle build, bundle verification, startup, Cloudflare Worker, database isolation, UI, navigation, research and syntax suites.
 - Cloudflare Preview deployment was confirmed by the Cloudflare GitHub integration, and the production Workers Build check completed successfully on the merged `main` commit. A real Android/mobile browser smoke test remains pending; a passing build alone is not proof of the full user journey.
 
 ## Deliberately deferred to later phases
 
-- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — merged into `main` and deployed to Cloudflare production; the Supabase schema and category seed are applied. Manual Android smoke testing and real course population remain.
+- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — base UI deployed; the planned-course/Coming Soon enhancement awaits the release PR's Cloudflare production build. The Supabase schema and 123 planned course records are applied. Manual Android smoke testing and real curriculum/resource authoring remain.
 - Phase 3: Student mobile Add Course, private custom courses, personal modules/topics/resources and publication suggestions.
 - Phase 4: diagnostic, roadmap, daily logs, reflections and adaptive progress.
 - Phase 5: 15-minute mentorship, topic-aware AI/instructor conversation, approved summaries and mentor dashboard.
 - Phase 6: quizzes, assessments, project submissions, rubrics and reviews.
 - Phase 7: one verifiable course certificate with Pass/Merit/Distinction on the same certificate.
 - Phase 8: free enrollment and audited pricing/offer rules; paid checkout only after payment provider and webhook verification.
-- Phase 9: populate requested Computer Science & Technology categories/courses as Draft or Planned; publish only after real curriculum and resource review.
+- Phase 9: requested Computer Science & Technology categories and all 123 initial course titles are populated as Planned; publish only after real curriculum and resource review.
 - Phase 10: accessibility, security, two-account isolation, mobile, preview and deployment verification.
 
-This milestone completes the catalog database foundation and Learning UI deployment. Later roadmap, mentorship, assessment, project and certificate features remain deferred.
+This milestone completes the catalog database foundation and planned-course list. The latest Coming Soon UI deployment, Android smoke test, real curriculum/resource authoring and later roadmap/mentorship/assessment/project/certificate features remain outstanding.
