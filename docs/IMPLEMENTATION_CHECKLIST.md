@@ -1,3 +1,14 @@
+## Course catalog — phased implementation
+
+- [x] Phase 0 architecture, existing data model, Learning integration points and migration risks audited.
+- [x] Phase 1 additive schema prepared for categories/subcategories, platform roles, public courses, bilingual localizations, curriculum hierarchy, curated resources, and audit records.
+- [x] RLS permission matrix and compatibility/security regression test added.
+- [ ] New-branch PostgreSQL/PGlite and full GitHub CI results verified.
+- [ ] Apply the additive migration to an approved Supabase development database; production schema remains unchanged.
+- [ ] Phase 2 Learning Course Catalog UI, category navigation, search/filter and course details.
+- [ ] Phase 3 student mobile Add Course and private custom courses/resources.
+- [ ] Phases 4–10 roadmap, mentorship, assessments/projects, certificates, enrollment, catalog population and release QA.
+
 # Asikon implementation and release checklist
 
 Updated: 2026-12-08. A checked implementation item is not evidence of student benefit or a completed field study.
