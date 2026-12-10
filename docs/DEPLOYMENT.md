@@ -9,9 +9,20 @@ The Cloudflare Worker project root is `docs/`.
 | Production branch | `main` |
 | Root directory | `docs` |
 | Build command | `npm ci && npm run build` |
-| Deploy command | `npx --yes wrangler@4.17.1 deploy` |
+| Deploy command (production only) | `npx --yes wrangler@4.171.1 deploy` |
+| Preview command (non-production branches) | `npx --yes wrangler@4.171.1 preview` |
 
 `wrangler.jsonc` is the deployment source of truth. It points Wrangler at `worker.mjs` and binds the generated `dist/` directory as static assets. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `index.html`.
+
+## Safe branch Preview update
+
+- Keep `main` as the production branch. Do not change the production branch or run `wrangler deploy` for a feature branch.
+- Enable Preview Builds under **Workers & Pages → asikon → Settings → Build → Branch control**.
+- Root directory: `docs`; build command: `npm ci && npm run build`; Preview command: `npx --yes wrangler@4.171.1 preview`.
+- A push to a non-production branch updates that branch's Cloudflare Worker Preview; it does not promote the production Worker.
+- Wrangler 4.171.1 satisfies the Worker Previews minimum version (4.135.0). The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
+- Configure Preview runtime variables and secrets separately from Production. Do not copy production secrets into a Preview unless that is explicitly intended; use a test Supabase project for isolated testing where possible.
+- The current Asikon Preview needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as runtime variables, plus `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as secrets if the corresponding API routes are to be exercised. These values must be configured in Cloudflare Preview settings, never committed to Git.
 
 ## Required Worker runtime variables
 
