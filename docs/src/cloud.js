@@ -82,6 +82,7 @@ const emptyCourseCatalog = {
   course_lesson_localizations: [],
   learning_resources: [],
   learning_resource_localizations: [],
+  course_catalog_stats: [],
 };
 function missingCourseCatalogTable(error) {
   return error?.code === "PGRST205" || error?.code === "42P01"
@@ -98,9 +99,12 @@ async function loadCourseCatalog(limit = 200) {
   if (missing) return emptyCourseCatalog;
   const failed = results.find(([, result]) => result.error);
   if (failed) throw failed[1].error;
+  const statsResult = await client.rpc("asikon_get_course_catalog_stats");
+  if (statsResult.error) throw statsResult.error;
   return {
     _catalogAvailable: true,
     ...Object.fromEntries(results.map(([name, result]) => [name, result.data || []])),
+    course_catalog_stats: statsResult.data || [],
   };
 }
 const routeRecords = {
