@@ -57,6 +57,14 @@ let learnTab = "courses",
   messages = [],
   searchQuery = "",
   settingsQuery = "",
+  settingsView = "home",
+  securityFactors = [],
+  securityLoadError = "",
+  securityLoading = false,
+  pendingMfaEnrollment = null,
+  pendingMfaRemoval = null,
+  pendingLoginMfa = null,
+  authSignInFlow = false,
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
@@ -332,6 +340,8 @@ function selectedQuestion() {
 }
 function shell(content, ready = true) {
   const route = routeName(location.hash);
+  const savedMotion = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
+  const reducedMotion = savedMotion === "reduce" || (savedMotion === null && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
   const activeNav = route === "library" ? "learn" : ["dashboard", "profile", "more", "search", "settings"].includes(route)
     ? "more"
@@ -371,12 +381,16 @@ function shell(content, ready = true) {
       ? '<header class="topbar more-topbar"><div class="topbar-leading">' + profileButton + '</div><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + moreSettingsButton + '</div></header>'
       : '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
-  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
+  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' askion-reduced-motion' : '') + '">' +
     header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
+  if (authMode === "mfa") {
+    shell('<section class="page auth-page auth-mfa-page"><div class="auth-intro"><p class="eyebrow">ACCOUNT SECURITY</p><h1>Verify it’s you.</h1><p class="subtitle">Enter the 6-digit code from your authenticator app to finish signing in.</p></div><div class="auth-panel"><form class="card stack" data-form="auth-mfa">' + field("Authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="primary auth-submit">Verify and continue</button></form><div class="auth-links">' + button("Cancel sign-in", "auth-cancel-mfa") + '</div><p class="subtitle small auth-footnote">Your account data stays protected until this check is complete.</p></div></section>');
+    return;
+  }
   const signup = authMode === "signup";
   const reset = authMode === "reset";
   const heading = recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Create an account" : "Welcome back.";
@@ -1003,29 +1017,92 @@ function search() {
 function settingsRow(label, description, glyph, target, action = "settings-open") {
   return button('<span class="settings-row-icon">' + icon(glyph) + '</span><span class="settings-row-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span><span class="settings-row-arrow">›</span>', action, 'data-target="' + esc(target) + '" data-settings-item="true" data-search="' + esc((label + " " + description).toLocaleLowerCase()) + '" aria-label="' + esc(label + ". " + description) + '"', "settings-row");
 }
+function reducedMotionPreference() {
+  const saved = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
+  return saved === "reduce" || (saved === null && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+}
+async function loadSecurityFactors() {
+  securityLoading = true;
+  securityLoadError = "";
+  try {
+    const result = checked(await client.auth.mfa.listFactors());
+    securityFactors = [...(result.totp || []), ...(result.phone || [])];
+  } catch (error) {
+    securityLoadError = error?.message || "Security methods could not be loaded.";
+  } finally {
+    securityLoading = false;
+  }
+}
+function securitySettings() {
+  const verified = securityFactors.filter(factor => factor.status === "verified");
+  const confirmed = Boolean(user.email_confirmed_at || user.confirmed_at);
+  const pending = pendingMfaEnrollment;
+  const removal = pendingMfaRemoval;
+  const qr = pending?.qrCode && /^data:image\/(svg\+xml|png);/i.test(pending.qrCode)
+    ? '<img class="security-qr" src="' + esc(pending.qrCode) + '" alt="Authenticator setup QR code">'
+    : "";
+  const factorMarkup = verified.length
+    ? '<div class="security-factor-list">' + verified.map(factor => '<article class="security-factor"><span class="security-factor-icon">' + icon("shield-check") + '</span><span class="security-factor-copy"><strong>' + esc(factor.friendly_name || "Authenticator app") + '</strong><small>Authenticator · Verified</small></span>' + button("Remove", "security-remove-factor", 'data-id="' + esc(factor.id) + '" data-name="' + esc(factor.friendly_name || "Authenticator") + '"', "quiet") + '</article>').join("") + '</div>'
+    : '<div class="security-status-row"><span class="security-status-dot is-muted"></span><span><strong>Two-step verification is off</strong><small>Add an authenticator app for an extra sign-in check.</small></span></div>';
+  const mfaSetup = pending
+    ? '<div class="security-setup-card"><p class="eyebrow">CONNECT AUTHENTICATOR</p><h3>Scan this QR code</h3><p class="small">Open Google Authenticator, Microsoft Authenticator, 1Password or another TOTP app. Scan the code, then enter the 6-digit code it generates.</p>' + qr + '<div class="security-secret"><span><small>Setup key</small><code>' + esc(pending.secret || "Not provided") + '</code></span>' + button("Copy key", "security-copy-secret", 'data-secret="' + esc(pending.secret || "") + '"', "quiet") + '</div>' + (pending.uri ? '<details><summary>Manual setup</summary><p class="small preserve">' + esc(pending.uri) + '</p></details>' : "") + '<form class="stack" data-form="mfa-enroll">' + field("6-digit authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="primary">Verify and enable</button>' + button("Cancel setup", "security-cancel-enroll", "", "quiet") + '</form><p class="security-warning">Keep a backup authenticator on a separate device. Asikon does not issue recovery codes for this TOTP setup.</p></div>'
+    : '<div class="security-mfa-summary">' + factorMarkup + (securityLoadError ? '<p class="security-error">' + esc(securityLoadError) + '</p>' : "") + (securityLoading ? '<p class="small">Checking security methods…</p>' : "") + (verified.length < 10 ? button(verified.length ? "Add another authenticator" : "Enable authenticator", "security-enroll", "", "primary") : '<p class="small">You have reached the authenticator limit.</p>') + '</div>';
+  const removeChallenge = removal
+    ? '<div class="security-setup-card"><p class="eyebrow">CONFIRM REMOVAL</p><h3>Verify your authenticator</h3><p class="small">Enter a current code from ' + esc(removal.name || "your authenticator") + ' to remove it from this account.</p><form class="stack" data-form="mfa-remove">' + field("6-digit authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="danger">Verify and remove</button>' + button("Cancel", "security-cancel-removal", "", "quiet") + '</form></div>'
+    : "";
+  return '<section class="page settings-page settings-security-page">' +
+    '<header class="settings-topbar">' + button(chatIcon("back"), "settings-back", 'aria-label="Back to settings"', "settings-round-button") + '<h1>Account security</h1>' + button("↻", "security-refresh", 'aria-label="Refresh security status"', "settings-round-button") + '</header>' +
+    '<article class="security-account-card"><span class="security-account-icon">' + icon("user-circle") + '</span><div><p class="eyebrow">SIGNED-IN ACCOUNT</p><strong>' + esc(user.email || "Account") + '</strong><small>' + (confirmed ? "Email verified" : "Email verification pending") + '</small></div><span class="security-account-badge ' + (confirmed ? "is-secure" : "is-pending") + '">' + (confirmed ? "Verified" : "Pending") + '</span></article>' +
+    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">TWO-STEP VERIFICATION</p><h2>Authenticator app</h2><p>Require a time-based code after your password when signing in.</p></div><span class="security-pill ' + (verified.length ? "is-secure" : "is-muted") + '">' + (verified.length ? "Enabled" : "Off") + '</span></div>' + mfaSetup + removeChallenge + '</section>' +
+    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">SIGN-IN DETAILS</p><h2>Change email address</h2><p>A confirmation email will be sent before the new address becomes active.</p></div></div><form class="security-form" data-form="security-email">' + field("New email address", "email", "", "email", 'required maxlength="254" autocomplete="email"') + '<button class="quiet">Request email change</button></form></section>' +
+    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">PASSWORD</p><h2>Change password</h2><p>Use a unique password of at least 10 characters. A current password may be required by your account policy.</p></div></div><form class="security-form" data-form="security-password">' + field("Current password (if required)", "current_password", "", "password", 'autocomplete="current-password"') + field("New password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + field("Confirm new password", "confirm_password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + '<button class="primary">Update password</button></form></section>' +
+    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">ACTIVE ACCESS</p><h2>Other signed-in sessions</h2><p>Keep this device signed in and revoke other browser or device sessions.</p></div></div>' + button("Sign out other sessions", "security-signout-others", "", "quiet") + '<p class="small">Asikon does not display a device list from the current sign-in provider. This action revokes other sessions without signing out this one.</p></section>' +
+    '<section class="settings-security-section security-account-meta"><p><strong>Account created</strong><span>' + (user.created_at ? dateLabel(user.created_at) : "Not available") + '</span></p><p><strong>Last sign-in</strong><span>' + (user.last_sign_in_at ? dateLabel(user.last_sign_in_at) : "Not available") + '</span></p></section>' +
+    '<p class="security-footer-note">Security is provided by Supabase Auth. Email changes require confirmation. Enabling an authenticator can sign out your other sessions.</p>' +
+    '</section>';
+}
 function settings() {
+  if (settingsView === "security") return securitySettings();
   const p = data.profile;
   const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
+  const motion = reducedMotionPreference();
   return '<section class="page settings-page">' +
-    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About settings"', "settings-round-button") + '</header>' +
-    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>Account</strong><small>' + esc(user.email) + '</small></span><span class="settings-row-arrow">›</span></button>' +
-    group("General", [
-      settingsRow("Personal details", "Name, institution and programme", "user-circle", "profile-settings"),
-      settingsRow("Study routine", "Daily goal, timezone and check-in time", "alarm", "profile-settings")
+    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
+    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
+    group("Account & security", [
+      settingsRow("Personal details", "Profile photo, institution and study routine", "user-circle", "profile-settings"),
+      settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security"),
+      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile")
     ]) +
-    group("Notifications", [
-      settingsRow("Study reminders", p.reminder_enabled ? "Reminders are enabled" : "Reminders are paused", "sparkles", "profile-settings")
+    group("Learning & progress", [
+      settingsRow("Home", "Your daily overview and next steps", "house", "route:home"),
+      settingsRow("Learning space", "Courses, practice, notes and revision", "notebook", "route:learn:courses"),
+      settingsRow("Course library", "Enrolled courses and saved resources", "book-open", "route:library"),
+      settingsRow("Study dashboard", "Your learning overview and progress", "chart-line", "route:dashboard:overview"),
+      settingsRow("Study plan & focus timer", "Tasks, planning and focused study", "alarm", "route:dashboard:planning"),
+      settingsRow("Practice results", "Review saved answers and learning activity", "check-circle", "route:profile:results")
     ]) +
-    group("Voice", [
-      settingsRow("Voice check-in", "Talk through your study session with Asikon AI", "phone", "voice")
+    group("AI & communication", [
+      settingsRow("AI tutor & chat history", "Continue conversations with Asikon", "chats-circle", "route:chat:tutor"),
+      settingsRow("Daily check-in", "Reflect and plan your next learning step", "calendar-check", "route:chat:checkin"),
+      settingsRow("Voice check-in", "Speak with Asikon AI about your study session", "phone", "voice"),
+      settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
     ]) +
-    group("Safety & privacy", [
-      settingsRow("Research contact and privacy", "Review your consent and account controls", "database", "profile-settings")
+    group("Notifications & preferences", [
+      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-settings"),
+      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-settings")
     ]) +
-    group("Security & data", [
-      settingsRow("Export or delete records", "Manage your Asikon learning data", "file-text", "profile-settings"),
-      settingsRow("Sign out", "Securely sign out of this account", "user-circle", "signout", "signout")
+    group("Privacy & data", [
+      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-settings"),
+      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-settings"),
+      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-settings"),
+      settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "search", "route:search")
+    ]) +
+    '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
+    group("Help & about", [
+      settingsRow("Report a problem", "Open the Asikon project feedback page", "info", "support"),
+      settingsRow("About Asikon", "App information and privacy summary", "info", "about")
     ]) +
     '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
     '<p class="settings-search-empty" hidden>No matching settings.</p>' +
@@ -1082,6 +1159,7 @@ function profileSettings() {
     field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
     '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
     '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
+    '<label class="check-label"><input name="voice_invitations" type="checkbox" ' + (data.call_preferences?.[0]?.enabled ? "checked" : "") + '> Allow optional voice check-in invitations</label>' +
     '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
     '<button class="primary">Save profile changes</button></form>' +
     '<article class="card stack account-card"><div><p class="eyebrow">Account controls</p><h2>Your data & account</h2></div>' +
@@ -1360,6 +1438,8 @@ async function changeUser(session) {
   const previousUserId = user?.id;
   user = session?.user || null;
   if (previousUserId !== user?.id) {
+    settingsView = "home"; securityFactors = []; securityLoadError = ""; securityLoading = false;
+    pendingMfaEnrollment = null; pendingMfaRemoval = null; pendingLoginMfa = null;
     adminCheckUser = "";
     adminCheckPromise = null;
     document.getElementById("asikon-admin-diagnostics")?.remove();
@@ -1469,15 +1549,63 @@ root.addEventListener("click", (event) => {
     }
     if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return; }
     if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
-    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; navigate("settings"); return; }
-    if (action === "close-search" || action === "close-settings") { navigate(menuReturnRoute || "home"); return; }
-    if (action === "settings-info") { notify("Your profile and learning records stay with your signed-in Asikon account. Export or delete them from your account settings."); return; }
+    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return; }
+    if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return; }
+    if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
+    if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
     if (action === "settings-open") {
       const target = node.dataset.target;
-      if (target === "profile") { profileTab = "overview"; navigate("profile"); }
+      if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
+      else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "profile-settings") { profileTab = "settings"; navigate("profile"); }
+      else if (target === "about") { notify("Asikon · Your learning space, AI tutor and study companion."); }
+      else if (target === "support") { window.open("https://github.com/biswasitofficial-svg/Asikon/issues/new", "_blank", "noopener,noreferrer"); }
+      else if (target.startsWith("route:")) {
+        const [route, tab] = target.slice(6).split(":");
+        if (route === "dashboard") dashboardTab = tab || "overview";
+        if (route === "chat") { chatMode = tab || "tutor"; selectedSession = ""; messages = []; }
+        if (route === "learn") learnTab = tab || "courses";
+        if (route === "profile") profileTab = tab || "overview";
+        if (route === "more") moreTab = tab || "overview";
+        settingsView = "home";
+        navigate(route);
+      }
       return;
+    }
+    if (action === "security-refresh") { await loadSecurityFactors(); render(); return; }
+    if (action === "security-enroll") {
+      const result = checked(await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Asikon authenticator" }));
+      pendingMfaEnrollment = { id: result.id, qrCode: result.totp?.qr_code || "", secret: result.totp?.secret || "", uri: result.totp?.uri || "" };
+      render(); return;
+    }
+    if (action === "security-cancel-enroll") {
+      if (pendingMfaEnrollment?.id) checked(await client.auth.mfa.unenroll({ factorId: pendingMfaEnrollment.id }));
+      pendingMfaEnrollment = null; await loadSecurityFactors(); render(); return;
+    }
+    if (action === "security-remove-factor") {
+      if (!window.confirm("Remove this authenticator? Your account will have less protection if no other verified authenticator remains.")) return;
+      const factorId = node.dataset.id;
+      const challenge = checked(await client.auth.mfa.challenge({ factorId }));
+      pendingMfaRemoval = { factorId, challengeId: challenge.id, name: node.dataset.name || "Authenticator" };
+      render(); return;
+    }
+    if (action === "security-cancel-removal") { pendingMfaRemoval = null; render(); return; }
+    if (action === "security-signout-others") {
+      if (!window.confirm("Sign out this account from all other devices and browsers? This device will stay signed in.")) return;
+      checked(await client.auth.signOut({ scope: "others" }));
+      notify("Other sessions have been signed out."); return;
+    }
+    if (action === "security-copy-secret") {
+      const secret = node.dataset.secret || pendingMfaEnrollment?.secret || "";
+      if (!secret) throw new Error("No authenticator setup key is available.");
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(secret); notify("Authenticator setup key copied."); return;
+    }
+    if (action === "auth-cancel-mfa") {
+      authSignInFlow = false; pendingLoginMfa = null; authMode = "login";
+      checked(await client.auth.signOut({ scope: "local" }));
+      user = null; data = null; render(); return;
     }
     if (action === "use-search") {
       searchQuery = node.dataset.query || "";
@@ -2084,6 +2212,13 @@ root.addEventListener("keydown", (event) => {
 });
 root.addEventListener("change", (event) => {
   const type = event.target.dataset.change;
+  if (type === "settings-motion") {
+    const enabled = event.target.checked;
+    try { localStorage.setItem("asikon-motion:" + user.id, enabled ? "reduce" : "full"); } catch {}
+    root.querySelector(".shell")?.classList.toggle("askion-reduced-motion", enabled);
+    notify(enabled ? "Reduced motion enabled." : "Standard motion enabled.");
+    return;
+  }
   if (type === "profile-avatar") {
     const input = event.target;
     const file = input.files?.[0];
@@ -2169,6 +2304,46 @@ root.addEventListener("submit", (event) => {
   const values = Object.fromEntries(new FormData(form));
   perform(async () => {
     const kind = form.dataset.form;
+    if (kind === "auth-mfa") {
+      if (!pendingLoginMfa) throw new Error("Your sign-in verification has expired. Please sign in again.");
+      checked(await client.auth.mfa.verify({ factorId: pendingLoginMfa.factorId, challengeId: pendingLoginMfa.challengeId, code: String(values.code || "").trim() }));
+      const assurance = checked(await client.auth.mfa.getAuthenticatorAssuranceLevel());
+      if (assurance.currentLevel !== "aal2") throw new Error("The authenticator code was accepted, but the secure session could not be confirmed. Please retry.");
+      pendingLoginMfa = null; authSignInFlow = false; authMode = "login";
+      const session = checked(await client.auth.getSession()).session;
+      if (!session) throw new Error("The secure sign-in session is missing. Please sign in again.");
+      await changeUser(session); render(); refreshAiStatus(); return;
+    }
+    if (kind === "security-email") {
+      const email = String(values.email || "").trim().toLowerCase();
+      if (!email || email === String(user.email || "").toLowerCase()) throw new Error("Enter a different email address.");
+      checked(await client.auth.updateUser({ email }));
+      render(); notify("Email change requested. Follow the confirmation instructions sent by Supabase Auth."); return;
+    }
+    if (kind === "security-password") {
+      if (values.password !== values.confirm_password) throw new Error("The new passwords do not match.");
+      if (String(values.password || "").length < 10) throw new Error("Use at least 10 characters for your new password.");
+      const attributes = { password: values.password };
+      if (values.current_password) attributes.current_password = values.current_password;
+      checked(await client.auth.updateUser(attributes));
+      render(); notify("Your password has been updated."); return;
+    }
+    if (kind === "mfa-enroll") {
+      if (!pendingMfaEnrollment?.id) throw new Error("Start authenticator setup again.");
+      const challenge = checked(await client.auth.mfa.challenge({ factorId: pendingMfaEnrollment.id }));
+      checked(await client.auth.mfa.verify({ factorId: pendingMfaEnrollment.id, challengeId: challenge.id, code: String(values.code || "").trim() }));
+      checked(await client.auth.refreshSession());
+      pendingMfaEnrollment = null; await loadSecurityFactors(); render();
+      notify("Two-step verification is enabled. Keep a backup authenticator on another device."); return;
+    }
+    if (kind === "mfa-remove") {
+      if (!pendingMfaRemoval?.factorId) throw new Error("Start authenticator removal again.");
+      checked(await client.auth.mfa.verify({ factorId: pendingMfaRemoval.factorId, challengeId: pendingMfaRemoval.challengeId, code: String(values.code || "").trim() }));
+      checked(await client.auth.mfa.unenroll({ factorId: pendingMfaRemoval.factorId }));
+      checked(await client.auth.refreshSession());
+      pendingMfaRemoval = null; await loadSecurityFactors(); render();
+      notify("Authenticator removed."); return;
+    }
     if (kind === "auth") {
       if (recovery) {
         checked(await client.auth.updateUser({ password: values.password }));
@@ -2199,20 +2374,34 @@ root.addEventListener("submit", (event) => {
         render();
         return;
       }
-      const result = checked(
-        await client.auth.signInWithPassword({
-          email: values.email,
-          password: values.password,
-        }),
-      );
-      user = result.user;
-      data = null;
-      aiStatusUser = "";
-      aiStatus = "checking";
-      await reload();
-      render();
-      refreshAiStatus();
-      return;
+      authSignInFlow = true;
+      try {
+        const result = checked(await client.auth.signInWithPassword({ email: values.email, password: values.password }));
+        const assurance = checked(await client.auth.mfa.getAuthenticatorAssuranceLevel());
+        if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+          const factors = checked(await client.auth.mfa.listFactors());
+          const factor = (factors.totp || []).find(item => item.status === "verified");
+          if (!factor) throw new Error("This account requires two-step verification, but no verified authenticator is available. Contact support before continuing.");
+          const challenge = checked(await client.auth.mfa.challenge({ factorId: factor.id }));
+          pendingLoginMfa = { factorId: factor.id, challengeId: challenge.id };
+          authMode = "mfa";
+          render();
+          return;
+        }
+        authSignInFlow = false;
+        user = result.user;
+        data = null;
+        aiStatusUser = "";
+        aiStatus = "checking";
+        await changeUser({ user: result.user });
+        render();
+        refreshAiStatus();
+        return;
+      } catch (error) {
+        authSignInFlow = false;
+        pendingLoginMfa = null;
+        throw error;
+      }
     }
     if (kind === "onboard") {
       validateTimezone(values.timezone);
@@ -2460,7 +2649,9 @@ async function start() {
       recovery = true;
       setTimeout(() => render(), 0);
     }
+    if (event === "SIGNED_IN" && authSignInFlow) return;
     if (event === "SIGNED_OUT") {
+      authSignInFlow = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
       loading = false;
       routeCache.clear();routeLoading="";
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
