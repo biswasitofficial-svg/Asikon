@@ -91,7 +91,8 @@ async function loadCourseCatalog(limit = 200) {
   const results = await Promise.all(courseCatalogTables.map(async ([name, order]) => {
     let query = client.from("asikon_" + name).select("*");
     if (order) query = query.order(order, { ascending: name !== "platform_courses" && name !== "learning_resources" });
-    return [name, await query.limit(Math.min(Math.max(limit, 100), 1000))];
+    const pageSize = Math.min(Math.max(limit, 100), 1000);
+    return [name, await query.range(0, pageSize - 1)];
   }));
   const missing = results.find(([, result]) => result.error && missingCourseCatalogTable(result.error));
   if (missing) return emptyCourseCatalog;
