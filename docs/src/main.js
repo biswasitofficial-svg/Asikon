@@ -1059,7 +1059,10 @@ function profileLearning() {
     }).join("");
     return '<article class="card profile-learning-course"><div class="profile-learning-course-head"><div><p class="eyebrow">COURSE</p><h3>' + esc(course.title) + '</h3></div><span class="tag">' + topics.length + ' topics</span></div>' + (topicRows ? '<div class="profile-topic-list">' + topicRows + '</div>' : empty("No topics added to this course yet.")) + '</article>';
   }).join("");
+  const enrolledCount = (data.course_enrollments || []).filter((item) => item.status !== "cancelled").length;
+  const enrolledCourses = renderLibraryCourses(data, { locale: catalogLocale, compact: true, action: "open-library-course" }, esc);
   return '<div class="profile-content">' +
+    '<section class="profile-section profile-enrolled-section"><div class="profile-section-head"><div><p class="eyebrow">YOUR COURSE LIBRARY</p><h2>Enrolled courses</h2><p class="small">' + enrolledCount + ' courses in your Library.</p></div>' + button("Open Library", "go", 'data-route="library"') + '</div>' + enrolledCourses + '</section>' +
     '<div class="profile-learning-summary"><article class="profile-learning-stat"><strong>' + data.courses.length + '</strong><span>Courses</span></article><article class="profile-learning-stat"><strong>' + data.topics.length + '</strong><span>Topics</span></article><article class="profile-learning-stat"><strong>' + Math.floor(focusSeconds / 60) + 'm</strong><span>Focused learning</span></article></div>' +
     '<section class="profile-section"><div class="profile-section-head"><div><p class="eyebrow">Your study space</p><h2>Courses & topics</h2><p class="small">Your saved courses and recorded practice evidence.</p></div></div>' + (courses || empty("Add a course in Learning to build your study space.")) + '</section>' +
     '<section class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Next steps</p><h2>Upcoming learning</h2></div></div>' + profileUpcomingTasks(8) + '</section>' +
@@ -1115,7 +1118,7 @@ function profile() {
     '<article class="card profile-social-card"><div class="profile-social-main">' +
       profileAvatarMarkup(p) +
       '<div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Your personal learning space") + '</p></div>' +
-    '</div></article>' +
+    '</div><div class="profile-social-actions">' + button("Open Library", "go", 'data-route="library"') + '</div></article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {
