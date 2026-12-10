@@ -237,6 +237,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Common denominators/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
   await go('more');await click('[data-action="more-open"][data-tab="checkin"]');assert.match(window.document.body.textContent,/Daily Check-in/);
+  state.conversation_sessions = Array.from({length:65},(_,i)=>({
+    id:'saved-session-'+i,
+    title:'Saved conversation '+i,
+    mode:'tutor',
+    created_at:new Date(Date.now()-i*1000).toISOString()
+  }));
   await click('[data-action="chat-menu"]');
   assert.ok(window.document.querySelector('#asikon-menu[open]'));
   assert.ok(window.document.querySelector('#asikon-menu .chat-drawer'));
@@ -246,6 +252,10 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="more"]'));
   assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="learn"]'));
   assert.ok(window.document.querySelector('.app-menu-history-list'));
+  assert.ok(window.document.querySelector('#chat-drawer-scroll'),'Navigation and history should live inside the scrollable drawer region');
+  assert.equal(window.document.querySelectorAll('.app-menu-history-list .chat-history-item').length,65,'Every loaded conversation should remain available in the menu');
+  assert.equal(window.document.querySelector('.chat-drawer-footer').parentElement.classList.contains('chat-drawer-scroll'),false,'New, Search and Settings must remain outside the scrolling area');
+  assert.match(await readFile(new URL('../docs/phase1.css',import.meta.url),'utf8'),/chat-drawer-scroll[\\s\\S]*?overflow-y:auto/,'The drawer middle should support vertical scrolling');
   await click('[data-action="menu-search"]');
   assert.ok(window.document.querySelector('.search-page'));
   const globalSearch=window.document.querySelector('#global-search-input');
