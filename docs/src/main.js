@@ -267,7 +267,7 @@ function selectedQuestion() {
 function shell(content, ready = true) {
   const route = routeName(location.hash);
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeNav = ["dashboard", "profile", "more", "search", "settings"].includes(route)
+  const activeNav = route === "library" ? "learn" : ["dashboard", "profile", "more", "search", "settings"].includes(route)
     ? "more"
     : ["home", "learn", "chat"].includes(route) ? route : "home";
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
@@ -291,7 +291,7 @@ function shell(content, ready = true) {
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
     : "";
   const libraryButton = user && data?.profile && route === "learn"
-    ? button(icon("notebook"), "learn-tab", 'data-value="library" aria-label="Open My Library"', "profile-icon")
+    ? button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-icon")
     : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
   const pageTitle = route === "home"
@@ -1176,7 +1176,7 @@ function render() {
     }
   }
   const previousView=root.dataset.viewRoute;
-  shell({ home, learn, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  shell({ home, learn, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute=route;
   if(previousView!==route)window.scrollTo(0,0);
   syncFocusTimer();
