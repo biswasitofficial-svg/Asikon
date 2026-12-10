@@ -6723,3 +6723,43 @@ body { color: var(--ink); }
     gap:7px !important;
   }
 }
+
+/* Profile identity and study summary */
+#app-root .profile-reference { max-width:760px; margin-inline:auto; gap:18px; }
+#app-root .profile-reference .profile-social-card { padding:0 0 16px!important; overflow:hidden; border-radius:24px!important; }
+#app-root .profile-backdrop {
+  height:clamp(105px,31vw,172px);
+  background:radial-gradient(ellipse at 22% 8%,#465b51 0%,transparent 60%),
+    linear-gradient(155deg,#2b352f,#101714 64%,#0c100e);
+}
+#app-root .profile-reference .profile-social-main {
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  margin:-48px 0 0; padding:0 16px 12px; text-align:center;
+}
+#app-root .profile-reference .profile-avatar-large {
+  width:96px; height:96px; margin:0; border:4px solid #111; border-radius:50%;
+  outline:1px solid #9bada3;
+}
+#app-root .profile-reference .profile-social-identity { width:100%; min-width:0; text-align:center; }
+#app-root .profile-reference .profile-social-identity h2 { margin:0 0 4px; font-size:1.4rem; }
+#app-root .profile-reference .profile-social-identity p { margin:4px 0 0; font-size:.9rem; overflow-wrap:anywhere; }
+#app-root .profile-reference .profile-social-actions { justify-content:center; padding:0 16px; }
+#app-root .profile-reference .profile-social-actions button { min-height:44px; }
+#app-root .profile-reference .profile-tabs {
+  display:flex; gap:3px; padding:4px!important; border-radius:999px!important;
+  background:#171717!important;
+}
+#app-root .profile-reference .profile-tab {
+  flex:1 0 auto; border-radius:999px!important; padding-inline:9px; min-height:44px;
+  font-size:.85rem; color:#d1d1d1!important;
+}
+#app-root .profile-reference .profile-tab.active { background:#383838!important; color:#fff!important; }
+#app-root .profile-reference .profile-tab::after { display:none; }
+#app-root .profile-study-rings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#app-root .profile-ring-item { display:grid; justify-items:center; gap:9px; text-align:center; color:#ccc; font-size:.82rem; }
+#app-root .profile-ring {
+  display:grid; place-items:center; aspect-ratio:1; width:min(100%,110px);
+  border-radius:50%; background:radial-gradient(circle,#101010 63%,transparent 64%),
+    conic-gradient(#78c6a0 var(--percent),#292929 0); color:white;
+}
+#app-root .profile-ring strong { font-size:clamp(1rem,5vw,1.45rem); }

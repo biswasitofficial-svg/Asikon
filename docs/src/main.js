@@ -1233,13 +1233,16 @@ function profileOverview() {
   const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
   const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
   const recent = profileActivityEntries().slice(0, 4);
+  const studyDays = Math.min(7, activeDays());
   return '<div class="profile-content">' +
-    '<div class="profile-metrics-grid profile-core-metrics">' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("house") + '</span><strong>' + data.courses.length + '</strong><span>Courses</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("notebook") + '</span><strong>' + data.topics.length + '</strong><span>Topics</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("chart-line") + '</span><strong>' + attempts.length + '</strong><span>Practice results</span></article>' +
-      '<article class="profile-metric"><span class="profile-metric-icon">' + icon("check-circle") + '</span><strong>' + completed + '</strong><span>Tasks completed</span></article>' +
-    '</div>' +
+    '<div class="profile-study-rings">' + [
+      [progress + "%", "Tasks complete", progress],
+      [accuracy === null ? "—" : accuracy + "%", "Practice accuracy", accuracy ?? 0],
+      [studyDays + "/7", "Active days", Math.round(studyDays / 7 * 100)],
+    ].map(([value, label, percent]) =>
+      '<div class="profile-ring-item"><div class="profile-ring" style="--percent:' + percent +
+      '%"><strong>' + value + '</strong></div><span>' + label + '</span></div>'
+    ).join("") + '</div>' +
     '<div class="profile-overview-grid">' +
       '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">NEXT STEPS</p><h2>Upcoming learning</h2></div><span class="tag">' + (data.tasks || []).filter((task) => task.status !== "completed").length + ' open</span></div>' + profileUpcomingTasks(4) + '<div class="profile-reminder"><span class="profile-reminder-icon">' + icon("alarm") + '</span><div><strong>' + (p.reminder_enabled ? "Daily check-in · " + esc(p.checkin_time.slice(0, 5)) : "Daily check-in reminder paused") + '</strong><p>' + esc(p.timezone) + ' · ' + p.daily_minutes + ' min daily goal</p></div></div></article>' +
       '<article class="card profile-panel profile-progress-panel"><div class="profile-section-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Learning progress</h2></div><span class="tag">' + progress + '%</span></div><div class="profile-progress-track"><span style="width:' + progress + '%"></span></div><p class="profile-progress-caption">' + completed + ' of ' + totalTasks + ' planned tasks completed</p><div class="profile-progress-facts"><div><strong>' + (accuracy === null ? "—" : accuracy + "%") + '</strong><span>Practice accuracy</span></div><div><strong>' + completedCheckins + '</strong><span>Check-ins completed</span></div></div></article>' +
@@ -1293,11 +1296,17 @@ function profile() {
     : profileTab === "results" ? profileResults()
     : profileTab === "activity" ? profileActivity()
     : profileOverview();
-  return '<section class="page profile-page">' +
-    '<article class="card profile-social-card"><div class="profile-social-main">' +
-      profileAvatarMarkup(p) +
-      '<div class="profile-social-identity"><div class="profile-name-line"><h2>' + esc(p.name) + '</h2><span class="profile-student-pill">STUDENT</span></div><p class="profile-email">' + esc(user.email) + '</p><p class="profile-summary">' + (summary || "Your personal learning space") + '</p></div>' +
-    '</div><div class="profile-social-actions">' + button("Open Library", "go", 'data-route="library"') + '</div></article>' +
+  const joined = p.created_at || p.consent_at;
+  const memberSince = joined && Number.isFinite(Date.parse(joined))
+    ? new Intl.DateTimeFormat("en", { month:"short", year:"numeric", timeZone:p.timezone }).format(new Date(joined))
+    : "";
+  return '<section class="page profile-page profile-reference">' +
+    '<article class="card profile-social-card"><div class="profile-backdrop" aria-hidden="true"></div>' +
+    '<div class="profile-social-main">' + profileAvatarMarkup(p) +
+      '<div class="profile-social-identity"><h2>' + esc(p.name) + '</h2><p class="profile-email">' + esc(user.email) + '</p>' +
+      (summary ? '<p class="profile-summary">' + summary + '</p>' : '') +
+      (memberSince ? '<p class="profile-member-date">Joined ' + esc(memberSince) + '</p>' : '') + '</div></div>' +
+    '<div class="profile-social-actions">' + button("Open Library", "go", 'data-route="library"') + '</div></article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {
