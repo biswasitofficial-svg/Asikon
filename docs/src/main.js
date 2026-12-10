@@ -2669,11 +2669,12 @@ async function start() {
   }
   authBootstrapPending = true;
   client.auth.onAuthStateChange((event, session) => {
-    if (event === "INITIAL_SESSION" || (authBootstrapPending && event !== "SIGNED_OUT")) return;
     if (event === "PASSWORD_RECOVERY") {
       recovery = true;
       setTimeout(() => render(), 0);
+      return;
     }
+    if (event === "INITIAL_SESSION" || (authBootstrapPending && event !== "SIGNED_OUT")) return;
     if (authSignInFlow && event !== "SIGNED_OUT") return;
     if (event === "SIGNED_OUT") {
       authSignInFlow = false; authBootstrapPending = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
