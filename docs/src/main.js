@@ -409,7 +409,7 @@ function courseExperience() {
   }, esc);
 }
 function learn(){
- const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"]];
+ const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["ebooks","eBooks"],["videos","Videos"]];
  const saved=data.saved_resources||[],resources=data.resources||[];
  let content="";
  if(learnTab==="for-you"){
@@ -420,6 +420,24 @@ function learn(){
   '<div class="learn-heading"><div><h2>Discover something new</h2><p>Open resources selected for independent learning</p></div>'+button("Explore","learn-tab",'data-value="explore"')+'</div><div class="learn-resource-rail">'+OPEN_RESOURCES.slice(0,4).map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
  }
  if(learnTab==="explore")content='<div class="learn-search glass-card"><label for="learn-search">Find a learning resource</label><input id="learn-search" type="search" placeholder="Search textbooks, research, courses..." autocomplete="off"></div><div class="learn-heading"><div><h2>Explore open resources</h2><p>External learning destinations · licenses vary by resource</p></div></div><div class="learn-resource-grid" id="learn-resource-grid">'+OPEN_RESOURCES.map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
+ if(learnTab==="ebooks") {
+  const books=[
+   {title:"Automate the Boring Stuff with Python",author:"Al Sweigart",url:"https://automatetheboringstuff.com/",language:"English",level:"Beginner",access:"Free online edition",description:"Practical Python projects and fundamentals."},
+   {title:"Think Python",author:"Allen B. Downey",url:"https://allendowney.github.io/ThinkPython/",language:"English",level:"Beginner",access:"Free",description:"A clear introduction to computational thinking and Python."},
+   {title:"Pro Git",author:"Scott Chacon & Ben Straub",url:"https://git-scm.com/book/en/v2",language:"English",level:"Beginner–Advanced",access:"Free",description:"Version control concepts, Git workflows and collaboration."},
+   {title:"OpenStax Computer Science",author:"OpenStax",url:"https://openstax.org/subjects/computer-science",language:"English",level:"Beginner–Intermediate",access:"Free where available",description:"Open textbook catalogue; check each title's licence."}
+  ];
+  content='<div class="learn-heading"><div><h2>eBooks & digital books</h2><p>Curated reading for your next learning step.</p></div></div><div class="learn-resource-grid">'+books.map(b=>'<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon("book-open")+'</div><span class="learn-resource-type">EBOOK · '+esc(b.language)+'</span><h3>'+esc(b.title)+'</h3><p>'+esc(b.description)+'</p><p class="small">'+esc(b.author)+' · '+esc(b.level)+' · '+esc(b.access)+'</p><div class="learn-resource-actions"><a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">Read ↗</a></div></article>').join("")+'</div>';
+ }
+ if(learnTab==="videos") {
+  const videos=[
+   {title:"CS50x — Introduction to Computer Science",source:"Harvard CS50",url:"https://cs50.harvard.edu/x/",language:"English",level:"Beginner–Intermediate",description:"University course lectures, problem sets and guided practice."},
+   {title:"freeCodeCamp — Programming & Computer Science",source:"freeCodeCamp",url:"https://www.youtube.com/@freecodecamp",language:"English",level:"Beginner–Advanced",description:"Long-form tutorials and complete programming courses."},
+   {title:"Anisul Islam — Programming Tutorials",source:"Anisul Islam",url:"https://www.youtube.com/@anisulislamrubel",language:"Bangla",level:"Beginner–Intermediate",description:"Bangla programming tutorials; choose the playlist matching your course."},
+   {title:"Stack Learner — Programming & Web Development",source:"Stack Learner",url:"https://www.youtube.com/@StackLearner",language:"Bangla",level:"Beginner–Intermediate",description:"Bangla tutorials and topic-based playlists."}
+  ];
+  content='<div class="learn-heading"><div><h2>Video learning</h2><p>Watch curated lessons and course playlists.</p></div></div><div class="learn-resource-grid">'+videos.map(v=>'<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon("play-circle")+'</div><span class="learn-resource-type">VIDEO · '+esc(v.language)+'</span><h3>'+esc(v.title)+'</h3><p>'+esc(v.description)+'</p><p class="small">'+esc(v.source)+' · '+esc(v.level)+'</p><div class="learn-resource-actions"><a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer">Watch ↗</a></div></article>').join("")+'</div>';
+ }
  if(learnTab==="courses")content=courseExperience();
  if(learnTab==="practice")content=practicePanel();
  if(learnTab==="revision")content=revisionPanel();
