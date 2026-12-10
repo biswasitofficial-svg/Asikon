@@ -70,7 +70,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const now=new Date().toISOString(), uid='student-a';
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:Array.from({length:65},(_,i)=>({id:'saved-session-'+i,title:'Saved conversation '+i,mode:'tutor',created_at:new Date(Date.now()-i*1000).toISOString()})),practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
   const avatarUploads=[],avatarRemovals=[],mfaFactors=[],authUpdates=[],signOutScopes=[];
-  let authAal2=false;
+  let authAal2=false, signInCalls=0;
   let authCallback, releaseSnapshot, routeGate = null;
   const snapshotLoads = [];
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
@@ -82,7 +82,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
         getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),
         onAuthStateChange:cb=>{authCallback=cb;},
         signOut:async({scope='local'}={})=>{signOutScopes.push(scope);if(scope!=='others'){authAal2=false;authCallback('SIGNED_OUT',null);}return {data:{},error:null};},
-        signInWithPassword:async()=>({data:{user:{id:uid,email:'student@example.test'},session:{user:{id:uid,email:'student@example.test'}}},error:null}),
+        signInWithPassword:async()=>{signInCalls++;return {data:{user:{id:uid,email:'student@example.test'},session:{user:{id:uid,email:'student@example.test'}}},error:null};},
         updateUser:async attributes=>{authUpdates.push(structuredClone(attributes));return {data:{user:{id:uid,email:'student@example.test'}},error:null};},
         getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:authAal2?'aal2':'aal1',nextLevel:mfaFactors.some(f=>f.status==='verified')?'aal2':'aal1'},error:null}),
         refreshSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}},error:null}),
@@ -404,7 +404,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   loginForm.elements.email.value='student@example.test';
   loginForm.elements.password.value='ExistingPassword!123';
   loginForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
-  await pause();
+  await new Promise(resolve=>setTimeout(resolve,150));
+  assert.equal(signInCalls,1,'The password form should call Supabase sign-in once. UI: '+window.document.body.textContent.slice(0,300));
   assert.ok(window.document.querySelector('.auth-mfa-page'),'Accounts with an authenticator must complete MFA before the app opens. UI: '+window.document.body.textContent.slice(0,500)+'; notice: '+window.document.getElementById('notification').textContent+'; factor: '+JSON.stringify(mfaFactors));
   const loginMfaForm=window.document.querySelector('[data-form="auth-mfa"]');
   loginMfaForm.elements.code.value='123456';
