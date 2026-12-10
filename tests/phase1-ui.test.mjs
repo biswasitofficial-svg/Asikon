@@ -172,7 +172,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   routeGate={route:'profile',promise:new Promise(resolve=>releaseRoute=resolve)};
   await click('[aria-label="Open profile"]');
   assert.ok(window.document.querySelector('.profile-page'),'Destination page should render immediately while its data refreshes');
-  assert.equal(window.document.querySelector('main').inert,false,'Pending route data must not block navigation controls');
+  assert.equal(window.document.querySelector('main').hasAttribute('inert'),false,'Pending route data must not block navigation controls');
   assert.ok(window.document.querySelector('main').getAttribute('aria-busy'),'The destination can indicate a background refresh without blocking interaction');
   assert.doesNotMatch(window.document.body.textContent,/Opening your learning space/,'Navigation must not show a replacement loading screen');
   await go('home');
