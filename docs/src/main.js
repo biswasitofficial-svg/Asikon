@@ -441,16 +441,19 @@ function library() {
   }
   return '<section class="page library-page">' +
     '<section class="library-hero"><div><span class="course-catalog-eyebrow">YOUR PERSONAL LEARNING SPACE</span><h2>My Library</h2><p>Your enrolled courses, personal study paths, saved resources and private documents — all together.</p></div><div class="library-hero-mark" aria-hidden="true">A</div></section>' +
-    '<section class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">COURSE COLLECTION</span><h2>Enrolled courses</h2><p>Open a course to view its details and curriculum.</p></div>' + button("Explore courses", "go", 'data-route="learn"') + '</div>' +
+    '<nav class="library-tabs more-tabs" role="tablist" aria-label="Library sections">' +
+      [['courses','Courses'],['paths','Study paths'],['documents','Documents'],['saved','Saved resources']].map(([value,label]) => '<button type="button" class="library-tab more-tab ' + (value === "courses" ? "active" : "") + '" role="tab" aria-selected="' + (value === "courses") + '" data-action="library-tab" data-value="' + value + '">' + label + '</button>').join("") +
+    '</nav>' +
+    '<section id="library-courses" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">COURSE COLLECTION</span><h2>Enrolled courses</h2><p>Open a course to view its details and curriculum.</p></div>' + button("Explore courses", "go", 'data-route="learn"') + '</div>' +
       renderLibraryCourses(data, { locale: catalogLocale }, esc) + '</section>' +
-    '<section class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">YOUR OWN STUDY PATHS</span><h2>Personal learning paths</h2><p>Custom courses and topics you have created for yourself.</p></div></div>' +
+    '<section id="library-paths" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">YOUR OWN STUDY PATHS</span><h2>Personal learning paths</h2><p>Custom courses and topics you have created for yourself.</p></div></div>' +
       (personalCourses || '<div class="library-empty-state"><strong>No personal learning paths yet</strong><p>Create a private course to organize your own subjects and topics.</p></div>') +
       '<div class="library-builder-grid"><details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a course</strong><small>Create a private custom learning path</small></span></summary><form class="stack" data-form="course">' + field("Course title", "title", "", "text", 'required maxlength="120"') + '<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Create course</button></form></details>' +
       '<details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a topic</strong><small>Add a subject inside one of your courses</small></span></summary><form class="stack" data-form="topic"><label>Course<select name="course_id" required>' + courseOptions() + '</select></label>' + field("Topic title", "title", "", "text", 'required maxlength="120"') + '<label>Available practice<select name="practice_key"><option value="">Custom topic — discuss and take notes</option>' + practiceOptions() + '</select></label><button class="primary" ' + ((data.courses || []).length ? "" : "disabled") + '>Save topic</button></form></details></div></section>' +
-    '<section class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">PRIVATE FILES</span><h2>My documents</h2><p>' + resources.length + ' private files</p></div></div>' +
+    '<section id="library-documents" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">PRIVATE FILES</span><h2>My documents</h2><p>' + resources.length + ' private files</p></div></div>' +
       '<form class="card stack glass-card library-upload-form" data-form="resource-upload"><h3>Add a document</h3><label>Document title<input name="title" required maxlength="180" placeholder="e.g. Chapter 4 — Study Notes"></label><label>Description<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Choose a file<input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png"></label><p class="small">Private upload · Maximum 20 MB</p><button class="primary">Upload document</button></form>' +
       '<div class="learn-resource-grid">' + (resources.map((item) => '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">' + icon("file-text") + '</div><h3>' + esc(item.title) + '</h3><p>' + esc(item.description || item.file_name || "Private document") + '</p><div class="learn-resource-actions">' + button("Open", "open-library-file", 'data-id="' + item.id + '"') + button("Delete", "delete-library-file", 'data-id="' + item.id + '"') + '</div></article>').join("") || empty("Your uploaded documents will appear here.")) + '</div></section>' +
-    '<section class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">BOOKMARKS</span><h2>Saved resources</h2><p>Useful links saved from Explore.</p></div></div>' +
+    '<section id="library-saved" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">BOOKMARKS</span><h2>Saved resources</h2><p>Useful links saved from Explore.</p></div></div>' +
       '<div class="learn-resource-grid">' + (saved.map((item) => '<article class="learn-resource-card glass-card"><h3>' + esc(item.title) + '</h3><p>' + esc(item.source_url) + '</p><div class="learn-resource-actions">' + button("Remove", "unsave-resource", 'data-key="' + esc(item.resource_key) + '"') + '<a href="' + esc(item.source_url) + '" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>').join("") || empty("Save useful resources from Explore to see them here.")) + '</div></section>' +
     '</section>';
 }
@@ -1386,6 +1389,17 @@ root.addEventListener("click", (event) => {
       else if (kind === "topic") { learnTab = "courses"; selectedTopic = node.dataset.id; navigate("learn"); }
       else if (kind === "task") { dashboardTab = "planning"; navigate("dashboard"); }
       else if (kind === "note") { learnTab = "notes"; navigate("learn"); }
+      return;
+    }
+    if (action === "library-tab") {
+      const value = node.dataset.value;
+      const target = document.getElementById("library-" + value);
+      if (target) target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      root.querySelectorAll(".library-tab").forEach(tab => {
+        const active = tab.dataset.value === value;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
       return;
     }
     if (action === "more-tab") {
