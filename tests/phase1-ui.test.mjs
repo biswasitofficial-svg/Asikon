@@ -52,7 +52,7 @@ test('only a trusted Supabase admin claim receives technical diagnostics',async(
     connect:async()=>true,
     checked:result=>result.data,
     snapshot:async()=>{throw new Error('database connection refused');},
-    client:{auth:{getSession:async()=>({data:{session:{user:{id:'admin-a',email:'admin@example.test',app_metadata:{asikon_admin:true}}}}}),onAuthStateChange:()=>{}}}
+    client:{auth:{getSession:async()=>({data:{session:{user:{id:'admin-a',email:'admin@example.test',app_metadata:{asikon_admin:true}}}}}),getUser:async()=>({data:{user:{id:'admin-a',app_metadata:{asikon_admin:true}}},error:null}),onAuthStateChange:()=>{}}}
   };
   window.eval(bundle.outputFiles[0].text);
   await new Promise(resolve=>setTimeout(resolve,50));
