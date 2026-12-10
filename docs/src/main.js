@@ -293,12 +293,17 @@ function shell(content, ready = true) {
   const libraryButton = user && data?.profile && route === "learn"
     ? button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-icon")
     : "";
+  const moreSettingsButton = user && data?.profile && route === "more"
+    ? button(icon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-icon")
+    : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
   const pageTitle = route === "home"
     ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
     : title[route];
   const header = showHeader
-    ? '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
+    ? route === "more"
+      ? '<header class="topbar more-topbar"><div class="topbar-leading">' + profileButton + '</div><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + moreSettingsButton + '</div></header>'
+      : '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + '">' +
     header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
