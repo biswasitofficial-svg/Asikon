@@ -1,6 +1,6 @@
 # Asikon course catalog — Phase 0 audit and Phase 1 foundation
 
-**Status:** Phase 1 implementation prepared on feat/learning-course-engine-2026-12-10. No production deployment has been performed.
+**Status:** Phase 1 database foundation and bilingual category seed are applied to the existing Supabase production project. Phase 2 Learning catalog UI is implemented on feat/learning-course-engine-2026-12-10; production deployment is pending PR #30 merge and Cloudflare production verification.
 
 ## Existing architecture and integration points
 
@@ -13,7 +13,7 @@
 
 ## Phase 1 schema
 
-Migration: supabase/migrations/20261210025955_asikon_course_catalog_foundation.sql
+Migration: supabase/migrations/20261210045853_asikon_course_catalog_foundation.sql
 
 | Area | New tables |
 |---|---|
@@ -39,7 +39,7 @@ No course, category, instructor, resource, rating or learner sample content is f
 - A separate idempotent category seed migration adds the 12 requested bilingual CS & Technology categories only. It does not create placeholder courses, prices, instructors, resources or student records.
 - Automated UI regression tests cover category navigation, bilingual course detail/curriculum/resources, migration-pending fallback, and preservation of personal courses.
 
-**Release boundary:** Phase 2 UI is implemented in this feature branch. The category seed and catalog schema migrations have not been applied to the shared Supabase project. The existing production URL remains on `main`; use the branch Preview URL to review this UI. A course can appear in the catalog only after an authorized instructor/admin creates and publishes it.
+**Release boundary:** Phase 2 UI is implemented in this feature branch. The catalog schema and 12-category bilingual seed are applied to the existing shared Supabase project. The existing production URL remains on `main` until PR #30 is merged. The catalog currently contains 12 categories and zero published catalog courses; real courses must be authored and published by an authorized admin/instructor before course cards appear.
 
 ## RLS permission matrix
 
@@ -62,7 +62,7 @@ All catalog and curriculum tables have RLS enabled. Role assignment is database-
 
 ## Compatibility and migration risks
 
-- The migration is additive. It does not rename, drop, truncate, or alter asikon_courses, asikon_topics, asikon_resources, profiles, messages, attempts, check-ins, storage buckets, or other applications' tables.
+- The migration is additive. It does not rename, drop, truncate, or alter asikon_courses, asikon_topics, asikon_resources, profiles, messages, attempts, check-ins, storage buckets, or other applications' tables. The existing owner's verified account was granted the initial admin role through a one-time privileged bootstrap; no account identifier is stored in this repository.
 - Public catalog tables use distinct asikon_platform_* / asikon_course_* names to avoid collision with personal study records.
 - Course ownership is assigned automatically when an instructor creates a draft. Course staff access is scoped by asikon_course_instructors.
 - Instructors cannot publish their own courses or resources. Admin publication is required.
