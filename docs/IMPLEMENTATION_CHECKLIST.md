@@ -4,9 +4,11 @@
 - [x] Phase 1 additive schema prepared for categories/subcategories, platform roles, public courses, bilingual localizations, curriculum hierarchy, curated resources, and audit records.
 - [x] RLS permission matrix and compatibility/security regression test added.
 - [x] New-branch PostgreSQL/PGlite and full GitHub CI results verified (runs 197, 198 and 201; latest run 201 passed database 6/6 (course tests 2/2), UI 19/19, Worker runtime 7/7, startup 2/2 and build verification).
-- [ ] Apply the additive migration to an approved Supabase development database; production schema remains unchanged.
-- [ ] Verify an actual hosted Cloudflare Preview deployment; GitHub build and Worker runtime tests alone do not prove this.
-- [ ] Phase 2 Learning Course Catalog UI, category navigation, search/filter and course details.
+- [ ] Complete a real mobile-browser smoke test of the hosted Cloudflare Preview; Worker deployment status is not a substitute for this test.
+- [x] Phase 2 Learning Course Catalog UI, category navigation, search/filter, bilingual course detail and curriculum/resource views implemented on the feature branch.
+- [x] Seed migration prepared for 12 bilingual CS & Technology categories; no placeholder courses are seeded.
+- [ ] Apply Phase 1 and category-seed migrations to an approved Supabase development database; production schema remains unchanged.
+- [ ] Review the latest hosted Cloudflare branch Preview on a real mobile browser; do not use the `asikon.asikon.workers.dev` production URL for this check.
 - [ ] Phase 3 student mobile Add Course and private custom courses/resources.
 - [ ] Phases 4–10 roadmap, mentorship, assessments/projects, certificates, enrollment, catalog population and release QA.
 
