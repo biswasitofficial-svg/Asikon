@@ -76,10 +76,92 @@
     {
       "slug": "android-development-with-kotlin",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-kotlin-stack",
+            "title": "Kotlin Basic Concepts Bangla — Stack Learner",
+            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Kotlin+Basic+Concepts+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 3,
+            "topic": "Kotlin syntax and basics",
+            "roadmap_order": 1,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; exact playlist URL not confirmed.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-android-anisul",
+            "title": "Android Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/@anisul-islam",
+            "type": "video-channel",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Android development video resources; confirm Kotlin-specific episodes before recommendation",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Channel contains an Android development series; not verified as Kotlin-only.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-kotlin-tour",
+            "title": "Kotlin Tour",
+            "url": "https://kotlinlang.org/docs/kotlin-tour-welcome.html",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Kotlin language introduction with practice",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-kotlin",
+            "title": "Android Developers — Develop Android apps with Kotlin",
+            "url": "https://developer.android.com/kotlin",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Android Kotlin guidance, coroutines and platform APIs",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-compose",
+            "title": "Android Developers — Jetpack Compose",
+            "url": "https://developer.android.com/develop/ui/compose",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Modern Android UI development with Compose",
+            "roadmap_order": 3,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/android-development-with-kotlin/বাংলা",
         "en": "Courses/android-development-with-kotlin/English"
@@ -318,10 +400,92 @@
     {
       "slug": "android-development-with-java",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-android-java-anisul",
+            "title": "Android Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/@anisul-islam",
+            "type": "video-channel",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Android development series; verify Java-specific lessons and Android Studio version",
+            "roadmap_order": 1,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Channel page references a dedicated Android development series.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-java-anisul-android",
+            "title": "Java Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3oAZUB2QXR-dZac0c9HNyRa",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Java language prerequisite for Java-based Android development",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-android-java",
+            "title": "Android Developers — Java language resources",
+            "url": "https://developer.android.com/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Android developer documentation; Java remains supported but Kotlin is preferred for new apps",
+            "roadmap_order": 1,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "Use only Java-relevant guides; current Android docs primarily emphasize Kotlin.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-java-dev-android",
+            "title": "dev.java — Learn Java",
+            "url": "https://dev.java/learn/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Java prerequisites and language fundamentals",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-studio",
+            "title": "Android Studio User Guide",
+            "url": "https://developer.android.com/studio/intro",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Android Studio setup and IDE workflow",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/android-development-with-java/বাংলা",
         "en": "Courses/android-development-with-java/English"
@@ -1034,10 +1198,108 @@
     {
       "slug": "react-js",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-react-lws",
+            "title": "React JS Tutorial Bangla Series for Beginners — Learn with Sumit",
+            "url": "https://www.youtube.com/playlist?list=PLHiZ4m8vCp9M6HVQv7a36cp8LKzyHIePr",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "React components, props, state, hooks and project-based learning",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-react-stack",
+            "title": "React Core Features — Stack Learner",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBANld2gDEE6_0G886zavUs",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "React fundamentals and core features",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-react-advanced",
+            "title": "React Advanced Features — Stack Learner",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBaeF3qUyvr2AxoXGwDd5cx",
+            "type": "video",
+            "language": "bn",
+            "level": "intermediate-advanced",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Advanced React features and patterns",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-react-learn",
+            "title": "React Official Learn",
+            "url": "https://react.dev/learn",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official React concepts, components, state and hooks",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-react-freecodecamp",
+            "title": "freeCodeCamp React learning resources",
+            "url": "https://www.freecodecamp.org/news/tag/react/",
+            "type": "articles-projects",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "React tutorials and project-based articles",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-react-scrimba",
+            "title": "Scrimba Learn React",
+            "url": "https://scrimba.com/learn/learnreact",
+            "type": "interactive-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "freemium",
+            "quality_score": 4,
+            "topic": "Interactive React course; check free lesson boundaries",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/react-js/বাংলা",
         "en": "Courses/react-js/English"
@@ -1142,10 +1404,108 @@
     {
       "slug": "java-programming",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-java-anisul",
+            "title": "Java Bangla Tutorials — Core Java & Complete OOP (Anisul Islam)",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3oAZUB2QXR-dZac0c9HNyRa",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Java syntax, OOP, classes, inheritance and core programming",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-java-time-training",
+            "title": "Java Bangla Tutorial for Beginners — Time & Training",
+            "url": "https://youtube.com/playlist?list=PL82MewGFQkx1jjozz7I98Yjanw8n6p9HP",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Java basics and beginner programming",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-java-book",
+            "title": "জাভা প্রোগ্রামিং — howtocode.dev",
+            "url": "http://java.howtocode.dev",
+            "type": "book",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Bangla Java reading material; confirm current availability and reuse licence",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "Read online; do not re-upload without licence confirmation.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-java-dev",
+            "title": "dev.java — Learn Java",
+            "url": "https://dev.java/learn/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Java learning path, language basics and tools",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-java-mooc",
+            "title": "University of Helsinki Java Programming MOOC",
+            "url": "https://java-programming.mooc.fi/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Structured Java course with practical exercises",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-java-oracle",
+            "title": "Oracle Java Tutorials",
+            "url": "https://docs.oracle.com/javase/tutorial/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Java language and platform reference; some sections reflect older Java versions",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/java-programming/বাংলা",
         "en": "Courses/java-programming/English"
@@ -1286,10 +1646,108 @@
     {
       "slug": "javascript-programming",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-js-lws",
+            "title": "JavaScript for Beginners — Learn with Sumit",
+            "url": "https://learnwithsumit.com/",
+            "type": "website-video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Beginner JavaScript series and foundational concepts",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Official Learn with Sumit site lists this as a completely free series.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-js-modern",
+            "title": "Modern JavaScript ES6+ Bangla Tutorial — Learn with Sumit",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVAu_dWUVFbscqZdTzE8t6Z1",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "ES6+, modern syntax, functions, arrays and asynchronous JS",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-js-anisul",
+            "title": "JavaScript Bangla Tutorial Course — Anisul Islam",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3qzryglMjcyEktz4q7ySunX",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "JavaScript fundamentals and DOM",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-js-mdn",
+            "title": "MDN JavaScript Guide",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "JavaScript language guide and reference",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-js-info",
+            "title": "The Modern JavaScript Tutorial",
+            "url": "https://javascript.info/",
+            "type": "course-documentation",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Structured modern JavaScript lessons and exercises",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-js-freecodecamp",
+            "title": "freeCodeCamp JavaScript Algorithms and Data Structures",
+            "url": "https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures-v8/",
+            "type": "course-practice",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Hands-on JavaScript exercises and projects",
+            "roadmap_order": 3,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/javascript-programming/বাংলা",
         "en": "Courses/javascript-programming/English"
@@ -1992,6 +2450,6 @@
       }
     }
   ],
-  "research_batch": 1,
+  "research_batch": 2,
   "last_research_update": "2026-12-10"
 }
