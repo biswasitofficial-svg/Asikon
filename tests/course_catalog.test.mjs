@@ -4,11 +4,15 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "../docs/node_modules/@electric-sql/pglite/dist/index.js";
 
 const migration = await readFile(
-  new URL("../supabase/migrations/20261210025955_asikon_course_catalog_foundation.sql", import.meta.url),
+  new URL("../supabase/migrations/20261210045853_asikon_course_catalog_foundation.sql", import.meta.url),
   "utf8",
 );
 const categorySeed = await readFile(
-  new URL("../supabase/migrations/20261210040000_asikon_course_catalog_seed_categories.sql", import.meta.url),
+  new URL("../supabase/migrations/20261210045856_asikon_course_catalog_seed_categories.sql", import.meta.url),
+  "utf8",
+);
+const privateHelpers = await readFile(
+  new URL("../supabase/migrations/20261210050304_asikon_course_helper_functions_private.sql", import.meta.url),
   "utf8",
 );
 
@@ -45,6 +49,7 @@ async function fixture() {
     "insert into public.asikon_teachers(user_id,display_name,verified) values ('" + ids.instructor + "','Verified Instructor',true);",
   ].join("\n"));
   await db.exec(migration);
+  await db.exec(privateHelpers);
   return db;
 }
 
@@ -73,6 +78,16 @@ test("course catalog foundation is additive and preserves legacy personal course
     role: "instructor",
     grant_source: "verified_teacher_import",
   }]);
+  const publicHelpers = await db.query(
+    "select p.proname,p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('asikon_has_platform_role','asikon_can_view_course','asikon_can_manage_course','asikon_can_edit_course') order by p.proname"
+  );
+  assert.equal(publicHelpers.rows.length, 4);
+  assert.ok(publicHelpers.rows.every((row) => row.prosecdef === false), "public RPC wrappers must not run as SECURITY DEFINER");
+  const privateHelpers = await db.query(
+    "select p.proname,p.prosecdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='asikon_private' and p.proname in ('has_platform_role','can_view_course','can_manage_course','can_edit_course') order by p.proname"
+  );
+  assert.equal(privateHelpers.rows.length, 4);
+  assert.ok(privateHelpers.rows.every((row) => row.prosecdef === true), "authorization lookups run in the non-exposed helper schema");
   const newTables = await db.query(
     "select count(*)::integer as total from information_schema.tables where table_schema='public' and table_name like 'asikon_course_%'"
   );
