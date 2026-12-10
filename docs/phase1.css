@@ -5821,3 +5821,45 @@ body { color: var(--ink); }
 #app-root .learning-page .course-price-row del { font-size:.54rem; }
 #app-root .learning-page .course-price-coming { font-size:.57rem; }
 #app-root .learning-page .course-open-button { flex:0 0 auto;min-width:48px;min-height:32px;padding:0 9px;justify-content:center;font-size:.64rem;font-weight:850; }
+
+
+/* Library section navigation mirrors the More page pill-tab system. */
+#app-root .library-page .library-tabs {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  overflow-x:auto;
+  padding:5px;
+  border:1px solid #242424;
+  border-radius:18px;
+  background:#090909!important;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+#app-root .library-page .library-tabs::-webkit-scrollbar { display:none; }
+#app-root .library-page .library-tab {
+  flex:0 0 auto;
+  min-height:42px;
+  padding:0 15px;
+  border:1px solid transparent!important;
+  border-radius:14px!important;
+  color:#aaa!important;
+  background:transparent!important;
+  white-space:nowrap;
+  font-size:.72rem;
+  font-weight:650;
+}
+#app-root .library-page .library-tab.active {
+  color:#fff!important;
+  background:#303030!important;
+  border-color:#414141!important;
+}
+#app-root .library-page .library-section { scroll-margin-top:18px; }
+#app-root .library-page .library-tabs { position:sticky;top:8px;z-index:5; }
+@media(max-width:430px) {
+  #app-root .library-page { gap:14px!important; }
+  #app-root .library-page .library-tabs { gap:5px;padding:4px;border-radius:16px; }
+  #app-root .library-page .library-tab { min-height:40px;padding:0 13px;border-radius:13px!important;font-size:.68rem; }
+}
