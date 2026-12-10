@@ -158,11 +158,9 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
     /violates check constraint/i,
   );
 
-  await q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]);
-  assert.equal(
-    (await q("select status from public.asikon_platform_courses where id=$1", [ids.course])).rows[0].status,
-    "planned",
-    "RLS should silently leave a student's unauthorized update unchanged.",
+  await assert.rejects(
+    q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
+    /row-level security/i,
   );
   await assert.rejects(
     q("update public.asikon_learning_resources set status='published' where id=$1", [ids.resource]),
@@ -221,9 +219,11 @@ test("planned public courses are visible to students but only admins can publish
   await asUser(db, ids.student);
   assert.equal((await q("select * from public.asikon_platform_courses where id=$1", [ids.course])).rows.length, 1);
   assert.equal((await q("select * from public.asikon_course_localizations where course_id=$1", [ids.course])).rows.length, 2);
-  await assert.rejects(
-    q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
-    /row-level security/i,
+  await q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]);
+  assert.equal(
+    (await q("select status from public.asikon_platform_courses where id=$1", [ids.course])).rows[0].status,
+    "planned",
+    "RLS should silently leave a student's unauthorized update unchanged.",
   );
   await asUser(db, ids.admin);
   await q("update public.asikon_platform_courses set status='published',published_at=now() where id=$1", [ids.course]);
