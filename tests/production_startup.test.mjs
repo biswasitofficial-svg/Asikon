@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 const html=await readFile(new URL('../docs/dist/index.html',import.meta.url),'utf8');
 const bundle=await readFile(new URL('../docs/dist/phase1.js',import.meta.url),'utf8');
-for(const offline of [false,true]) test('unmodified production bundle renders '+(offline?'reconnection screen':'signed-out form'),async(t)=>{
+for(const offline of [false,true]) test('unmodified production bundle renders '+(offline?'silent offline shell':'signed-out form'),async(t)=>{
  const dom=new JSDOM(html,{url:'https://asikon.test/',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
  const w=dom.window,errors=[],ready=[];w.scrollTo=()=>{};
  w.addEventListener('error',e=>errors.push(e.message));
@@ -16,6 +16,12 @@ for(const offline of [false,true]) test('unmodified production bundle renders '+
  }});
  w.eval(bundle);await new Promise(resolve=>setTimeout(resolve,100));
  assert.deepEqual(errors,[]);const text=w.document.getElementById('app-root').textContent;
- assert.match(text,offline?/Let’s reconnect/:/Welcome back/);
- assert.ok(ready.length>0);assert.ok(ready.every(text=>!text.includes('Opening your study space…')),'Readiness must follow completed rendering');
+ if(offline) {
+  assert.equal(text,'','Offline startup must not show a user-facing technical error');
+  assert.equal(ready.length,0);
+ } else {
+  assert.match(text,/Welcome back/);
+  assert.ok(ready.length>0);
+  assert.ok(ready.every(text=>!text.includes('Opening your study space…')));
+ }
 });
