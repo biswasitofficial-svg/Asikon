@@ -10,7 +10,7 @@ const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta
   }
 }]});
 
-test('stalled cloud loading shows Retry and sign-out clears a pending load', async(t)=>{
+test('startup remains visually quiet on cloud errors and sign-out clears a pending load', async(t)=>{
   for (const signOutDuringLoad of [false,true]) {
     const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
     t.after(()=>dom.window.close());
@@ -27,19 +27,39 @@ test('stalled cloud loading shows Retry and sign-out clears a pending load', asy
     };
     window.eval(bundle.outputFiles[0].text);
     await new Promise(resolve=>setTimeout(resolve,10));
-    assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
+    assert.doesNotMatch(window.document.getElementById('app-root').textContent,/Loading your learning record|Opening your study space/);
     if(signOutDuringLoad) {
       authCallback('SIGNED_OUT',null);
       assert.match(window.document.body.textContent,/Welcome back/);
       release({profile:null});
     }
     await new Promise(resolve=>setTimeout(resolve,50));
-    assert.ok(window.document.getElementById('app-root').textContent.trim());
-    assert.match(window.document.body.textContent,signOutDuringLoad?/Welcome back/:/Retry loading/);
+    if(signOutDuringLoad) assert.match(window.document.body.textContent,/Welcome back/);
+    else {
+      assert.doesNotMatch(window.document.body.textContent,/Retry loading|Let’s reconnect|temporarily unavailable/);
+      assert.equal(window.document.querySelector('#asikon-admin-diagnostics'),null,'Technical errors must not be shown to student accounts');
+    }
     assert.doesNotMatch(window.document.body.textContent,/private@example.test/);
   }
 });
 
+
+test('only a trusted Supabase admin claim receives technical diagnostics',async(t)=>{
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const window=dom.window;window.scrollTo=()=>{};
+  window.testCloud={
+    connect:async()=>true,
+    checked:result=>result.data,
+    snapshot:async()=>{throw new Error('database connection refused');},
+    client:{auth:{getSession:async()=>({data:{session:{user:{id:'admin-a',email:'admin@example.test',app_metadata:{asikon_admin:true}}}}}),onAuthStateChange:()=>{}}}
+  };
+  window.eval(bundle.outputFiles[0].text);
+  await new Promise(resolve=>setTimeout(resolve,50));
+  const dialog=window.document.querySelector('#asikon-admin-diagnostics');
+  assert.ok(dialog,'Admin account should receive the diagnostic popup');
+  assert.match(dialog.querySelector('pre').textContent,/database connection refused/);
+});
 test('student can navigate, practise, resume check-in and sign out without private content remaining',{timeout:60000},async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(() => dom.window.close());
@@ -100,7 +120,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
     if(route==='more'){if(window.document.querySelector('#nav-more'))await click('#nav-more');return;}
   };
   await pause();
-  assert.match(window.document.getElementById('app-root').textContent,/Loading your learning record/);
+  assert.doesNotMatch(window.document.getElementById('app-root').textContent,/Loading your learning record|Opening your study space/);
   releaseSnapshot();
   await pause();
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
@@ -151,7 +171,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   let releaseRoute;
   routeGate={route:'profile',promise:new Promise(resolve=>releaseRoute=resolve)};
   await click('[aria-label="Open profile"]');
-  assert.ok(window.document.querySelector('.home-overview'),'Previous page must remain while the next route loads');
+  assert.ok(window.document.querySelector('.profile-page'),'Destination page should render immediately while its data refreshes');
+  assert.equal(window.document.querySelector('main').inert,false,'Pending route data must not block navigation controls');
+  assert.ok(window.document.querySelector('main').getAttribute('aria-busy'),'The destination can indicate a background refresh without blocking interaction');
   assert.doesNotMatch(window.document.body.textContent,/Opening your learning space/,'Navigation must not show a replacement loading screen');
   await go('home');
   releaseRoute();routeGate=null;await pause();
