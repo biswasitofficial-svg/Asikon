@@ -49,7 +49,7 @@ export async function allRows(table) {
     if (page.length < 500) return rows;
   }
 }
-const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources","course_enrollments"];
+const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
 const courseCatalogTables = [
   ["course_categories", "sort_order"],
   ["course_category_localizations", null],
