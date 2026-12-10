@@ -7,6 +7,10 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261210025955_asikon_course_catalog_foundation.sql", import.meta.url),
   "utf8",
 );
+const categorySeed = await readFile(
+  new URL("../supabase/migrations/20261210040000_asikon_course_catalog_seed_categories.sql", import.meta.url),
+  "utf8",
+);
 
 const ids = {
   student: "11111111-1111-4111-8111-111111111111",
@@ -174,5 +178,30 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
 
   await asUser(db, ids.admin);
   assert.ok((await q("select * from public.asikon_course_audit_log")).rows.length >= 2);
+  await db.close();
+});
+
+
+test("initial CS and Technology categories are seeded bilingually and idempotently", async () => {
+  const db = await fixture();
+  await db.exec(categorySeed);
+  await db.exec(categorySeed);
+  const categories = await db.query(
+    "select count(*)::integer as total from public.asikon_course_categories where is_active"
+  );
+  const localizations = await db.query(
+    "select locale,count(*)::integer as total from public.asikon_course_category_localizations group by locale order by locale"
+  );
+  assert.equal(categories.rows[0].total, 12);
+  assert.deepEqual(localizations.rows, [
+    { locale: "bn", total: 12 },
+    { locale: "en", total: 12 },
+  ]);
+  const programming = await db.query(
+    "select l.title from public.asikon_course_category_localizations l join public.asikon_course_categories c on c.id=l.category_id where c.slug='programming' and l.locale='bn'"
+  );
+  assert.equal(programming.rows[0].title, "প্রোগ্রামিং");
+  const courses = await db.query("select count(*)::integer as total from public.asikon_platform_courses");
+  assert.equal(courses.rows[0].total, 0, "Do not seed placeholder or unreviewed course records.");
   await db.close();
 });
