@@ -136,10 +136,16 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.ok(window.document.querySelector(".course-catalog-heading"));
   assert.match(window.document.querySelector(".course-catalog-heading").textContent, /Find your next skill/);
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 1);
+  const courseCard = window.document.querySelector(".course-catalog-card");
   assert.equal(window.document.querySelectorAll(".course-cover img").length, 1);
   assert.match(window.document.body.textContent, /4\.8/);
   assert.match(window.document.body.textContent, /Free/);
   assert.ok(window.document.querySelector(".course-rating"));
+  assert.equal(courseCard.querySelectorAll(".course-rating-star").length, 1);
+  assert.equal(courseCard.querySelectorAll("button").length, 1);
+  assert.match(courseCard.querySelector("button").textContent, /Go/);
+  assert.equal(courseCard.querySelector(".course-card-body > p"), null);
+  assert.equal(courseCard.querySelector(".course-card-body h3").style.webkitLineClamp, ""); 
   assert.ok(window.document.querySelector(".course-price-row"));
   assert.equal(window.document.querySelector(".course-view-tabs"), null);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
@@ -255,6 +261,8 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.match(plannedCard.textContent, /React\.js/);
   assert.match(plannedCard.textContent, /Coming soon/);
   assert.equal(plannedCard.querySelector('[data-action="enroll-course"]'), null);
+  assert.equal(plannedCard.querySelectorAll("button").length, 1);
+  assert.match(plannedCard.querySelector("button").textContent, /Go/);
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
