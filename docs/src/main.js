@@ -409,12 +409,12 @@ function courseExperience() {
   }, esc);
 }
 function learn(){
- const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["practice","Practice"],["revision","Revision"],["notes","Notes"]];
+ const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"]];
  const saved=data.saved_resources||[],resources=data.resources||[];
  let content="";
  if(learnTab==="for-you"){
   content='<section class="learn-promo glass-card"><div class="learn-promo-copy"><span class="learn-kicker">YOUR LEARNING JOURNEY</span><h2>Learn smarter.<br><em>Grow every day.</em></h2><p>Your courses, practice and research resources — all in one calm space.</p><div class="learn-promo-actions">'+button("Continue learning","learn-tab",'data-value="courses"',"primary")+button("Ask AI tutor","learn-ai")+'</div></div><div class="learn-promo-art" aria-hidden="true"><span class="learn-orbit orbit-one"></span><span class="learn-orbit orbit-two"></span><span class="learn-orbit orbit-three"></span><span class="learn-art-core">A</span></div></section>'+
-  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","notebook"],["Practice","practice","check-circle"],["Revision","revision","arrow-counter-clockwise"],["My Notes","notes","pencil-simple"],["Explore","explore","chart-line"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="learn-tab" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
+  '<div class="learn-icon-rail" aria-label="Learning shortcuts">'+[["Courses","courses","notebook"],["Practice","practice","check-circle"],["Revision","revision","arrow-counter-clockwise"],["My Notes","notes","pencil-simple"],["Explore","explore","chart-line"]].map(([label,value,glyph])=>'<button type="button" class="learn-shortcut" data-action="open-library-section" data-value="'+value+'"><span>'+icon(glyph)+'</span><small>'+label+'</small></button>').join("")+'</div>'+
   '<div class="learn-heading"><div><h2>Pick up where you left off</h2><p>Your courses and current topics</p></div>'+button("See all","learn-tab",'data-value="courses"')+'</div>'+
   (data.courses.length?'<div class="learn-course-rail">'+data.courses.map(c=>'<article class="learn-course-card glass-card"><span class="learn-course-label">YOUR COURSE</span><h3>'+esc(c.title)+'</h3><p>'+data.topics.filter(t=>t.course_id===c.id).length+' learning topics</p>'+data.topics.filter(t=>t.course_id===c.id).slice(0,2).map(t=>'<div class="learn-topic-row"><span>'+esc(t.title)+'</span>'+button("Open","topic",'data-id="'+t.id+'"')+'</div>').join("")+'</article>').join("")+'</div>':empty("Add a course to build your personal learning path."))+
   '<div class="learn-heading"><div><h2>Discover something new</h2><p>Open resources selected for independent learning</p></div>'+button("Explore","learn-tab",'data-value="explore"')+'</div><div class="learn-resource-rail">'+OPEN_RESOURCES.slice(0,4).map(r=>learnResourceCard(r,saved.some(s=>s.resource_key===r.key))).join("")+'</div>';
@@ -442,10 +442,15 @@ function library() {
   return '<section class="page library-page">' +
     '<section class="library-hero"><div><span class="course-catalog-eyebrow">YOUR PERSONAL LEARNING SPACE</span><h2>My Library</h2><p>Your enrolled courses, personal study paths, saved resources and private documents — all together.</p></div><div class="library-hero-mark" aria-hidden="true">A</div></section>' +
     '<nav class="library-tabs more-tabs" role="tablist" aria-label="Library sections">' +
-      [['courses','Courses'],['paths','Study paths'],['documents','Documents'],['saved','Saved resources']].map(([value,label]) => '<button type="button" class="library-tab more-tab ' + (value === "courses" ? "active" : "") + '" role="tab" aria-selected="' + (value === "courses") + '" data-action="library-tab" data-value="' + value + '">' + label + '</button>').join("") +
+      [['courses','Courses'],['practice','Practice'],['revision','Revision'],['notes','Notes'],['paths','Study paths'],['documents','Documents'],['saved','Saved resources']].map(([value,label]) => '<button type="button" class="library-tab more-tab ' + (value === "courses" ? "active" : "") + '" role="tab" aria-selected="' + (value === "courses") + '" data-action="library-tab" data-value="' + value + '">' + label + '</button>').join("") +
     '</nav>' +
     '<section id="library-courses" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">COURSE COLLECTION</span><h2>Enrolled courses</h2><p>Open a course to view its details and curriculum.</p></div>' + button("Explore courses", "go", 'data-route="learn"') + '</div>' +
       renderLibraryCourses(data, { locale: catalogLocale }, esc) + '</section>' +
+    '<section id="library-practice" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">ACTIVE LEARNING</span><h2>Practice</h2><p>Test your understanding with topic-based questions.</p></div></div>' + practicePanel() + '</section>' +
+    '<section id="library-revision" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">REVISIT & IMPROVE</span><h2>Revision</h2><p>Review questions and topics that need another look.</p></div></div>' + revisionPanel() + '</section>' +
+    '<section id="library-notes" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">YOUR STUDY NOTES</span><h2>Notes</h2><p>Write and revisit your personal learning notes.</p></div></div>' +
+      '<form class="card stack glass-card" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>' + topicOptions() + '</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>' +
+      (data.notes.map(n => card(n.origin === "legacy_demo" ? "Imported demo note" : "Study note", '<p class="preserve">' + esc(n.content) + '</p><p class="small">' + dateLabel(n.created_at) + '</p>')).join("") || empty("Your notes will appear here.")) + '</section>' +
     '<section id="library-paths" class="library-section"><div class="library-section-heading"><div><span class="course-catalog-eyebrow">YOUR OWN STUDY PATHS</span><h2>Personal learning paths</h2><p>Custom courses and topics you have created for yourself.</p></div></div>' +
       (personalCourses || '<div class="library-empty-state"><strong>No personal learning paths yet</strong><p>Create a private course to organize your own subjects and topics.</p></div>') +
       '<div class="library-builder-grid"><details class="card glass-card course-builder"><summary><span class="course-builder-plus">＋</span><span><strong>Add a course</strong><small>Create a private custom learning path</small></span></summary><form class="stack" data-form="course">' + field("Course title", "title", "", "text", 'required maxlength="120"') + '<label>Priority<select name="priority"><option value="1">Normal</option><option value="2">Important</option><option value="3">Exam focus</option></select></label><button class="primary">Create course</button></form></details>' +
@@ -1388,7 +1393,21 @@ root.addEventListener("click", (event) => {
       else if (kind === "course") { learnTab = "courses"; selectedTopic = ""; navigate("learn"); }
       else if (kind === "topic") { learnTab = "courses"; selectedTopic = node.dataset.id; navigate("learn"); }
       else if (kind === "task") { dashboardTab = "planning"; navigate("dashboard"); }
-      else if (kind === "note") { learnTab = "notes"; navigate("learn"); }
+      else if (kind === "note") { navigate("library"); }
+      return;
+    }
+    if (action === "open-library-section") {
+      const value = node.dataset.value;
+      navigate("library");
+      requestAnimationFrame(() => {
+        const target = document.getElementById("library-" + value);
+        target?.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+        root.querySelectorAll(".library-tab").forEach(tab => {
+          const active = tab.dataset.value === value;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+      });
       return;
     }
     if (action === "library-tab") {
