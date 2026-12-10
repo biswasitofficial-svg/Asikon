@@ -55,7 +55,7 @@ const courseCatalogTables = [
   ["course_category_localizations", null],
   ["course_subcategories", "sort_order"],
   ["course_subcategory_localizations", null],
-  ["platform_courses", "created_at"],
+  ["platform_courses", "sort_order"],
   ["course_localizations", null],
   ["course_modules", "sort_order"],
   ["course_module_localizations", null],
@@ -90,7 +90,7 @@ function missingCourseCatalogTable(error) {
 async function loadCourseCatalog(limit = 200) {
   const results = await Promise.all(courseCatalogTables.map(async ([name, order]) => {
     let query = client.from("asikon_" + name).select("*");
-    if (order) query = query.order(order, { ascending: name !== "platform_courses" && name !== "learning_resources" });
+    if (order) query = query.order(order, { ascending: name !== "learning_resources" });
     const pageSize = Math.min(Math.max(limit, 100), 1000);
     return [name, await query.range(0, pageSize - 1)];
   }));
