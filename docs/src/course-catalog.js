@@ -139,7 +139,7 @@ function courseRatingMarkup(course, locale) {
   const count = Number(course.rating_count || 0);
   const average = Number(course.rating_average || 0);
   if (!count) {
-    return '<div class="course-rating" aria-label="' + (locale === "bn" ? "এখনো কোনো রেটিং নেই" : "No ratings yet") + '"><small class="course-rating-new">' + (locale === "bn" ? "নতুন কোর্স" : "New course") + '</small></div>';
+    return '<div class="course-rating" aria-label="' + (locale === "bn" ? "এখনো কোনো রেটিং নেই" : "No ratings yet") + '"><span class="course-rating-star" aria-hidden="true">★</span><strong>—</strong></div>';
   }
   return '<div class="course-rating" aria-label="' + average.toFixed(1) + ' out of 5"><span class="course-rating-star" aria-hidden="true">★</span><strong>' + average.toFixed(1) + '</strong></div>';
 }
