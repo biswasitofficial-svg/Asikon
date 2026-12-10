@@ -186,6 +186,10 @@ test("planned catalog courses appear as Coming soon and do not claim enrollment 
   assert.match(window.document.body.textContent, /React\.js/);
   assert.match(window.document.body.textContent, /Coming soon/);
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 2);
+  assert.equal(
+    window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"] .course-catalog-price').getAttribute("aria-label"),
+    "Coming soon; enrollment is not open",
+  );
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
