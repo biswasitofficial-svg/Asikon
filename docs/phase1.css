@@ -5796,3 +5796,28 @@ body { color: var(--ink); }
   min-width:48px;min-height:32px;padding:0 8px;border-radius:9px;font-size:.65rem;font-weight:800;
 }
 #app-root .learning-page .course-card-enroll { display:none!important; }
+
+
+/* Compact Learning marketplace cards: concise metadata, two-line titles, one Go action. */
+#app-root .learning-page .course-catalog-card { gap:0; }
+#app-root .learning-page .course-catalog-card .course-cover { min-height:0;aspect-ratio:16/9; }
+#app-root .learning-page .course-catalog-card .course-cover-level,
+#app-root .learning-page .course-catalog-card .course-cover-status { top:6px;padding:3px 6px;font-size:.5rem; }
+#app-root .learning-page .course-card-body { gap:6px;padding:9px; }
+#app-root .learning-page .course-card-category { font-size:.52rem;line-height:1.2;letter-spacing:.07em; }
+#app-root .learning-page .course-catalog-card h3 {
+  display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  min-height:2.25em;font-size:clamp(.72rem,2.5vw,.86rem);line-height:1.12;letter-spacing:-.02em;
+}
+#app-root .learning-page .course-rating { min-height:14px;gap:3px; }
+#app-root .learning-page .course-rating-star { color:#f1c66f;font-size:.68rem;line-height:1; }
+#app-root .learning-page .course-rating strong { font-size:.64rem;line-height:1; }
+#app-root .learning-page .course-rating-new { font-size:.55rem; }
+#app-root .learning-page .course-catalog-meta { display:flex;flex-wrap:wrap;gap:4px; }
+#app-root .learning-page .course-catalog-meta span { padding:3px 5px;font-size:.5rem;line-height:1.1; }
+#app-root .learning-page .course-card-footer { gap:5px;padding-top:6px; }
+#app-root .learning-page .course-price-row { gap:3px; }
+#app-root .learning-page .course-price-row strong { font-size:clamp(.65rem,2.4vw,.78rem); }
+#app-root .learning-page .course-price-row del { font-size:.54rem; }
+#app-root .learning-page .course-price-coming { font-size:.57rem; }
+#app-root .learning-page .course-open-button { flex:0 0 auto;min-width:48px;min-height:32px;padding:0 9px;justify-content:center;font-size:.64rem;font-weight:850; }
