@@ -15,6 +15,14 @@ const privateHelpers = await readFile(
   new URL("../supabase/migrations/20261210050304_asikon_course_helper_functions_private.sql", import.meta.url),
   "utf8",
 );
+const plannedStatus = await readFile(
+  new URL("../supabase/migrations/20261210051135_asikon_course_catalog_planned_status.sql", import.meta.url),
+  "utf8",
+);
+const plannedCourseSeed = await readFile(
+  new URL("../supabase/migrations/20261210051236_asikon_course_catalog_seed_planned_courses.sql", import.meta.url),
+  "utf8",
+);
 
 const ids = {
   student: "11111111-1111-4111-8111-111111111111",
@@ -50,6 +58,7 @@ async function fixture() {
   ].join("\n"));
   await db.exec(migration);
   await db.exec(privateHelpers);
+  await db.exec(plannedStatus);
   return db;
 }
 
@@ -197,6 +206,30 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
 });
 
 
+
+test("planned public courses are visible to students but only admins can publish them", async () => {
+  const db = await fixture();
+  const q = (sql, args = []) => db.query(sql, args);
+  await db.exec(
+    "insert into public.asikon_platform_roles(user_id,role,grant_source) values ('" + ids.admin + "','admin','system');" +
+    "insert into public.asikon_course_categories(id,slug,is_active) values ('" + ids.category + "','programming',true);" +
+    "insert into public.asikon_platform_courses(id,slug,category_id,owner_id,level,language_mode,status,visibility,sort_order) values ('" + ids.course + "','planned-python-course','" + ids.category + "','" + ids.admin + "','all','both','planned','public',10);" +
+    "insert into public.asikon_course_localizations(course_id,locale,title,summary) values ('" + ids.course + "','en','Python Programming','Planned course.'),('" + ids.course + "','bn','Python প্রোগ্রামিং','পরিকল্পিত কোর্স।');"
+  );
+  await asUser(db, ids.student);
+  assert.equal((await q("select * from public.asikon_platform_courses where id=$1", [ids.course])).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_localizations where course_id=$1", [ids.course])).rows.length, 2);
+  await assert.rejects(
+    q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
+    /row-level security/i,
+  );
+  await asUser(db, ids.admin);
+  await q("update public.asikon_platform_courses set status='published',published_at=now() where id=$1", [ids.course]);
+  await asUser(db, ids.student);
+  assert.equal((await q("select status from public.asikon_platform_courses where id=$1", [ids.course])).rows[0].status, "published");
+  await db.close();
+});
+
 test("initial CS and Technology categories are seeded bilingually and idempotently", async () => {
   const db = await fixture();
   await db.exec(categorySeed);
@@ -216,7 +249,16 @@ test("initial CS and Technology categories are seeded bilingually and idempotent
     "select l.title from public.asikon_course_category_localizations l join public.asikon_course_categories c on c.id=l.category_id where c.slug='programming' and l.locale='bn'"
   );
   assert.equal(programming.rows[0].title, "প্রোগ্রামিং");
-  const courses = await db.query("select count(*)::integer as total from public.asikon_platform_courses");
-  assert.equal(courses.rows[0].total, 0, "Do not seed placeholder or unreviewed course records.");
+  await db.exec("insert into public.asikon_platform_roles(user_id,role,grant_source) values ('" + ids.admin + "','admin','system')");
+  await db.exec(plannedCourseSeed);
+  await db.exec(plannedCourseSeed);
+  const courses = await db.query("select status,count(*)::integer as total from public.asikon_platform_courses group by status order by status");
+  assert.deepEqual(courses.rows, [{ status: "planned", total: 123 }]);
+  const courseLocalizations = await db.query("select count(*)::integer as total from public.asikon_course_localizations");
+  assert.equal(courseLocalizations.rows[0].total, 246);
+  const published = await db.query("select count(*)::integer as total from public.asikon_platform_courses where status='published'");
+  assert.equal(published.rows[0].total, 0, "Planned courses must not be published before curriculum review.");
+  const sample = await db.query("select l.title from public.asikon_course_localizations l join public.asikon_platform_courses c on c.id=l.course_id where c.slug='python-programming' and l.locale='bn'");
+  assert.equal(sample.rows[0].title, "Python প্রোগ্রামিং");
   await db.close();
 });
