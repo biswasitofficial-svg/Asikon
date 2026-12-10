@@ -1,3 +1,17 @@
+## Course catalog — phased implementation
+
+- [x] Phase 0 architecture, existing data model, Learning integration points and migration risks audited.
+- [x] Phase 1 additive schema prepared for categories/subcategories, platform roles, public courses, bilingual localizations, curriculum hierarchy, curated resources, and audit records.
+- [x] RLS permission matrix and compatibility/security regression test added.
+- [x] New-branch GitHub CI run 214 passed: database 7/7 (including category seed idempotency), UI 21/21 (including new catalog tests), Worker runtime 7/7, startup 2/2, build/output verification and syntax checks.
+- [x] Phase 2 Learning Course Catalog UI, category navigation, search/filter, bilingual course detail and curriculum/resource views implemented on the feature branch.
+- [x] Seed migration prepared for 12 bilingual CS & Technology categories; no placeholder courses are seeded.
+- [x] Cloudflare branch Preview reports Deployed for the latest app-source commit; manual Android/browser smoke test remains pending.
+- [ ] Apply Phase 1 and category-seed migrations to an approved Supabase development database; production schema remains unchanged.
+- [ ] Review the latest hosted Cloudflare branch Preview on a real mobile browser; do not use the `asikon.asikon.workers.dev` production URL for this check.
+- [ ] Phase 3 student mobile Add Course and private custom courses/resources.
+- [ ] Phases 4–10 roadmap, mentorship, assessments/projects, certificates, enrollment, catalog population and release QA.
+
 # Asikon implementation and release checklist
 
 Updated: 2026-12-08. A checked implementation item is not evidence of student benefit or a completed field study.

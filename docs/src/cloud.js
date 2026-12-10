@@ -50,6 +50,59 @@ export async function allRows(table) {
   }
 }
 const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
+const courseCatalogTables = [
+  ["course_categories", "sort_order"],
+  ["course_category_localizations", null],
+  ["course_subcategories", "sort_order"],
+  ["course_subcategory_localizations", null],
+  ["platform_courses", "created_at"],
+  ["course_localizations", null],
+  ["course_modules", "sort_order"],
+  ["course_module_localizations", null],
+  ["course_topics", "sort_order"],
+  ["course_topic_localizations", null],
+  ["course_lessons", "sort_order"],
+  ["course_lesson_localizations", null],
+  ["learning_resources", "created_at"],
+  ["learning_resource_localizations", null],
+];
+const emptyCourseCatalog = {
+  _catalogAvailable: false,
+  course_categories: [],
+  course_category_localizations: [],
+  course_subcategories: [],
+  course_subcategory_localizations: [],
+  platform_courses: [],
+  course_localizations: [],
+  course_modules: [],
+  course_module_localizations: [],
+  course_topics: [],
+  course_topic_localizations: [],
+  course_lessons: [],
+  course_lesson_localizations: [],
+  learning_resources: [],
+  learning_resource_localizations: [],
+};
+function missingCourseCatalogTable(error) {
+  return error?.code === "PGRST205" || error?.code === "42P01"
+    || /could not find the table|relation .* does not exist/i.test(error?.message || "");
+}
+async function loadCourseCatalog(limit = 200) {
+  const results = await Promise.all(courseCatalogTables.map(async ([name, order]) => {
+    let query = client.from("asikon_" + name).select("*");
+    if (order) query = query.order(order, { ascending: name !== "platform_courses" && name !== "learning_resources" });
+    const pageSize = Math.min(Math.max(limit, 100), 1000);
+    return [name, await query.range(0, pageSize - 1)];
+  }));
+  const missing = results.find(([, result]) => result.error && missingCourseCatalogTable(result.error));
+  if (missing) return emptyCourseCatalog;
+  const failed = results.find(([, result]) => result.error);
+  if (failed) throw failed[1].error;
+  return {
+    _catalogAvailable: true,
+    ...Object.fromEntries(results.map(([name, result]) => [name, result.data || []])),
+  };
+}
 const routeRecords = {
   learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources"],
   chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
@@ -80,7 +133,8 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
       profile = { ...profile, avatar_url: "" };
     }
   }
-  return { ...records, profile, home_summary: summary.home_summary, _route: route,
+  const catalog = route === "learn" ? await loadCourseCatalog(limit) : {};
+  return { ...records, ...catalog, profile, home_summary: summary.home_summary, _route: route,
     _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
 export async function rpc(name, args = {}) {
