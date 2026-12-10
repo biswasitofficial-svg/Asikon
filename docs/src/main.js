@@ -1554,8 +1554,8 @@ root.addEventListener("click", (event) => {
     if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
     if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
     if (action === "settings-section") {
-      const target = root.querySelector("#" + CSS.escape(node.dataset.target || ""));
-      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      const target = document.getElementById(node.dataset.target || "");
+      if (target && root.contains(target)) target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       return;
     }
     if (action === "settings-open") {
