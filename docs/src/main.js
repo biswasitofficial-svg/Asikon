@@ -269,8 +269,8 @@ function showAdminDiagnostic(record) {
     "[" + new Date().toISOString() + "] " + (record.context || "Application"),
     record.message || "Unknown error",
     record.stack || ""
-  ].filter(Boolean).join("\\n");
-  output.textContent = [output.textContent, entry].filter(Boolean).slice(-10).join("\\n\\n---\\n\\n");
+  ].filter(Boolean).join("\n");
+  output.textContent = [output.textContent, entry].filter(Boolean).slice(-10).join("\n\n---\n\n");
   if (!dialog.open) {
     try { dialog.showModal(); } catch { dialog.setAttribute("open", ""); }
   }
