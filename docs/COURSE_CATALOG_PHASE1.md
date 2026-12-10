@@ -1,6 +1,6 @@
 # Asikon course catalog — Phase 0 audit and Phase 1 foundation
 
-**Status:** The existing Supabase Free project contains 12 categories and 123 public planned courses with 246 Bengali/English localizations; zero courses are published. The base catalog UI is deployed to Cloudflare Production. The planned-course / Coming Soon UI enhancement is in `main` and awaits the release PR's Cloudflare production build. Production URL: https://asikon.asikon.workers.dev. Android smoke test remains pending.
+**Status:** The existing Supabase Free project contains 12 categories and 123 public planned courses with 246 Bengali/English localizations; zero courses are published. The planned-course / Coming Soon UI enhancement was merged to `main` (PR #31, commit `7cf1042`) and the Cloudflare Workers production build completed successfully (version `e84d7479-0824-4628-b3f7-6d84f03720f9`). Production URL: https://asikon.asikon.workers.dev. Android smoke test remains pending.
 
 ## Existing architecture and integration points
 
@@ -39,7 +39,7 @@ No course curriculum, module, lesson, resource, rating or learner sample content
 - The category seed adds the 12 requested bilingual CS & Technology categories. A separate idempotent planned-course seed imports the 123 requested course titles from the Master Prompt as planned public records with 246 Bengali/English localizations; it does not create curriculum, resources, pricing or student records.
 - Automated UI regression tests cover category navigation, bilingual course detail/curriculum/resources, migration-pending fallback, and preservation of personal courses.
 
-**Release boundary:** The base Phase 2 UI was merged in PR #30 and deployed. The 123 planned-course seed and Coming Soon UI enhancement are now in `main`; the latest UI requires the release PR's Cloudflare Workers Build before production reflects it. The catalog contains 12 categories, 123 planned course cards and zero published courses. Real curriculum, lessons and resources must be reviewed before an admin publishes a course.
+**Release boundary:** The base Phase 2 UI and the 123 planned-course / Coming Soon enhancement are merged into `main` and deployed to the existing Cloudflare Worker. The catalog contains 12 categories, 123 planned course cards and zero published courses. Real curriculum, lessons and resources must be reviewed before an admin publishes a course.
 
 ## RLS permission matrix
 
@@ -81,7 +81,7 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 
 ## Deliberately deferred to later phases
 
-- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — base UI deployed; the planned-course/Coming Soon enhancement awaits the release PR's Cloudflare production build. The Supabase schema and 123 planned course records are applied. Manual Android smoke testing and real curriculum/resource authoring remain.
+- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — merged and deployed to Cloudflare production. The Supabase schema and 123 planned course records are applied. Manual Android smoke testing and real curriculum/resource authoring remain.
 - Phase 3: Student mobile Add Course, private custom courses, personal modules/topics/resources and publication suggestions.
 - Phase 4: diagnostic, roadmap, daily logs, reflections and adaptive progress.
 - Phase 5: 15-minute mentorship, topic-aware AI/instructor conversation, approved summaries and mentor dashboard.
@@ -91,4 +91,4 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 - Phase 9: requested Computer Science & Technology categories and all 123 initial course titles are populated as Planned; publish only after real curriculum and resource review.
 - Phase 10: accessibility, security, two-account isolation, mobile, preview and deployment verification.
 
-This milestone completes the catalog database foundation and planned-course list. The latest Coming Soon UI deployment, Android smoke test, real curriculum/resource authoring and later roadmap/mentorship/assessment/project/certificate features remain outstanding.
+This milestone completes the catalog database foundation, 123 planned-course records and Coming Soon UI deployment. Android smoke testing, real curriculum/resource authoring and later roadmap/mentorship/assessment/project/certificate features remain outstanding.
