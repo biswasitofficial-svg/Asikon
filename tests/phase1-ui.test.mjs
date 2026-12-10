@@ -64,7 +64,7 @@ test('only a trusted Supabase admin claim receives technical diagnostics',async(
 test('student can navigate, practise, resume check-in and sign out without private content remaining',{timeout:60000},async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(() => dom.window.close());
-  const window=dom.window;window.scrollTo=()=>{};
+  const window=dom.window;window.scrollTo=()=>{};window.confirm=()=>true;
   window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
   const now=new Date().toISOString(), uid='student-a';
