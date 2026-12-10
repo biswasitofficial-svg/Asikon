@@ -32,6 +32,8 @@ const root = document.getElementById("app-root");
 const notification = document.getElementById("notification");
 let user = null,
   data = null,
+  adminCheckUser = "",
+  adminCheckPromise = null,
   loading = false,
   cloudError = false,
   recovery = false,
@@ -244,13 +246,23 @@ function notify(message) {
   notification.textContent = message;
   notification.hidden = !message;
 }
-function isAsikonAdmin() {
-  const metadata = user?.app_metadata || {};
-  return metadata.asikon_admin === true || metadata.role === "admin"
-    || (Array.isArray(metadata.roles) && metadata.roles.includes("admin"));
+async function hasTrustedAdminClaim() {
+  if (!user?.id || !client?.auth?.getUser) return false;
+  const owner = user.id;
+  if (adminCheckUser !== owner || !adminCheckPromise) {
+    adminCheckUser = owner;
+    adminCheckPromise = client.auth.getUser().then(({ data, error }) => {
+      if (error) throw error;
+      const verifiedUser = data?.user;
+      if (verifiedUser?.id !== owner) return false;
+      const metadata = verifiedUser.app_metadata || {};
+      return metadata.asikon_admin === true || metadata.role === "admin"
+        || (Array.isArray(metadata.roles) && metadata.roles.includes("admin"));
+    }).catch(() => false);
+  }
+  return adminCheckPromise;
 }
 function showAdminDiagnostic(record) {
-  if (!isAsikonAdmin()) return;
   let dialog = document.getElementById("asikon-admin-diagnostics");
   if (!dialog) {
     dialog = document.createElement("dialog");
@@ -275,7 +287,7 @@ function showAdminDiagnostic(record) {
     try { dialog.showModal(); } catch { dialog.setAttribute("open", ""); }
   }
 }
-function reportAdminDiagnostic(error, context = "Application") {
+async function reportAdminDiagnostic(error, context = "Application") {
   const record = {
     context,
     message: error?.message || String(error || "Unknown error"),
@@ -287,13 +299,15 @@ function reportAdminDiagnostic(error, context = "Application") {
     if (pending.length > 20) pending.shift();
     return;
   }
+  const owner = user.id;
+  if (!await hasTrustedAdminClaim() || user?.id !== owner) return;
   showAdminDiagnostic(record);
 }
 function flushPendingDiagnostics() {
   if (!user) return;
   const pending = window.__ASIKON_PENDING_ERRORS || [];
   window.__ASIKON_PENDING_ERRORS = [];
-  if (isAsikonAdmin()) pending.forEach(record => showAdminDiagnostic(record));
+  pending.forEach(record => reportAdminDiagnostic(record, record.context || "Browser startup"));
 }
 function navigate(route) {
   if (routeName(location.hash) === route) { render(); return; }
@@ -1340,6 +1354,7 @@ async function changeUser(session) {
   routeCache.clear();routeLoading="";
   await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
   user = session?.user || null;
+  if (adminCheckUser !== user?.id) { adminCheckUser = ""; adminCheckPromise = null; }
   if (user) {
     catalogLocale = localStorage.getItem("asikon-course-locale:" + user.id) || "en";
     catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
