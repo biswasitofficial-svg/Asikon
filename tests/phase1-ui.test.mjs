@@ -423,6 +423,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(avatarRemovals.includes(uploadedPath),'Removing the photo should delete the private storage object');
   assert.equal(window.document.querySelector('.profile-avatar-image'),null,'The avatar should return to initials after removal');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
+  await click('[data-action="close-settings"]');
   await go('more');await click('[data-action="more-open"][data-route="dashboard"][data-tab="overview"]');
   await click('[aria-label="Open profile"]');
   await click('[data-action="read-demo"]');
