@@ -6797,3 +6797,64 @@ body { color: var(--ink); }
 #app-root .profile-learning-rings { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 #app-root .profile-learning-rings small { max-width:24ch; font-size:.8rem; line-height:1.45; }
 #app-root .profile-risk-checkin summary { display:flex; align-items:center; min-height:44px; cursor:pointer; }
+
+/* Home's evergreen palette is shared by the student app. */
+#app-root {
+  --app-canvas:#000;
+  --app-surface:#111;
+  --app-surface-raised:#17231b;
+  --app-field:#07150d;
+  --app-border:#304237;
+  --app-text:#f1f8f3;
+  --app-muted:#b5c4ba;
+  --app-accent:#10583c;
+  --app-highlight:#78c6a0;
+  --app-accent-text:#effff5;
+  --forest:var(--app-accent);
+  --mint:var(--app-highlight);
+}
+#app-root :is(.shell,main,.topbar,.simple-chat-header,.call-page) {
+  background:var(--app-canvas)!important;
+  color:var(--app-text)!important;
+}
+#app-root :is(.card,.more-grid,.course-catalog-card,.library-course-card,.course-detail-section,
+  .course-module,.search-result-row,.settings-group,.chat-sidebar,.chat-code-card,.profile-tabs,
+  .top-tabs,.chat-composer-nav,.voice-checkin-dialog) {
+  background:var(--app-surface)!important;
+  color:var(--app-text)!important;
+  border-color:var(--app-border)!important;
+}
+#app-root .home-overview .home-next {
+  background:linear-gradient(120deg,#0c3b25,var(--app-field) 80%)!important;
+}
+#app-root .more-grid .more-tile,
+#app-root :is(.message-content,.bubble,.course-topic-block,.profile-cover-action,.chat-round-button) {
+  background:var(--app-surface-raised)!important;
+  color:var(--app-text)!important;
+  border-color:var(--app-border)!important;
+}
+#app-root :is(.user-message .message-content,.bubble.mine,.course-card-enroll,
+  .top-tab.active,.profile-reference .profile-tab.active,.more-page .more-tab.active,
+  .primary,.auth-submit) {
+  background:var(--app-accent)!important;
+  color:var(--app-accent-text)!important;
+  border-color:var(--app-border)!important;
+}
+#app-root :is(.page,.chat-sidebar) :is(p,small,.muted) { color:var(--app-muted)!important; }
+#app-root :is(.eyebrow,.course-card-category,.metric strong,.profile-member-date) {
+  color:var(--app-highlight)!important;
+}
+#app-root :is(input,select,textarea):not([type="checkbox"],[type="radio"]) {
+  accent-color:var(--app-highlight);
+  background-color:var(--app-field)!important;
+  color:var(--app-text)!important;
+  border-color:var(--app-border)!important;
+}
+#app-root .bottom-chat-composer textarea { background-color:transparent!important; }
+#app-root :is(input,select,textarea,button,a,summary):focus-visible {
+  outline-color:var(--app-highlight)!important;
+}
+#app-root .profile-ring {
+  background:radial-gradient(circle,var(--app-surface) 63%,transparent 64%),
+    conic-gradient(var(--app-highlight) var(--percent),var(--app-border) 0);
+}

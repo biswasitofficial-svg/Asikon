@@ -1,3 +1,8 @@
+## 2026-12-10 16:59:45 UTC / 2026-12-10 22:59:45 Asia/Dhaka — Shared Home palette across Asikon
+
+- Applied Home's black canvas, charcoal surfaces and evergreen actions to navigation, course and library cards, chat, Profile, Settings, and account screens through [shared theme tokens](docs/phase1.css). Matched the standalone [research workspace](docs/research.css) to the same palette.
+- Passed `npm run build`, `npm run verify:build`, `npm run test:ui` (26 tests), and `git diff --check`. Local changes are ready for release. Production and device inspection are pending.
+
 ## 2026-12-10 16:35:27 UTC / 2026-12-10 22:35:27 Asia/Dhaka — Knowledge growth and early support signals
 
 - Replaced the Profile rings with two indicators. [Knowledge growth](docs/src/profile-learning-signals.mjs) pairs the latest answers to the same question across two seven-day windows. The second ring shows a transparent weekly support score from planned and missed study days, difficulty and confidence. A stale check-in leaves the ring unscored.

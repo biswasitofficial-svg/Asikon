@@ -56,3 +56,9 @@ th{color:#d3e9d8;background:#222e25}td{color:#c2d0c5}tbody tr:last-child td{bord
 .task-log-card{display:grid;gap:7px;border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0}
 #timer-display{font-size:1.7rem;font-variant-numeric:tabular-nums}
 #risk-status,#review-status,#checkin-status{margin:.5rem 0;color:#b9f6c8}
+
+/* Match the student app's Home color palette in the research workspace. */
+body:has(.research-shell) { background:#000; color:#f1f8f3; --muted:#b5c4ba; --line:#304237; }
+.research-shell :is(.research-nav,.research-page .card,.stat,.architecture > div) { background:#111; border-color:#304237; }
+.research-shell :is(.research-banner,.status-chip,#research-nav a[aria-current=page]) { background:#17231b; color:#effff5; }
+.research-shell :is(.stat strong,.workspace-label) { color:#78c6a0; }
