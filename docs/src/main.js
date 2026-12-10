@@ -1502,7 +1502,19 @@ root.addEventListener("click", (event) => {
       render(); return;
     }
     if (action === "catalog-course") {
-      catalogCourse = node.dataset.id;
+      const courseId = node.dataset.id;
+      try {
+        const tracked = checked(await client.rpc("asikon_record_course_view", { p_course_id: courseId }));
+        if (tracked) {
+          const stats = data.course_catalog_stats || (data.course_catalog_stats = []);
+          const existing = stats.find((item) => item.course_id === courseId);
+          if (existing) existing.unique_clickers = Number(existing.unique_clickers || 0) + 1;
+          else stats.push({ course_id: courseId, unique_clickers: 1, learner_count: 0 });
+        }
+      } catch (error) {
+        console.warn("Course engagement could not be recorded.", error);
+      }
+      catalogCourse = courseId;
       render(); return;
     }
     if (action === "library-back") {
