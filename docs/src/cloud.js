@@ -89,17 +89,19 @@ function missingCourseCatalogTable(error) {
     || /could not find the table|relation .* does not exist/i.test(error?.message || "");
 }
 async function loadCourseCatalog(limit = 200) {
-  const results = await Promise.all(courseCatalogTables.map(async ([name, order]) => {
-    let query = client.from("asikon_" + name).select("*");
-    if (order) query = query.order(order, { ascending: name !== "learning_resources" });
-    const pageSize = Math.min(Math.max(limit, 100), 1000);
-    return [name, await query.range(0, pageSize - 1)];
-  }));
+  const [results, statsResult] = await Promise.all([
+    Promise.all(courseCatalogTables.map(async ([name, order]) => {
+      let query = client.from("asikon_" + name).select("*");
+      if (order) query = query.order(order, { ascending: name !== "learning_resources" });
+      const pageSize = Math.min(Math.max(limit, 100), 1000);
+      return [name, await query.range(0, pageSize - 1)];
+    })),
+    client.from("asikon_course_catalog_stats").select("*"),
+  ]);
   const missing = results.find(([, result]) => result.error && missingCourseCatalogTable(result.error));
   if (missing) return emptyCourseCatalog;
   const failed = results.find(([, result]) => result.error);
   if (failed) throw failed[1].error;
-  const statsResult = await client.from("asikon_course_catalog_stats").select("*");
   // Engagement counters are supplementary; never block the Learning page if
   // this optional aggregate endpoint is temporarily unavailable.
   if (statsResult.error) console.warn("Course catalog statistics are temporarily unavailable.", statsResult.error);
