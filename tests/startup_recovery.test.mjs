@@ -4,23 +4,22 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 
-test('bootstrap recovers an empty app and registers updates before login',async(t)=>{
-  const dom=new JSDOM('<div id="app-root">Opening Asikon</div><aside id="boot-recovery" hidden></aside>',{pretendToBeVisual:true,runScripts:'outside-only'});
+test('bootstrap queues diagnostics without rendering a startup landing screen',async(t)=>{
+  const dom=new JSDOM('<div id="app-root"></div>',{pretendToBeVisual:true,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
-  const window=dom.window,timers=[];let intervalCalls=0;
-  window.setTimeout=callback=>{timers.push(callback);return 1;};
+  const window=dom.window;let intervalCalls=0,registered=false,updated=false;
   window.setInterval=()=>{intervalCalls++;return 2;};
-  let registered=false,updated=false;
   Object.defineProperty(window.navigator,'serviceWorker',{value:{register:async()=>{registered=true;return {update:async()=>{updated=true;}};}}});
   window.eval(await readFile(new URL('../docs/bootstrap.js',import.meta.url),'utf8'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(registered,true);assert.equal(updated,true);
-  const recovery=window.document.getElementById('boot-recovery');
-  timers[0]();assert.equal(recovery.hidden,false);
+  window.dispatchEvent(new window.ErrorEvent('error',{error:new Error('early boot failure')}));
+  assert.equal(window.__ASIKON_PENDING_ERRORS.length,1);
+  assert.match(window.__ASIKON_PENDING_ERRORS[0].message,/early boot failure/);
   window.document.dispatchEvent(new window.Event('asikon:ready'));
-  assert.equal(recovery.hidden,true);
-  window.document.getElementById('app-root').textContent='';
-  assert.equal(intervalCalls,0,'bootstrap should not poll the DOM every two seconds');
+  assert.equal(window.__ASIKON_DIAGNOSTIC_READY,true);
+  assert.equal(window.document.getElementById('app-root').textContent,'');
+  assert.equal(intervalCalls,0,'bootstrap should not poll the DOM');
 });
 
 test('recovery refreshes only Asikon caches and preserves account storage',async()=>{
@@ -51,15 +50,15 @@ test('service worker activation completes without waiting on client navigation',
   } finally {clearTimeout(timer);}
 });
 
-test('independent inline recovery works when external startup scripts never load',async(t)=>{
+test('app entry is a blank shell without unnecessary loading or recovery UI',async(t)=>{
  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://asikon.test/',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
- const window=dom.window,timers=[];window.setTimeout=callback=>{timers.push(callback);};
- const inline=html.match(/<script>\s*\/\/ Independent[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,'');
- window.eval(inline);
- assert.match(window.document.getElementById('app-root').textContent,/Refresh Asikon/);
- assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').media,'print','CSS must not block the visible startup fallback');
- timers[0]();assert.equal(window.document.getElementById('boot-recovery').hidden,false);
+ const window=dom.window;
+ assert.equal(window.document.getElementById('app-root').textContent,'');
+ assert.equal(window.document.getElementById('boot-recovery'),null);
+ assert.doesNotMatch(html,/Opening Asikon|Opening your study space|Refresh Asikon|Independent inline recovery/);
+ assert.equal(window.document.querySelector('script[src*="bootstrap.js"]').getAttribute('src'),'/bootstrap.js?v=4');
+ assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').media,'print');
 });
 
 test('service worker times out stalled navigation and returns visible HTML without a cached shell',async()=>{
@@ -67,7 +66,7 @@ test('service worker times out stalled navigation and returns visible HTML witho
  const context={self:{location:{origin:'https://asikon.test'},addEventListener:(n,h)=>handlers[n]=h},caches:{match:async()=>undefined},fetch:()=>new Promise(()=>{}),setTimeout:callback=>{timers.push(callback);return 1;},clearTimeout(){},URL,Response,AbortController};
  vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),context);
  handlers.fetch({request:{url:'https://asikon.test/',method:'GET',mode:'navigate',headers:{has:()=>false}},respondWith:p=>{response=p;}});
- timers[0]();const fallback=await response;assert.equal(fallback.status,503);assert.match(fallback.headers.get('content-type'),/text\/html/);assert.match(await fallback.text(),/Refresh Asikon/);
+ timers[0]();const fallback=await response;assert.equal(fallback.status,503);assert.match(fallback.headers.get('content-type'),/text\/html/);assert.doesNotMatch(await fallback.text(),/Refresh Asikon|reopen Asikon/);
 });
 
 test('stalled navigation uses a cached shell and a failed optional asset cannot stall worker installation',async()=>{
@@ -79,13 +78,16 @@ test('stalled navigation uses a cached shell and a failed optional asset cannot 
  handlers.fetch({request:{url:'https://asikon.test/',method:'GET',mode:'navigate',headers:{has:()=>false}},respondWith:p=>answer=p});timers.splice(0).forEach(f=>f());assert.equal(await (await answer).text(),'<h1>Cached Asikon</h1>');
 });
 
-test('uncaught errors after readiness reveal recovery without clearing saved accounts',async(t)=>{
- const dom=new JSDOM('<div id="app-root">Home</div><aside id="boot-recovery" hidden></aside>',{runScripts:'outside-only'});t.after(()=>dom.window.close());
- const w=dom.window;w.setTimeout=()=>{};w.setInterval=()=>{};
+test('uncaught errors after readiness are emitted for admin-only diagnostics',async(t)=>{
+ const dom=new JSDOM('<div id="app-root">Home</div>',{runScripts:'outside-only'});t.after(()=>dom.window.close());
+ const w=dom.window;let diagnostic=null;
+ w.addEventListener('asikon:diagnostic',event=>{diagnostic=event.detail;});
  w.eval(await readFile(new URL('../docs/bootstrap.js',import.meta.url),'utf8'));
  w.document.dispatchEvent(new w.Event('asikon:ready'));
  w.dispatchEvent(new w.ErrorEvent('error',{error:new Error('render failure')}));
- assert.equal(w.document.getElementById('boot-recovery').hidden,false);assert.equal(w.document.getElementById('app-root').textContent,'Home');
+ assert.equal(diagnostic.message,'render failure');
+ assert.equal(w.document.getElementById('app-root').textContent,'Home');
+ assert.equal(w.document.getElementById('boot-recovery'),null);
 });
 
 test('service worker and app entry receive one automatic content-derived cache key',async()=>{
