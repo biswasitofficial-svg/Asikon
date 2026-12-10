@@ -5762,3 +5762,37 @@ body { color: var(--ink); }
 #app-root .learning-page .course-catalog-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+
+/* Compact marketplace cards: two-column layout, concise information and one Go action. */
+#app-root .learning-page .course-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+#app-root .learning-page .course-catalog-card { gap:0;border-radius:16px; }
+#app-root .learning-page .course-catalog-card .course-cover { min-height:88px;aspect-ratio:16/9; }
+#app-root .learning-page .course-catalog-card .course-cover-level,
+#app-root .learning-page .course-catalog-card .course-cover-status { top:7px;padding:4px 6px;font-size:.5rem; }
+#app-root .learning-page .course-card-body { min-width:0;gap:6px;padding:9px; }
+#app-root .learning-page .course-card-category { overflow:hidden;color:#8ed6a1;font-size:.52rem;line-height:1.2;text-overflow:ellipsis;white-space:nowrap; }
+#app-root .learning-page .course-catalog-card h3 {
+  display:-webkit-box;overflow:hidden;min-height:2.35em;max-height:2.35em;margin:0;
+  color:#f3f7f2;font-size:clamp(.7rem,2.6vw,.86rem);font-weight:750;line-height:1.18;
+  letter-spacing:-.02em;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+#app-root .learning-page .course-card-body>p { display:none!important; }
+#app-root .learning-page .course-rating { min-height:14px;gap:3px; }
+#app-root .learning-page .course-rating-star { color:#f1c66f;font-size:.66rem;line-height:1; }
+#app-root .learning-page .course-rating strong { color:#e9f0e8;font-size:.65rem;font-weight:800;line-height:1; }
+#app-root .learning-page .course-rating-new { color:#9eafa3;font-size:.56rem; }
+#app-root .learning-page .course-catalog-meta { display:flex;flex-wrap:nowrap;gap:4px;min-width:0;overflow:hidden; }
+#app-root .learning-page .course-catalog-meta span {
+  overflow:hidden;min-width:0;padding:3px 5px;border-radius:7px;font-size:.5rem;
+  line-height:1.2;text-overflow:ellipsis;white-space:nowrap;
+}
+#app-root .learning-page .course-card-footer { gap:5px;margin-top:2px;padding-top:6px; }
+#app-root .learning-page .course-price-row strong { font-size:clamp(.66rem,2.5vw,.78rem); }
+#app-root .learning-page .course-price-row del,
+#app-root .learning-page .course-price-coming { font-size:.53rem; }
+#app-root .learning-page .course-open-button {
+  display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:3px;
+  min-width:48px;min-height:32px;padding:0 8px;border-radius:9px;font-size:.65rem;font-weight:800;
+}
+#app-root .learning-page .course-card-enroll { display:none!important; }
