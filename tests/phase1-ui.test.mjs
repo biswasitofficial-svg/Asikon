@@ -45,6 +45,33 @@ test('startup remains visually quiet on cloud errors and sign-out clears a pendi
 });
 
 
+test('restored sessions with MFA are challenged before private app data loads',async(t)=>{
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const window=dom.window;window.scrollTo=()=>{};
+  const session={access_token:'restored-access-token',user:{id:'secure-student',email:'secure@example.test'}};
+  let snapshotCalls=0;
+  window.testCloud={
+    connect:async()=>true,
+    checked:result=>{if(result.error)throw result.error;return result.data;},
+    snapshot:async()=>{snapshotCalls++;throw new Error('Private app data must not load before MFA verification.');},
+    client:{auth:{
+      getSession:async()=>({data:{session},error:null}),
+      onAuthStateChange:callback=>{callback('INITIAL_SESSION',session);},
+      mfa:{
+        getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal2'},error:null}),
+        listFactors:async()=>({data:{totp:[{id:'restored-factor',status:'verified',friendly_name:'Authenticator'}],phone:[]},error:null}),
+        challenge:async()=>({data:{id:'restored-challenge'},error:null})
+      }
+    }}
+  };
+  window.eval(bundle.outputFiles[0].text);
+  await new Promise(resolve=>setTimeout(resolve,60));
+  assert.ok(window.document.querySelector('.auth-mfa-page'),'A restored AAL1 session must show the authenticator challenge');
+  assert.equal(snapshotCalls,0,'The app must not fetch private student records before the MFA challenge is completed');
+  assert.doesNotMatch(window.document.body.textContent,/secure@example.test/);
+});
+
 test('only a trusted Supabase admin claim receives technical diagnostics',async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(()=>dom.window.close());
