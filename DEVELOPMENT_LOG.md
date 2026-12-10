@@ -1,3 +1,15 @@
+## 2026-12-10 05:17 UTC / 2026-12-10 11:17 Asia/Dhaka — 123 planned courses and Coming Soon catalog
+
+- **Course source:** imported the complete 123-title initial Computer Science & Technology list from Section 9 of `docs/SELF_LEARNING_PLATFORM_MASTER_PROMPT.md`; no adjacent course ideas or invented titles were added.
+- **Supabase Free project:** applied `20261210051135_asikon_course_catalog_planned_status` (adds `planned` status, stable `sort_order`, and public planned-course visibility) and `20261210051236_asikon_course_catalog_seed_planned_courses`. Current totals: 12 categories, 123 public planned courses, 246 Bengali/English title+summary localization rows, zero published courses.
+- **Content integrity:** all 123 entries are explicitly marked `planned` / Coming Soon. No curriculum modules, lessons, learning resources, enrollment, prices or assessment content were fabricated. Price is not displayed for planned courses. Publication remains an admin action after curriculum/resource review.
+- **RLS:** simulated an authenticated non-admin student and confirmed 123 planned course rows and 246 localizations are readable. Anonymous SELECT remains denied. Existing personal course/topic data remains unchanged.
+- **UI:** Learning → Courses now includes both public planned and published courses; planned cards show Coming Soon, hide price, and state that enrollment is not open. Category counts include planned courses. Stable per-category ordering uses `sort_order`; level/language filters retain courses marked `all` / `both`.
+- **Regression tests:** latest main commit `6b3e8a68ea51ca51a8a97a71b3e325d1fcd33d5e`; GitHub Actions run 230 completed successfully, including database policy/transaction tests, student UI interactions, clean build, Worker runtime and syntax checks.
+- **Deployment boundary:** the previous PR #30 production deployment contains the base catalog UI, but the planned-course UI enhancement was committed directly to `main` and has not yet received a Cloudflare Workers Build check. A documentation-only release PR is being prepared to trigger the existing Cloudflare GitHub production build without creating any Supabase project/branch or using paid services.
+- **Vercel:** Free daily deployment limit remains exhausted. Do not upgrade; Cloudflare is the only production target.
+- **Remaining:** merge the release PR, verify a successful Cloudflare Workers Build on the latest main tree, then perform a real Android/mobile smoke test. Students should see 123 Coming Soon course cards after the latest UI is deployed; actual lessons/resources and publication remain later work.
+
 ## 2026-12-10 05:03 UTC / 2026-12-10 11:03 Asia/Dhaka — Existing Free Supabase catalog activation and release preparation
 
 - **User constraints:** keep all Asikon work on free tiers; no paid upgrades, new Supabase projects, or new Supabase branches. Keep the existing GitHub repository, Supabase project and Cloudflare Worker.
