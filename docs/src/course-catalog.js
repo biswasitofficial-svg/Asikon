@@ -139,9 +139,9 @@ function courseRatingMarkup(course, locale) {
   const count = Number(course.rating_count || 0);
   const average = Number(course.rating_average || 0);
   if (!count) {
-    return '<div class="course-rating" aria-label="' + (locale === "bn" ? "এখনো কোনো রেটিং নেই" : "No ratings yet") + '"><span class="course-rating-stars empty">☆☆☆☆☆</span><small>' + (locale === "bn" ? "নতুন কোর্স" : "New course") + '</small></div>';
+    return '<div class="course-rating" aria-label="' + (locale === "bn" ? "এখনো কোনো রেটিং নেই" : "No ratings yet") + '"><small class="course-rating-new">' + (locale === "bn" ? "নতুন কোর্স" : "New course") + '</small></div>';
   }
-  return '<div class="course-rating" aria-label="' + average.toFixed(1) + ' out of 5, ' + count + ' ratings"><span class="course-rating-stars">★</span><strong>' + average.toFixed(1) + '</strong><small>(' + count.toLocaleString(locale === "bn" ? "bn-BD" : "en-BD") + ')</small></div>';
+  return '<div class="course-rating" aria-label="' + average.toFixed(1) + ' out of 5"><span class="course-rating-star" aria-hidden="true">★</span><strong>' + average.toFixed(1) + '</strong></div>';
 }
 
 function courseCoverMarkup(course, data, locale, escape) {
@@ -159,31 +159,20 @@ function courseCoverMarkup(course, data, locale, escape) {
 
 function renderCourseCard(course, data, locale, escape) {
   const title = courseTitle(data, course, locale);
-  const summary = courseSummary(data, course, locale);
   const category = categoryList(data, locale).find((item) => item.id === course.category_id);
-  const enrollment = (data.course_enrollments || []).find((item) => item.course_id === course.id && item.status !== "cancelled");
-  const isEnrolled = Boolean(enrollment);
-  const canEnrollFree = course.status === "published" && !isEnrolled && currentPricePaisa(course) === 0;
-  const secondaryAction = isEnrolled
-    ? '<button type="button" class="course-card-enroll enrolled" data-action="open-library-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "লাইব্রেরিতে খুলুন" : "Open in Library") + '</button>'
-    : canEnrollFree
-      ? '<button type="button" class="course-card-enroll" data-action="enroll-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "ফ্রিতে এনরোল করুন" : "Enroll free") + '</button>'
-      : course.status === "planned"
-        ? '<button type="button" class="course-card-enroll disabled" disabled>' + (locale === "bn" ? "এখনো চালু হয়নি" : "Not open yet") + '</button>'
-        : '<button type="button" class="course-card-enroll disabled" disabled>' + (locale === "bn" ? "পেমেন্ট শিগগির চালু হবে" : "Checkout coming soon") + '</button>';
   return '<article class="course-catalog-card">' +
     courseCoverMarkup(course, data, locale, escape) +
     '<div class="course-card-body">' +
       '<div class="course-card-category">' + escape(category?.title || (locale === "bn" ? "কোর্স" : "Course")) + '</div>' +
-      '<h3>' + escape(title) + '</h3>' +
-      '<p>' + escape(summary || (locale === "bn" ? "কোর্সের বিস্তারিত ও কারিকুলাম দেখুন।" : "Explore the course overview and curriculum.")) + '</p>' +
+      '<h3 title="' + escape(title) + '">' + escape(title) + '</h3>' +
       courseRatingMarkup(course, locale) +
       '<div class="course-catalog-meta"><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span></div>' +
       '<div class="course-card-footer">' + coursePriceMarkup(course, locale) +
-        '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "বিস্তারিত" : "Details") + ' <span aria-hidden="true">→</span></button>' +
-      '</div>' + secondaryAction +
+        '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">Go <span aria-hidden="true">→</span></button>' +
+      '</div>' +
     '</div></article>';
 }
+
 
 
 
