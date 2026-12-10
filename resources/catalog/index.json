@@ -1,0 +1,1553 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-10",
+  "source": "Supabase public.asikon_platform_courses",
+  "course_count": 123,
+  "resource_policy": {
+    "language_separated": true,
+    "free_only_supported": true,
+    "unverified_links_must_not_be_recommended": true,
+    "external_video_and_website_links_are_referenced_not_copied": true,
+    "downloaded_files_require_redistribution_permission": true
+  },
+  "shared_language_hubs": {
+    "bn": [
+      {
+        "title": "DevNotes — Bangla & English programming notes",
+        "url": "https://notebook.abdullahalmonir.com/about",
+        "type": "website",
+        "level": "beginner-advanced",
+        "cost": "free-access",
+        "status": "candidate"
+      },
+      {
+        "title": "Learn Computer Academy — Bengali and English lessons",
+        "url": "https://docs.learncomputer.in/",
+        "type": "website",
+        "level": "beginner-intermediate",
+        "cost": "free",
+        "status": "candidate"
+      },
+      {
+        "title": "ABCL TECH — Bangla technology courses",
+        "url": "https://abcltech.com/course.html",
+        "type": "website",
+        "level": "beginner-intermediate",
+        "cost": "free",
+        "status": "candidate"
+      }
+    ],
+    "en": [
+      {
+        "title": "freeCodeCamp",
+        "url": "https://www.freecodecamp.org/learn/",
+        "type": "website-practice",
+        "level": "beginner-advanced",
+        "cost": "free",
+        "status": "candidate"
+      },
+      {
+        "title": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/",
+        "type": "courses-notes",
+        "level": "beginner-advanced",
+        "cost": "free",
+        "status": "candidate"
+      },
+      {
+        "title": "Khan Academy Computing",
+        "url": "https://www.khanacademy.org/computing",
+        "type": "interactive-lessons",
+        "level": "beginner-intermediate",
+        "cost": "free",
+        "status": "candidate"
+      },
+      {
+        "title": "OpenStax",
+        "url": "https://openstax.org/subjects/computer-science",
+        "type": "open-textbooks",
+        "level": "beginner-intermediate",
+        "cost": "free",
+        "status": "candidate"
+      }
+    ]
+  },
+  "courses": [
+    {
+      "slug": "android-development-with-kotlin",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/android-development-with-kotlin/বাংলা",
+        "en": "Courses/android-development-with-kotlin/English"
+      }
+    },
+    {
+      "slug": "blockchain-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/blockchain-fundamentals/বাংলা",
+        "en": "Courses/blockchain-fundamentals/English"
+      }
+    },
+    {
+      "slug": "cybersecurity-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cybersecurity-fundamentals/বাংলা",
+        "en": "Courses/cybersecurity-fundamentals/English"
+      }
+    },
+    {
+      "slug": "database-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/database-fundamentals/বাংলা",
+        "en": "Courses/database-fundamentals/English"
+      }
+    },
+    {
+      "slug": "discrete-mathematics",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/discrete-mathematics/বাংলা",
+        "en": "Courses/discrete-mathematics/English"
+      }
+    },
+    {
+      "slug": "html-and-css",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/html-and-css/বাংলা",
+        "en": "Courses/html-and-css/English"
+      }
+    },
+    {
+      "slug": "introduction-to-artificial-intelligence",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/introduction-to-artificial-intelligence/বাংলা",
+        "en": "Courses/introduction-to-artificial-intelligence/English"
+      }
+    },
+    {
+      "slug": "introduction-to-data-science",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/introduction-to-data-science/বাংলা",
+        "en": "Courses/introduction-to-data-science/English"
+      }
+    },
+    {
+      "slug": "networking-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/networking-fundamentals/বাংলা",
+        "en": "Courses/networking-fundamentals/English"
+      }
+    },
+    {
+      "slug": "programming-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/programming-fundamentals/বাংলা",
+        "en": "Courses/programming-fundamentals/English"
+      }
+    },
+    {
+      "slug": "software-engineering-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-engineering-fundamentals/বাংলা",
+        "en": "Courses/software-engineering-fundamentals/English"
+      }
+    },
+    {
+      "slug": "ui-ux-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ui-ux-fundamentals/বাংলা",
+        "en": "Courses/ui-ux-fundamentals/English"
+      }
+    },
+    {
+      "slug": "android-development-with-java",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/android-development-with-java/বাংলা",
+        "en": "Courses/android-development-with-java/English"
+      }
+    },
+    {
+      "slug": "c-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/c-programming/বাংলা",
+        "en": "Courses/c-programming/English"
+      }
+    },
+    {
+      "slug": "calculus-for-computing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/calculus-for-computing/বাংলা",
+        "en": "Courses/calculus-for-computing/English"
+      }
+    },
+    {
+      "slug": "figma",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/figma/বাংলা",
+        "en": "Courses/figma/English"
+      }
+    },
+    {
+      "slug": "git-and-github",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/git-and-github/বাংলা",
+        "en": "Courses/git-and-github/English"
+      }
+    },
+    {
+      "slug": "linux-for-cybersecurity",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linux-for-cybersecurity/বাংলা",
+        "en": "Courses/linux-for-cybersecurity/English"
+      }
+    },
+    {
+      "slug": "python-for-ai",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/python-for-ai/বাংলা",
+        "en": "Courses/python-for-ai/English"
+      }
+    },
+    {
+      "slug": "python-for-data-science",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/python-for-data-science/বাংলা",
+        "en": "Courses/python-for-data-science/English"
+      }
+    },
+    {
+      "slug": "responsive-web-design",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/responsive-web-design/বাংলা",
+        "en": "Courses/responsive-web-design/English"
+      }
+    },
+    {
+      "slug": "solidity",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/solidity/বাংলা",
+        "en": "Courses/solidity/English"
+      }
+    },
+    {
+      "slug": "sql",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/sql/বাংলা",
+        "en": "Courses/sql/English"
+      }
+    },
+    {
+      "slug": "tcp-ip",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/tcp-ip/বাংলা",
+        "en": "Courses/tcp-ip/English"
+      }
+    },
+    {
+      "slug": "c-plus-plus-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/c-plus-plus-programming/বাংলা",
+        "en": "Courses/c-plus-plus-programming/English"
+      }
+    },
+    {
+      "slug": "ccna-preparation",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ccna-preparation/বাংলা",
+        "en": "Courses/ccna-preparation/English"
+      }
+    },
+    {
+      "slug": "design-systems",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/design-systems/বাংলা",
+        "en": "Courses/design-systems/English"
+      }
+    },
+    {
+      "slug": "flutter-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/flutter-development/বাংলা",
+        "en": "Courses/flutter-development/English"
+      }
+    },
+    {
+      "slug": "internet-of-things-iot",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/internet-of-things-iot/বাংলা",
+        "en": "Courses/internet-of-things-iot/English"
+      }
+    },
+    {
+      "slug": "javascript-for-web",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/javascript-for-web/বাংলা",
+        "en": "Courses/javascript-for-web/English"
+      }
+    },
+    {
+      "slug": "linear-algebra-and-probability",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linear-algebra-and-probability/বাংলা",
+        "en": "Courses/linear-algebra-and-probability/English"
+      }
+    },
+    {
+      "slug": "linux-command-line-and-bash",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linux-command-line-and-bash/বাংলা",
+        "en": "Courses/linux-command-line-and-bash/English"
+      }
+    },
+    {
+      "slug": "mathematics-for-machine-learning",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mathematics-for-machine-learning/বাংলা",
+        "en": "Courses/mathematics-for-machine-learning/English"
+      }
+    },
+    {
+      "slug": "mysql",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mysql/বাংলা",
+        "en": "Courses/mysql/English"
+      }
+    },
+    {
+      "slug": "network-security",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/network-security/বাংলা",
+        "en": "Courses/network-security/English"
+      }
+    },
+    {
+      "slug": "statistics-for-data-science",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/statistics-for-data-science/বাংলা",
+        "en": "Courses/statistics-for-data-science/English"
+      }
+    },
+    {
+      "slug": "docker",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/docker/বাংলা",
+        "en": "Courses/docker/English"
+      }
+    },
+    {
+      "slug": "embedded-systems",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/embedded-systems/বাংলা",
+        "en": "Courses/embedded-systems/English"
+      }
+    },
+    {
+      "slug": "ethical-hacking-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ethical-hacking-fundamentals/বাংলা",
+        "en": "Courses/ethical-hacking-fundamentals/English"
+      }
+    },
+    {
+      "slug": "machine-learning-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/machine-learning-fundamentals/বাংলা",
+        "en": "Courses/machine-learning-fundamentals/English"
+      }
+    },
+    {
+      "slug": "numpy-and-pandas",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/numpy-and-pandas/বাংলা",
+        "en": "Courses/numpy-and-pandas/English"
+      }
+    },
+    {
+      "slug": "postgresql",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/postgresql/বাংলা",
+        "en": "Courses/postgresql/English"
+      }
+    },
+    {
+      "slug": "python-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/python-programming/বাংলা",
+        "en": "Courses/python-programming/English"
+      }
+    },
+    {
+      "slug": "react-js",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/react-js/বাংলা",
+        "en": "Courses/react-js/English"
+      }
+    },
+    {
+      "slug": "react-native-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/react-native-development/বাংলা",
+        "en": "Courses/react-native-development/English"
+      }
+    },
+    {
+      "slug": "routing-and-switching",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/routing-and-switching/বাংলা",
+        "en": "Courses/routing-and-switching/English"
+      }
+    },
+    {
+      "slug": "theory-of-computation-and-automata",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/theory-of-computation-and-automata/বাংলা",
+        "en": "Courses/theory-of-computation-and-automata/English"
+      }
+    },
+    {
+      "slug": "unity-game-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/unity-game-development/বাংলা",
+        "en": "Courses/unity-game-development/English"
+      }
+    },
+    {
+      "slug": "arduino",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/arduino/বাংলা",
+        "en": "Courses/arduino/English"
+      }
+    },
+    {
+      "slug": "compiler-design",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/compiler-design/বাংলা",
+        "en": "Courses/compiler-design/English"
+      }
+    },
+    {
+      "slug": "deep-learning",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/deep-learning/বাংলা",
+        "en": "Courses/deep-learning/English"
+      }
+    },
+    {
+      "slug": "ios-development-with-swift",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ios-development-with-swift/বাংলা",
+        "en": "Courses/ios-development-with-swift/English"
+      }
+    },
+    {
+      "slug": "java-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/java-programming/বাংলা",
+        "en": "Courses/java-programming/English"
+      }
+    },
+    {
+      "slug": "kubernetes",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/kubernetes/বাংলা",
+        "en": "Courses/kubernetes/English"
+      }
+    },
+    {
+      "slug": "linux-server-administration",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linux-server-administration/বাংলা",
+        "en": "Courses/linux-server-administration/English"
+      }
+    },
+    {
+      "slug": "mongodb",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mongodb/বাংলা",
+        "en": "Courses/mongodb/English"
+      }
+    },
+    {
+      "slug": "next-js",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/next-js/বাংলা",
+        "en": "Courses/next-js/English"
+      }
+    },
+    {
+      "slug": "penetration-testing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/penetration-testing/বাংলা",
+        "en": "Courses/penetration-testing/English"
+      }
+    },
+    {
+      "slug": "sql-for-data-analysis",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/sql-for-data-analysis/বাংলা",
+        "en": "Courses/sql-for-data-analysis/English"
+      }
+    },
+    {
+      "slug": "unreal-engine",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/unreal-engine/বাংলা",
+        "en": "Courses/unreal-engine/English"
+      }
+    },
+    {
+      "slug": "2d-game-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/2d-game-development/বাংলা",
+        "en": "Courses/2d-game-development/English"
+      }
+    },
+    {
+      "slug": "ci-cd",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ci-cd/বাংলা",
+        "en": "Courses/ci-cd/English"
+      }
+    },
+    {
+      "slug": "data-visualization",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-visualization/বাংলা",
+        "en": "Courses/data-visualization/English"
+      }
+    },
+    {
+      "slug": "database-design",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/database-design/বাংলা",
+        "en": "Courses/database-design/English"
+      }
+    },
+    {
+      "slug": "javascript-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/javascript-programming/বাংলা",
+        "en": "Courses/javascript-programming/English"
+      }
+    },
+    {
+      "slug": "mobile-app-backend-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mobile-app-backend-development/বাংলা",
+        "en": "Courses/mobile-app-backend-development/English"
+      }
+    },
+    {
+      "slug": "neural-networks",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/neural-networks/বাংলা",
+        "en": "Courses/neural-networks/English"
+      }
+    },
+    {
+      "slug": "node-js-and-express",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/node-js-and-express/বাংলা",
+        "en": "Courses/node-js-and-express/English"
+      }
+    },
+    {
+      "slug": "operating-systems",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/operating-systems/বাংলা",
+        "en": "Courses/operating-systems/English"
+      }
+    },
+    {
+      "slug": "robotics",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/robotics/বাংলা",
+        "en": "Courses/robotics/English"
+      }
+    },
+    {
+      "slug": "web-application-security",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/web-application-security/বাংলা",
+        "en": "Courses/web-application-security/English"
+      }
+    },
+    {
+      "slug": "windows-server-administration",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/windows-server-administration/বাংলা",
+        "en": "Courses/windows-server-administration/English"
+      }
+    },
+    {
+      "slug": "3d-game-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/3d-game-development/বাংলা",
+        "en": "Courses/3d-game-development/English"
+      }
+    },
+    {
+      "slug": "aws-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/aws-fundamentals/বাংলা",
+        "en": "Courses/aws-fundamentals/English"
+      }
+    },
+    {
+      "slug": "computer-architecture",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/computer-architecture/বাংলা",
+        "en": "Courses/computer-architecture/English"
+      }
+    },
+    {
+      "slug": "cryptography",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cryptography/বাংলা",
+        "en": "Courses/cryptography/English"
+      }
+    },
+    {
+      "slug": "database-administration",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/database-administration/বাংলা",
+        "en": "Courses/database-administration/English"
+      }
+    },
+    {
+      "slug": "github-actions",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/github-actions/বাংলা",
+        "en": "Courses/github-actions/English"
+      }
+    },
+    {
+      "slug": "natural-language-processing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/natural-language-processing/বাংলা",
+        "en": "Courses/natural-language-processing/English"
+      }
+    },
+    {
+      "slug": "object-oriented-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/object-oriented-programming/বাংলা",
+        "en": "Courses/object-oriented-programming/English"
+      }
+    },
+    {
+      "slug": "php-and-laravel",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/php-and-laravel/বাংলা",
+        "en": "Courses/php-and-laravel/English"
+      }
+    },
+    {
+      "slug": "power-bi",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/power-bi/বাংলা",
+        "en": "Courses/power-bi/English"
+      }
+    },
+    {
+      "slug": "quantum-computing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/quantum-computing/বাংলা",
+        "en": "Courses/quantum-computing/English"
+      }
+    },
+    {
+      "slug": "azure-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/azure-fundamentals/বাংলা",
+        "en": "Courses/azure-fundamentals/English"
+      }
+    },
+    {
+      "slug": "computer-vision",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/computer-vision/বাংলা",
+        "en": "Courses/computer-vision/English"
+      }
+    },
+    {
+      "slug": "data-structures-and-algorithms",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-structures-and-algorithms/বাংলা",
+        "en": "Courses/data-structures-and-algorithms/English"
+      }
+    },
+    {
+      "slug": "digital-forensics",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/digital-forensics/বাংলা",
+        "en": "Courses/digital-forensics/English"
+      }
+    },
+    {
+      "slug": "digital-logic-and-computer-organization",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/digital-logic-and-computer-organization/বাংলা",
+        "en": "Courses/digital-logic-and-computer-organization/English"
+      }
+    },
+    {
+      "slug": "python-and-django",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/python-and-django/বাংলা",
+        "en": "Courses/python-and-django/English"
+      }
+    },
+    {
+      "slug": "query-optimization",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/query-optimization/বাংলা",
+        "en": "Courses/query-optimization/English"
+      }
+    },
+    {
+      "slug": "tableau",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/tableau/বাংলা",
+        "en": "Courses/tableau/English"
+      }
+    },
+    {
+      "slug": "terraform",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/terraform/বাংলা",
+        "en": "Courses/terraform/English"
+      }
+    },
+    {
+      "slug": "competitive-programming",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/competitive-programming/বাংলা",
+        "en": "Courses/competitive-programming/English"
+      }
+    },
+    {
+      "slug": "computer-graphics",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/computer-graphics/বাংলা",
+        "en": "Courses/computer-graphics/English"
+      }
+    },
+    {
+      "slug": "exploratory-data-analysis",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/exploratory-data-analysis/বাংলা",
+        "en": "Courses/exploratory-data-analysis/English"
+      }
+    },
+    {
+      "slug": "generative-ai",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/generative-ai/বাংলা",
+        "en": "Courses/generative-ai/English"
+      }
+    },
+    {
+      "slug": "google-cloud-fundamentals",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/google-cloud-fundamentals/বাংলা",
+        "en": "Courses/google-cloud-fundamentals/English"
+      }
+    },
+    {
+      "slug": "malware-analysis",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/malware-analysis/বাংলা",
+        "en": "Courses/malware-analysis/English"
+      }
+    },
+    {
+      "slug": "rest-api-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/rest-api-development/বাংলা",
+        "en": "Courses/rest-api-development/English"
+      }
+    },
+    {
+      "slug": "software-testing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-testing/বাংলা",
+        "en": "Courses/software-testing/English"
+      }
+    },
+    {
+      "slug": "supabase-and-firebase",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/supabase-and-firebase/বাংলা",
+        "en": "Courses/supabase-and-firebase/English"
+      }
+    },
+    {
+      "slug": "aws-cloud-practitioner-preparation",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/aws-cloud-practitioner-preparation/বাংলা",
+        "en": "Courses/aws-cloud-practitioner-preparation/English"
+      }
+    },
+    {
+      "slug": "data-mining",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-mining/বাংলা",
+        "en": "Courses/data-mining/English"
+      }
+    },
+    {
+      "slug": "distributed-systems",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/distributed-systems/বাংলা",
+        "en": "Courses/distributed-systems/English"
+      }
+    },
+    {
+      "slug": "full-stack-web-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/full-stack-web-development/বাংলা",
+        "en": "Courses/full-stack-web-development/English"
+      }
+    },
+    {
+      "slug": "problem-solving-with-python",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/problem-solving-with-python/বাংলা",
+        "en": "Courses/problem-solving-with-python/English"
+      }
+    },
+    {
+      "slug": "prompt-engineering",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/prompt-engineering/বাংলা",
+        "en": "Courses/prompt-engineering/English"
+      }
+    },
+    {
+      "slug": "soc-analyst",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/soc-analyst/বাংলা",
+        "en": "Courses/soc-analyst/English"
+      }
+    },
+    {
+      "slug": "test-automation-with-selenium-playwright",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/test-automation-with-selenium-playwright/বাংলা",
+        "en": "Courses/test-automation-with-selenium-playwright/English"
+      }
+    },
+    {
+      "slug": "cloud-security",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cloud-security/বাংলা",
+        "en": "Courses/cloud-security/English"
+      }
+    },
+    {
+      "slug": "cloudflare",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cloudflare/বাংলা",
+        "en": "Courses/cloudflare/English"
+      }
+    },
+    {
+      "slug": "large-language-models-llm",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/large-language-models-llm/বাংলা",
+        "en": "Courses/large-language-models-llm/English"
+      }
+    },
+    {
+      "slug": "mern-stack-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mern-stack-development/বাংলা",
+        "en": "Courses/mern-stack-development/English"
+      }
+    },
+    {
+      "slug": "parallel-computing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/parallel-computing/বাংলা",
+        "en": "Courses/parallel-computing/English"
+      }
+    },
+    {
+      "slug": "predictive-analytics",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/predictive-analytics/বাংলা",
+        "en": "Courses/predictive-analytics/English"
+      }
+    },
+    {
+      "slug": "software-architecture",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-architecture/বাংলা",
+        "en": "Courses/software-architecture/English"
+      }
+    },
+    {
+      "slug": "ai-agent-development",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ai-agent-development/বাংলা",
+        "en": "Courses/ai-agent-development/English"
+      }
+    },
+    {
+      "slug": "big-data",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/big-data/বাংলা",
+        "en": "Courses/big-data/English"
+      }
+    },
+    {
+      "slug": "serverless-computing",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/serverless-computing/বাংলা",
+        "en": "Courses/serverless-computing/English"
+      }
+    },
+    {
+      "slug": "data-engineering",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-engineering/বাংলা",
+        "en": "Courses/data-engineering/English"
+      }
+    },
+    {
+      "slug": "retrieval-augmented-generation-rag",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/retrieval-augmented-generation-rag/বাংলা",
+        "en": "Courses/retrieval-augmented-generation-rag/English"
+      }
+    },
+    {
+      "slug": "tensorflow",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/tensorflow/বাংলা",
+        "en": "Courses/tensorflow/English"
+      }
+    },
+    {
+      "slug": "pytorch",
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/pytorch/বাংলা",
+        "en": "Courses/pytorch/English"
+      }
+    }
+  ]
+}
