@@ -381,7 +381,7 @@ function shell(content, ready = true) {
       ? '<header class="topbar more-topbar"><div class="topbar-leading">' + profileButton + '</div><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + moreSettingsButton + '</div></header>'
       : '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
-  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' askion-reduced-motion' : '') + '">' +
+  root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' asikon-reduced-motion' : '') + '">' +
     header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
@@ -2215,7 +2215,7 @@ root.addEventListener("change", (event) => {
   if (type === "settings-motion") {
     const enabled = event.target.checked;
     try { localStorage.setItem("asikon-motion:" + user.id, enabled ? "reduce" : "full"); } catch {}
-    root.querySelector(".shell")?.classList.toggle("askion-reduced-motion", enabled);
+    root.querySelector(".shell")?.classList.toggle("asikon-reduced-motion", enabled);
     notify(enabled ? "Reduced motion enabled." : "Standard motion enabled.");
     return;
   }
@@ -2400,6 +2400,7 @@ root.addEventListener("submit", (event) => {
       } catch (error) {
         authSignInFlow = false;
         pendingLoginMfa = null;
+        try { await client.auth.signOut({ scope: "local" }); } catch {}
         throw error;
       }
     }
