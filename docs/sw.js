@@ -5,7 +5,7 @@ const APP_SHELL = [
   "./style.css?v=phase1-6",
   "./phase1.css?v=__BUILD_ID__",
   "./phase1.js?v=__BUILD_ID__",
-  "./bootstrap.js?v=3",
+  "./bootstrap.js?v=4",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/icons.css",
@@ -59,7 +59,7 @@ function fetchWithDeadline(request) {
 }
 
 function unavailableShell() {
-  return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Asikon</title><body style="background:#000;color:#fff;font:18px/1.6 system-ui;padding:32px"><h1>Let’s reopen Asikon</h1><p>The connection did not finish. Reconnect and try again.</p><a style="color:#80e3a8" href="/recover.html">Refresh Asikon</a></body>', {
+  return new Response('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000"><title>Asikon</title><style>html,body{margin:0;min-height:100%;background:#000}</style></head><body></body></html>', {
     status: 503,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
