@@ -6763,3 +6763,33 @@ body { color: var(--ink); }
     conic-gradient(#78c6a0 var(--percent),#292929 0); color:white;
 }
 #app-root .profile-ring strong { font-size:clamp(1rem,5vw,1.45rem); }
+
+#app-root .profile-reference .profile-backdrop { position:relative; height:clamp(156px,43vw,280px); }
+#app-root .profile-backdrop > img { width:100%; height:100%; object-fit:cover; display:block; }
+#app-root .profile-cover-actions {
+  position:absolute; inset:0 0 auto; display:flex; justify-content:space-between;
+  padding:12px max(14px,env(safe-area-inset-left)); gap:8px;
+}
+#app-root .profile-cover-actions > div, #app-root .profile-social-actions { display:flex; gap:8px; flex-wrap:wrap; }
+#app-root .profile-cover-action {
+  display:inline-grid; place-items:center; width:44px; height:44px; padding:0;
+  border:1px solid #ffffff30; border-radius:50%; background:#161616e8;
+  color:#fff; text-decoration:none; font-size:1.25rem;
+}
+#app-root .profile-cover-action svg { width:22px; height:22px; }
+#app-root .profile-reference .profile-avatar-large { flex:none; aspect-ratio:1; overflow:hidden; }
+#app-root .profile-reference .profile-avatar-image { width:100%; height:100%; object-fit:cover; }
+#app-root .profile-reference .profile-overview-grid { gap:12px; }
+#app-root .profile-reference .profile-panel { border-radius:18px!important; }
+#app-root .settings-cover-preview { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:12px; }
+@media(max-width:600px) {
+  #app-root .profile-reference .profile-social-card {
+    width:100vw; margin-inline:calc((100% - 100vw) / 2);
+    border-inline:0!important; border-radius:0!important;
+  }
+  #app-root .profile-reference .profile-overview-grid { grid-template-columns:minmax(0,1fr); }
+  #app-root .profile-reference .profile-tab { min-width:0; padding-inline:6px; }
+}
+#app-root .profile-reference .profile-backdrop {
+  background:linear-gradient(180deg,#0005,#101714bd), url("/assets/study.jpg") center 48% / cover, #16201a;
+}

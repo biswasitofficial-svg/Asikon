@@ -1,3 +1,4 @@
+import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
@@ -1171,7 +1172,15 @@ function settingsPersonalControls() {
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
   const photoCard = '<section class="card profile-photo-card" data-settings-item data-search="profile picture photo avatar upload remove"><div class="profile-photo-preview">' + profileAvatarMarkup(p, "profile-avatar-settings") + '</div><div class="profile-photo-copy"><p class="eyebrow">ACCOUNT PHOTO</p><h3>Profile picture</h3><p>Choose a clear JPG or PNG image. Maximum 2 MB. Your photo stays private to your account.</p><div class="profile-photo-actions"><label class="profile-photo-upload"><span>' + (p.avatar_path ? "Change photo" : "Upload photo") + '</span><input type="file" data-change="profile-avatar" accept="image/jpeg,image/png" aria-label="Upload profile picture"></label>' + (p.avatar_path ? button("Remove photo", "remove-profile-avatar", "", "quiet") : "") + '</div></div></section>';
-  return photoCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
+  const coverCard = '<section class="card stack" data-settings-item data-search="cover photo upload"><h3>Cover photo</h3>' +
+    (p.cover_url ? '<img class="settings-cover-preview" src="' + esc(p.cover_url) + '" alt="Current cover">' : '') +
+    '<label>Upload cover photo<input type="file" data-change="profile-cover" accept="image/jpeg,image/png"></label>' +
+    '<p class="small">JPG or PNG, up to 2 MB.</p>' +
+    (p.cover_path ? button("Remove cover", "remove-profile-cover") : '') + '</section>';
+  const socialCard = '<form class="card stack" data-settings-item data-search="social links instagram tiktok youtube pinterest email" data-form="profile-links"><h3>Social links</h3>' +
+    profileAccounts.map(([key,label]) => field(label, key, p.social_links?.[key] || "", key === "email" ? "email" : "url", 'maxlength="700"')).join("") +
+    '<button class="primary">Save social links</button></form>';
+  return photoCard + coverCard + socialCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
@@ -1300,13 +1309,25 @@ function profile() {
   const memberSince = joined && Number.isFinite(Date.parse(joined))
     ? new Intl.DateTimeFormat("en", { month:"short", year:"numeric", timeZone:p.timezone }).format(new Date(joined))
     : "";
+  const links = profileAccounts.map(([key,label]) => {
+    const href = profileLink(key, p.social_links?.[key]);
+    const mark = key === "email"
+      ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>'
+      : '<img width="22" height="22" alt="" src="/assets/profile-' + key + '.svg">';
+    return href ? '<a class="profile-cover-action" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + label + '">' + mark + '</a>' : '';
+  }).join("");
+  const actions = '<header class="profile-cover-actions">' +
+    button(icon("squares-four"), "go", 'data-route="more" aria-label="Open More"', "profile-cover-action") +
+    '<div>' + button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-cover-action") +
+    button(chatIcon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-cover-action") + '</div></header>';
   return '<section class="page profile-page profile-reference">' +
-    '<article class="card profile-social-card"><div class="profile-backdrop" aria-hidden="true"></div>' +
+    '<article class="card profile-social-card"><div class="profile-backdrop">' +
+      (p.cover_url ? '<img src="' + esc(p.cover_url) + '" alt="">' : '') + actions + '</div>' +
     '<div class="profile-social-main">' + profileAvatarMarkup(p) +
       '<div class="profile-social-identity"><h2>' + esc(p.name) + '</h2><p class="profile-email">' + esc(user.email) + '</p>' +
       (summary ? '<p class="profile-summary">' + summary + '</p>' : '') +
       (memberSince ? '<p class="profile-member-date">Joined ' + esc(memberSince) + '</p>' : '') + '</div></div>' +
-    '<div class="profile-social-actions">' + button("Open Library", "go", 'data-route="library"') + '</div></article>' +
+    '<div class="profile-social-actions">' + (links || button("Add social links", "go", 'data-route="settings"')) + '</div></article>' +
     tabMarkup + content + '</section>';
 }
 function stopFocusTimer() {
@@ -1868,20 +1889,22 @@ root.addEventListener("click", (event) => {
       await rpc("remove_personal_task", { p_id: node.dataset.id });
       await reload(); render(); return;
     }
-    if (action === "remove-profile-avatar") {
+    if (["remove-profile-avatar", "remove-profile-cover"].includes(action)) {
+      const kind = action.endsWith("cover") ? "cover" : "avatar";
+      const column = kind + "_path";
       const uid = user.id;
-      const oldPath = data.profile?.avatar_path;
+      const oldPath = data.profile?.[column];
       if (!oldPath) return;
-      checked(await client.from("asikon_profiles").update({ avatar_path: null }).eq("id", uid));
+      checked(await client.from("asikon_profiles").update({ [column]: null }).eq("id", uid));
       let cleanupFailed = false;
-      if (oldPath.startsWith(uid + "/profile/")) {
+      if (oldPath.startsWith(uid + "/" + (kind === "cover" ? "cover" : "profile") + "/")) {
         try { checked(await client.storage.from("asikon-private-library").remove([oldPath])); }
         catch { cleanupFailed = true; }
       }
       await reload();
       render();
       if (cleanupFailed) reportAdminDiagnostic(new Error("The old profile image could not be removed from private storage."), "Profile image cleanup");
-      notify("Profile picture removed.");
+      notify(kind === "cover" ? "Cover photo removed." : "Profile picture removed.");
       return;
     }
     if (action === "read-demo") {
@@ -2232,7 +2255,9 @@ root.addEventListener("change", (event) => {
     notify(enabled ? "Reduced motion enabled." : "Standard motion enabled.");
     return;
   }
-  if (type === "profile-avatar") {
+  if (["profile-avatar", "profile-cover"].includes(type)) {
+    const kind = type === "profile-cover" ? "cover" : "avatar";
+    const column = kind + "_path";
     const input = event.target;
     const file = input.files?.[0];
     input.value = "";
@@ -2243,8 +2268,8 @@ root.addEventListener("change", (event) => {
       if (file.size > 2 * 1024 * 1024) throw new Error("Choose a profile picture smaller than 2 MB.");
       if (file.size === 0) throw new Error("The selected image is empty.");
       const extension = file.type === "image/png" ? "png" : "jpg";
-      const path = uid + "/profile/" + crypto.randomUUID() + "." + extension;
-      const oldPath = data.profile?.avatar_path;
+      const path = uid + "/" + (kind === "cover" ? "cover" : "profile") + "/" + crypto.randomUUID() + "." + extension;
+      const oldPath = data.profile?.[column];
       notify("Uploading profile picture…");
       checked(await client.storage.from("asikon-private-library").upload(path, file, {
         cacheControl: "3600",
@@ -2253,20 +2278,20 @@ root.addEventListener("change", (event) => {
       }));
       try {
         if (user?.id !== uid) throw new Error("Your account changed. Please sign in again.");
-        checked(await client.from("asikon_profiles").update({ avatar_path: path }).eq("id", uid));
+        checked(await client.from("asikon_profiles").update({ [column]: path }).eq("id", uid));
       } catch (error) {
         try { await client.storage.from("asikon-private-library").remove([path]); } catch {}
         throw error;
       }
       let cleanupFailed = false;
-      if (oldPath && oldPath !== path && oldPath.startsWith(uid + "/profile/")) {
+      if (oldPath && oldPath !== path && oldPath.startsWith(uid + "/" + (kind === "cover" ? "cover" : "profile") + "/")) {
         try { checked(await client.storage.from("asikon-private-library").remove([oldPath])); }
         catch { cleanupFailed = true; }
       }
       await reload();
       render();
       if (cleanupFailed) reportAdminDiagnostic(new Error("The previous profile image could not be removed from private storage."), "Profile image cleanup");
-      notify("Profile picture updated.");
+      notify(kind === "cover" ? "Cover photo updated." : "Profile picture updated.");
     });
     return;
   }
@@ -2317,6 +2342,22 @@ root.addEventListener("submit", (event) => {
   const values = Object.fromEntries(new FormData(form));
   perform(async () => {
     const kind = form.dataset.form;
+    if (kind === "profile-links") {
+      const links = {};
+      for (const [key,label] of profileAccounts) {
+        const value = values[key]?.trim();
+        if (!value) continue;
+        const link = profileLink(key, value);
+        if (!link) throw new Error("Enter a valid " + label + " link or leave it empty.");
+        links[key] = key === "email" ? value : link;
+      }
+      checked(await client.from("asikon_profiles").update({ social_links: links }).eq("id", user.id));
+      await reload();
+      render();
+      notify("Social links saved.");
+      return;
+    }
+
     if (kind === "auth-mfa") {
       if (!pendingLoginMfa) throw new Error("Your sign-in verification has expired. Please sign in again.");
       checked(await client.auth.mfa.verify({ factorId: pendingLoginMfa.factorId, challengeId: pendingLoginMfa.challengeId, code: String(values.code || "").trim() }));

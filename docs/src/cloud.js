@@ -134,13 +134,15 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   }));
   const records = { ...base, ...Object.fromEntries(entries) };
   let profile = summary.profile;
-  if (route === "profile" && profile?.avatar_path) {
-    try {
-      const avatar = checked(await client.storage.from("asikon-private-library").createSignedUrl(profile.avatar_path, 3600));
-      profile = { ...profile, avatar_url: avatar?.signedUrl || "" };
-    } catch {
-      profile = { ...profile, avatar_url: "" };
-    }
+  if (profile && ["profile", "settings"].includes(route)) {
+    const images = await Promise.all(["avatar", "cover"].map(async kind => {
+      try {
+        const path = profile[kind + "_path"];
+        const image = path && checked(await client.storage.from("asikon-private-library").createSignedUrl(path, 3600));
+        return [kind + "_url", image?.signedUrl || ""];
+      } catch { return [kind + "_url", ""]; }
+    }));
+    profile = { ...profile, ...Object.fromEntries(images) };
   }
   const catalog = ["learn","library","profile"].includes(route) ? await loadCourseCatalog(limit) : {};
   return { ...records, ...catalog, profile, home_summary: summary.home_summary, _route: route,

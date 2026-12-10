@@ -222,7 +222,7 @@ test("Profile Learning shows enrolled courses and provides a direct route to the
   await pause();
   assert.match(window.document.body.textContent, /Enrolled courses/);
   assert.match(window.document.body.textContent, /Python Foundations/);
-  assert.ok(window.document.querySelector(".profile-social-actions [data-route='library']"));
+  assert.ok(window.document.querySelector(".profile-cover-actions [data-route='library']"));
   window.document.querySelector('[data-action="open-library-course"][data-id="python-course"]').click();
   await pause();
   assert.equal(window.location.hash, "#library");

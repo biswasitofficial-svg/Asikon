@@ -1,3 +1,9 @@
+## 2026-12-10 16:27:01 UTC / 2026-12-10 22:27:01 Asia/Dhaka — Full-width Profile cover and private social links
+
+- Added an edge-to-edge mobile cover with overlay shortcuts, circular avatar, rounded tabs, and responsive learning cards. Settings supports cover upload and removal and editing five optional contact links.
+- Applied an additive profile migration for the cover path and links. Inspected live Storage policies and confirmed read, upload, update and removal are scoped to the authenticated user's first path segment. [Migration](supabase/migrations/20261210162736_asikon_profile_cover_and_links.sql)
+- Used [Simple Icons](https://simpleicons.org/) for the four social platform glyphs. Passed `npm run test:ui` (26 tests), `node --test tests/profile_links.test.mjs`, `npm run build`, `npm run verify:build` and `git diff --check`. Physical-device verification, live release are pending.
+
 ## 2026-12-10 16:18:43 UTC / 2026-12-10 22:18:43 Asia/Dhaka — Profile reference layout
 
 - Redesigned the [Profile](docs/src/main.js) with a centered existing avatar, a dark abstract cover, rounded navigation tabs, and rings for task completion, practice accuracy, and active days. [Responsive styles](docs/phase1.css) retain the app palette.
