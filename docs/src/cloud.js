@@ -99,7 +99,7 @@ async function loadCourseCatalog(limit = 200) {
   if (missing) return emptyCourseCatalog;
   const failed = results.find(([, result]) => result.error);
   if (failed) throw failed[1].error;
-  const statsResult = await client.rpc("asikon_get_course_catalog_stats");
+  const statsResult = await client.from("asikon_course_catalog_stats").select("*");
   if (statsResult.error) throw statsResult.error;
   return {
     _catalogAvailable: true,
