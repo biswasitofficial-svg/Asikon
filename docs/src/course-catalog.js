@@ -56,6 +56,13 @@ function languageLabel(language, locale) {
   return (labels[language] || labels.both)[locale === "bn" ? 1 : 0];
 }
 
+function statusAriaLabel(course, locale) {
+  if (course.status === "planned") return locale === "bn"
+    ? "শিগগির আসছে; ভর্তি এখনো চালু হয়নি"
+    : "Coming soon; enrollment is not open";
+  return "";
+}
+
 function priceLabel(course, locale) {
   if (course.status === "planned") return locale === "bn" ? "শিগগির আসছে" : "Coming soon";
   const amount = course.offer_active && course.offer_price_paisa != null
@@ -110,7 +117,7 @@ function renderCourseCard(course, data, locale, search, level, language, escape)
   const languageMatch = language === "all" || course.language_mode === "both" || course.language_mode === language;
   const visible = (!search || searchable.includes(search)) && levelMatch && languageMatch;
   return '<article class="course-catalog-card" data-catalog-search="' + escape(searchable) + '" data-level="' + escape(course.level) + '" data-language="' + escape(course.language_mode) + '" ' + (visible ? "" : "hidden") + '>' +
-    '<div class="course-catalog-card-top"><span class="course-catalog-level">' + escape(levelLabel(course.level, locale)) + '</span><span class="course-catalog-price">' + escape(priceLabel(course, locale)) + '</span></div>' +
+    '<div class="course-catalog-card-top"><span class="course-catalog-level">' + escape(levelLabel(course.level, locale)) + '</span><span class="course-catalog-price"' + (statusAriaLabel(course, locale) ? ' aria-label="' + escape(statusAriaLabel(course, locale)) + '"' : '') + '>' + escape(priceLabel(course, locale)) + '</span></div>' +
     '<h3>' + escape(title) + '</h3><p>' + escape(summary || (locale === "bn" ? "এই কোর্সের বিস্তারিত ও শেখার উপকরণ দেখুন।" : "Explore the course overview, curriculum and learning resources.")) + '</p>' +
     '<div class="course-catalog-meta"><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span></div>' +
     '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">' + (course.status === "planned" ? (locale === "bn" ? "পরিকল্পনা দেখুন" : "Preview plan") : (locale === "bn" ? "কোর্স দেখুন" : "View course")) + ' <span aria-hidden="true">→</span></button></article>';
@@ -153,7 +160,7 @@ function renderCourseDetail(course, data, locale, escape, category) {
   return '<section class="course-detail-view">' +
     '<button type="button" class="course-back-button" data-action="catalog-back">← ' + (locale === "bn" ? "ক্যাটাগরিতে ফিরে যান" : "Back to catalog") + '</button>' +
     '<div class="course-detail-hero"><span class="course-detail-kicker">' + escape(category?.title || (locale === "bn" ? "কোর্স" : "COURSE")) + '</span><h2>' + escape(title) + '</h2><p>' + escape(courseSummary(data, course, locale) || "") + '</p>' +
-    '<div class="course-detail-badges"><span>' + escape(levelLabel(course.level, locale)) + '</span><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span><span>' + escape(priceLabel(course, locale)) + '</span></div></div>' + plannedNotice +
+    '<div class="course-detail-badges"><span>' + escape(levelLabel(course.level, locale)) + '</span><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span><span' + (statusAriaLabel(course, locale) ? ' aria-label="' + escape(statusAriaLabel(course, locale)) + '"' : '') + '>' + escape(priceLabel(course, locale)) + '</span></div></div>' + plannedNotice +
     (localization?.description ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "কোর্স পরিচিতি" : "About this course") + '</h3><p>' + escape(localization.description) + '</p></section>' : '') +
     (outcomes.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "যা শিখবেন" : "What you will learn") + '</h3><ul>' + outcomes.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
