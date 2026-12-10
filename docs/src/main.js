@@ -1353,8 +1353,13 @@ async function changeUser(session) {
   stopFocusTimer();
   routeCache.clear();routeLoading="";
   await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+  const previousUserId = user?.id;
   user = session?.user || null;
-  if (adminCheckUser !== user?.id) { adminCheckUser = ""; adminCheckPromise = null; }
+  if (previousUserId !== user?.id) {
+    adminCheckUser = "";
+    adminCheckPromise = null;
+    document.getElementById("asikon-admin-diagnostics")?.remove();
+  }
   if (user) {
     catalogLocale = localStorage.getItem("asikon-course-locale:" + user.id) || "en";
     catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
@@ -1930,6 +1935,9 @@ root.addEventListener("click", (event) => {
       checked(await client.auth.signOut({ scope: "local" }));
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
+      adminCheckUser = "";
+      adminCheckPromise = null;
+      document.getElementById("asikon-admin-diagnostics")?.remove();
       data = null;
       messages = [];
       aiStatusUser = "";
