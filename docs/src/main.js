@@ -1504,8 +1504,13 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
       try {
-        const tracked = checked(await client.rpc("asikon_record_course_view", { p_course_id: courseId }));
-        if (tracked) {
+        const tracked = await client.from("asikon_course_engagement").insert({
+          user_id: user.id,
+          course_id: courseId,
+          event_type: "course_open",
+        });
+        if (tracked.error && tracked.error.code !== "23505") throw tracked.error;
+        if (!tracked.error) {
           const stats = data.course_catalog_stats || (data.course_catalog_stats = []);
           const existing = stats.find((item) => item.course_id === courseId);
           if (existing) existing.unique_clickers = Number(existing.unique_clickers || 0) + 1;
