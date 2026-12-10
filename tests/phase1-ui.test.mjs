@@ -234,6 +234,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.topbar .profile-icon'),null,'The redundant profile shortcut should be hidden on the Profile page');
   assert.ok(window.document.querySelector('[data-action="profile-tab"][data-value="learning"]'));
   assert.ok(window.document.querySelector('[data-action="profile-tab"][data-value="results"]'));
+  assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="about"]'),null,'Personal information must be moved out of Profile tabs');
+  assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="settings"]'),null,'Settings must be managed from the main Settings page');
   assert.match(window.document.body.textContent,/Upcoming learning/);
   await click('[data-action="profile-tab"][data-value="learning"]');
   assert.match(window.document.body.textContent,/Courses & topics/);
@@ -311,9 +313,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="menu-settings"]');
   assert.ok(window.document.querySelector('.settings-page'));
   assert.ok(window.document.querySelector('#settings-search'));
-  for(const label of ['Account security','Home','Learning space','Course library','Study dashboard','Study plan & focus timer','Practice results','AI tutor & chat history','Daily check-in','Voice check-in','Teacher support','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Search Asikon','Reduce motion']) {
+  for(const label of ['Account security','Home','Learning space','Course library','Study dashboard','Study plan & focus timer','Practice results','AI tutor & chat history','Daily check-in','Voice check-in','Teacher support','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Search Asikon','Reduce motion','Personal information & preferences','Full name','Institution','Study routine','Profile picture','Your data & account']) {
     assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Settings should expose '+label);
   }
+  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing must be directly available in Settings');
+  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile photo controls must be directly available in Settings');
+  assert.ok(window.document.querySelector('[data-form="delete"]'),'Account data deletion controls must be directly available in Settings');
   await click('[data-action="settings-open"][data-target="security"]');
   assert.ok(window.document.querySelector('.settings-security-page'));
   assert.match(window.document.body.textContent,/Change email address/);
@@ -398,12 +403,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.profile-metrics-grid'),'Profile should show learning metrics');
   await click('[data-action="profile-tab"][data-value="activity"]');
   assert.match(window.document.body.textContent,/Activity timeline/);
-  await click('[data-action="profile-tab"][data-value="about"]');
-  assert.match(window.document.body.textContent,/Personal information/);
-  assert.doesNotMatch(window.document.body.textContent,/Not stored in this profile yet/);
-  await click('[data-action="profile-tab"][data-value="settings"]');
-  assert.ok(window.document.querySelector('[data-form="profile"]'),'Existing profile settings should remain available');
-  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile picture upload should be available only in Settings');
+  assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="about"]'),null);
+  assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="settings"]'),null);
+  await click('[data-action="chat-menu"]');
+  await click('[data-action="menu-settings"]');
+  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing should be available directly on the main Settings page');
+  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile picture upload should be available directly in Settings');
   const photoInput=window.document.querySelector('[data-change="profile-avatar"]');
   const photoFile=new window.File(['image-bytes'],'profile.png',{type:'image/png'});
   Object.defineProperty(photoInput,'files',{configurable:true,value:[photoFile]});
