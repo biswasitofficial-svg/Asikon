@@ -398,6 +398,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="signout"]');
   assert.match(window.document.body.textContent,/Welcome back/);
   assert.doesNotMatch(window.document.body.textContent,/student@example.test|Response 1/);
+  await new Promise(resolve=>setTimeout(resolve,250));
   const loginForm=window.document.querySelector('[data-form="auth"]');
   assert.ok(loginForm,'Signed-out users should see the login form');
   loginForm.elements.email.value='student@example.test';
