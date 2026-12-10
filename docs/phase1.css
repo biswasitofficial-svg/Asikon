@@ -6961,3 +6961,189 @@ html.chat-keyboard-open #app-root .simple-chat-shell .bottom-nav.chat-composer-n
     outline:2px solid Highlight!important;
   }
 }
+
+
+/* Asikon chat composer + search field refinement */
+#app-root .simple-chat-shell .bottom-nav.chat-composer-nav,
+#app-root .simple-chat-shell .bottom-nav.chat-composer-nav:focus-within {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer {
+  display:flex!important;
+  align-items:center!important;
+  gap:7px!important;
+  min-height:62px!important;
+  padding:6px 7px 6px 10px!important;
+  border:1px solid rgba(255,255,255,.105)!important;
+  border-radius:23px!important;
+  background:linear-gradient(145deg,#202522 0%,#171c19 100%)!important;
+  box-shadow:0 9px 28px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.035)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(135%)!important;
+  backdrop-filter:blur(22px) saturate(135%)!important;
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer:focus-within {
+  border-color:rgba(120,198,160,.42)!important;
+  background:linear-gradient(145deg,#222a25 0%,#191f1b 100%)!important;
+  box-shadow:0 9px 28px rgba(0,0,0,.34),0 0 0 2px rgba(120,198,160,.075)!important;
+  outline:0!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer textarea,
+#app-root .simple-chat-shell .bottom-chat-composer textarea:focus,
+#app-root .simple-chat-shell .bottom-chat-composer textarea:focus-visible {
+  display:block!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:44px!important;
+  max-height:132px!important;
+  margin:0!important;
+  padding:11px 8px!important;
+  border:0!important;
+  border-radius:12px!important;
+  outline:0!important;
+  outline-offset:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#f1f5f2!important;
+  font-size:.94rem!important;
+  line-height:1.45!important;
+  resize:none!important;
+  caret-color:#91dfb1!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer textarea::placeholder {
+  color:#9ba79f!important;
+  opacity:1!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-icon {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:15px!important;
+  background:transparent!important;
+  color:#b7c4bb!important;
+  box-shadow:none!important;
+  transition:background .16s ease,color .16s ease,transform .16s ease!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-icon:active {
+  transform:scale(.94)!important;
+  background:rgba(255,255,255,.07)!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-send {
+  border-radius:15px!important;
+  background:#8edbb0!important;
+  color:#102218!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-send:disabled {
+  opacity:.42!important;
+}
+#app-root .search-page .search-page-heading {
+  padding:4px 2px 8px!important;
+}
+#app-root .search-page .search-content {
+  min-width:0!important;
+}
+#app-root .search-page .search-footer {
+  display:flex!important;
+  align-items:center!important;
+  gap:9px!important;
+  padding:10px 0 max(10px,env(safe-area-inset-bottom))!important;
+  border:0!important;
+  background:transparent!important;
+}
+#app-root .search-page .search-input-shell,
+#app-root .settings-page .settings-search-shell {
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+  min-height:54px!important;
+  padding:0 15px!important;
+  border:1px solid rgba(255,255,255,.105)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#202522,#171c19)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+  color:#aab9af!important;
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease!important;
+}
+#app-root .search-page .search-input-shell:focus-within,
+#app-root .settings-page .settings-search-shell:focus-within {
+  border-color:rgba(120,198,160,.42)!important;
+  background:#1c241f!important;
+  outline:0!important;
+  box-shadow:0 0 0 2px rgba(120,198,160,.07)!important;
+}
+#app-root .search-page .search-input-shell > span,
+#app-root .settings-page .settings-search-shell > span {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 20px!important;
+  color:#91c9a8!important;
+}
+#app-root .search-page .search-input-shell input,
+#app-root .settings-page .settings-search-shell input,
+#app-root .search-page .search-input-shell input:focus,
+#app-root .settings-page .settings-search-shell input:focus {
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  outline-offset:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#f1f5f2!important;
+  font-size:.92rem!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+}
+#app-root .search-page .search-input-shell input::placeholder,
+#app-root .settings-page .settings-search-shell input::placeholder {
+  color:#9ba79f!important;
+  opacity:1!important;
+}
+#app-root .search-page .search-close-button {
+  flex:0 0 46px!important;
+  width:46px!important;
+  min-width:46px!important;
+  min-height:46px!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.1)!important;
+  border-radius:15px!important;
+  background:#202522!important;
+  color:#dce7df!important;
+}
+#app-root .search-page :is(.search-result-row,.search-empty) {
+  border-radius:15px!important;
+}
+#app-root :is(.bottom-chat-composer textarea,.search-input-shell input,.settings-search-shell input):focus,
+#app-root :is(.bottom-chat-composer textarea,.search-input-shell input,.settings-search-shell input):focus-visible {
+  outline:0!important;
+  outline-offset:0!important;
+  box-shadow:none!important;
+}
+@media(max-width:520px) {
+  #app-root .simple-chat-shell .bottom-chat-composer { min-height:58px!important; padding:5px 6px 5px 8px!important; gap:4px!important; }
+  #app-root .simple-chat-shell .bottom-chat-composer .chat-composer-icon { flex-basis:39px!important; width:39px!important; min-width:39px!important; min-height:42px!important; }
+  #app-root .simple-chat-shell .bottom-chat-composer textarea { min-height:42px!important; padding-inline:5px!important; font-size:.9rem!important; }
+  #app-root .search-page .search-footer { gap:7px!important; }
+  #app-root .search-page .search-input-shell { min-height:52px!important; padding-inline:13px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app-root .bottom-chat-composer,
+  #app-root .bottom-chat-composer *,
+  #app-root .search-input-shell,
+  #app-root .settings-search-shell { transition:none!important; }
+}
