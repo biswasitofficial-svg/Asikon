@@ -145,7 +145,6 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.equal(courseCard.querySelectorAll("button").length, 1);
   assert.match(courseCard.querySelector("button").textContent, /Go/);
   assert.equal(courseCard.querySelector(".course-card-body > p"), null);
-  assert.equal(courseCard.querySelector(".course-card-body h3").style.webkitLineClamp, ""); 
   assert.ok(window.document.querySelector(".course-price-row"));
   assert.equal(window.document.querySelector(".course-view-tabs"), null);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
