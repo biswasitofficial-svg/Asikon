@@ -136,10 +136,108 @@
     {
       "slug": "html-and-css",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-htmlcss-abcl",
+            "title": "ABCL TECH — HTML & CSS Bangla",
+            "url": "https://www.abcltech.com/",
+            "type": "website",
+            "language": "bn",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "59-episode HTML/CSS course including Flexbox, Grid, responsive design and accessibility",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Homepage lists the course; verify exact course landing page.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-html-anisul",
+            "title": "HTML Complete Course in Bangla — Anisul Islam",
+            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+HTML+Complete+Course+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "HTML fundamentals and page structure",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; direct playlist verification pending.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-css-anisul",
+            "title": "CSS Complete Course in Bangla — Anisul Islam",
+            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+CSS+Complete+Course+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "CSS selectors, layout and responsive styling",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; direct playlist verification pending.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-html-mdn",
+            "title": "MDN Learn Web Development",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "HTML, CSS and web fundamentals",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-html-freecodecamp",
+            "title": "freeCodeCamp Responsive Web Design",
+            "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "HTML, CSS, accessibility and responsive projects",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-html-webdev",
+            "title": "web.dev Learn CSS",
+            "url": "https://web.dev/learn/css/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Modern CSS layout, styling and responsive design",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/html-and-css/বাংলা",
         "en": "Courses/html-and-css/English"
@@ -232,10 +330,108 @@
     {
       "slug": "c-programming",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-c-anisul-playlist",
+            "title": "C Programming Bangla Tutorial Course — Anisul Islam",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3pCMBZcul1fta6UivHDbXvz",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C syntax, control flow, functions, arrays, pointers",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Playlist URL listed in public free-programming-books index; check playlist availability before publication.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-c-stacklearner",
+            "title": "C — All You Need to Know — Stack Learner",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVASsjyqiNzgjUWHbDkN2Scy",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "C programming lessons and practice",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Playlist URL listed in public resource index; topic-by-topic verification pending.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-c-abcl",
+            "title": "ABCL TECH — C Programming Bangla",
+            "url": "https://www.abcltech.com/",
+            "type": "website",
+            "language": "bn",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C course with lessons, practice and assessment",
+            "roadmap_order": 3,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Homepage identifies a 60-episode C course; exact course deep link should be confirmed.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-c-learncpp",
+            "title": "Learn C — Tutorials",
+            "url": "https://www.learn-c.org/",
+            "type": "interactive",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Interactive C fundamentals",
+            "roadmap_order": 1,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-c-cs50",
+            "title": "Harvard CS50x",
+            "url": "https://cs50.harvard.edu/x/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C, algorithms, memory, problem sets",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-c-gnu",
+            "title": "GNU C Language Manual",
+            "url": "https://www.gnu.org/software/c-intro-and-ref/manual/html_node/",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "C language reference and concepts",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/c-programming/বাংলা",
         "en": "Courses/c-programming/English"
@@ -268,10 +464,92 @@
     {
       "slug": "git-and-github",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-git-sumit",
+            "title": "Git & GitHub Bangla — Learn with Sumit",
+            "url": "https://www.youtube.com/results?search_query=Learn+with+Sumit+Git+GitHub+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Git basics, commits, branches and GitHub workflow",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Search result pending direct playlist verification.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-git-stack",
+            "title": "Git Bangla Tutorial Complete — Stack Learner",
+            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Git+Bangla+Tutorial",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Git workflow and collaboration",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search result pending direct playlist verification.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-git-pro",
+            "title": "Pro Git Book",
+            "url": "https://git-scm.com/book/en/v2",
+            "type": "book",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Version control fundamentals and advanced Git",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-git-githubskills",
+            "title": "GitHub Skills",
+            "url": "https://skills.github.com/",
+            "type": "interactive",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Hands-on GitHub repositories, collaboration and workflows",
+            "roadmap_order": 2,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-git-docs",
+            "title": "Git Reference",
+            "url": "https://git-scm.com/docs",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Git command reference",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/git-and-github/বাংলা",
         "en": "Courses/git-and-github/English"
@@ -364,10 +642,76 @@
     {
       "slug": "c-plus-plus-programming",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-cpp-anisul",
+            "title": "C++ Bangla Tutorial Course — Anisul Islam",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3q0ZKeXtF--CZ0PdH1sSbYL",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C++ basics and object-oriented programming",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Playlist URL listed in public free-programming-books index.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-cpp-abcl",
+            "title": "ABCL TECH — Modern C++ Bangla",
+            "url": "https://www.abcltech.com/",
+            "type": "website",
+            "language": "bn",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C++, OOP, STL, templates and modern C++",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Homepage lists a 58-episode C++ course; exact course page to verify.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-cpp-learncpp",
+            "title": "LearnCpp.com",
+            "url": "https://www.learncpp.com/",
+            "type": "website",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Structured modern C++ lessons and exercises",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-cpp-cppref",
+            "title": "cppreference",
+            "url": "https://en.cppreference.com/w/",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "C++ standard library and language reference",
+            "roadmap_order": 2,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/c-plus-plus-programming/বাংলা",
         "en": "Courses/c-plus-plus-programming/English"
@@ -580,10 +924,108 @@
     {
       "slug": "python-programming",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-python-anisul",
+            "title": "Python Bangla Tutorials for Beginners — Anisul Islam",
+            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+Python+Bangla+Tutorials+for+Beginners",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Python syntax, data types, control flow and functions",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Search landing page rather than a confirmed playlist; replace with direct playlist after verification.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-python-abcl",
+            "title": "ABCL TECH — Python Programming Bangla",
+            "url": "https://www.abcltech.com/",
+            "type": "website",
+            "language": "bn",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Python, OOP, async, database, web and testing",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Homepage lists a 59-episode Python course; exact course page to verify.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-python-book",
+            "title": "বাংলায় পাইথন — Nuhil Mehdy (resource listing)",
+            "url": "https://git.vdm.dev/knowledge/programming-books/src/branch/master/books/free-programming-books-bn.md",
+            "type": "book-list",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Bangla Python book discovery; confirm publisher/licence before redistribution",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Directory listing only; do not download/re-upload without permission.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-python-cs50p",
+            "title": "Harvard CS50P",
+            "url": "https://cs50.harvard.edu/python/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Python programming, problem sets and projects",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-python-docs",
+            "title": "Official Python Tutorial",
+            "url": "https://docs.python.org/3/tutorial/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Python syntax, data structures, modules and I/O",
+            "roadmap_order": 2,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-python-mooc",
+            "title": "University of Helsinki Python Programming MOOC",
+            "url": "https://programming-24.mooc.fi/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Structured Python course with extensive exercises",
+            "roadmap_order": 3,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/python-programming/বাংলা",
         "en": "Courses/python-programming/English"
@@ -1549,5 +1991,7 @@
         "en": "Courses/pytorch/English"
       }
     }
-  ]
+  ],
+  "research_batch": 1,
+  "last_research_update": "2026-12-10"
 }
