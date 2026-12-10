@@ -404,7 +404,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   loginForm.elements.password.value='ExistingPassword!123';
   loginForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
   await pause();
-  assert.ok(window.document.querySelector('.auth-mfa-page'),'Accounts with an authenticator must complete MFA before the app opens');
+  assert.ok(window.document.querySelector('.auth-mfa-page'),'Accounts with an authenticator must complete MFA before the app opens. UI: '+window.document.body.textContent.slice(0,500)+'; notice: '+window.document.getElementById('notification').textContent+'; factor: '+JSON.stringify(mfaFactors));
   const loginMfaForm=window.document.querySelector('[data-form="auth-mfa"]');
   loginMfaForm.elements.code.value='123456';
   loginMfaForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
