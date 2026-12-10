@@ -3,8 +3,9 @@
 - [x] Phase 0 architecture, existing data model, Learning integration points and migration risks audited.
 - [x] Phase 1 additive schema prepared for categories/subcategories, platform roles, public courses, bilingual localizations, curriculum hierarchy, curated resources, and audit records.
 - [x] RLS permission matrix and compatibility/security regression test added.
-- [ ] New-branch PostgreSQL/PGlite and full GitHub CI results verified.
+- [x] New-branch PostgreSQL/PGlite and full GitHub CI results verified (run 197; database 6/6, new course tests 2/2, UI 19/19, Worker runtime 7/7).
 - [ ] Apply the additive migration to an approved Supabase development database; production schema remains unchanged.
+- [ ] Verify an actual hosted Cloudflare Preview deployment; GitHub build and Worker runtime tests alone do not prove this.
 - [ ] Phase 2 Learning Course Catalog UI, category navigation, search/filter and course details.
 - [ ] Phase 3 student mobile Add Course and private custom courses/resources.
 - [ ] Phases 4–10 roadmap, mentorship, assessments/projects, certificates, enrollment, catalog population and release QA.
