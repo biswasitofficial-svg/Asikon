@@ -290,6 +290,7 @@ function reportAdminDiagnostic(error, context = "Application") {
   showAdminDiagnostic(record);
 }
 function flushPendingDiagnostics() {
+  if (!user) return;
   const pending = window.__ASIKON_PENDING_ERRORS || [];
   window.__ASIKON_PENDING_ERRORS = [];
   if (isAsikonAdmin()) pending.forEach(record => showAdminDiagnostic(record));
@@ -1249,7 +1250,6 @@ function render() {
       const owner = user.id;
       // Render the destination immediately with the most recent in-memory
       // records. Refresh route-specific data without blocking navigation.
-      data = { ...data, _route: route };
       routeCache.get(route, detailLimit).then(next => {
         if (version !== revision || user?.id !== owner || routeName(location.hash) !== route) return;
         routeLoading = "";
@@ -1258,7 +1258,6 @@ function render() {
       }).catch(error => {
         if (version !== revision || user?.id !== owner) return;
         routeLoading = "";
-        data = { ...data, _route: previousRoute };
         root.querySelector("main")?.removeAttribute("aria-busy");
         reportAdminDiagnostic(error, "Loading " + (title[route] || route) + " data");
       });
@@ -2408,8 +2407,7 @@ window.addEventListener("hashchange", () => {
 });
 window.addEventListener("online", () => notify("Connection restored."));
 window.addEventListener("offline", () => reportAdminDiagnostic(new Error("The browser lost its network connection."), "Network status"));
-window.addEventListener("error", event => reportAdminDiagnostic(event.error || new Error(event.message || "Uncaught browser error"), "Browser runtime"));
-window.addEventListener("unhandledrejection", event => reportAdminDiagnostic(event.reason || new Error("Unhandled promise rejection"), "Unhandled promise"));
+window.addEventListener("asikon:diagnostic", event => reportAdminDiagnostic(event.detail || new Error("Unknown browser diagnostic"), event.detail?.context || "Browser runtime"));
 window.addEventListener("pagehide",()=>{voice.end();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
 async function start() {
