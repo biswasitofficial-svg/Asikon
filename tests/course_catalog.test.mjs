@@ -1,0 +1,179 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "../docs/node_modules/@electric-sql/pglite/dist/index.js";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261210025955_asikon_course_catalog_foundation.sql", import.meta.url),
+  "utf8",
+);
+
+const ids = {
+  student: "11111111-1111-4111-8111-111111111111",
+  instructor: "22222222-2222-4222-8222-222222222222",
+  otherInstructor: "33333333-3333-4333-8333-333333333333",
+  admin: "44444444-4444-4444-8444-444444444444",
+  category: "55555555-5555-4555-8555-555555555555",
+  inactiveCategory: "66666666-6666-4666-8666-666666666666",
+  subcategory: "77777777-7777-4777-8777-777777777777",
+  course: "88888888-8888-4888-8888-888888888888",
+  module: "99999999-9999-4999-8999-999999999999",
+  topic: "aaaaaaaa-1111-4111-8111-111111111111",
+  lesson: "bbbbbbbb-2222-4222-8222-222222222222",
+  resource: "cccccccc-3333-4333-8333-333333333333",
+};
+
+async function fixture() {
+  const db = new PGlite();
+  await db.exec([
+    "create role anon;",
+    "create role authenticated;",
+    "create role service_role bypassrls;",
+    "create schema auth;",
+    "create table auth.users(id uuid primary key);",
+    "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;",
+    "grant usage on schema auth to authenticated;",
+    "grant execute on function auth.uid() to authenticated;",
+    "create table public.asikon_teachers(user_id uuid primary key references auth.users(id),display_name text not null,verified boolean not null default false);",
+    "create table public.asikon_courses(id uuid primary key,user_id uuid,title text);",
+    "create table public.asikon_topics(id uuid primary key,user_id uuid,course_id uuid,title text);",
+    "insert into auth.users values ('" + ids.student + "'),('" + ids.instructor + "'),('" + ids.otherInstructor + "'),('" + ids.admin + "');",
+    "insert into public.asikon_teachers(user_id,display_name,verified) values ('" + ids.instructor + "','Verified Instructor',true);",
+  ].join("\n"));
+  await db.exec(migration);
+  return db;
+}
+
+async function asUser(db, id) {
+  await db.exec("reset role; set role authenticated; select set_config('request.jwt.claim.sub','" + id + "',false);");
+}
+
+test("course catalog foundation is additive and preserves legacy personal courses/topics", async () => {
+  const db = await fixture();
+  await db.exec(
+    "insert into public.asikon_courses(id,user_id,title) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','" + ids.student + "','Legacy Mathematics');" +
+    "insert into public.asikon_topics(id,user_id,course_id,title) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','" + ids.student + "','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Legacy Fractions');"
+  );
+  const legacy = await db.query(
+    "select c.title as course_title,t.title as topic_title from public.asikon_courses c join public.asikon_topics t on t.course_id=c.id"
+  );
+  assert.deepEqual(legacy.rows, [{
+    course_title: "Legacy Mathematics",
+    topic_title: "Legacy Fractions",
+  }]);
+  const importedRole = await db.query(
+    "select role,grant_source from public.asikon_platform_roles where user_id=$1",
+    [ids.instructor],
+  );
+  assert.deepEqual(importedRole.rows, [{
+    role: "instructor",
+    grant_source: "verified_teacher_import",
+  }]);
+  const newTables = await db.query(
+    "select count(*)::integer as total from information_schema.tables where table_schema='public' and table_name like 'asikon_course_%'"
+  );
+  assert.ok(newTables.rows[0].total >= 14);
+  await db.close();
+});
+
+test("RLS scopes catalog, draft content, instructor capabilities and bilingual resources", async () => {
+  const db = await fixture();
+  const q = (sql, args = []) => db.query(sql, args);
+
+  await db.exec(
+    "insert into public.asikon_platform_roles(user_id,role,grant_source) values ('" + ids.admin + "','admin','system');" +
+    "insert into public.asikon_course_categories(id,slug,is_active) values ('" + ids.category + "','programming',true),('" + ids.inactiveCategory + "','hidden-category',false);" +
+    "insert into public.asikon_course_category_localizations(category_id,locale,title) values ('" + ids.category + "','en','Programming'),('" + ids.category + "','bn','প্রোগ্রামিং');" +
+    "insert into public.asikon_course_subcategories(id,category_id,slug,is_active) values ('" + ids.subcategory + "','" + ids.category + "','python',true);" +
+    "insert into public.asikon_course_subcategory_localizations(subcategory_id,locale,title) values ('" + ids.subcategory + "','en','Python'),('" + ids.subcategory + "','bn','পাইথন');"
+  );
+
+  await asUser(db, ids.student);
+  assert.equal((await q("select * from public.asikon_course_categories")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_category_localizations")).rows.length, 2);
+  await assert.rejects(
+    q("insert into public.asikon_platform_courses(id,slug,category_id,owner_id) values ($1,'student-course',$2,$3)", [ids.course, ids.category, ids.student]),
+    /row-level security|permission denied/i,
+  );
+  await assert.rejects(
+    q("insert into public.asikon_platform_roles(user_id,role) values ($1,'instructor')", [ids.student]),
+    /row-level security|permission denied/i,
+  );
+
+  await asUser(db, ids.instructor);
+  await q(
+    "insert into public.asikon_platform_courses(id,slug,category_id,subcategory_id,owner_id) values ($1,'python-foundations',$2,$3,$4)",
+    [ids.course, ids.category, ids.subcategory, ids.instructor],
+  );
+  assert.equal(
+    (await q("select role from public.asikon_course_instructors where course_id=$1 and user_id=$2", [ids.course, ids.instructor])).rows[0].role,
+    "owner",
+  );
+  await q(
+    "insert into public.asikon_course_localizations(course_id,locale,title,summary) values ($1,'en','Python Foundations','Learn core Python concepts'),($1,'bn','পাইথন ফাউন্ডেশন','পাইথনের মৌলিক ধারণা শিখুন')",
+    [ids.course],
+  );
+  await q("insert into public.asikon_course_modules(id,course_id,slug,sort_order) values ($1,$2,'getting-started',1)", [ids.module, ids.course]);
+  await q("insert into public.asikon_course_module_localizations(module_id,locale,title) values ($1,'en','Getting Started'),($1,'bn','শুরু করা')", [ids.module]);
+  await q("insert into public.asikon_course_topics(id,course_id,module_id,slug) values ($1,$2,$3,'python-overview')", [ids.topic, ids.course, ids.module]);
+  await q("insert into public.asikon_course_topic_localizations(topic_id,locale,title) values ($1,'en','Python Overview'),($1,'bn','পাইথন পরিচিতি')", [ids.topic]);
+  await q("insert into public.asikon_course_lessons(id,course_id,topic_id,slug,lesson_type) values ($1,$2,$3,'what-is-python','reading')", [ids.lesson, ids.course, ids.topic]);
+  await q("insert into public.asikon_course_lesson_localizations(lesson_id,locale,title,instructions) values ($1,'en','What is Python?','Read the official overview.'),($1,'bn','পাইথন কী?','অফিশিয়াল পরিচিতি পড়ুন।')", [ids.lesson]);
+  await q(
+    "insert into public.asikon_learning_resources(id,course_id,topic_id,lesson_id,resource_type,source_url,added_by,status) values ($1,$2,$3,$4,'documentation','https://docs.python.org/3/',$5,'draft')",
+    [ids.resource, ids.course, ids.topic, ids.lesson, ids.instructor],
+  );
+  await q("insert into public.asikon_learning_resource_localizations(resource_id,locale,title) values ($1,'en','Python Documentation'),($1,'bn','পাইথন ডকুমেন্টেশন')", [ids.resource]);
+  await q("insert into public.asikon_course_resource_tags(resource_id,tag) values ($1,'official'),($1,'python')", [ids.resource]);
+
+  await assert.rejects(
+    q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
+    /row-level security/i,
+  );
+  await assert.rejects(
+    q("update public.asikon_learning_resources set status='published' where id=$1", [ids.resource]),
+    /row-level security/i,
+  );
+
+  await asUser(db, ids.otherInstructor);
+  assert.equal((await q("select * from public.asikon_platform_courses")).rows.length, 0);
+  assert.equal((await q("select * from public.asikon_course_modules")).rows.length, 0);
+
+  await asUser(db, ids.student);
+  assert.equal((await q("select * from public.asikon_platform_courses")).rows.length, 0);
+  assert.equal((await q("select * from public.asikon_learning_resources")).rows.length, 0);
+  assert.equal((await q("select * from public.asikon_platform_roles")).rows.length, 0);
+
+  await asUser(db, ids.admin);
+  await q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]);
+  await q("update public.asikon_learning_resources set status='published',last_reviewed_at=now() where id=$1", [ids.resource]);
+  assert.ok((await q("select * from public.asikon_course_audit_log")).rows.length >= 2);
+
+  await asUser(db, ids.student);
+  assert.equal((await q("select * from public.asikon_platform_courses")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_localizations")).rows.length, 2);
+  assert.equal((await q("select * from public.asikon_course_modules")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_module_localizations")).rows.length, 2);
+  assert.equal((await q("select * from public.asikon_course_topics")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_lessons")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_course_lesson_localizations")).rows.length, 2);
+  assert.equal((await q("select * from public.asikon_learning_resources")).rows.length, 1);
+  assert.equal((await q("select * from public.asikon_learning_resource_localizations")).rows.length, 2);
+  assert.equal((await q("select * from public.asikon_course_resource_tags")).rows.length, 2);
+  assert.equal((await q("select * from public.asikon_course_audit_log")).rows.length, 0);
+
+  await assert.rejects(
+    q("insert into public.asikon_learning_resources(course_id,resource_type,source_url,added_by) values ($1,'video','javascript:alert(1)',$2)", [ids.course, ids.student]),
+    /row-level security|violates check constraint|permission denied/i,
+  );
+
+  await asUser(db, ids.instructor);
+  await assert.rejects(
+    q("update public.asikon_platform_courses set status='archived',archived_at=now() where id=$1", [ids.course]),
+    /row-level security/i,
+  );
+
+  await asUser(db, ids.admin);
+  assert.ok((await q("select * from public.asikon_course_audit_log")).rows.length >= 2);
+  await db.close();
+});
