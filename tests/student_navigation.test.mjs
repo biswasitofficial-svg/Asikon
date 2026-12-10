@@ -118,3 +118,14 @@ assert.match(api,/authenticate\(req\)/);
 assert.match(api,/process\.env\.OPENAI_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
 console.log("Asikon original four-icon navigation, More drawer, Search/Settings, voice call, learning routes and authenticated AI endpoint checks passed.");
+
+
+assert.match(app,/class="chat-composer-input-row"/);
+assert.match(app,/class="chat-composer-toolbar"/);
+assert.match(app,/class="chat-composer-caution"/);
+assert.match(app,/class="chat-composer-model"/);
+assert.match(app,/background:#303030!important/);
+assert.match(css,/grid-template-columns:44px 28px minmax\(0,1fr\) 44px 44px/);
+assert.match(css,/background:#3b82f6!important/);
+assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
+assert.match(css,/bottom:calc\(82px \+ env\(safe-area-inset-bottom\)\)!important/);
