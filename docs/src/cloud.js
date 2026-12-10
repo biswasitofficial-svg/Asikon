@@ -49,7 +49,7 @@ export async function allRows(table) {
     if (page.length < 500) return rows;
   }
 }
-const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
+const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources","course_enrollments"];
 const courseCatalogTables = [
   ["course_categories", "sort_order"],
   ["course_category_localizations", null],
@@ -104,10 +104,11 @@ async function loadCourseCatalog(limit = 200) {
   };
 }
 const routeRecords = {
-  learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources"],
+  learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources","course_enrollments"],
+  library: ["courses","topics","attempts","resources","saved_resources","course_enrollments"],
   chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
-  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences"],
+  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
   more: [],
   search: ["courses","topics","tasks","attempts","notes","conversation_sessions","resources","saved_resources"],
   settings: ["activity_events","call_preferences"],
@@ -133,7 +134,7 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
       profile = { ...profile, avatar_url: "" };
     }
   }
-  const catalog = route === "learn" ? await loadCourseCatalog(limit) : {};
+  const catalog = ["learn","library","profile"].includes(route) ? await loadCourseCatalog(limit) : {};
   return { ...records, ...catalog, profile, home_summary: summary.home_summary, _route: route,
     _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
