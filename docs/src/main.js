@@ -1091,11 +1091,10 @@ function settings() {
     '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
     '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
     group("Account & security", [
-      settingsRow("Personal details", "Profile photo, institution and study routine", "user-circle", "profile-settings"),
       settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security"),
-      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile"),
-      settingsRow("Sign out of this device", "End this session on this device", "user-circle", "signout", "signout")
+      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile")
     ]) +
+    '<section class="settings-group settings-personal-group" id="personal-preferences" data-settings-group><h2>Personal information & preferences</h2><div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>' +
     group("Learning & progress", [
       settingsRow("Home", "Your daily overview and next steps", "house", "route:home"),
       settingsRow("Learning space", "Courses, practice, notes and revision", "notebook", "route:learn:courses"),
@@ -1111,13 +1110,13 @@ function settings() {
       settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
     ]) +
     group("Notifications & preferences", [
-      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-settings"),
-      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-settings")
+      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-personal-form", "settings-section"),
+      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-personal-form", "settings-section")
     ]) +
     group("Privacy & data", [
-      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-settings"),
-      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-settings"),
-      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-settings"),
+      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-personal-form", "settings-section"),
+      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-account-controls", "settings-section"),
+      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section"),
       settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "search", "route:search")
     ]) +
     '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
@@ -1167,12 +1166,12 @@ function profileAvatarMarkup(profile, sizeClass = "profile-avatar-large") {
     : "";
   return '<div class="profile-avatar ' + sizeClass + '" role="img" aria-label="Profile picture for ' + esc(profile?.name || "student") + '"><span class="profile-avatar-fallback">' + esc(initials) + '</span>' + image + '</div>';
 }
-function profileSettings() {
+function settingsPersonalControls() {
   const p = data.profile;
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
-  const photoCard = '<section class="card profile-photo-card"><div class="profile-photo-preview">' + profileAvatarMarkup(p, "profile-avatar-settings") + '</div><div class="profile-photo-copy"><p class="eyebrow">ACCOUNT PHOTO</p><h3>Profile picture</h3><p>Choose a clear JPG or PNG image. Maximum 2 MB. Your photo stays private to your account.</p><div class="profile-photo-actions"><label class="profile-photo-upload"><span>' + (p.avatar_path ? "Change photo" : "Upload photo") + '</span><input type="file" data-change="profile-avatar" accept="image/jpeg,image/png" aria-label="Upload profile picture"></label>' + (p.avatar_path ? button("Remove photo", "remove-profile-avatar", "", "quiet") : "") + '</div></div></section>';
-  return photoCard + '<form class="card stack profile-form" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
+  const photoCard = '<section class="card profile-photo-card" data-settings-item data-search="profile picture photo avatar upload remove"><div class="profile-photo-preview">' + profileAvatarMarkup(p, "profile-avatar-settings") + '</div><div class="profile-photo-copy"><p class="eyebrow">ACCOUNT PHOTO</p><h3>Profile picture</h3><p>Choose a clear JPG or PNG image. Maximum 2 MB. Your photo stays private to your account.</p><div class="profile-photo-actions"><label class="profile-photo-upload"><span>' + (p.avatar_path ? "Change photo" : "Upload photo") + '</span><input type="file" data-change="profile-avatar" accept="image/jpeg,image/png" aria-label="Upload profile picture"></label>' + (p.avatar_path ? button("Remove photo", "remove-profile-avatar", "", "quiet") : "") + '</div></div></section>';
+  return photoCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
@@ -1182,8 +1181,9 @@ function profileSettings() {
     '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
     '<label class="check-label"><input name="voice_invitations" type="checkbox" ' + (data.call_preferences?.[0]?.enabled ? "checked" : "") + '> Allow optional voice check-in invitations</label>' +
     '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
+    '<p class="small settings-member-since">Member since · ' + esc(p.created_at || p.consent_at ? dateLabel(p.created_at || p.consent_at) : "Not available") + '</p>' +
     '<button class="primary">Save profile changes</button></form>' +
-    '<article class="card stack account-card"><div><p class="eyebrow">Account controls</p><h2>Your data & account</h2></div>' +
+    '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
     '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
     '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
     button("Export my records", "export", "", "quiet") +
@@ -1198,7 +1198,7 @@ function profileSettings() {
     '<details class="danger-zone"><summary>Delete Asikon data</summary><p>This permanently deletes your Asikon learning records. Your shared login account and other apps’ records remain available.</p><form class="stack" data-form="delete">' +
     field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"') +
     '<button class="danger">Delete Asikon records</button></form></details></article>' +
-    '<details class="card support-card"><summary>Report a problem</summary><p>Describe the screen and what happened. Never include passwords or private account details.</p><a class="quiet" href="https://github.com/biswasitofficial-svg/Asikon/issues/new" target="_blank" rel="noreferrer">Open project feedback</a></details>';
+    '';
 }
 function profileResultEntries() {
   return [...(data.attempts || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -1282,37 +1282,16 @@ function profileActivity() {
   const items = profileActivityEntries();
   return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Private to you.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 30)) + '</article></div>';
 }
-function profileAbout() {
-  const p = data.profile;
-  const joined = p.created_at || p.consent_at;
-  return '<div class="profile-content"><div class="profile-info-grid">' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">About you</p><h2>Personal information</h2></div><span class="profile-panel-mark">' + icon("user-circle") + '</span></div>' +
-      profileInfoRow("Full name", p.name) + profileInfoRow("Email address", user.email) +
-      profileInfoRow("Institution", p.institution) + profileInfoRow("Department", p.department) +
-      profileInfoRow("Programme", p.programme) + profileInfoRow("Semester", p.semester) +
-      profileInfoRow("Member since", joined ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: p.timezone }).format(new Date(joined)) : "Not available") +
- '</article>' +
-    '<article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your preferences</p><h2>Learning routine</h2></div><span class="profile-panel-mark">' + icon("alarm") + '</span></div>' +
-      profileInfoRow("Daily study goal", p.daily_minutes + " minutes") +
-      profileInfoRow("Check-in time", p.checkin_time.slice(0, 5)) +
-      profileInfoRow("Reminder", p.reminder_enabled ? "Enabled in this app" : "Paused") +
-      profileInfoRow("Timezone", p.timezone) +
-      profileInfoRow("Research contact", p.research_consent ? "Opted in" : "Not opted in") +
-      '<p class="small profile-privacy-note">Your profile and learning records are private to your signed-in account. Research contact permission is optional.</p></article>' +
-    '</div></div>';
-}
 function profile() {
   const p = data.profile;
   const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
-  const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"], ["about", "Personal"], ["settings", "Settings"]];
+  const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
     '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
   ).join("") + '</nav>';
   const content = profileTab === "learning" ? profileLearning()
     : profileTab === "results" ? profileResults()
     : profileTab === "activity" ? profileActivity()
-    : profileTab === "about" ? profileAbout()
-    : profileTab === "settings" ? profileSettings()
     : profileOverview();
   return '<section class="page profile-page">' +
     '<article class="card profile-social-card"><div class="profile-social-main">' +
@@ -1574,12 +1553,16 @@ root.addEventListener("click", (event) => {
     if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return; }
     if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
     if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
+    if (action === "settings-section") {
+      const target = root.querySelector("#" + CSS.escape(node.dataset.target || ""));
+      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      return;
+    }
     if (action === "settings-open") {
       const target = node.dataset.target;
       if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
-      else if (target === "profile-settings") { profileTab = "settings"; navigate("profile"); }
       else if (target === "about") { notify("Asikon · Your learning space, AI tutor and study companion."); }
       else if (target === "support") { window.open("https://github.com/biswasitofficial-svg/Asikon/issues/new", "_blank", "noopener,noreferrer"); }
       else if (target.startsWith("route:")) {
