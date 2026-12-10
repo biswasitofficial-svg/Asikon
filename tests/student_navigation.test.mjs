@@ -40,7 +40,7 @@ assert.match(app,/aria-label="Open navigation menu" aria-haspopup="dialog" aria-
 assert.match(app,/root\.addEventListener\("touchstart"/);
 assert.match(app,/root\.addEventListener\("touchend"/);
 assert.match(app,/start\.inDrawer && dx < -76/);
-assert.match(app,/!start\.inDrawer && dx > 76/);
+assert.doesNotMatch(app,/!start\.inDrawer && dx > 76/);
 assert.match(app,/setChatMenuExpanded\(false\)/);
 assert.doesNotMatch(app,/id="voice-title">Dot/);
 assert.doesNotMatch(app,/class="chat-drawer-nav-icon chat-drawer-dot"/);
