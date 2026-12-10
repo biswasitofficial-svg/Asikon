@@ -5863,3 +5863,9 @@ body { color: var(--ink); }
   #app-root .library-page .library-tabs { gap:5px;padding:4px;border-radius:16px; }
   #app-root .library-page .library-tab { min-height:40px;padding:0 13px;border-radius:13px!important;font-size:.68rem; }
 }
+
+/* More page: profile at the leading edge, settings at the trailing edge. */
+#app-root .more-topbar { display:grid; grid-template-columns:42px minmax(0,1fr) 42px; align-items:center; gap:12px; }
+#app-root .more-topbar .topbar-leading { display:flex; align-items:center; justify-content:flex-start; }
+#app-root .more-topbar .route-title { justify-content:center; text-align:center; }
+#app-root .more-topbar .topbar-actions { justify-content:flex-end; margin-left:0; }
