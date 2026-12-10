@@ -111,7 +111,7 @@ function renderCategoryCard(category, data, locale, search, escape) {
 
 function safeCourseCover(course) {
   const url = String(course.cover_image_url || "").trim();
-  return /^https?:\\/\\//i.test(url) ? url : "";
+  return /^https?:\/\//i.test(url) ? url : "";
 }
 
 function moneyLabel(paisa, locale) {
