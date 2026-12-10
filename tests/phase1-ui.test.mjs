@@ -87,6 +87,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
         getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:authAal2?'aal2':'aal1',nextLevel:mfaFactors.some(f=>f.status==='verified')?'aal2':'aal1'},error:null}),
         refreshSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}},error:null}),
         mfa:{
+          getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:authAal2?'aal2':'aal1',nextLevel:mfaFactors.some(f=>f.status==='verified')?'aal2':'aal1'},error:null}),
           listFactors:async()=>({data:{totp:structuredClone(mfaFactors),phone:[]},error:null}),
           enroll:async()=>{const factor={id:'mfa-factor-a',status:'unverified',friendly_name:'Asikon authenticator'};mfaFactors.push(factor);return {data:{...factor,totp:{qr_code:'data:image/svg+xml;base64,PHN2Zy8+',secret:'TESTSECRET',uri:'otpauth://totp/Asikon'}},error:null};},
           challenge:async({factorId})=>({data:{id:'challenge-a',factorId},error:null}),
