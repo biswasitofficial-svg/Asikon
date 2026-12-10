@@ -7,7 +7,7 @@ export const CHECKIN_QUESTIONS = [
   "How confident do you feel, from 1 to 5?",
   "What is a realistic task for your next study session?",
 ];
-export const ROUTES = ["home", "learn", "chat", "dashboard", "more", "profile", "search", "settings"]
+export const ROUTES = ["home", "learn", "library", "chat", "dashboard", "more", "profile", "search", "settings"]
 export async function withTimeout(operation, message, milliseconds = 15000) {
   let timer;
   try {
@@ -24,7 +24,7 @@ export async function withTimeout(operation, message, milliseconds = 15000) {
 export function routeName(hash) {
   const name = hash.replace(/^#/, "").split("/")[0];
   return (
-    { learning: "learn", insight: "dashboard", "ai-chat": "chat" }[name] ||
+    { learning: "learn", insight: "dashboard", "ai-chat": "chat", "my-library": "library" }[name] ||
     (ROUTES.includes(name) ? name : "home")
   );
 }
