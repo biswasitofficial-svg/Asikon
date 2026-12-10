@@ -1,5 +1,5 @@
 // Memory only; callers clear on account changes and successful mutations.
-export function createRouteCache(load, {now=()=>Date.now(),maxAge=60000}={}) {
+export function createRouteCache(load, {now=()=>Date.now(),maxAge=180000}={}) {
  const records=new Map(),pending=new Map();let epoch=0;
  const key=(route,limit)=>route+":"+limit;
  return {
