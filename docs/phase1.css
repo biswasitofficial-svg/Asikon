@@ -5756,3 +5756,9 @@ body { color: var(--ink); }
   #app-root .course-cover { min-height:145px; }
 }
 @media (prefers-reduced-motion:reduce) { #app-root .course-catalog-card { transition:none; } }
+
+
+/* Keep the Learning course marketplace at exactly two columns on every screen size. */
+#app-root .learning-page .course-catalog-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
