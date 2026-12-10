@@ -158,9 +158,11 @@ test("RLS scopes catalog, draft content, instructor capabilities and bilingual r
     /violates check constraint/i,
   );
 
-  await assert.rejects(
-    q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]),
-    /row-level security/i,
+  await q("update public.asikon_platform_courses set status='published',visibility='public',published_at=now() where id=$1", [ids.course]);
+  assert.equal(
+    (await q("select status from public.asikon_platform_courses where id=$1", [ids.course])).rows[0].status,
+    "planned",
+    "RLS should silently leave a student's unauthorized update unchanged.",
   );
   await assert.rejects(
     q("update public.asikon_learning_resources set status='published' where id=$1", [ids.resource]),
