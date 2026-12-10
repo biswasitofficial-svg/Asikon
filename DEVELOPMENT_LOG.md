@@ -1,3 +1,11 @@
+## 2026-12-10 03:15:23 UTC / 2026-12-10 09:15:23 Asia/Dhaka — Course catalog migration hardening and final CI
+
+- **Hardening:** the audit trigger now records taxonomy, course localizations, skills/prerequisites, modules/topics/lessons, resources and resource tags; the actor role is captured from the platform-role table. The RLS test now verifies that unsafe javascript: resource URLs are rejected by the database constraint, not merely blocked by RLS.
+- **Final verification:** GitHub Actions [run 201](https://github.com/biswasitofficial-svg/Asikon/actions/runs/48462835934) completed successfully for the latest migration/test changes. Build and output verification passed; startup 2/2; Worker runtime 7/7; database 6/6 including course catalog tests 2/2; student UI 19/19; navigation, research, legacy-demo and syntax steps all passed.
+- **Preview:** the Vercel PR preview status is success. Cloudflare Worker runtime tests are green, but a hosted Cloudflare Preview deployment has not been run/verified. No production deployment was triggered.
+- **Database:** the additive migration remains unapplied to the shared Supabase project. No Supabase development branch was created; the tool requires explicit cost confirmation for a branch. Existing production schema and learner data remain unchanged.
+- **Next gate:** obtain explicit approval for the Supabase schema migration or an approved development branch, then proceed to Phase 2 Learning catalog UI. This PR remains draft and unmerged.
+
 ## 2026-12-10 03:10:32 UTC / 2026-12-10 09:10:32 Asia/Dhaka — Course catalog Phase 1 CI verification
 
 - **PR:** Draft [#30](https://github.com/biswasitofficial-svg/Asikon/pull/30), head commit 4c14411302abb0aad0431d1fb91d73207ba3d84b. The PR remains unmerged.
