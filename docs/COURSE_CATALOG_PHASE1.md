@@ -1,6 +1,6 @@
 # Asikon course catalog — Phase 0 audit and Phase 1 foundation
 
-**Status:** Phase 1 database foundation and bilingual category seed are applied to the existing Supabase production project. Phase 2 Learning catalog UI is implemented on feat/learning-course-engine-2026-12-10; production deployment is pending PR #30 merge and Cloudflare production verification.
+**Status:** Phase 1 database foundation and bilingual category seed are applied to the existing Supabase Free project. Phase 2 Learning catalog UI was merged into `main` (commit `5cdb2ab`) and Cloudflare Workers production build completed successfully. Production URL: https://asikon.asikon.workers.dev. The catalog has 12 categories and zero published catalog courses; Android smoke test remains pending.
 
 ## Existing architecture and integration points
 
@@ -77,11 +77,11 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 - The test checks additive compatibility with legacy personal course/topic tables, verified-teacher role import, role self-escalation denial, draft/public visibility, instructor-vs-admin publication, bilingual curriculum/resource rows, external URL validation and audit-log visibility.
 - The database suite includes the new test through docs/package.json.
 - Existing CI continues to run the production bundle build, bundle verification, startup, Cloudflare Worker, database isolation, UI, navigation, research and syntax suites.
-- Cloudflare Preview deployment was confirmed by the Cloudflare GitHub integration for the feature branch. A real Android/mobile browser smoke test remains pending; a passing GitHub build alone is not proof of the full user journey.
+- Cloudflare Preview deployment was confirmed by the Cloudflare GitHub integration, and the production Workers Build check completed successfully on the merged `main` commit. A real Android/mobile browser smoke test remains pending; a passing build alone is not proof of the full user journey.
 
 ## Deliberately deferred to later phases
 
-- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — implemented on the feature branch; the Supabase schema and category seed are applied, Cloudflare Preview is deployed, and production promotion remains gated by PR #30 merge.
+- Phase 2: Learning Course Catalog UI, category navigation, search/filters, bilingual course detail and curriculum/resource views — merged into `main` and deployed to Cloudflare production; the Supabase schema and category seed are applied. Manual Android smoke testing and real course population remain.
 - Phase 3: Student mobile Add Course, private custom courses, personal modules/topics/resources and publication suggestions.
 - Phase 4: diagnostic, roadmap, daily logs, reflections and adaptive progress.
 - Phase 5: 15-minute mentorship, topic-aware AI/instructor conversation, approved summaries and mentor dashboard.
@@ -91,4 +91,4 @@ All 20 new catalog tables have RLS enabled. Anonymous SELECT is not granted; aut
 - Phase 9: populate requested Computer Science & Technology categories/courses as Draft or Planned; publish only after real curriculum and resource review.
 - Phase 10: accessibility, security, two-account isolation, mobile, preview and deployment verification.
 
-This milestone intentionally completes the database foundation before the public catalog UI. It does not claim that the Learning interface or later roadmap/mentorship/assessment features are already live.
+This milestone completes the catalog database foundation and Learning UI deployment. Later roadmap, mentorship, assessment, project and certificate features remain deferred.
