@@ -908,10 +908,92 @@
     {
       "slug": "flutter-development",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-flutter-search",
+            "title": "Flutter Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Flutter+Bangla+Complete+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Dart basics, widgets, layouts, navigation and app deployment",
+            "roadmap_order": 1,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; select direct playlist after reviewing current Flutter version.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-dart-search",
+            "title": "Dart Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Dart+Programming+Bangla+Tutorial",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Dart language prerequisites for Flutter",
+            "roadmap_order": 2,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; exact playlist verification pending.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-flutter-docs",
+            "title": "Flutter Official Learning Path",
+            "url": "https://docs.flutter.dev/learn",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Flutter learning pathway and codelabs",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-dart-tour",
+            "title": "Dart Language Tour",
+            "url": "https://dart.dev/language",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Dart language fundamentals",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-flutter-codelabs",
+            "title": "Flutter Codelabs",
+            "url": "https://docs.flutter.dev/codelabs",
+            "type": "interactive-practice",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Hands-on Flutter app-building exercises",
+            "roadmap_order": 3,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/flutter-development/বাংলা",
         "en": "Courses/flutter-development/English"
@@ -1550,10 +1632,76 @@
     {
       "slug": "next-js",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-next-lws",
+            "title": "Next.js Bangla Tutorials — Learn with Sumit / Bangla course discovery",
+            "url": "https://learnwithsumit.com/",
+            "type": "website-video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Next.js and modern React framework learning; verify current free playlist/course",
+            "roadmap_order": 1,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Site has Bangla programming tutorials; Next.js-specific free sequence needs exact URL validation.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-next-search",
+            "title": "Next.js Bangla Tutorial Playlist Discovery",
+            "url": "https://www.youtube.com/results?search_query=Next.js+Bangla+Full+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Find topic-aligned Next.js tutorials; select only after reviewing instructor and playlist",
+            "roadmap_order": 2,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search results only, not a verified playlist.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-next-docs",
+            "title": "Next.js Official Learn",
+            "url": "https://nextjs.org/learn",
+            "type": "course-documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official guided Next.js learning course",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-next-docs-ref",
+            "title": "Next.js Documentation",
+            "url": "https://nextjs.org/docs",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "App Router, routing, rendering and deployment reference",
+            "roadmap_order": 2,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/next-js/বাংলা",
         "en": "Courses/next-js/English"
@@ -1780,10 +1928,92 @@
     {
       "slug": "node-js-and-express",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-node-lws",
+            "title": "Node.js Bangla Series — Learn with Sumit",
+            "url": "https://learnwithsumit.com/",
+            "type": "website-video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Node.js, Express, backend development and MongoDB",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Official site lists a Node.js Bangla Series; locate and verify the exact playlist before final recommendation.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-node-anisul",
+            "title": "Node.js & Express Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/@anisul-islam",
+            "type": "video-channel",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Node.js, Express and backend tutorial discovery",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Channel page links to Node and Express series; direct playlist needs confirmation.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-node-nodejs",
+            "title": "Node.js Official Learn",
+            "url": "https://nodejs.org/en/learn",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Node.js runtime, async programming and core modules",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-node-express",
+            "title": "Express.js Official Guide",
+            "url": "https://expressjs.com/en/guide/routing.html",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Express routing, middleware and application structure",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-node-freecodecamp",
+            "title": "freeCodeCamp Node.js tutorials",
+            "url": "https://www.freecodecamp.org/news/tag/node-js/",
+            "type": "articles-projects",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Node.js and backend project tutorials",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/node-js-and-express/বাংলা",
         "en": "Courses/node-js-and-express/English"
@@ -1936,10 +2166,92 @@
     {
       "slug": "php-and-laravel",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-php-search",
+            "title": "PHP Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=PHP+Bangla+Complete+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "PHP syntax, forms, sessions and database integration",
+            "roadmap_order": 1,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; playlist needs review.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-laravel-search",
+            "title": "Laravel Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Laravel+Bangla+Complete+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Laravel routing, controllers, Eloquent and authentication",
+            "roadmap_order": 2,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; do not recommend individual videos until checked.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-php-docs",
+            "title": "PHP Official Manual",
+            "url": "https://www.php.net/manual/en/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "PHP language reference and tutorials",
+            "roadmap_order": 1,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-laravel-learn",
+            "title": "Laravel Official Getting Started",
+            "url": "https://laravel.com/docs",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Laravel installation, routing, controllers, ORM and testing",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-laravel-bootcamp",
+            "title": "Laravel Bootcamp",
+            "url": "https://bootcamp.laravel.com/",
+            "type": "course-project",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Build a working application through guided Laravel projects",
+            "roadmap_order": 3,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/php-and-laravel/বাংলা",
         "en": "Courses/php-and-laravel/English"
@@ -2032,10 +2344,92 @@
     {
       "slug": "python-and-django",
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-django-search",
+            "title": "Django Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Django+Bangla+Complete+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Search for Django setup, models, views, templates and deployment lessons",
+            "roadmap_order": 1,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; no individual video playlist has been verified.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-python-howtocode",
+            "title": "বাংলায় পাইথন — How To Code",
+            "url": "https://python.howtocode.dev/",
+            "type": "book",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Python language foundations before Django",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Bangla Python book; Django coverage not assumed.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-django-docs",
+            "title": "Django Official Tutorial",
+            "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official step-by-step Django web application tutorial",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-django-mdn",
+            "title": "MDN Django Web Framework",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/Django",
+            "type": "course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Beginner Django introduction with practical exercises",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-django-djangogirls",
+            "title": "Django Girls Tutorial",
+            "url": "https://tutorial.djangogirls.org/en/",
+            "type": "tutorial-project",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Build a blog with Django from scratch",
+            "roadmap_order": 3,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
         "bn": "Courses/python-and-django/বাংলা",
         "en": "Courses/python-and-django/English"
@@ -2450,6 +2844,6 @@
       }
     }
   ],
-  "research_batch": 2,
+  "research_batch": 3,
   "last_research_update": "2026-12-10"
 }
