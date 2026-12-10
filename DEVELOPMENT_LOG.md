@@ -1,3 +1,8 @@
+## 2026-12-10 18:00:35 UTC / 2026-12-11 00:00:35 Asia/Dhaka — Web voice endpoint and open-tab invitation
+
+- Added a Cloudflare Worker voice-session endpoint matching the existing authenticated voice flow, with quota reservation, owner checks and provider connection. Added an Answer/Later invitation while the signed-in web tab is open at the scheduled time.
+- Passed `npm run test:cloudflare`, `npm run test:ui`, `npm run build` and `npm run verify:build`. Actual provider credentials and live voice have not been verified. Browser-closed delivery requires Web Push and a server scheduler and is not implemented by this change.
+
 ## 2026-12-10 17:04:20 UTC / 2026-12-10 23:04:20 Asia/Dhaka — Shared More-style tab bars
 
 - Reused More's horizontal tab treatment throughout in-page tablists. [Shared styles](docs/phase1.css) provide scrollable pills, a green selection and visible keyboard focus. [Tab navigation](docs/src/main.js) supports arrow keys, Home and End and restores focus after rerender.

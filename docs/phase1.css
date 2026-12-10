@@ -6901,3 +6901,10 @@ body { color: var(--ink); }
   outline:2px solid var(--app-highlight)!important;
   outline-offset:-3px!important;
 }
+.scheduled-call-invitation { width:min(360px,calc(100% - 32px)); padding:24px; border:1px solid #304237; border-radius:20px; background:#111; color:#f1f8f3; }
+.scheduled-call-invitation::backdrop { background:#000b; }
+.scheduled-call-invitation h2 { margin:0; font-size:1.2rem; }
+.scheduled-call-invitation p { color:#b5c4ba; line-height:1.5; }
+.scheduled-call-invitation div { display:flex; justify-content:flex-end; gap:10px; }
+.scheduled-call-invitation button { min-height:44px; padding:0 18px; border-radius:12px; border:1px solid #304237; color:white; background:#252e28; }
+.scheduled-call-invitation button.primary { background:#10583c; }

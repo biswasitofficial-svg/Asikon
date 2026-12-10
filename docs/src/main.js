@@ -2779,7 +2779,22 @@ async function start() {
       )
     ) {
       localStorage.setItem(dayKey, localDate(data.profile.timezone));
-      notify("Your daily check-in is ready. Open Chat when you have a moment.");
+      const invitation = document.createElement("dialog");
+      invitation.className = "scheduled-call-invitation";
+      invitation.setAttribute("aria-labelledby", "scheduled-call-title");
+      invitation.innerHTML = '<h2 id="scheduled-call-title">Your study check-in is ready</h2>' +
+        '<p>Start a voice conversation when you are ready.</p>' +
+        '<div><button type="button" data-choice="later">Later</button>' +
+        '<button type="button" class="primary" data-choice="answer">Answer</button></div>';
+      document.body.append(invitation);
+      invitation.addEventListener("close", () => invitation.remove(), {once:true});
+      invitation.addEventListener("click", event => {
+        const choice = event.target.closest("[data-choice]")?.dataset.choice;
+        if (!choice) return;
+        invitation.close();
+        if (choice === "answer" && user) window.showIncomingCheckIn();
+      });
+      invitation.showModal();
     }
   }, 60000);
 }
