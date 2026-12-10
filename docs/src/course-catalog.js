@@ -345,38 +345,3 @@ export function renderLibraryCourseDetail(data, state, escape) {
   const category = categoryList(data, locale).find((item) => item.id === course.category_id);
   return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment);
 }
-
-
-(data, state, escape) {
-  const locale = state.locale === "bn" ? "bn" : "en";
-  const search = (state.search || "").trim().toLocaleLowerCase();
-  const categories = categoryList(data, locale);
-  const courses = (data.platform_courses || []).filter((course) => ["published", "planned"].includes(course.status) && course.visibility === "public");
-  const category = categories.find((item) => item.id === state.categoryId);
-  const selectedCourse = courses.find((item) => item.id === state.courseId);
-  const header = '<div class="course-catalog-heading"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "ASIKON SELF-LEARNING" : "ASIKON SELF-LEARNING") + '</span><h2>' + (locale === "bn" ? "নিজের শেখার পথ তৈরি করুন" : "Build your own learning path") + '</h2><p>' + (locale === "bn" ? "গাইডেড রোডম্যাপ, রিসোর্স ও প্রজেক্টের মাধ্যমে দক্ষতা গড়ে তুলুন।" : "Explore structured courses, trusted resources and project-based learning.") + '</p></div><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (locale === "en" ? "active" : "") + '" aria-pressed="' + (locale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (locale === "bn" ? "active" : "") + '" aria-pressed="' + (locale === "bn") + '">বাংলা</button></div></div>';
-  const notice = data._catalogAvailable === false
-    ? '<div class="course-catalog-notice"><strong>' + (locale === "bn" ? "কোর্স ক্যাটালগ প্রস্তুত হচ্ছে" : "Course catalog setup is pending") + '</strong><p>' + (locale === "bn" ? "নতুন ক্যাটালগ ডেটাবেজ যুক্ত হলে প্রকাশিত কোর্সগুলো এখানে দেখা যাবে। আপনার আগের ব্যক্তিগত কোর্স অক্ষত আছে।" : "The catalog database migration is not connected yet. Your existing personal courses remain available under My Courses.") + '</p></div>'
-    : "";
-  if (selectedCourse) {
-    return header + notice + renderCourseDetail(selectedCourse, data, locale, escape, category);
-  }
-  const searchBox = '<label class="course-catalog-search"><span aria-hidden="true">⌕</span><input id="course-catalog-search" type="search" value="' + escape(state.search || "") + '" placeholder="' + (locale === "bn" ? "কোর্স বা ক্যাটাগরি খুঁজুন..." : "Search courses or categories...") + '" autocomplete="off"></label>';
-  if (category) {
-    const categoryCourses = courses.filter((course) => course.category_id === category.id);
-    const visibleCourses = categoryCourses.filter((course) => {
-      const title = courseTitle(data, course, locale).toLocaleLowerCase();
-      const summary = courseSummary(data, course, locale).toLocaleLowerCase();
-      return (!search || (title + " " + summary + " " + course.slug).toLocaleLowerCase().includes(search))
-        && (state.level === "all" || course.level === state.level)
-        && (state.language === "all" || course.language_mode === state.language);
-    });
-    const filters = '<div class="course-catalog-filters"><label><span>' + (locale === "bn" ? "লেভেল" : "Level") + '</span><select data-change="catalog-level"><option value="all" ' + ((state.level || "all") === "all" ? "selected" : "") + '>All levels</option><option value="beginner" ' + (state.level === "beginner" ? "selected" : "") + '>Beginner</option><option value="foundational" ' + (state.level === "foundational" ? "selected" : "") + '>Foundational</option><option value="intermediate" ' + (state.level === "intermediate" ? "selected" : "") + '>Intermediate</option><option value="advanced" ' + (state.level === "advanced" ? "selected" : "") + '>Advanced</option></select></label><label><span>' + (locale === "bn" ? "ভাষা" : "Language") + '</span><select data-change="catalog-language"><option value="all" ' + ((state.language || "all") === "all" ? "selected" : "") + '>All languages</option><option value="en" ' + (state.language === "en" ? "selected" : "") + '>English</option><option value="bn" ' + (state.language === "bn" ? "selected" : "") + '>বাংলা</option><option value="both" ' + (state.language === "both" ? "selected" : "") + '>বাংলা ও English</option></select></label></div>';
-    return header + notice + '<div class="course-catalog-toolbar"><button type="button" class="course-back-button" data-action="catalog-back">← ' + (locale === "bn" ? "সব ক্যাটাগরি" : "All categories") + '</button><span class="course-catalog-selected">' + escape(category.title) + '</span></div>' + searchBox + filters +
-      (visibleCourses.length ? '<div class="course-catalog-grid">' + visibleCourses.map((course) => renderCourseCard(course, data, locale, search, state.level || "all", state.language || "all", escape)).join("") + '</div>' :
-      '<div class="course-empty-state"><strong>' + (locale === "bn" ? "এখনো কোনো কোর্স তালিকাভুক্ত হয়নি" : "No courses listed yet") + '</strong><p>' + (locale === "bn" ? "এই ক্যাটাগরিতে কোর্স যুক্ত হলে এখানে দেখা যাবে।" : "Courses will appear here when they are added to this category.") + '</p></div>');
-  }
-  const filteredCategories = categories.filter((item) => !search || (item.title + " " + item.description).toLocaleLowerCase().includes(search));
-  return header + notice + searchBox + '<div class="course-catalog-section-head"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "বিষয় নির্বাচন করুন" : "CHOOSE A SUBJECT") + '</span><h3>' + (locale === "bn" ? "ক্যাটাগরি" : "Browse categories") + '</h3></div><span class="course-category-total">' + categories.length + (locale === "bn" ? "টি ক্যাটাগরি" : " categories") + '</span></div>' +
-    (filteredCategories.length ? '<div class="course-category-list">' + filteredCategories.map((item) => renderCategoryCard(item, data, locale, search, escape)).join("") + '</div>' : '<div class="course-empty-state">' + (locale === "bn" ? "কোনো ক্যাটাগরি পাওয়া যায়নি।" : "No categories match your search.") + '</div>');
-}
