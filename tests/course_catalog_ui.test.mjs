@@ -164,3 +164,29 @@ test("Learning Courses clearly reports pending catalog migration and still shows
   assert.ok(window.document.querySelectorAll(".course-category-card").length >= 10);
   assert.ok(window.document.querySelector('[data-action="catalog-view"][data-value="mine"]'));
 });
+
+test("planned catalog courses appear as Coming soon and do not claim enrollment is open", async (t) => {
+  const state = structuredClone(catalogState);
+  state.platform_courses.push({
+    id: "planned-course", slug: "react-js", category_id: "cat-programming",
+    status: "planned", visibility: "public", level: "all", language_mode: "both",
+    sort_order: 20, estimated_minutes: 0, regular_price_paisa: 0,
+    offer_price_paisa: null, offer_active: false,
+  });
+  state.course_localizations.push(
+    { course_id: "planned-course", locale: "en", title: "React.js", summary: "Planned course. The curriculum and resources will be added after review.", description: "", learning_outcomes: [], prerequisites: [] },
+    { course_id: "planned-course", locale: "bn", title: "React.js", summary: "পরিকল্পিত কোর্স। পর্যালোচনার পর কারিকুলাম ও রিসোর্স যুক্ত করা হবে।", description: "", learning_outcomes: [], prerequisites: [] },
+  );
+  const { dom, window } = await openApp(state);
+  t.after(() => dom.window.close());
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
+  window.document.querySelector('[data-action="catalog-category"]').click();
+  await pause();
+  assert.match(window.document.body.textContent, /React\.js/);
+  assert.match(window.document.body.textContent, /Coming soon/);
+  assert.match(window.document.body.textContent, /2 courses/);
+  window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
+  await pause();
+  assert.match(window.document.body.textContent, /enrollment is not open yet/);
+  assert.match(window.document.body.textContent, /Curriculum is being prepared/);
+});
