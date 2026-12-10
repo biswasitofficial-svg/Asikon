@@ -6018,3 +6018,50 @@ body { color: var(--ink); }
   min-height:38px !important;
   margin-top:1px !important;
 }
+
+
+/* Align Chat and Settings headers with the edge-to-edge More header on mobile. */
+#app-root .chat-page .simple-chat-header {
+  display:grid !important;
+  grid-template-columns:46px minmax(0,1fr) 46px !important;
+  align-items:center !important;
+  gap:clamp(16px,5vw,24px) !important;
+  width:calc(100% + 32px) !important;
+  margin-inline:-16px !important;
+  padding-inline:0 !important;
+}
+#app-root .chat-page .simple-chat-header > [data-action="chat-menu"] {
+  justify-self:start !important;
+  transform:translateX(-8px) !important;
+}
+#app-root .chat-page .simple-chat-header .chat-header-actions {
+  justify-self:end !important;
+  transform:translateX(8px) !important;
+}
+#app-root .settings-page .settings-topbar {
+  display:grid !important;
+  grid-template-columns:44px minmax(0,1fr) 44px !important;
+  align-items:center !important;
+  gap:clamp(16px,5vw,24px) !important;
+  width:calc(100% + 32px) !important;
+  margin:0 -16px 16px !important;
+  padding:0 !important;
+}
+#app-root .settings-page .settings-topbar > :first-child {
+  justify-self:start !important;
+  transform:translateX(-8px) !important;
+}
+#app-root .settings-page .settings-topbar > :last-child {
+  justify-self:end !important;
+  transform:translateX(8px) !important;
+}
+#app-root .settings-page .settings-topbar h1 {
+  min-width:0 !important;
+  text-align:center !important;
+}
+#app-root .more-topbar .topbar-actions .profile-icon .chat-svg-icon {
+  display:block !important;
+  width:22px !important;
+  height:22px !important;
+  color:currentColor !important;
+}
