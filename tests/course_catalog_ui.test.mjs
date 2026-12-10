@@ -49,6 +49,7 @@ const catalogState = {
     estimated_minutes: 600, regular_price_paisa: 0, offer_price_paisa: null,
     offer_active: false, cover_image_url: "https://cdn.example.test/python-cover.jpg", rating_average: 4.8, rating_count: 18,
   }],
+  course_catalog_stats: [{ course_id: "python-course", unique_clickers: 14, learner_count: 8 }],
   course_localizations: [
     {
       course_id: "python-course", locale: "en", title: "Python Foundations",
@@ -138,14 +139,19 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 1);
   const courseCard = window.document.querySelector(".course-catalog-card");
   assert.equal(window.document.querySelectorAll(".course-cover img").length, 1);
-  assert.match(window.document.body.textContent, /4\.8/);
-  assert.match(window.document.body.textContent, /Free/);
-  assert.ok(window.document.querySelector(".course-rating"));
+  assert.match(courseCard.textContent, /4\.8/);
+  assert.match(courseCard.textContent, /14/);
+  assert.match(courseCard.textContent, /8/);
+  assert.match(courseCard.textContent, /viewed/);
+  assert.match(courseCard.textContent, /learning/);
+  assert.ok(courseCard.querySelector(".course-rating"));
   assert.equal(courseCard.querySelectorAll(".course-rating-star").length, 1);
   assert.equal(courseCard.querySelectorAll("button").length, 1);
   assert.match(courseCard.querySelector("button").textContent, /Go/);
+  assert.equal(courseCard.querySelector(".course-card-category"), null);
+  assert.equal(courseCard.querySelector(".course-catalog-meta"), null);
+  assert.equal(courseCard.querySelector(".course-price-row"), null);
   assert.equal(courseCard.querySelector(".course-card-body > p"), null);
-  assert.ok(window.document.querySelector(".course-price-row"));
   assert.equal(window.document.querySelector(".course-view-tabs"), null);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
   assert.equal(window.document.querySelector('[data-action="learn-tab"][data-value="library"]'), null);
@@ -258,7 +264,8 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 2);
   const plannedCard = window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').closest(".course-catalog-card");
   assert.match(plannedCard.textContent, /React\.js/);
-  assert.match(plannedCard.textContent, /Coming soon/);
+  assert.equal(plannedCard.querySelector(".course-price-row"), null);
+  assert.equal(plannedCard.querySelector(".course-catalog-meta"), null);
   assert.equal(plannedCard.querySelector('[data-action="enroll-course"]'), null);
   assert.equal(plannedCard.querySelectorAll("button").length, 1);
   assert.match(plannedCard.querySelector("button").textContent, /Go/);
