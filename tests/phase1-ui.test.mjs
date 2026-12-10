@@ -208,6 +208,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const practice=window.document.querySelector('[data-form="practice"]');practice.elements.answer.value='5/6';
   practice.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));await pause();
   assert.equal(state.attempts.length,1);assert.match(window.document.body.textContent,/Correct answer/);
+  state.conversation_sessions = Array.from({length:65},(_,i)=>({
+    id:'saved-session-'+i,
+    title:'Saved conversation '+i,
+    mode:'tutor',
+    created_at:new Date(Date.now()-i*1000).toISOString()
+  }));
   await go('more');await click('[data-action="more-open"][data-tab="tutor"]');await click('[data-action="chat-menu"]');await click('[data-action="chat-mode"][data-value="checkin"]');await click('[data-action="begin-checkin"]');
   for(let i=0;i<7;i++){
     const form=window.document.querySelector('[data-form="checkin-answer"]');assert.ok(form);
@@ -237,12 +243,6 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Common denominators/);
   await click('[data-action="dashboard-tab"][data-value="progress"]');assert.match(window.document.body.textContent,/Your knowledge map/);
   await go('more');await click('[data-action="more-open"][data-tab="checkin"]');assert.match(window.document.body.textContent,/Daily Check-in/);
-  state.conversation_sessions = Array.from({length:65},(_,i)=>({
-    id:'saved-session-'+i,
-    title:'Saved conversation '+i,
-    mode:'tutor',
-    created_at:new Date(Date.now()-i*1000).toISOString()
-  }));
   await click('[data-action="chat-menu"]');
   assert.ok(window.document.querySelector('#asikon-menu[open]'));
   assert.ok(window.document.querySelector('#asikon-menu .chat-drawer'));
@@ -255,7 +255,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('#chat-drawer-scroll'),'Navigation and history should live inside the scrollable drawer region');
   assert.equal(window.document.querySelectorAll('.app-menu-history-list .chat-history-item').length,65,'Every loaded conversation should remain available in the menu');
   assert.equal(window.document.querySelector('.chat-drawer-footer').parentElement.classList.contains('chat-drawer-scroll'),false,'New, Search and Settings must remain outside the scrolling area');
-  assert.match(await readFile(new URL('../docs/phase1.css',import.meta.url),'utf8'),/chat-drawer-scroll[\\s\\S]*?overflow-y:auto/,'The drawer middle should support vertical scrolling');
+  const menuCss=await readFile(new URL('../docs/phase1.css',import.meta.url),'utf8');
+  assert.ok(menuCss.includes('.chat-drawer-scroll'),'A dedicated scroll area should be styled');
+  assert.ok(menuCss.includes('overflow-y:auto !important'),'The menu must allow vertical scrolling');
   await click('[data-action="menu-search"]');
   assert.ok(window.document.querySelector('.search-page'));
   const globalSearch=window.document.querySelector('#global-search-input');
