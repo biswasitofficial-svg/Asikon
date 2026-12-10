@@ -1244,7 +1244,6 @@ function render() {
     if (cached) {
       commitSnapshot(cached);
     } else if (routeLoading !== route) {
-      const previousRoute = data._route;
       routeLoading = route;
       const version = ++revision;
       const owner = user.id;
@@ -1466,7 +1465,14 @@ root.addEventListener("click", (event) => {
     }
     if (action === "open-search-result") {
       const kind = node.dataset.kind;
-      if (kind === "session") { chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages(); navigate("chat"); }
+      if (kind === "session") {
+        chatMode = node.dataset.mode || "tutor";
+        selectedSession = node.dataset.id;
+        messages = [];
+        navigate("chat");
+        sessionMessages().then(() => { if (selectedSession === node.dataset.id && routeName(location.hash) === "chat") render(); })
+          .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
+      }
       else if (kind === "course") { learnTab = "courses"; selectedTopic = ""; navigate("learn"); }
       else if (kind === "topic") { learnTab = "courses"; selectedTopic = node.dataset.id; navigate("learn"); }
       else if (kind === "task") { dashboardTab = "planning"; navigate("dashboard"); }
@@ -1561,24 +1567,22 @@ root.addEventListener("click", (event) => {
     }
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
-      try {
-        const tracked = await client.from("asikon_course_engagement").insert({
-          user_id: user.id,
-          course_id: courseId,
-          event_type: "course_open",
-        });
-        if (tracked.error && tracked.error.code !== "23505") throw tracked.error;
-        if (!tracked.error) {
-          const stats = data.course_catalog_stats || (data.course_catalog_stats = []);
-          const existing = stats.find((item) => item.course_id === courseId);
+      catalogCourse = courseId;
+      render();
+      client.from("asikon_course_engagement").insert({
+        user_id: user.id,
+        course_id: courseId,
+        event_type: "course_open",
+      }).then(result => {
+        if (result.error && result.error.code !== "23505") throw result.error;
+        if (!result.error) {
+          const stats = data?.course_catalog_stats || (data.course_catalog_stats = []);
+          const existing = stats.find(item => item.course_id === courseId);
           if (existing) existing.unique_clickers = Number(existing.unique_clickers || 0) + 1;
           else stats.push({ course_id: courseId, unique_clickers: 1, learner_count: 0 });
         }
-      } catch (error) {
-        console.warn("Course engagement could not be recorded.", error);
-      }
-      catalogCourse = courseId;
-      render(); return;
+      }).catch(error => reportAdminDiagnostic(error, "Recording course engagement"));
+      return;
     }
     if (action === "library-back") {
       libraryCourse = "";
@@ -1711,7 +1715,8 @@ root.addEventListener("click", (event) => {
       }
       await reload();
       render();
-      notify(cleanupFailed ? "Profile picture removed. A stored copy could not be cleaned up." : "Profile picture removed.");
+      if (cleanupFailed) reportAdminDiagnostic(new Error("The old profile image could not be removed from private storage."), "Profile image cleanup");
+      notify("Profile picture removed.");
       return;
     }
     if (action === "read-demo") {
@@ -1769,15 +1774,22 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "open-session") {
-      chatMode = node.dataset.mode || "tutor"; selectedSession = node.dataset.id; await sessionMessages();
-      document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); navigate("chat"); return;
+      chatMode = node.dataset.mode || "tutor";
+      selectedSession = node.dataset.id;
+      messages = [];
+      document.getElementById("asikon-menu")?.close();
+      setChatMenuExpanded(false);
+      navigate("chat");
+      sessionMessages().then(() => { if (selectedSession === node.dataset.id && routeName(location.hash) === "chat") render(); })
+        .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
+      return;
     }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
       try {if(document.fullscreenElement)await document.exitFullscreen();else if(dialog?.requestFullscreen)await dialog.requestFullscreen();else notify("This device already shows the call full screen.");}
-      catch {notify("Full-screen mode is unavailable in this browser.");}
+      catch (error) { reportAdminDiagnostic(error, "Starting full-screen mode"); }
       return;
     }
     if (action === "speaker-voice") {
@@ -1819,7 +1831,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "voice-input" || action === "start-voice") {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) { notify("Voice typing is not supported in this browser. You can type your message instead."); return; }
+      if (!SpeechRecognition) { reportAdminDiagnostic(new Error("Voice typing is not supported in this browser."), "Voice input"); return; }
       const input = document.getElementById("ai-message");
       const recognition = new SpeechRecognition();
       recognition.lang = navigator.language || "en-US";
@@ -1831,7 +1843,7 @@ root.addEventListener("click", (event) => {
         input.dispatchEvent(new Event("input", { bubbles: true }));
         input.focus();
       };
-      recognition.onerror = () => notify("Voice input could not start. Please try again or type your message.");
+      recognition.onerror = event => reportAdminDiagnostic(new Error("Voice input could not start: " + (event.error || "unknown error")), "Voice input");
       recognition.onend = () => notify("");
       recognition.start();
       notify("Listening…");
@@ -2078,7 +2090,8 @@ root.addEventListener("change", (event) => {
       }
       await reload();
       render();
-      notify(cleanupFailed ? "Profile picture updated. The previous image could not be cleaned up." : "Profile picture updated.");
+      if (cleanupFailed) reportAdminDiagnostic(new Error("The previous profile image could not be removed from private storage."), "Profile image cleanup");
+      notify("Profile picture updated.");
     });
     return;
   }
@@ -2436,7 +2449,7 @@ async function start() {
       return;
     }
     setTimeout(
-      () => changeUser(session).catch((error) => notify(error.message)),
+      () => changeUser(session).catch(error => reportAdminDiagnostic(error, "Authentication state change")),
       0,
     );
   });
