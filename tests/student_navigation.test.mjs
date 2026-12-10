@@ -110,6 +110,7 @@ assert.match(app,/class="call-control-wrap"/);
 assert.match(app,/closest\("\.call-control-wrap"\)/);
 
 assert.match(app,/function syncThemeColor\(/);
+assert.match(readFileSync(new URL("../android/AndroidManifest.xml",import.meta.url),"utf8"),/windowSoftInputMode="adjustResize"/);
 assert.match(android,/setVoiceSystemBars\(true\)/);
 assert.match(android,/setVoiceSystemBars\(false\)/);
 assert.match(android,/Color\.rgb\(8,105,157\)/);
