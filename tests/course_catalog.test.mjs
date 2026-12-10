@@ -23,6 +23,10 @@ const plannedCourseSeed = await readFile(
   new URL("../supabase/migrations/20261210051236_asikon_course_catalog_seed_planned_courses.sql", import.meta.url),
   "utf8",
 );
+const enrollmentMigration = await readFile(
+  new URL("../supabase/migrations/20261210100000_asikon_course_enrollment_marketplace.sql", import.meta.url),
+  "utf8",
+);
 
 const ids = {
   student: "11111111-1111-4111-8111-111111111111",
@@ -59,6 +63,7 @@ async function fixture() {
   await db.exec(migration);
   await db.exec(privateHelpers);
   await db.exec(plannedStatus);
+  await db.exec(enrollmentMigration);
   return db;
 }
 
@@ -262,5 +267,49 @@ test("initial CS and Technology categories are seeded bilingually and idempotent
   assert.equal(published.rows[0].total, 0, "Planned courses must not be published before curriculum review.");
   const sample = await db.query("select l.title from public.asikon_course_localizations l join public.asikon_platform_courses c on c.id=l.course_id where c.slug='python-programming' and l.locale='bn'");
   assert.equal(sample.rows[0].title, "Python প্রোগ্রামিং");
+  await db.close();
+});
+
+
+test("marketplace metadata and enrollment RLS allow only free published public courses", async () => {
+  const db = await fixture();
+  const q = (sql, args = []) => db.query(sql, args);
+  await db.exec(
+    "insert into public.asikon_platform_roles(user_id,role,grant_source) values ('" + ids.admin + "','admin','system');" +
+    "insert into public.asikon_course_categories(id,slug,is_active) values ('" + ids.category + "','programming',true);" +
+    "insert into public.asikon_platform_courses(id,slug,category_id,owner_id,status,visibility,published_at,regular_price_paisa) values " +
+    "('88888888-8888-4888-8888-888888888881','free-python','" + ids.category + "','" + ids.admin + "','published','public',now(),0)," +
+    "('88888888-8888-4888-8888-888888888882','paid-python','" + ids.category + "','" + ids.admin + "','published','public',now(),149900)," +
+    "('88888888-8888-4888-8888-888888888883','planned-python','" + ids.category + "','" + ids.admin + "','planned','public',null,0);"
+  );
+
+  const metadata = await q(
+    "select column_name from information_schema.columns where table_schema='public' and table_name='asikon_platform_courses' and column_name in ('cover_image_url','rating_average','rating_count') order by column_name"
+  );
+  assert.deepEqual(metadata.rows.map((row) => row.column_name), ["cover_image_url", "rating_average", "rating_count"]);
+
+  await asUser(db, ids.student);
+  await q(
+    "insert into public.asikon_course_enrollments(course_id) values ('88888888-8888-4888-8888-888888888881')"
+  );
+  const own = await q("select course_id,status,progress_percent from public.asikon_course_enrollments");
+  assert.deepEqual(own.rows, [{
+    course_id: "88888888-8888-4888-8888-888888888881",
+    status: "active",
+    progress_percent: 0,
+  }]);
+  await assert.rejects(
+    q("insert into public.asikon_course_enrollments(course_id) values ('88888888-8888-4888-8888-888888888882')"),
+    /row-level security|violates row-level security/i,
+  );
+  await assert.rejects(
+    q("insert into public.asikon_course_enrollments(course_id) values ('88888888-8888-4888-8888-888888888883')"),
+    /row-level security|violates row-level security/i,
+  );
+  await q("update public.asikon_course_enrollments set progress_percent=45 where course_id='88888888-8888-4888-8888-888888888881'");
+  assert.equal((await q("select progress_percent from public.asikon_course_enrollments")).rows[0].progress_percent, 45);
+
+  await asUser(db, ids.otherInstructor);
+  assert.equal((await q("select * from public.asikon_course_enrollments")).rows.length, 0);
   await db.close();
 });
