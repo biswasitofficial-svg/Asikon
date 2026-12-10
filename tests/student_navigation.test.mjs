@@ -124,7 +124,7 @@ assert.match(app,/class="chat-composer-input-row"/);
 assert.match(app,/class="chat-composer-toolbar"/);
 assert.match(app,/class="chat-composer-caution"/);
 assert.match(app,/class="chat-composer-model"/);
-assert.match(app,/background:#303030!important/);
+assert.match(css,/background:#303030!important/);
 assert.match(css,/grid-template-columns:44px 28px minmax\(0,1fr\) 44px 44px/);
 assert.match(css,/background:#3b82f6!important/);
 assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
