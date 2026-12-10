@@ -240,8 +240,59 @@ const courseOptions = () =>
     .map((c) => `<option value="${c.id}">${esc(c.title)}</option>`)
     .join("");
 function notify(message) {
+  if (!notification) return;
   notification.textContent = message;
   notification.hidden = !message;
+}
+function isAsikonAdmin() {
+  const metadata = user?.app_metadata || {};
+  return metadata.asikon_admin === true || metadata.role === "admin"
+    || (Array.isArray(metadata.roles) && metadata.roles.includes("admin"));
+}
+function showAdminDiagnostic(record) {
+  if (!isAsikonAdmin()) return;
+  let dialog = document.getElementById("asikon-admin-diagnostics");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "asikon-admin-diagnostics";
+    dialog.className = "admin-diagnostics-dialog";
+    dialog.innerHTML = '<section class="admin-diagnostics-panel"><header><div><p class="eyebrow">ASIKON ADMIN</p><h2>Technical diagnostics</h2></div><button type="button" data-admin-close aria-label="Close diagnostics">×</button></header><p class="admin-diagnostics-note">This diagnostic is visible only to an account with the trusted Supabase admin claim.</p><pre aria-live="polite"></pre><footer><button type="button" data-admin-copy>Copy details</button><button type="button" data-admin-close>Close</button></footer></section>';
+    document.body.append(dialog);
+    dialog.querySelectorAll("[data-admin-close]").forEach(button => button.addEventListener("click", () => dialog.close?.()));
+    dialog.querySelector("[data-admin-copy]")?.addEventListener("click", async () => {
+      const details = dialog.querySelector("pre")?.textContent || "";
+      try { await navigator.clipboard.writeText(details); } catch {}
+    });
+  }
+  const output = dialog.querySelector("pre");
+  const entry = [
+    "[" + new Date().toISOString() + "] " + (record.context || "Application"),
+    record.message || "Unknown error",
+    record.stack || ""
+  ].filter(Boolean).join("\\n");
+  output.textContent = [output.textContent, entry].filter(Boolean).slice(-10).join("\\n\\n---\\n\\n");
+  if (!dialog.open) {
+    try { dialog.showModal(); } catch { dialog.setAttribute("open", ""); }
+  }
+}
+function reportAdminDiagnostic(error, context = "Application") {
+  const record = {
+    context,
+    message: error?.message || String(error || "Unknown error"),
+    stack: error?.stack || "",
+  };
+  if (!user) {
+    const pending = window.__ASIKON_PENDING_ERRORS || (window.__ASIKON_PENDING_ERRORS = []);
+    pending.push(record);
+    if (pending.length > 20) pending.shift();
+    return;
+  }
+  showAdminDiagnostic(record);
+}
+function flushPendingDiagnostics() {
+  const pending = window.__ASIKON_PENDING_ERRORS || [];
+  window.__ASIKON_PENDING_ERRORS = [];
+  if (isAsikonAdmin()) pending.forEach(record => showAdminDiagnostic(record));
 }
 function navigate(route) {
   if (routeName(location.hash) === route) { render(); return; }
@@ -1181,35 +1232,43 @@ function render() {
   if (!user || recovery) { stopFocusTimer(); return authScreen(); }
   if (cloudError && !data) {
     stopFocusTimer();
-    shell(`<section class="page"><h1>Let’s reconnect.</h1><p>Your cloud record could not be loaded.</p>${button("Retry loading", "reload", "", "primary")}${button("Sign out", "signout")}</section>`);
+    shell('<section class="page" aria-busy="true"></section>');
     return;
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (route !== "more" && data._route && data._route !== route) {
-    const cached=routeCache.peek(route,detailLimit);
-    if(cached) {commitSnapshot(cached);}
-    else {
-      if(routeLoading===route) return;
-      routeLoading=route;const version=++revision,owner=user.id;
-      const main=root.querySelector("main");if(main){main.setAttribute("aria-busy","true");main.inert=true;}
-      routeCache.get(route,detailLimit).then(next=>{
-        if(version!==revision||user?.id!==owner||routeName(location.hash)!==route)return;
-        routeLoading="";commitSnapshot(next);render();
-      }).catch(error=>{
-        if(version!==revision||user?.id!==owner)return;
-        routeLoading="";if(main){main.removeAttribute("aria-busy");main.inert=false;}
-        history.replaceState(null,"","#"+data._route);
-        notify("Could not open "+title[route]+". Tap it to retry.");
+    const cached = routeCache.peek(route, detailLimit);
+    if (cached) {
+      commitSnapshot(cached);
+    } else if (routeLoading !== route) {
+      const previousRoute = data._route;
+      routeLoading = route;
+      const version = ++revision;
+      const owner = user.id;
+      // Render the destination immediately with the most recent in-memory
+      // records. Refresh route-specific data without blocking navigation.
+      data = { ...data, _route: route };
+      routeCache.get(route, detailLimit).then(next => {
+        if (version !== revision || user?.id !== owner || routeName(location.hash) !== route) return;
+        routeLoading = "";
+        commitSnapshot(next);
+        render();
+      }).catch(error => {
+        if (version !== revision || user?.id !== owner) return;
+        routeLoading = "";
+        data = { ...data, _route: previousRoute };
+        root.querySelector("main")?.removeAttribute("aria-busy");
+        reportAdminDiagnostic(error, "Loading " + (title[route] || route) + " data");
       });
-      return;
     }
   }
-  const previousView=root.dataset.viewRoute;
+  const previousView = root.dataset.viewRoute;
   shell({ home, learn, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
-  root.dataset.viewRoute=route;
-  if(previousView!==route)window.scrollTo(0,0);
+  root.dataset.viewRoute = route;
+  if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
+  if (previousView !== route) window.scrollTo(0, 0);
   syncFocusTimer();
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
@@ -1219,8 +1278,8 @@ function render() {
     document.getElementById("checkin-topic").value =
       activeCheckin?.topic_id || data.topics[0]?.id || "";
   if (voiceModalOpen) document.getElementById("voice-checkin-dialog")?.showModal();
-  const voiceModal=document.getElementById("voice-checkin-dialog");
-  if(voiceModal) voiceModal.addEventListener("cancel",()=>{voiceModalOpen=false;voice.end();syncThemeColor();});
+  const voiceModal = document.getElementById("voice-checkin-dialog");
+  if (voiceModal) voiceModal.addEventListener("cancel", () => { voiceModalOpen = false; voice.end(); syncThemeColor(); });
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
@@ -1267,8 +1326,9 @@ async function refreshAiStatus() {
     });
     const result = await response.json().catch(() => ({}));
     aiStatus = response.ok && result.configured ? "ready" : "unavailable";
-  } catch {
+  } catch (error) {
     aiStatus = "unavailable";
+    reportAdminDiagnostic(error, "Checking AI tutor availability");
   }
   if (user?.id === requestedUser && routeName(location.hash) === "chat")
     render();
@@ -1295,13 +1355,13 @@ async function changeUser(session) {
   selectedSession = "";
   activeCheckin = null;
   revision++;
-  shell('<section class="page"><h1>Loading your learning record…</h1><p>Your saved courses and progress will appear here shortly.</p></section>', false);
+  flushPendingDiagnostics();
   if (user) {
     loading = true;
     try {
       await reload();
     } catch (error) {
-      notify(error.message);
+      reportAdminDiagnostic(error, "Loading account data");
     } finally {
       loading = false;
     }
@@ -1319,7 +1379,7 @@ async function perform(action) {
     notify("");
     await action();
   } catch (error) {
-    notify(error.message || "This operation could not be saved. Please retry.");
+    reportAdminDiagnostic(error, "Application action");
     if (cloudError && user) render();
   } finally {
     busy = false;
@@ -1372,10 +1432,9 @@ root.addEventListener("click", (event) => {
   }
   const node = event.target.closest("[data-action]");
   if (!node) return;
-  if(routeLoading && node.closest("main")) return;
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
-    voice.start(document.getElementById("voice-consent").checked).catch(error=>notify(error.message));return;
+    voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
   }
   perform(async () => {
     const action = node.dataset.action;
@@ -2347,22 +2406,15 @@ window.addEventListener("hashchange", () => {
   notify("");
   render();
 });
-window.addEventListener("online", () =>
-  notify("Connection restored. Retry any unsaved action."),
-);
-window.addEventListener("offline", () =>
-  notify(
-    "You are offline. Cloud changes will save after you reconnect and retry.",
-  ),
-);
+window.addEventListener("online", () => notify("Connection restored."));
+window.addEventListener("offline", () => reportAdminDiagnostic(new Error("The browser lost its network connection."), "Network status"));
+window.addEventListener("error", event => reportAdminDiagnostic(event.error || new Error(event.message || "Uncaught browser error"), "Browser runtime"));
+window.addEventListener("unhandledrejection", event => reportAdminDiagnostic(event.reason || new Error("Unhandled promise rejection"), "Unhandled promise"));
 window.addEventListener("pagehide",()=>{voice.end();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
 async function start() {
-  shell('<section class="page"><h1>Opening your study space…</h1></section>', false);
   if (!(await connect())) {
-    shell(
-      '<section class="page"><p class="eyebrow">Asikon Phase 1</p><h1>Your learning space<br><em>is getting ready.</em></h1><article class="card stack"><h2>Cloud accounts are being connected</h2><p>Registration and saved student records will be available once Supabase setup is complete.</p><button class="primary" type="button" onclick="location.reload()">Check again</button></article></section>',
-    );
+    reportAdminDiagnostic(new Error("Cloud accounts are not configured."), "Application startup");
     return;
   }
   client.auth.onAuthStateChange((event, session) => {
@@ -2408,9 +2460,4 @@ async function start() {
     }
   }, 60000);
 }
-start().catch((error) => {
-  shell(
-    `<section class="page"><h1>Let’s reconnect.</h1><p>${esc(error.message)}</p><button class="primary" onclick="location.reload()">Retry</button></section>`,
-  );
-  notify(error.message);
-});
+start().catch(error => reportAdminDiagnostic(error, "Application startup"));
