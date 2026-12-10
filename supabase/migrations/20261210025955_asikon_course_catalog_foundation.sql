@@ -815,11 +815,17 @@ using (
 
 create policy asikon_learning_resources_manage
 on public.asikon_learning_resources for all to authenticated
-using (public.asikon_can_edit_course(course_id))
+using (
+  public.asikon_has_platform_role('admin')
+  or public.asikon_can_edit_course(course_id)
+)
 with check (
-  public.asikon_can_edit_course(course_id)
-  and added_by = (select auth.uid())
-  and status = 'draft'
+  public.asikon_has_platform_role('admin')
+  or (
+    public.asikon_can_edit_course(course_id)
+    and added_by = (select auth.uid())
+    and status = 'draft'
+  )
 );
 
 create policy asikon_learning_resource_localizations_read
