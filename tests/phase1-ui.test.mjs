@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 import {build} from '../docs/node_modules/esbuild/lib/main.js';
+import {readFile} from 'node:fs/promises';
 
 const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
   name:'cloud-fixture',setup(build){
