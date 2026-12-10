@@ -6296,3 +6296,353 @@ body { color: var(--ink); }
 @media(prefers-reduced-motion:reduce) {
   #app-root .app-menu-dialog .chat-history-item { transition:none !important; }
 }
+
+
+/* Asikon settings hub and account-security surfaces. */
+#app-root .settings-page .settings-group {
+  gap:10px !important;
+  margin-bottom:20px !important;
+}
+#app-root .settings-page .settings-group h2 {
+  margin-left:4px !important;
+  color:#aeb8b1 !important;
+  font-size:.76rem !important;
+  font-weight:760 !important;
+  letter-spacing:.075em !important;
+  text-transform:uppercase !important;
+}
+#app-root .settings-page .settings-list {
+  border:1px solid rgba(255,255,255,.09) !important;
+  border-radius:19px !important;
+  background:linear-gradient(145deg,#202521,#171b18) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16) !important;
+}
+#app-root .settings-page .settings-row {
+  min-height:64px !important;
+  padding:11px 14px !important;
+  border-bottom-color:rgba(255,255,255,.075) !important;
+  transition:background .16s ease,transform .16s ease !important;
+}
+#app-root .settings-page .settings-row:active {
+  background:rgba(119,215,153,.08) !important;
+}
+#app-root .settings-page .settings-row-icon {
+  flex-basis:36px !important;
+  width:36px !important;
+  height:36px !important;
+  border:1px solid rgba(120,220,157,.14) !important;
+  border-radius:12px !important;
+  color:#8cdaa8 !important;
+  background:rgba(77,158,104,.1) !important;
+}
+#app-root .settings-page .settings-row-icon .icon {
+  width:20px !important;
+  height:20px !important;
+}
+#app-root .settings-page .settings-row-copy strong {
+  font-size:.88rem !important;
+  font-weight:640 !important;
+}
+#app-root .settings-page .settings-row-copy small {
+  color:#9aa69e !important;
+  font-size:.7rem !important;
+}
+#app-root .settings-page .settings-account-card {
+  min-height:78px !important;
+  border-color:rgba(112,215,150,.22) !important;
+  background:linear-gradient(115deg,#202c24,#1b211d 70%,#171b18) !important;
+  box-shadow:0 12px 28px rgba(0,0,0,.18) !important;
+}
+#app-root .settings-page .settings-account-avatar {
+  border:1px solid rgba(255,255,255,.14) !important;
+  color:#07140c !important;
+  background:linear-gradient(140deg,#9ce6b3,#48b978) !important;
+}
+#app-root .settings-preference-row {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:14px !important;
+  min-height:66px !important;
+  padding:12px 15px !important;
+  color:#f3f7f4 !important;
+  cursor:pointer !important;
+}
+#app-root .settings-preference-copy {
+  display:grid !important;
+  gap:4px !important;
+}
+#app-root .settings-preference-copy strong {
+  font-size:.88rem !important;
+  font-weight:640 !important;
+}
+#app-root .settings-preference-copy small {
+  color:#9aa69e !important;
+  font-size:.72rem !important;
+  line-height:1.4 !important;
+}
+#app-root .settings-preference-row input {
+  flex:0 0 22px !important;
+  width:22px !important;
+  height:22px !important;
+  accent-color:#62cf8b !important;
+}
+#app-root .settings-security-page {
+  gap:14px !important;
+  padding-bottom:max(34px,calc(env(safe-area-inset-bottom) + 22px)) !important;
+}
+#app-root .settings-security-page .settings-topbar {
+  margin-bottom:4px !important;
+}
+#app-root .security-account-card {
+  display:flex !important;
+  align-items:center !important;
+  gap:12px !important;
+  min-width:0 !important;
+  padding:15px !important;
+  border:1px solid rgba(113,215,151,.22) !important;
+  border-radius:19px !important;
+  background:linear-gradient(125deg,#1b2a20,#171c19) !important;
+}
+#app-root .security-account-icon {
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 42px !important;
+  width:42px !important;
+  height:42px !important;
+  border:1px solid rgba(118,217,155,.18) !important;
+  border-radius:14px !important;
+  color:#8cdaa8 !important;
+  background:rgba(78,164,108,.12) !important;
+}
+#app-root .security-account-icon .icon { width:22px !important; height:22px !important; }
+#app-root .security-account-card > div {
+  display:grid !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  gap:4px !important;
+}
+#app-root .security-account-card .eyebrow {
+  margin:0 !important;
+  color:#86c99b !important;
+  font-size:.62rem !important;
+  letter-spacing:.1em !important;
+}
+#app-root .security-account-card strong {
+  overflow-wrap:anywhere !important;
+  color:#f4f8f5 !important;
+  font-size:.88rem !important;
+}
+#app-root .security-account-card small {
+  color:#a5b2a9 !important;
+  font-size:.7rem !important;
+}
+#app-root .security-account-badge,
+#app-root .security-pill {
+  flex:0 0 auto !important;
+  padding:5px 9px !important;
+  border:1px solid rgba(255,255,255,.1) !important;
+  border-radius:999px !important;
+  color:#b5c0b8 !important;
+  background:rgba(255,255,255,.045) !important;
+  font-size:.65rem !important;
+  font-weight:700 !important;
+}
+#app-root .security-account-badge.is-secure,
+#app-root .security-pill.is-secure {
+  border-color:rgba(92,207,137,.25) !important;
+  color:#8fe0aa !important;
+  background:rgba(46,139,82,.12) !important;
+}
+#app-root .security-account-badge.is-pending {
+  border-color:rgba(234,184,92,.2) !important;
+  color:#e8c37c !important;
+}
+#app-root .settings-security-section {
+  display:grid !important;
+  gap:13px !important;
+  min-width:0 !important;
+  padding:16px !important;
+  border:1px solid rgba(255,255,255,.085) !important;
+  border-radius:19px !important;
+  background:linear-gradient(145deg,#1b201c,#151916) !important;
+}
+#app-root .settings-security-heading {
+  display:flex !important;
+  align-items:flex-start !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+}
+#app-root .settings-security-heading > div {
+  display:grid !important;
+  gap:5px !important;
+}
+#app-root .settings-security-heading .eyebrow {
+  margin:0 !important;
+  color:#83c997 !important;
+  font-size:.62rem !important;
+  font-weight:760 !important;
+  letter-spacing:.1em !important;
+}
+#app-root .settings-security-heading h2 {
+  margin:0 !important;
+  color:#f3f7f4 !important;
+  font-size:1rem !important;
+  font-weight:720 !important;
+}
+#app-root .settings-security-heading p:not(.eyebrow) {
+  margin:0 !important;
+  color:#9eaaa2 !important;
+  font-size:.74rem !important;
+  line-height:1.45 !important;
+}
+#app-root .security-status-row {
+  display:flex !important;
+  align-items:center !important;
+  gap:11px !important;
+  padding:12px !important;
+  border:1px solid rgba(255,255,255,.06) !important;
+  border-radius:13px !important;
+  background:rgba(255,255,255,.025) !important;
+}
+#app-root .security-status-row > span:last-child {
+  display:grid !important;
+  gap:4px !important;
+}
+#app-root .security-status-row strong {
+  color:#e9f0eb !important;
+  font-size:.8rem !important;
+}
+#app-root .security-status-row small {
+  color:#9eaaa2 !important;
+  font-size:.7rem !important;
+}
+#app-root .security-status-dot {
+  flex:0 0 9px !important;
+  width:9px !important;
+  height:9px !important;
+  border-radius:50% !important;
+  background:#68d291 !important;
+  box-shadow:0 0 12px rgba(104,210,145,.35) !important;
+}
+#app-root .security-status-dot.is-muted { background:#79847c !important; box-shadow:none !important; }
+#app-root .security-factor-list { display:grid !important; gap:8px !important; }
+#app-root .security-factor {
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  min-width:0 !important;
+  padding:10px !important;
+  border:1px solid rgba(255,255,255,.07) !important;
+  border-radius:13px !important;
+  background:rgba(255,255,255,.025) !important;
+}
+#app-root .security-factor-icon {
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 34px !important;
+  width:34px !important;
+  height:34px !important;
+  border-radius:11px !important;
+  color:#8bdaa6 !important;
+  background:rgba(73,157,101,.12) !important;
+}
+#app-root .security-factor-copy { display:grid !important; flex:1 !important; min-width:0 !important; gap:3px !important; }
+#app-root .security-factor-copy strong { color:#f0f5f1 !important; font-size:.8rem !important; overflow-wrap:anywhere !important; }
+#app-root .security-factor-copy small { color:#9eaaa2 !important; font-size:.68rem !important; }
+#app-root .security-setup-card {
+  display:grid !important;
+  gap:12px !important;
+  padding:14px !important;
+  border:1px solid rgba(105,205,143,.2) !important;
+  border-radius:15px !important;
+  background:rgba(51,123,77,.08) !important;
+}
+#app-root .security-setup-card .eyebrow {
+  margin:0 !important;
+  color:#8bd6a1 !important;
+  font-size:.62rem !important;
+  font-weight:750 !important;
+  letter-spacing:.1em !important;
+}
+#app-root .security-setup-card h3 {
+  margin:0 !important;
+  color:#f4f8f5 !important;
+  font-size:.98rem !important;
+}
+#app-root .security-setup-card > p:not(.eyebrow) {
+  margin:0 !important;
+  color:#aab7ae !important;
+  font-size:.74rem !important;
+  line-height:1.5 !important;
+}
+#app-root .security-qr {
+  display:block !important;
+  width:min(100%,210px) !important;
+  aspect-ratio:1 !important;
+  margin:2px auto !important;
+  padding:10px !important;
+  border-radius:13px !important;
+  background:#fff !important;
+  object-fit:contain !important;
+}
+#app-root .security-secret {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px !important;
+  min-width:0 !important;
+  padding:10px !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  border-radius:12px !important;
+  background:rgba(0,0,0,.18) !important;
+}
+#app-root .security-secret > span { display:grid !important; gap:4px !important; min-width:0 !important; }
+#app-root .security-secret small { color:#aab7ae !important; font-size:.65rem !important; }
+#app-root .security-secret code { color:#e8f3eb !important; font-size:.75rem !important; overflow-wrap:anywhere !important; }
+#app-root .security-setup-card summary { color:#dbe9df !important; font-size:.76rem !important; cursor:pointer !important; }
+#app-root .security-warning,
+#app-root .security-footer-note {
+  margin:0 !important;
+  color:#a2aea5 !important;
+  font-size:.69rem !important;
+  line-height:1.5 !important;
+}
+#app-root .security-error { margin:0 !important; color:#f0a0a0 !important; font-size:.75rem !important; }
+#app-root .security-form { display:grid !important; gap:11px !important; }
+#app-root .security-form button,
+#app-root .settings-security-section > button {
+  justify-self:start !important;
+  min-height:44px !important;
+}
+#app-root .settings-security-section .stack { gap:11px !important; }
+#app-root .security-account-meta { gap:0 !important; }
+#app-root .security-account-meta p {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  margin:0 !important;
+  padding:9px 0 !important;
+  border-bottom:1px solid rgba(255,255,255,.06) !important;
+  font-size:.72rem !important;
+}
+#app-root .security-account-meta p:last-child { border-bottom:0 !important; }
+#app-root .security-account-meta strong { color:#dce7df !important; }
+#app-root .security-account-meta span { color:#9eaaa2 !important; text-align:right !important; }
+#app-root .shell.asikon-reduced-motion *,
+#app-root .shell.asikon-reduced-motion *::before,
+#app-root .shell.asikon-reduced-motion *::after {
+  animation:none !important;
+  transition:none !important;
+  scroll-behavior:auto !important;
+}
+@media(max-width:430px) {
+  #app-root .settings-security-page { padding-right:20px !important; padding-left:20px !important; }
+  #app-root .settings-security-section { padding:13px !important; }
+  #app-root .security-account-card { align-items:flex-start !important; }
+  #app-root .security-account-badge { margin-top:3px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app-root .settings-page * { transition:none !important; animation:none !important; }
+}
