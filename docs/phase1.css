@@ -5941,3 +5941,80 @@ body { color: var(--ink); }
   justify-self:end !important;
   transform:translateX(3px) !important;
 }
+
+/* Minimal Learning marketplace cards: cover, title, rating and real engagement only. */
+#app-root .course-catalog-card .course-cover-level,
+#app-root .course-catalog-card .course-cover-status {
+  display:none !important;
+}
+#app-root .course-catalog-card .course-card-body-minimal {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:10px !important;
+  padding:12px !important;
+}
+#app-root .course-catalog-card .course-card-body-minimal > h3 {
+  display:-webkit-box !important;
+  -webkit-box-orient:vertical !important;
+  -webkit-line-clamp:2 !important;
+  overflow:hidden !important;
+  min-height:2.5em !important;
+  margin:0 !important;
+  font-size:.92rem !important;
+  line-height:1.25 !important;
+  font-weight:700 !important;
+  letter-spacing:-.02em !important;
+}
+#app-root .course-catalog-card .course-card-social-proof {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  min-width:0 !important;
+}
+#app-root .course-catalog-card .course-card-social-proof > .course-rating {
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:4px !important;
+  flex:0 0 auto !important;
+  margin:0 !important;
+}
+#app-root .course-catalog-card .course-rating-new {
+  font-size:.68rem !important;
+  color:#aeb9b2 !important;
+}
+#app-root .course-catalog-card .course-card-stats {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:10px !important;
+  min-width:0 !important;
+}
+#app-root .course-catalog-card .course-card-stats > span {
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:3px !important;
+  min-width:0 !important;
+  color:#aab8af !important;
+  white-space:nowrap !important;
+}
+#app-root .course-catalog-card .course-card-stats i {
+  font-style:normal !important;
+  font-size:.72rem !important;
+  color:#72d69b !important;
+}
+#app-root .course-catalog-card .course-card-stats strong {
+  color:#edf7f0 !important;
+  font-size:.7rem !important;
+  font-weight:720 !important;
+}
+#app-root .course-catalog-card .course-card-stats small {
+  color:#9ca9a1 !important;
+  font-size:.62rem !important;
+}
+#app-root .course-catalog-card .course-card-body-minimal > .course-open-button {
+  width:100% !important;
+  min-height:38px !important;
+  margin-top:1px !important;
+}
