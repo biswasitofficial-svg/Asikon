@@ -157,19 +157,27 @@ function courseCoverMarkup(course, data, locale, escape) {
     '</div>';
 }
 
+function courseEngagementMarkup(course, data, locale, escape) {
+  const stats = (data.course_catalog_stats || []).find((item) => item.course_id === course.id) || {};
+  const viewers = Number(stats.unique_clickers || 0);
+  const learners = Number(stats.learner_count || 0);
+  const labels = locale === "bn"
+    ? { viewers: "দেখেছে", learners: "শিখছে" }
+    : { viewers: "viewed", learners: "learning" };
+  return '<div class="course-card-stats" aria-label="' + escape(viewers + " " + labels.viewers + ", " + learners + " " + labels.learners) + '">' +
+    '<span><i aria-hidden="true">↗</i><strong>' + viewers.toLocaleString(locale === "bn" ? "bn-BD" : "en-US") + '</strong><small>' + labels.viewers + '</small></span>' +
+    '<span><i aria-hidden="true">●</i><strong>' + learners.toLocaleString(locale === "bn" ? "bn-BD" : "en-US") + '</strong><small>' + labels.learners + '</small></span>' +
+    '</div>';
+}
+
 function renderCourseCard(course, data, locale, escape) {
   const title = courseTitle(data, course, locale);
-  const category = categoryList(data, locale).find((item) => item.id === course.category_id);
   return '<article class="course-catalog-card">' +
     courseCoverMarkup(course, data, locale, escape) +
-    '<div class="course-card-body">' +
-      '<div class="course-card-category">' + escape(category?.title || (locale === "bn" ? "কোর্স" : "Course")) + '</div>' +
+    '<div class="course-card-body course-card-body-minimal">' +
       '<h3 title="' + escape(title) + '">' + escape(title) + '</h3>' +
-      courseRatingMarkup(course, locale) +
-      '<div class="course-catalog-meta"><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span></div>' +
-      '<div class="course-card-footer">' + coursePriceMarkup(course, locale) +
-        '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">Go <span aria-hidden="true">→</span></button>' +
-      '</div>' +
+      '<div class="course-card-social-proof">' + courseRatingMarkup(course, locale) + courseEngagementMarkup(course, data, locale, escape) + '</div>' +
+      '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">Go <span aria-hidden="true">→</span></button>' +
     '</div></article>';
 }
 
