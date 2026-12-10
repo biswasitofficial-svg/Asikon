@@ -368,17 +368,17 @@ declare
 begin
   if tg_op = 'DELETE' then
     v_before := to_jsonb(old);
-    v_id := coalesce(v_before->>'id', v_before->>'course_id', v_before->>'user_id', '');
+    v_id := coalesce(v_before->>'id', v_before->>'course_id', v_before->>'module_id', v_before->>'topic_id', v_before->>'lesson_id', v_before->>'resource_id', v_before->>'category_id', v_before->>'subcategory_id', v_before->>'user_id', '');
   else
     v_after := to_jsonb(new);
-    v_id := coalesce(v_after->>'id', v_after->>'course_id', v_after->>'user_id', '');
+    v_id := coalesce(v_after->>'id', v_after->>'course_id', v_after->>'module_id', v_after->>'topic_id', v_after->>'lesson_id', v_after->>'resource_id', v_after->>'category_id', v_after->>'subcategory_id', v_after->>'user_id', '');
     if tg_op = 'UPDATE' then v_before := to_jsonb(old); end if;
   end if;
 
   insert into public.asikon_course_audit_log(
     actor_id, actor_role, action, entity_table, entity_id, before_data, after_data
   ) values (
-    auth.uid(), current_user, lower(tg_op), tg_table_name, v_id, v_before, v_after
+    auth.uid(), case when auth.uid() is null then current_user else coalesce((select string_agg(r.role, ',') from public.asikon_platform_roles r where r.user_id = auth.uid()), 'student') end, lower(tg_op), tg_table_name, v_id, v_before, v_after
   );
 
   if tg_op = 'DELETE' then return old; end if;
@@ -453,6 +453,71 @@ for each row execute function public.asikon_course_audit();
 
 create trigger asikon_course_instructors_audit
 after insert or update or delete on public.asikon_course_instructors
+for each row execute function public.asikon_course_audit();
+
+-- Record privileged taxonomy and curriculum/resource changes for reviewability.
+create trigger asikon_course_categories_audit
+after insert or update or delete on public.asikon_course_categories
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_category_localizations_audit
+after insert or update or delete on public.asikon_course_category_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_subcategories_audit
+after insert or update or delete on public.asikon_course_subcategories
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_subcategory_localizations_audit
+after insert or update or delete on public.asikon_course_subcategory_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_localizations_audit
+after insert or update or delete on public.asikon_course_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_skills_audit
+after insert or update or delete on public.asikon_course_skills
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_prerequisites_audit
+after insert or update or delete on public.asikon_course_prerequisites
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_modules_audit
+after insert or update or delete on public.asikon_course_modules
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_module_localizations_audit
+after insert or update or delete on public.asikon_course_module_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_topics_audit
+after insert or update or delete on public.asikon_course_topics
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_topic_localizations_audit
+after insert or update or delete on public.asikon_course_topic_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_lessons_audit
+after insert or update or delete on public.asikon_course_lessons
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_lesson_localizations_audit
+after insert or update or delete on public.asikon_course_lesson_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_learning_resources_audit
+after insert or update or delete on public.asikon_learning_resources
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_learning_resource_localizations_audit
+after insert or update or delete on public.asikon_learning_resource_localizations
+for each row execute function public.asikon_course_audit();
+
+create trigger asikon_course_resource_tags_audit
+after insert or update or delete on public.asikon_course_resource_tags
 for each row execute function public.asikon_course_audit();
 
 -- Existing administrator-verified teachers retain their verified instructor capability.
