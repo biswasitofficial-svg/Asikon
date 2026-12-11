@@ -161,10 +161,10 @@ export class FreeVoiceCall {
     try {
       const reply = await this.sendTurn(text, this.sessionId);
       if (this.stopped) return;
-      const spoken = String(reply?.reply || reply || "").trim();
+      let spoken = String(reply?.reply || reply || "").trim();
       if (!spoken) throw new Error("The tutor did not return a response. Please try again.");
+      if (reply?.support_offer) spoken += " Want a 10-minute revision?";
       this.onCaption(spoken, "assistant", false);
-      if (reply?.support_offer) this.onCaption("Want a 10-minute revision?", "support", false);
       this.setState("speaking", "Asikon is speaking…");
       this.processing = false;
       const utterance = this.createUtterance(spoken);
