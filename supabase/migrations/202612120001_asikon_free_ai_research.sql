@@ -7,7 +7,8 @@ alter table public.asikon_profiles
   add column if not exists study_consent_version text,
   add column if not exists study_withdrawn_at timestamptz,
   add column if not exists study_id uuid,
-  add column if not exists last_support_offer_at timestamptz;
+  add column if not exists last_support_offer_at timestamptz,
+  add column if not exists activity_tracking_started_at timestamptz not null default now();
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='asikon_profiles_preferred_language_check') then
     alter table public.asikon_profiles add constraint asikon_profiles_preferred_language_check
@@ -402,7 +403,7 @@ declare
 begin
   select * into p from public.asikon_profiles where id=p_user;
   if not found then return jsonb_build_object('eligible',false); end if;
-  v_start:=p.created_at; v_end:=p.created_at+interval '28 days';
+  v_start:=greatest(p.created_at,p.activity_tracking_started_at); v_end:=v_start+interval '28 days';
   if now()<v_end then return jsonb_build_object('eligible',false); end if;
   select count(*) into v_clicks from public.asikon_learning_activity a
     where a.user_id=p_user and a.event_type in ('click','open','resource_open')
