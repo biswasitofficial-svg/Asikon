@@ -7372,3 +7372,46 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   #app-root .bottom-chat-composer,
   #app-root .bottom-chat-composer * { transition:none!important; }
 }
+
+/* Final input polish: keep the two-row composer spacious but remove its extra outline. */
+#app-root .bottom-chat-composer {
+  border:0!important;
+  outline:0!important;
+  background:#292929!important;
+  box-shadow:0 5px 18px #0005!important;
+}
+#app-root .bottom-chat-composer:focus-within {
+  border:0!important;
+  outline:0!important;
+  background:#2d2d2d!important;
+  box-shadow:0 5px 18px #0005!important;
+}
+#app-root .bottom-chat-composer textarea,
+#app-root .bottom-chat-composer textarea:focus,
+#app-root .bottom-chat-composer textarea:focus-visible {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#app-root .bottom-chat-composer .chat-composer-send,
+#app-root .bottom-chat-composer .chat-composer-send:hover {
+  color:#fff!important;
+  background:#414141!important;
+}
+#app-root .bottom-chat-composer .chat-composer-icon:focus-visible {
+  outline:2px solid #ddd!important;
+  outline-offset:-3px;
+}
+#app-root :is(.search-input-shell,.settings-search-shell) {
+  border:0!important;
+  outline:0!important;
+  background:#292929!important;
+  box-shadow:none!important;
+}
+#app-root :is(.search-input-shell,.settings-search-shell):focus-within {
+  border:0!important;
+  outline:0!important;
+  background:#303030!important;
+  box-shadow:none!important;
+}

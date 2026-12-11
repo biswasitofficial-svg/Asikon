@@ -1,3 +1,8 @@
+## 2026-12-11 10:37 UTC / 2026-12-11 16:37 Asia/Dhaka — Refined chat composer and search inputs
+
+- Preserved the latest two-row chat composer layout, removed its outer border and input focus outline, and kept the charcoal surface with subtle elevation. Improved focus feedback on composer actions without adding a ring to the text field. Search inputs now use the same borderless charcoal treatment. Updated [chat input styles](docs/phase1.css).
+- `cd docs && npm run build` and `npm run verify:build` passed; verifier found 31 required production files. `git diff --check` passed. Physical Android keyboard validation remains pending.
+
 ## 2026-12-10 19:52:34 UTC / 2026-12-11 01:52:34 Asia/Dhaka — Quiet chat and search inputs
 
 - Refined chat composer, global search and settings search to use neutral rounded input surfaces and readable text. Removed the green input focus ring, retaining keyboard focus feedback for buttons and forced-colors mode.
@@ -208,3 +213,8 @@ The Home/voice/teacher-support implementation retained experimental risk predict
 
 11. [Memory-only navigation cache](docs/src/route-cache.js).
 12. [Cache lifecycle tests](tests/route_cache.test.mjs) and [delayed navigation/profile interaction tests](tests/phase1-ui.test.mjs).
+
+## 2026-12-11 10:37 UTC / 2026-12-11 16:37 Asia/Dhaka — Refined chat composer and search inputs
+
+- Preserved the latest two-row chat composer layout, removed its outer border and input focus outline, and kept the charcoal surface with subtle elevation. Improved focus feedback on composer actions without adding a ring to the text field. Search inputs now use the same borderless charcoal treatment.
+- `npm run build`, `npm run verify:build` (31 required files present), and `git diff --check` passed. Physical Android keyboard validation remains pending.
