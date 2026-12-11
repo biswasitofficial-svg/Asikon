@@ -5,7 +5,7 @@ module.exports = async function handler(req,res) {
   if(!["GET","POST"].includes(req.method)) return send(res,405,{error:"Method not allowed."});
   const {token,user}=await authenticate(req); userId=user.id;
   const providers=String(process.env.LLM_PROVIDERS||"gemini,groq,workers-ai").split(",").map(x=>x.trim());
-  const configured=providers.some(name=>({gemini:process.env.GEMINI_API_KEY&&process.env.GEMINI_MODEL,groq:process.env.GROQ_API_KEY&&process.env.GROQ_MODEL,"workers-ai":false,openai:process.env.OPENAI_API_KEY})[name]);
+  const configured=providers.some(name=>({gemini:process.env.GEMINI_API_KEY&&process.env.GEMINI_MODEL,groq:process.env.GROQ_API_KEY&&process.env.GROQ_MODEL,"workers-ai":false,openai:process.env.OPENAI_API_KEY})[name])||Boolean(process.env.OPENAI_API_KEY);
   if(req.method==="GET") return send(res,200,{configured:Boolean(configured)});
   const body=payload(req); requestId=body.request_id;
   if(body.voice_session_start===true) {
