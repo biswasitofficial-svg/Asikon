@@ -4,17 +4,18 @@
   "scripts": {
     "build": "node build.mjs",
     "verify:build": "node verify-build.mjs",
-    "test:database": "node --test ../tests/phase1.test.mjs ../tests/home_voice_database.test.mjs ../tests/course_catalog.test.mjs",
-    "test:ui": "node --test ../tests/phase1-ui.test.mjs ../tests/course_catalog_ui.test.mjs ../tests/continuity.test.mjs ../tests/startup_recovery.test.mjs ../tests/voice.test.mjs ../tests/cloud_home.test.mjs ../tests/voice_api.test.mjs ../tests/route_cache.test.mjs",
+    "test:database": "node --test ../tests/phase1.test.mjs ../tests/home_voice_database.test.mjs ../tests/course_catalog.test.mjs ../tests/ai_research_database.test.mjs",
+    "test:ui": "node --test ../tests/phase1-ui.test.mjs ../tests/course_catalog_ui.test.mjs ../tests/continuity.test.mjs ../tests/startup_recovery.test.mjs ../tests/voice.test.mjs ../tests/cloud_home.test.mjs ../tests/voice_api.test.mjs ../tests/free_voice.test.mjs ../tests/route_cache.test.mjs",
     "test:navigation": "node ../tests/student_navigation.test.mjs",
-    "test:models": "node ../tests/web_models.test.mjs",
+    "test:models": "node ../tests/web_models.test.mjs ../tests/early_support_signal.test.mjs",
     "test:legacy-demo": "node ../tests/original_web_demo.test.mjs",
     "test:research-workspace": "node ../tests/research_workspace.test.mjs",
     "test:cloudflare": "node --test ../tests/cloudflare_worker.test.mjs",
-    "test:app": "npm run test:database && npm run test:ui && npm run test:navigation",
+    "test:app": "npm run test:database && npm run test:ui && npm run test:navigation && npm run test:gateway",
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
     "test": "npm run test:app && npm run test:research && npm run test:cloudflare",
-    "test:production-startup": "node --test ../tests/production_startup.test.mjs"
+    "test:production-startup": "node --test ../tests/production_startup.test.mjs",
+    "test:gateway": "node --test ../tests/llm.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0"
