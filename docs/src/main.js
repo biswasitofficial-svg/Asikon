@@ -117,6 +117,43 @@ function syncNativeSchedule() {
  else bridge.pause();
 }
 window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
+function openFreeVoiceDialog() {
+  const dialog=document.getElementById("free-voice-dialog");
+  if(!dialog||!user)return;
+  if(!dialog.open)dialog.showModal();
+  syncThemeColor();
+}
+async function stopFreeVoice(message="Call ended.") {
+  if(freeVoiceCall) {
+    const current=freeVoiceCall;
+    freeVoiceCall=null;
+    await current.end(message);
+  }
+  const dialog=document.getElementById("free-voice-dialog");
+  if(dialog?.open)dialog.close();
+  syncThemeColor();
+}
+function freeVoiceDialog() {
+  return '<dialog id="free-voice-dialog" class="free-voice-dialog" aria-labelledby="free-voice-title">' +
+    '<section class="free-voice-shell">' +
+      '<header class="free-voice-header"><div><p class="eyebrow">ASIKON VOICE</p><h2 id="free-voice-title">Study call</h2></div>' +
+        button(chatIcon("close"),"free-voice-close",'aria-label="Close voice call"',"chat-round-button") +
+      '</header>' +
+      '<div class="free-voice-visual"><div id="free-voice-orb" class="free-voice-orb" aria-hidden="true"><span></span></div><p id="free-voice-state" role="status" aria-live="polite">Ready when you are.</p></div>' +
+      '<div class="free-voice-caption" id="free-voice-caption" role="log" aria-live="polite">Your live captions will appear here.</div>' +
+      '<p id="free-voice-timer" class="free-voice-timer" role="timer">00:00</p>' +
+      '<div id="free-voice-consent-panel" class="free-voice-consent">' +
+        '<label class="check-label"><input id="free-voice-consent" type="checkbox"> I agree to use browser speech recognition for this call.</label>' +
+        '<p class="small">Asikon does not record or upload raw audio. Your browser speech-recognition service may process audio under its own privacy settings. Asikon sends recognized text to the tutor.</p>' +
+      '</div>' +
+      '<div class="free-voice-controls">' +
+        button("Start voice call","free-voice-start",'data-free-voice-start',"primary") +
+        button("Mute microphone","free-voice-mute",'data-free-voice-mute hidden',"quiet") +
+        button("End call","free-voice-end",'data-free-voice-end hidden',"danger") +
+      '</div>' +
+      '<p class="small free-voice-fallback">If voice is unavailable, close this screen and continue in text chat.</p>' +
+    '</section></dialog>';
+}
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
