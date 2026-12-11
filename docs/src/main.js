@@ -1215,7 +1215,7 @@ function settingsPersonalControls() {
     '<p class="small settings-member-since">Member since · ' + esc(p.created_at || p.consent_at ? dateLabel(p.created_at || p.consent_at) : "Not available") + '</p>' +
     '<button class="primary">Save profile changes</button></form>' +
     '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
-    '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
+    '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p><div class="stack"><p class="eyebrow">OPTIONAL RESEARCH PARTICIPATION</p><p class="small">Research participation is separate from using Asikon. If you consent, pseudonymous AI provider, model, prompt-version and prediction metadata may be logged for approved studies. No raw audio is collected.</p><div class="section-actions">' + button("Consent to approved research logging", "research-consent", "", "quiet") + button("Withdraw consent and delete research records", "research-withdraw", "", "quiet") + '</div></div>'' +
     '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
     button("Export my records", "export", "", "quiet") +
     (!imported && legacyNotes().length ? button("Import previous demo records as notes", "import", "", "quiet") : "") +
@@ -2124,6 +2124,16 @@ root.addEventListener("click", (event) => {
       sessionMessages().then(() => { if (selectedSession === node.dataset.id && routeName(location.hash) === "chat") render(); })
         .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
       return;
+    }
+    if(action==="research-consent"){
+      if(!window.confirm("Do you explicitly consent to pseudonymous research logging for institutionally approved Asikon studies? This is optional and can be withdrawn at any time.")) return;
+      checked(await client.from("asikon_research_consent").upsert({user_id:user.id,consented:true,consented_at:new Date().toISOString(),withdrawn_at:null},{onConflict:"user_id"}));
+      notify("Research consent saved. You can withdraw at any time.");return;
+    }
+    if(action==="research-withdraw"){
+      if(!window.confirm("Withdraw research consent and delete your research logs and linked teacher reviews? Your normal learning records will remain.")) return;
+      checked(await client.rpc("asikon_withdraw_research"));
+      notify("Research consent withdrawn and research records deleted.");return;
     }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
     if(action==="voice-call-mute"){const muted=freeVoiceLoop?.mute();if(freeVoiceStream)freeVoiceStream.getAudioTracks().forEach(t=>t.enabled=!muted);node.setAttribute("aria-pressed",String(Boolean(muted)));node.textContent=muted?"Unmute":"Mute";return;}
