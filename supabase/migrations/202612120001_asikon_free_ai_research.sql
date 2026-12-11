@@ -72,6 +72,7 @@ alter table public.asikon_teacher_reviews
   add column if not exists prompt_version text,
   add column if not exists study_id uuid,
   add column if not exists reviewer_study_id uuid,
+  add column if not exists pair_study_id uuid,
   add column if not exists blind_pair_id uuid,
   add column if not exists blind_candidate text;
 alter table public.asikon_teacher_reviews
@@ -113,6 +114,7 @@ create table public.asikon_concept_predictions (
   running_probability double precision not null check (running_probability between 0 and 1),
   target_correct boolean not null,
   predicted_at timestamptz not null,
+  dialogue_study_id uuid,
   unique(attempt_id)
 );
 alter table public.asikon_concept_predictions enable row level security;
@@ -122,7 +124,7 @@ grant all on public.asikon_concept_predictions to service_role;
 create table public.asikon_research_events (
   id uuid primary key default gen_random_uuid(),
   study_id uuid not null,
-  event_type text not null check (event_type in ('ai_reply','early_support_signal','blind_review_pair')),
+  event_type text not null check (event_type in ('ai_reply','early_support_signal','blind_review_pair','support_offer_shown','support_offer_accepted','app_activity')),
   provider text,
   model text,
   prompt_version text,
@@ -161,6 +163,7 @@ create table public.asikon_blind_review_pairs (
   student_user_id uuid not null references auth.users(id) on delete cascade,
   teacher_id uuid not null references public.asikon_teachers(user_id) on delete cascade,
   study_id uuid not null,
+  pair_study_id uuid not null default gen_random_uuid() unique,
   candidate_a_content text not null check (char_length(candidate_a_content) between 1 and 8000),
   candidate_b_content text not null check (char_length(candidate_b_content) between 1 and 8000),
   prompt_version text not null,
@@ -194,6 +197,17 @@ create table asikon_private.asikon_research_reviewers (
   primary key(study_id,teacher_id),
   unique(study_id,reviewer_study_id)
 );
+
+create table asikon_private.asikon_research_dialogues (
+  study_id uuid not null,
+  local_day date not null,
+  dialogue_study_id uuid not null default gen_random_uuid(),
+  primary key(study_id,local_day),
+  unique(study_id,dialogue_study_id)
+);
+alter table asikon_private.asikon_research_dialogues enable row level security;
+revoke all on asikon_private.asikon_research_dialogues from public,anon,authenticated;
+grant all on asikon_private.asikon_research_dialogues to service_role;
 alter table asikon_private.asikon_research_reviewers enable row level security;
 revoke all on asikon_private.asikon_research_reviewers from public,anon,authenticated;
 grant all on asikon_private.asikon_research_reviewers to service_role;
@@ -232,6 +246,9 @@ declare
   v_running double precision;
   v_posterior double precision;
   v_study uuid;
+  v_timezone text;
+  v_day date;
+  v_dialogue uuid;
   v_now timestamptz:=new.created_at;
 begin
   select q.concept_key into v_concept from public.asikon_practice_questions q where q.id=new.question_id;
@@ -248,11 +265,16 @@ begin
   v_bkt:=v_mastery*(1-0.10)+(1-v_mastery)*0.20;
   -- Laplace-smoothed running correct rate before this answer.
   v_running:=(v_correct+1.0)/(v_attempts+2.0);
-  select p.study_id into v_study from public.asikon_profiles p
+  select p.study_id,p.timezone into v_study,v_timezone from public.asikon_profiles p
     where p.id=new.user_id and p.study_consent_at is not null and p.study_withdrawn_at is null;
   if v_study is not null then
-    insert into public.asikon_concept_predictions(study_id,attempt_id,concept_key,bkt_probability,running_probability,target_correct,predicted_at)
-      values(v_study,new.id,v_concept,v_bkt,v_running,new.correct,v_now)
+    v_day:=(v_now at time zone coalesce(v_timezone,'UTC'))::date;
+    insert into asikon_private.asikon_research_dialogues(study_id,local_day)
+      values(v_study,v_day) on conflict do nothing;
+    select dialogue_study_id into v_dialogue from asikon_private.asikon_research_dialogues
+      where study_id=v_study and local_day=v_day;
+    insert into public.asikon_concept_predictions(study_id,attempt_id,concept_key,bkt_probability,running_probability,target_correct,predicted_at,dialogue_study_id)
+      values(v_study,new.id,v_concept,v_bkt,v_running,new.correct,v_now,v_dialogue)
       on conflict(attempt_id) do nothing;
   end if;
   if new.correct then
@@ -282,6 +304,9 @@ begin
   if v_key !~ '^[a-z0-9][a-z0-9._:-]{0,79}$' then raise exception 'Invalid activity key'; end if;
   if (select count(*) from public.asikon_learning_activity where user_id=uid and created_at>=date_trunc('day',now()))>=500 then return; end if;
   insert into public.asikon_learning_activity(user_id,event_type,resource_key) values(uid,p_event_type,v_key);
+  insert into public.asikon_research_events(study_id,event_type,signal_score)
+    select p.study_id,'app_activity',jsonb_build_object('kind',p_event_type,'resource_key',v_key)
+    from public.asikon_profiles p where p.id=uid and p.study_consent_at is not null and p.study_withdrawn_at is null;
 end $$;
 revoke all on function public.asikon_log_learning_activity(text,text) from public,anon;
 grant execute on function public.asikon_log_learning_activity(text,text) to authenticated;
@@ -404,7 +429,7 @@ begin
   return jsonb_build_object('eligible',true,'features',jsonb_build_object(
     'clicks',v_clicks,'active_days',v_active,'sites',v_sites,'submitted',v_submitted,'last_submission_day',v_last));
 end $$;
-create function public.asikon_log_early_support_signal(p_user uuid,p_score double precision,p_feature_version text) returns void
+create function public.asikon_log_early_support_signal(p_user uuid,p_score double precision,p_feature_version text,p_offer boolean) returns void
 language plpgsql security definer set search_path='' as $$
 declare v_study uuid;
 begin
@@ -413,10 +438,27 @@ begin
   if v_study is not null then
     insert into public.asikon_research_events(study_id,event_type,signal_score,feature_version)
       values(v_study,'early_support_signal',jsonb_build_object('probability',p_score),'oulad-day28-logistic-v1');
+    if p_offer then
+      insert into public.asikon_research_events(study_id,event_type,feature_version)
+        values(v_study,'support_offer_shown','oulad-day28-logistic-v1');
+    end if;
   end if;
 end $$;
-revoke all on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text) from public,anon,authenticated;
-grant execute on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text) to service_role;
+revoke all on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) from public,anon,authenticated;
+grant execute on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) to service_role;
+
+create function public.asikon_log_support_offer_accept() returns void
+language plpgsql security definer set search_path='' as $$
+declare v_study uuid;
+begin
+  select study_id into v_study from public.asikon_profiles
+    where id=auth.uid() and study_consent_at is not null and study_withdrawn_at is null;
+  if v_study is not null then
+    insert into public.asikon_research_events(study_id,event_type) values(v_study,'support_offer_accepted');
+  end if;
+end $$;
+revoke all on function public.asikon_log_support_offer_accept() from public,anon;
+grant execute on function public.asikon_log_support_offer_accept() to authenticated;
 
 create function public.asikon_set_study_consent(p_user uuid,p_version text) returns uuid
 language plpgsql security definer set search_path='' as $$
@@ -443,6 +485,7 @@ begin
     delete from public.asikon_teacher_reviews where study_id=v_study;
     delete from public.asikon_blind_review_pairs where study_id=v_study;
     delete from asikon_private.asikon_research_reviewers where study_id=v_study;
+    delete from asikon_private.asikon_research_dialogues where study_id=v_study;
   end if;
   update public.asikon_profiles set study_consent_at=null,study_consent_version=null,
     study_withdrawn_at=now(),study_id=null where id=auth.uid();
@@ -505,21 +548,22 @@ declare
   v_study uuid;
   v_student uuid;
   v_reply_id uuid;
+  v_pair_study uuid;
   v_provider text;
   v_model text;
   v_prompt text;
 begin
   if new.blind_pair_id is not null then
     if new.blind_candidate not in ('A','B') then raise exception 'Choose candidate A or B'; end if;
-    select p.student_user_id,p.study_id,pro.ai_reply_id,pro.provider,pro.model,pro.prompt_version
-      into v_student,v_study,v_reply_id,v_provider,v_model,v_prompt
+    select p.student_user_id,p.study_id,p.pair_study_id,pro.ai_reply_id,pro.provider,pro.model,pro.prompt_version
+      into v_student,v_study,v_pair_study,v_reply_id,v_provider,v_model,v_prompt
       from public.asikon_blind_review_pairs p
       join asikon_private.asikon_blind_review_provenance pro on pro.pair_id=p.id
       where p.id=new.blind_pair_id and p.report_id=new.report_id and p.teacher_id=new.teacher_id
         and p.student_user_id=new.user_id and pro.candidate=new.blind_candidate;
     if not found then raise exception 'Blind review pair is unavailable'; end if;
     new.ai_reply_id:=v_reply_id;new.provider:=v_provider;new.model:=v_model;new.prompt_version:=v_prompt;
-    new.study_id:=v_study;
+    new.study_id:=v_study;new.pair_study_id:=v_pair_study;
   else
     select ai_reply_id into new.ai_reply_id from public.asikon_shared_reports
       where id=new.report_id and user_id=new.user_id;
@@ -574,19 +618,22 @@ revoke all on function public.asikon_finish_ai_request(uuid,uuid,text,boolean,te
 grant execute on function public.asikon_finish_ai_request(uuid,uuid,text,boolean,text,text,text) to service_role;
 
 create view public.asikon_research_export as
-  select study_id,event_type,provider,model,prompt_version,concept_key,bkt_prediction,running_prediction,
+  select study_id,null::uuid as dialogue_study_id,null::uuid as pair_study_id,
+    event_type,provider,model,prompt_version,concept_key,bkt_prediction,running_prediction,
     null::boolean as target_correct,signal_score,feature_version,null::uuid as reviewer_study_id,
     null::text as candidate,null::smallint as identification,null::smallint as relevance,
     null::smallint as accuracy,null::smallint as personalization,null::smallint as safety,
     null::integer as total_score,created_at
   from public.asikon_research_events
   union all
-  select study_id,'concept_prediction'::text,null::text,null::text,null::text,concept_key,
+  select study_id,dialogue_study_id,null::uuid as pair_study_id,
+    'concept_prediction'::text,null::text,null::text,null::text,concept_key,
     bkt_probability,running_probability,target_correct,null::jsonb,null::text,null::uuid,null::text,
     null::smallint,null::smallint,null::smallint,null::smallint,null::smallint,null::integer,predicted_at
   from public.asikon_concept_predictions
   union all
-  select study_id,'teacher_rating'::text,provider,model,prompt_version,null::text,null::double precision,
+  select study_id,null::uuid as dialogue_study_id,pair_study_id,
+    'teacher_rating'::text,provider,model,prompt_version,null::text,null::double precision,
     null::double precision,null::boolean,null::jsonb,null::text,reviewer_study_id,blind_candidate,
     identification,relevance,accuracy,personalization,safety,total_score,created_at
   from public.asikon_teacher_reviews
