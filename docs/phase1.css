@@ -7415,3 +7415,30 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   background:#303030!important;
   box-shadow:none!important;
 }
+
+/* Calm, readable dark surfaces inspired by the supplied mobile reference. */
+#app-root { --asikon-surface:#151515; --asikon-raised:#222222; --asikon-muted:#b4b5b2; }
+#app-root :is(.shell,.simple-chat-shell,main) { background:#080808!important; }
+#app-root .route-title { font-size:clamp(1.25rem,5vw,1.65rem)!important; font-weight:650!important; letter-spacing:-.025em; }
+#app-root :is(.home-overview,.learning-page,.more-page) { gap:16px!important; }
+#app-root :is(.home-progress,.home-update,.more-tile,.more-card,.learning-page .card) {
+  background:var(--asikon-surface)!important;
+  border:1px solid #272727!important;
+  box-shadow:none!important;
+  border-radius:24px!important;
+}
+#app-root :is(.home-overview,.learning-page,.more-page) :is(p,.subtitle,.small) { color:var(--asikon-muted); line-height:1.5; }
+#app-root :is(.more-tile,.home-quick-access a,.home-quick-access button) { min-height:54px; }
+#app-root .more-tile { transition:background-color .18s ease,transform .18s ease!important; }
+#app-root .more-tile:active { transform:scale(.98); background:#242424!important; }
+#app-root :is(.chat-round-button,.profile-icon) { background:#252525!important; border-color:transparent!important; box-shadow:none!important; }
+#app-root .simple-chat-header { padding-block:12px!important; }
+#app-root .simple-chat-shell .conversation { background:#121212!important; border:1px solid #202020!important; border-radius:26px!important; }
+#app-root .simple-chat-shell .conversation-empty { color:#ececec!important; }
+#app-root .bottom-nav:not(.chat-composer-nav) { background:#111!important; border-color:#232323!important; box-shadow:none!important; }
+#app-root .bottom-nav:not(.chat-composer-nav) .nav-icon { color:#c2c3c0!important; }
+#app-root .bottom-nav:not(.chat-composer-nav) [aria-current="page"] .nav-icon { color:#fff!important; background:#292929!important; }
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] { background:#151515!important; border-color:#272727!important; }
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"] { color:#bcbfbc!important; }
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"][aria-selected="true"] { background:#303030!important; color:#fff!important; }
+@media (prefers-reduced-motion:reduce) { #app-root .more-tile { transition:none!important; } }
