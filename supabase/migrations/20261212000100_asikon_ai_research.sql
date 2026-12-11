@@ -85,7 +85,7 @@ create table if not exists public.asikon_concept_predictions (
  user_id uuid not null references auth.users(id) on delete cascade,
  concept_id text not null,
  source_type text not null check(source_type in ('practice','checkin')),
- source_id uuid not null,
+ source_id text not null,
  source_step integer not null default 0,
  predicted_bkt double precision not null check(predicted_bkt between 0 and 1),
  predicted_running_rate double precision not null check(predicted_running_rate between 0 and 1),
