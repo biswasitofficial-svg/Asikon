@@ -39,7 +39,8 @@ def analyze(frame):
  if {"bkt_probability","running_probability","correct","dialogue_id"}<=set(frame):
   y=frame.correct.astype(int);b=frame.bkt_probability.astype(float);r=frame.running_probability.astype(float)
   out["study_b"]={"n":len(frame),"bkt_auc":auc(y,b),"running_rate_auc":auc(y,r),
-   "bkt_auc_95_cluster_ci":bootstrap_auc(y,b,frame.dialogue_id),"running_auc_95_cluster_ci":bootstrap_auc(y,r,frame.dialogue_id),\n   "bkt_minus_running_auc_95_cluster_ci":bootstrap_auc_difference(y,b,r,frame.dialogue_id),
+   "bkt_auc_95_cluster_ci":bootstrap_auc(y,b,frame.dialogue_id),"running_auc_95_cluster_ci":bootstrap_auc(y,r,frame.dialogue_id),
+   "bkt_minus_running_auc_95_cluster_ci":bootstrap_auc_difference(y,b,r,frame.dialogue_id),
    "bkt_brier":float(brier_score_loss(y,b)),"running_rate_brier":float(brier_score_loss(y,r)),
    "clusters":int(frame.dialogue_id.nunique())}
  if {"criterion","score","reviewer_id","blind_pair_id","blind_model_key"}<=set(frame):
