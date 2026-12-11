@@ -72,3 +72,26 @@ After deployment:
 7. Confirm the service worker updates and that API responses are never cached.
 
 A successful build is not proof that runtime secrets, Supabase Auth redirects, email delivery or AI calls work. Keep Vercel available as a rollback until the Cloudflare test journey passes; the Cloudflare Worker itself does not call Vercel.
+
+
+## Free AI gateway and browser voice
+
+The shared gateway is `docs/lib/llm.mjs`; it tries the comma-separated `LLM_PROVIDERS` in order (default `gemini,groq,workers-ai`) and appends OpenAI as the final fallback only when `OPENAI_API_KEY` is present. Each provider attempt has a 15-second timeout. Output is capped at 400 tokens and only the latest eight stored conversation messages are sent.
+
+| Variable / binding | Type | Purpose |
+|---|---|---|
+| `LLM_PROVIDERS` | Worker/Vercel variable | Ordered provider IDs: `gemini,groq,workers-ai,openai`; default `gemini,groq,workers-ai`. |
+| `GEMINI_API_KEY` | Secret | Google Gemini API key. |
+| `GEMINI_MODEL` | Variable | Gemini model identifier selected by the operator. |
+| `GROQ_API_KEY` | Secret | Groq API key. |
+| `GROQ_MODEL` | Variable | Groq model identifier selected by the operator. |
+| `WORKERS_AI_MODEL` | Variable | Cloudflare Workers AI model identifier; requires the `AI` binding in Wrangler. |
+| `OPENAI_API_KEY` | Secret, optional | Paid final fallback and optional Realtime mode only. |
+| `OPENAI_MODEL` | Variable, optional | Existing OpenAI Responses API model identifier. |
+| `AI_DAILY_CHAT_LIMIT` | Variable, optional | Daily per-user chat-turn cap; defaults to 40. |
+| `AI_DAILY_VOICE_MINUTES` | Variable, optional | Daily per-user voice cap in minutes; defaults to 15. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret | Server-side research logging and existing AI request finalization. |
+
+Do not set secrets as build variables, commit keys, or expose them to browser code. The in-chat browser voice mode uses device SpeechRecognition and speechSynthesis; Asikon sends recognized text only, not audio. Browser speech services may have their own processing terms. If unsupported or denied, students return to text chat. Existing OpenAI Realtime remains an optional paid mode.
+
+Apply the additive migration in `supabase/migrations/20261212000100_asikon_ai_research.sql` to a development database first. Quotas are enforced server-side through the authenticated atomic reservation RPC. Review quota semantics and provider availability in the target Cloudflare/Vercel runtime before production.
