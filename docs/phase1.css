@@ -7523,3 +7523,5 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 .free-voice-controls button.end{background:#d93443;min-width:112px}
 .free-voice-note{max-width:440px;font-size:12px;line-height:1.5;color:#aebbb4}
 @media(prefers-reduced-motion:reduce){.free-voice-orb{transition:none}}
+
+.free-voice-screen{position:fixed;inset:0;z-index:9999;min-height:100dvh;overflow:auto}
