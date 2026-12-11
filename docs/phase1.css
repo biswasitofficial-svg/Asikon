@@ -7508,3 +7508,18 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 .pilot-call label,.pilot-call output,.pilot-call pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; }
 .pilot-call textarea,.pilot-call input,.pilot-call select { width:100%; box-sizing:border-box; }
 .pilot-call button { min-height:44px; margin:4px; }
+
+
+/* Browser speech tutor: stays inside the existing Chat destination. */
+.free-voice-chat-page{min-height:calc(100dvh - 84px);display:flex;flex-direction:column}
+.free-voice-screen{position:relative;display:flex;flex:1;min-height:70dvh;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px 36px;background:radial-gradient(ellipse at 50% 42%,#172c26 0%,#090d0b 46%,#050505 100%);color:#fff}
+.free-voice-back{position:absolute;top:16px;left:16px;width:44px;height:44px;border:1px solid #414a45;border-radius:50%;background:#171d19;color:#fff;font-size:26px}
+.free-voice-orb{width:clamp(132px,38vw,190px);height:clamp(132px,38vw,190px);display:grid;place-items:center;border-radius:50%;margin:28px 0;background:radial-gradient(circle at 35% 30%,#d4f8e4,#3e9671 36%,#153c30 72%);box-shadow:0 0 65px #2b9c6a55;transition:transform .08s linear}
+.free-voice-orb span{width:58%;height:58%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c2f5dc 45%,#397b61)}
+.free-voice-screen h2{font-size:28px;margin:6px 0}.free-voice-screen time{font-variant-numeric:tabular-nums;color:#b8c7bf;font-size:18px;margin:8px 0 20px}
+.free-voice-caption{max-width:520px;min-height:48px;color:#e4eee8;line-height:1.55;padding:12px 16px}
+.free-voice-controls{display:flex;gap:22px;align-items:center;margin:28px 0 16px}
+.free-voice-controls button{min-width:76px;min-height:52px;border:0;border-radius:28px;background:#26352d;color:#fff;padding:0 22px}
+.free-voice-controls button.end{background:#d93443;min-width:112px}
+.free-voice-note{max-width:440px;font-size:12px;line-height:1.5;color:#aebbb4}
+@media(prefers-reduced-motion:reduce){.free-voice-orb{transition:none}}
