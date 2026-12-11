@@ -2849,11 +2849,12 @@ root.addEventListener("submit", (event) => {
       form.dataset.request = request;
       let failure;
       try {
-        await server("ai-chat", {
+        const aiResult=await server("ai-chat", {
           session_id: selectedSession,
           request_id: request,
           content: values.content,
         });
+        if(aiResult?.support_offer) notify("Want a 10-minute revision?");
       } catch (error) {
         failure = error;
       }
