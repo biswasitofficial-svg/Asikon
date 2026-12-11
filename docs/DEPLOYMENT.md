@@ -26,19 +26,45 @@ The Cloudflare Worker project root is `docs/`.
 
 ## Required Worker runtime variables
 
-The two public Supabase connection values are source-controlled in `wrangler.jsonc` under `vars`:
+The public Supabase connection values and non-secret defaults are source-controlled in `wrangler.jsonc` under `vars`. The Worker also binds Cloudflare Workers AI as `AI`; the binding is not an API key.
 
 | Name | Configuration | Purpose |
 |---|---|---|
 | `SUPABASE_URL` | `wrangler.jsonc` → `vars` | Existing Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.jsonc` → `vars` | Browser-safe Asikon publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
-| `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
-| `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side quota, voice-session, consent and research RPCs |
+| `LLM_PROVIDERS` | Worker Variable | Ordered provider list; default `gemini,groq,workers-ai` |
+| `GEMINI_API_KEY` | Worker Secret | Optional Gemini free-tier API credential |
+| `GEMINI_MODEL` | Worker Variable | Provider model identifier; no model is hard-coded |
+| `GROQ_API_KEY` | Worker Secret | Optional Groq API credential |
+| `GROQ_MODEL` | Worker Variable | Provider model identifier; no model is hard-coded |
+| `WORKERS_AI_MODEL` | Worker Variable | Model identifier for the `AI` Workers AI binding |
+| `OPENAI_API_KEY` | Worker Secret | Optional OpenAI fallback; appended only when configured |
+| `OPENAI_MODEL` | Worker Variable | Required only when enabling the optional OpenAI text fallback |
+| `AI_DAILY_CHAT_LIMIT` | Worker Variable | Per-user local-day limit; default 40 turns |
+| `AI_DAILY_VOICE_MINUTES` | Worker Variable | Per-user local-day browser voice limit; default 15 minutes |
+| `ASIKON_PAID_VOICE` | Worker Variable | Keep `disabled` unless paid OpenAI Realtime is intentionally enabled |
+| `OPENAI_REALTIME_MODEL` | Worker Variable | Required only for the optional paid Realtime mode |
+| `OPENAI_REALTIME_VOICE` | Worker Variable | Optional paid Realtime voice selection |
+| `RESEARCH_ETHICS_APPROVED` | Worker Variable | Must remain `false` until written ethics approval; default false |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
-Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, and (only if used) `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Set the corresponding model IDs and quota variables as non-secret Worker Variables. Do not put keys in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide runtime provider credentials.
+
+For Vercel, configure the same names in the project's Environment Variables. Vercel uses `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `LLM_PROVIDERS`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `AI_DAILY_CHAT_LIMIT`, `AI_DAILY_VOICE_MINUTES`, `RESEARCH_ETHICS_APPROVED`, and `SUPABASE_SERVICE_ROLE_KEY`. `WORKERS_AI_MODEL` is used only when the Cloudflare `AI` binding is present. Do not set `RESEARCH_ETHICS_APPROVED=true` until the institution has approved the study and the consent/provider review is complete.
+
+## AI gateway and voice behavior
+
+`docs/lib/llm.mjs` is shared by the Vercel AI-chat route and Cloudflare Worker. The default order is Gemini → Groq → Workers AI; the optional OpenAI text fallback is appended only when `OPENAI_API_KEY` and `OPENAI_MODEL` are configured. A 429, 5xx or 15-second timeout advances to the next configured provider. Provider model IDs are supplied only through environment variables; no model ID or credential is hard-coded. The gateway sends at most the last eight messages and caps output at 400 tokens. The server enforces a default 40 chat turns and 15 browser-voice minutes per user-local day.
+
+The default voice experience uses browser SpeechRecognition and speechSynthesis inside the existing Chat page. Asikon sends recognised text to the tutor; it does not record or upload raw audio. Browser speech services may process microphone audio under the browser/vendor's own terms, which the student must acknowledge before starting. If these APIs are unsupported, the UI directs the student back to text chat. OpenAI Realtime remains a separate optional paid mode and requires `ASIKON_PAID_VOICE=enabled`, `OPENAI_API_KEY` and `OPENAI_REALTIME_MODEL`.
+
+## Database migration and research gate
+
+Apply `supabase/migrations/202612120001_asikon_free_ai_research.sql` to a staging Supabase project first, after reviewing the SQL and confirming that it follows the project's existing `asikon_` naming/RLS conventions. Use the repository's approved Supabase CLI workflow to apply it; this deployment build does not run migrations. Verify chat quota enforcement, browser voice metering, concept prediction timing, teacher provenance visibility and consent withdrawal in staging before applying it to production.
+
+Study enrollment is closed by default. `RESEARCH_ETHICS_APPROVED` must remain false until written ethics approval, participant information, consent wording, provider review, recruitment and retention procedures are approved. No real participant data may be collected before that gate. The `asikon_research_export` view is service-role-only and contains pseudonymous study/day/pair/reviewer IDs without raw account, attempt, report, reply or teacher IDs.
 
 ## API behavior
 
