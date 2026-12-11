@@ -8,7 +8,7 @@ function fixture(request,options={}) {
  const audio=options.audio||{play:async()=>{},pause(){},srcObject:null};
  globalThis.document={createElement:()=>audio};
  const states=[];let now=0;
- const voice=new VoiceCheckin({request,onState:(...s)=>states.push(s),onAudioBlocked:options.onAudioBlocked,onAudioReady:options.onAudioReady,reconnectGraceMs:options.reconnectGraceMs,rtc:()=>peer,clock:()=>now,media:options.media||async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]})});
+ const voice=new VoiceCheckin({request,onState:(...s)=>states.push(s),onAudioBlocked:options.onAudioBlocked,onAudioReady:options.onAudioReady,reconnectGraceMs:options.reconnectGraceMs,rtc:()=>peer,clock:()=>now,media:options.media||(async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]}))});
  return {voice,track,peer,channel,states,setNow:n=>now=n,audio};
 }
 test('voice consent, configuration, 14-minute summary, hard stop and approved save',async()=>{
