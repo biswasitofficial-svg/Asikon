@@ -37,6 +37,7 @@ const required = [
   "assets/bell.svg",
   "assets/like.svg",
   "assets/library.svg",
+  "assets/risk-28-logistic.json",
 ];
 
 for (const file of required) {
