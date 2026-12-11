@@ -1,13 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {VoiceCheckin} from '../docs/src/voice.js';
 const originalWindow=globalThis.window, originalDocument=globalThis.document;
-function fixture(request) {
+function fixture(request, options={}) {
  const track={enabled:true,stopped:false,stop(){this.stopped=true;}};
  const channel={readyState:'open',sent:[],send(s){this.sent.push(JSON.parse(s));}};
  const peer={closed:false,createDataChannel:()=>channel,addTrack(){},createOffer:async()=>({sdp:'v=0\r\noffer'}),setLocalDescription:async()=>{},setRemoteDescription:async()=>{},close(){this.closed=true;}};
- const audio={play:async()=>{},pause(){},srcObject:null};
+ const audio=options.audio || {play:async()=>{},pause(){},srcObject:null};
+ globalThis.document={createElement:()=>audio};
  const states=[];let now=0;
- const voice=new VoiceCheckin({request,onState:(...s)=>states.push(s),rtc:()=>peer,clock:()=>now,media:async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]})});
+ const voice=new VoiceCheckin({request,onState:(...s)=>states.push(s),onAudioBlocked:options.onAudioBlocked,onAudioReady:options.onAudioReady,rtc:()=>peer,clock:()=>now,media:async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]})});
  return {voice,track,peer,channel,states,setNow:n=>now=n,audio};
 }
 test('voice consent, configuration, 14-minute summary, hard stop and approved save',async()=>{
@@ -30,5 +31,28 @@ test('cancel during microphone permission stops late microphone stream',async()=
  try {let release;const track={stopped:false,stop(){this.stopped=true;}};
  const v=new VoiceCheckin({request:async()=>({configured:true}),media:()=>new Promise(r=>release=r)});
  const pending=v.start(true);await new Promise(r=>setTimeout(r,0));await v.end();release({getTracks:()=>[track]});await pending;assert.equal(track.stopped,true);assert.equal(v.state,'ended');
+ } finally {globalThis.window=originalWindow;globalThis.document=originalDocument;}
+});
+
+
+test('blocked remote audio exposes a user-gesture resume path',async()=>{
+ globalThis.window={};
+ let playAttempts=0, blocked=0, ready=0;
+ const audio={muted:false,srcObject:null,pause(){},play:async()=>{playAttempts++;if(playAttempts===1)throw Error('NotAllowedError');}};
+ try {
+  const f=fixture(async(path,body,method)=>{
+   if(method==='GET')return {configured:true};
+   if(method==='PATCH')return {saved:true};
+   return {session_id:'22222222-2222-4222-8222-222222222222',sdp:'v=0\\r\\nanswer',ends_at:new Date(900000).toISOString()};
+  },{audio,onAudioBlocked:()=>blocked++,onAudioReady:()=>ready++});
+  await f.voice.start(true);
+  f.peer.ontrack({streams:[{id:'remote-audio'}]});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(blocked,1);
+  assert.equal(audio.srcObject.id,'remote-audio');
+  await f.voice.resumeAudio();
+  assert.equal(playAttempts,2);
+  assert.equal(ready,1);
+  await f.voice.end();
  } finally {globalThis.window=originalWindow;globalThis.document=originalDocument;}
 });
