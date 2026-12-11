@@ -66,8 +66,10 @@ export class VoiceCheckin {
    this.sessionId=result.session_id;this.endsAt=Math.min(this.clock()+900000,Date.parse(result.ends_at));
    if(!Number.isFinite(this.endsAt)||this.endsAt<=this.clock()) throw Error('This voice session has expired. Please retry.');
    await peer.setRemoteDescription({type:'answer',sdp:result.sdp});
+   if(generation!==this.generation)return;
    window.AsikonAndroid?.voiceStarted();
    this.startedAt=this.clock();this.setState('active','Voice check-in connected.');this.warned=false;
+   if(peer.connectionState==='disconnected')peer.onconnectionstatechange?.();
    this.timer=setInterval(()=>this.tick(),1000);
   } catch(error) {
    const microphoneMessages={
