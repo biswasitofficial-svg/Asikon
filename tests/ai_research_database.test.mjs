@@ -64,7 +64,7 @@ test("AI quota, consent withdrawal, fixed BKT, running-rate predictions and blin
  const reply=(await query("select * from public.asikon_ai_replies where user_id=$1 order by created_at desc limit 1",[student])).rows[0];
  assert.equal(reply.provider,"gemini");
  assert.equal((await query("select count(*)::int n from public.asikon_research_events where study_id=$1 and event_type='ai_reply'",[study])).rows[0].n,1);
- await query("select public.asikon_log_early_support_signal($1,0.61,'oulad-day28-logistic-v1')",[student]);
+ await query("select public.asikon_log_early_support_signal($1,0.61,'oulad-day28-logistic-v1',true)",[student]);
  assert.equal((await query("select count(*)::int n from public.asikon_research_events where study_id=$1 and event_type='early_support_signal'",[study])).rows[0].n,1);
 
  await query("insert into public.asikon_teachers(user_id,display_name,verified) values($1,'Teacher One',true)",[teacher]);
