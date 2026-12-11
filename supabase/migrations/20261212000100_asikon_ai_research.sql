@@ -70,6 +70,23 @@ alter table public.asikon_teacher_reviews
  add column if not exists prompt_version text,
  add column if not exists blind_pair_id uuid,
  add column if not exists blind_model_key text;
+
+create or replace function public.asikon_fill_teacher_review_ai_provenance()
+returns trigger language plpgsql security definer set search_path=public as $provenance$
+begin
+ if new.reply_id is not null then
+  select provider,model,prompt_version,study_id
+   into new.provider,new.model,new.prompt_version,new.student_study_id
+   from public.asikon_research_logs where reply_id=new.reply_id
+   order by created_at desc limit 1;
+ end if;
+ return new;
+end;
+$provenance$;
+drop trigger if exists asikon_teacher_review_ai_provenance on public.asikon_teacher_reviews;
+create trigger asikon_teacher_review_ai_provenance
+ before insert or update of reply_id on public.asikon_teacher_reviews
+ for each row execute function public.asikon_fill_teacher_review_ai_provenance();
 alter table public.asikon_teacher_reviews enable row level security;
 create policy "Teachers insert own reviews" on public.asikon_teacher_reviews for insert to authenticated with check(auth.uid()=teacher_id);
 create policy "Teachers read own reviews" on public.asikon_teacher_reviews for select to authenticated using(auth.uid()=teacher_id);
