@@ -777,7 +777,8 @@ function aiChatPanel() {
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
+    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') +
+    (supportOfferVisible ? '<article class="card chat-support-offer"><p>Want a 10-minute revision?</p>' + button("Yes, let’s revise","start-support-revision") + '</article>' : "") + '</article>' +
     '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
@@ -2290,12 +2291,19 @@ root.addEventListener("click", (event) => {
     if (action === "new-session") {
       chatMode = "tutor";
       selectedSession = "";
+      supportOfferVisible = false;
       messages = [];
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       navigate("chat");
       return;
-    }    if (action === "copy-code") {
+    }    if (action === "start-support-revision") {
+      supportOfferVisible=false;
+      const input=document.getElementById("ai-message");
+      if(input){input.value="Please guide me through a 10-minute revision of the concept I should review next.";input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();}
+      return;
+    }
+    if (action === "copy-code") {
       const code = node.closest(".chat-code-card")?.querySelector("pre code")?.textContent || "";
       if (!code) return;
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
@@ -2967,11 +2975,12 @@ root.addEventListener("submit", (event) => {
       form.dataset.request = request;
       let failure;
       try {
-        await server("ai-chat", {
+        const aiResult = await server("ai-chat", {
           session_id: selectedSession,
           request_id: request,
           content: values.content,
         });
+        supportOfferVisible = aiResult.support_offer === true;
       } catch (error) {
         failure = error;
       }
