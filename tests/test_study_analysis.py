@@ -16,7 +16,7 @@ class StudyAnalysisTests(unittest.TestCase):
         result=analyze(frame)
         self.assertAlmostEqual(result["study_a"]["roc_auc"],1.0)
         self.assertEqual(result["study_b"]["clusters"],2)
-        self.assertEqual(result["study_c"]["reviews"],2)
+        self.assertEqual(result["study_c"]["paired_reviews"],2)
         self.assertEqual(set(result["study_d"]),{"0","1"})
     def test_javascript_scorer_matches_python(self):
         artifact={"feature_order":["active_days","clicks"],"coefficients":[.2,-.1],"intercept":-.25,"scaler_mean":[3,5],"scaler_scale":[2,4]}
