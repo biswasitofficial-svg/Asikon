@@ -148,3 +148,11 @@ assert.ok(css.includes("#app-root .profile-page-v2 .profile-hero-card"));
 assert.ok(css.includes("#app-root .profile-page-v2 .profile-avatar-stage"));
 assert.ok(css.includes("#app-root .profile-page-v2 .profile-shortcut-grid"));
 assert.ok(css.includes("@media(max-width:470px)"));
+
+
+/* Active mobile controls must meet the 44px minimum touch target. */
+assert.ok(css.includes("#app-root .bottom-chat-composer .chat-composer-icon"));
+assert.ok(css.includes("#app-root .app-menu-dialog .chat-drawer-close"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-cover-action"));
+assert.ok(css.includes("#app-root .profile-page-v2 .profile-tab { min-height:44px !important; }"));
+assert.ok(css.includes("#app-root .more-page .more-tab { min-height:44px !important; }"));
