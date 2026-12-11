@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.common import ROOT, metrics
+from src.common import metrics
 from src.feedback import RUBRIC, answer_topic, report, reviews
 from src.kt import trace
 from src.risk import KEY, build_window
