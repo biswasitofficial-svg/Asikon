@@ -15,12 +15,12 @@ module.exports = async function handler(req,res) {
   }
   if(!UUID.test(requestId||"")||!UUID.test(body.session_id||"")||typeof body.content!=="string"||!body.content.trim()||body.content.length>1500)
     return send(res,400,{error:"Send a study question of up to 1500 characters."});
-  const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60}});
-  if(!quota?.allowed) return send(res,429,{error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."});
   const reservation=await cloud("/rest/v1/rpc/asikon_begin_ai_request",{token,method:"POST",body:{p_request:requestId,p_session:body.session_id,p_content:body.content}});
   if(reservation.status==="completed") return send(res,200,{reply:reservation.reply});
   if(reservation.status!=="new") return send(res,409,{error:reservation.status==="failed"?"That request failed. You can send it again.":"That request is being processed. Reopen this conversation shortly."});
   reserved=true;
+  const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60}});
+  if(!quota?.allowed){await cloud("/rest/v1/rpc/asikon_finish_ai_request",{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily AI chat allowance reached.",p_success:false}});reserved=false;return send(res,429,{error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."});}
   const [sessions,messages,topics,tasks]=await Promise.all([
    cloud("/rest/v1/asikon_conversation_sessions?id=eq."+body.session_id+"&select=mode,topic_id",{token}),
    cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&order=created_at.desc&limit=8&select=role,content",{token}),
