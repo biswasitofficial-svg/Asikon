@@ -1593,7 +1593,7 @@ async function changeUser(session) {
   if (id && user?.id === id && (data || loading)) return;
   stopFocusTimer();
   routeCache.clear();routeLoading="";
-  stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";
+  stopPilot();await voice.end();await stopFreeVoice();voiceModalOpen=false;voiceDraft="";
   if(user && user.id!==id) window.AsikonAndroid?.pause();
   const previousUserId = user?.id;
   user = session?.user || null;
@@ -2358,7 +2358,7 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "signout") {
-      stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();await voice.end();await stopFreeVoice();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
@@ -2953,15 +2953,15 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
-  if(routeName(location.hash)!=="chat") {stopPilot();voice.end();voiceModalOpen=false;}
+  if(routeName(location.hash)!=="chat") {stopPilot();voice.end();stopFreeVoice("Call ended because you left Chat.");voiceModalOpen=false;}
   notify("");
   render();
 });
 window.addEventListener("online", () => notify("Connection restored."));
 window.addEventListener("offline", () => reportAdminDiagnostic(new Error("The browser lost its network connection."), "Network status"));
 window.addEventListener("asikon:diagnostic", event => reportAdminDiagnostic(event.detail || new Error("Unknown browser diagnostic"), event.detail?.context || "Browser runtime"));
-window.addEventListener("pagehide",()=>{voice.end();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
+window.addEventListener("pagehide",()=>{voice.end();stopFreeVoice("Call ended.");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");if(document.hidden&&freeVoiceCall)stopFreeVoice("Call paused because the app moved to the background.");});
 async function start() {
   if (!(await connect())) {
     reportAdminDiagnostic(new Error("Cloud accounts are not configured."), "Application startup");
