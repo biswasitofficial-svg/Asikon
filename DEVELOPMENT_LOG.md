@@ -1,3 +1,13 @@
+## 2026-12-11 — Targeted mobile QA fixes on the latest main UI
+
+- Open the Chat drawer with a deliberate left-edge horizontal swipe; vertical gestures and text-input gestures do not open it. Existing drawer swipe-to-close remains.
+- Let the Chat textarea grow with its content up to 112px, then scroll within the field; keep the composer above the mobile keyboard and preserve the Send retry state.
+- Keep composer actions at 44px on narrow mobile widths. Preserve the existing scrollable history and fixed drawer footer.
+- Add a conditional Resume audio control for browser autoplay restrictions, clear microphone permission/device errors, and a 12-second transient network reconnect window before ending a lost call.
+- Route the existing About your profile tile to the current Settings personal-details section; do not restore removed Profile tabs or change the current Profile design.
+- Keep the existing Profile, Home, Learning, More, Search, Settings, Course Catalog, focus timer and account/data UI unchanged except for the scoped fixes above.
+- Added unit and UI regression checks for swipe direction, textarea sizing, audio recovery, microphone errors, network reconnect, and the About shortcut. Physical Android testing remains required.
+
 ## 2026-12-10 19:52:34 UTC / 2026-12-11 01:52:34 Asia/Dhaka — Quiet chat and search inputs
 
 - Refined chat composer, global search and settings search to use neutral rounded input surfaces and readable text. Removed the green input focus ring, retaining keyboard focus feedback for buttons and forced-colors mode.
