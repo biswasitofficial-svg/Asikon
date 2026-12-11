@@ -2384,6 +2384,18 @@ root.addEventListener("click", (event) => {
       notify("Reminder snoozed for 30 minutes.");
       return;
     }
+    if (action === "join-study") {
+      if(!researchEnrollmentOpen)throw new Error("Research enrollment is closed pending ethics approval.");
+      const accepted=window.confirm("Optional Asikon research study consent\n\nThe approved study may use pseudonymized learning activity, practice answers and pre-answer predictions, AI provider/model metadata, and optional teacher ratings. No raw audio is collected. Data exports use study IDs rather than account identifiers. You may withdraw at any time; withdrawal deletes research rows. Participation is voluntary and is not required to use Asikon.\n\nDo you consent to join study version asikon-study-v1?");
+      if(!accepted)return;
+      await server("research-consent",{consent:true,version:"asikon-study-v1"});
+      await reload();render();notify("Your study consent was saved. You can withdraw at any time.");return;
+    }
+    if (action === "withdraw-study-consent") {
+      if(!window.confirm("Withdraw from the research study and permanently delete your research rows? Your ordinary Asikon learning records will remain."))return;
+      await rpc("withdraw_study_consent");
+      await reload();render();notify("Study consent withdrawn. Research rows linked to your study ID were deleted.");return;
+    }
     if (action === "signout") {
       stopPilot();await voice.end();await stopFreeVoice();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
