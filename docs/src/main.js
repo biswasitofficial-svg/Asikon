@@ -676,7 +676,7 @@ function library() {
 
 function practicePanel(guided = false) {
     const q = selectedQuestion();
-    return `<article class="card stack ${guided ? "guided-practice" : ""}"><label>Topic<select id="practice-topic" data-change="practice-topic">${topicOptions()}</select></label>${q ? `<p class="small">Practice content · ${esc(currentTopic().title)}</p><h2 class="${guided ? "bubble" : ""}">${esc(q.prompt)}</h2><details><summary>Show hint</summary><p>${esc(q.hint)}</p></details><form class="stack" data-form="practice"><label>Your answer<input name="answer" required maxlength="300" autocomplete="off"></label><button class="primary">Check answer</button></form>${practiceResult ? `<div class="feedback" role="status"><strong>${practiceResult.correct ? "Correct answer" : "Let’s revisit this"}</strong><p>${esc(q.explanation)}</p></div>` : ""}${button("Another question", "next-question")}` : empty("Custom topics support notes and discussion. Select a topic with authored questions to practise here.")}</article>`;
+    return `<article class="card stack ${guided ? "guided-practice" : ""}"><label>Topic<select id="practice-topic" data-change="practice-topic">${topicOptions()}</select></label>${q ? `<p class="small">Practice content · ${esc(currentTopic().title)} · Concept: ${esc(q.concept_key || q.practice_key || "general")}</p><h2 class="${guided ? "bubble" : ""}">${esc(q.prompt)}</h2><details><summary>Show hint</summary><p>${esc(q.hint)}</p></details><form class="stack" data-form="practice"><label>Your answer<input name="answer" required maxlength="300" autocomplete="off"></label><button class="primary">Check answer</button></form>${practiceResult ? `<div class="feedback" role="status"><strong>${practiceResult.correct ? "Correct answer" : "Let’s revisit this"}</strong><p>${esc(q.explanation)}</p></div>` : ""}${button("Another question", "next-question")}` : empty("Custom topics support notes and discussion. Select a topic with authored questions to practise here.")}</article>`;
 }
 function checkinView() {
   if (!data.topics.length)
@@ -694,7 +694,7 @@ function checkinView() {
     const q = data.practice_questions.find(
       (q) => q.practice_key === topic?.practice_key,
     );
-    return `<article class="card stack"><p class="small">Question ${checkinStep + 1} of 7 · Answers save after each step</p><form class="stack" data-form="checkin-answer">${checkinStep === 0 ? `<label>Topic<select name="topic_id" id="checkin-topic">${topicOptions()}</select></label>` : ""}<h2>${CHECKIN_QUESTIONS[checkinStep]}</h2>${checkinStep === 4 && q ? `<p>${esc(q.prompt)}</p><p class="small">This is your explanation evidence. Use Learn → Practice for scored answers.</p>` : ""}${checkinStep === 5 ? field("Your confidence", "answer", c.responses[5] || 3, "number", 'required min="1" max="5"') : `<label>Your response<textarea name="answer" maxlength="1500" required>${esc(c.responses[checkinStep] || "")}</textarea></label>`}<div class="task-actions">${checkinStep ? button("Back", "checkin-back") : ""}<button class="primary">Save & continue</button></div></form></article>`;
+    return `<article class="card stack"><p class="small">Question ${checkinStep + 1} of 7 · Answers save after each step</p><form class="stack" data-form="checkin-answer">${checkinStep === 0 ? `<label>Topic<select name="topic_id" id="checkin-topic">${topicOptions()}</select></label>` : ""}<h2>${CHECKIN_QUESTIONS[checkinStep]}</h2>${checkinStep === 4 && q ? `<p class="small">Concept · ${esc(q.concept_key || q.practice_key || topic?.practice_key || "general")}</p><p>${esc(q.prompt)}</p><p class="small">This is your explanation evidence. Use Learn → Practice for scored answers.</p>` : ""}${checkinStep === 5 ? field("Your confidence", "answer", c.responses[5] || 3, "number", 'required min="1" max="5"') : `<label>Your response<textarea name="answer" maxlength="1500" required>${esc(c.responses[checkinStep] || "")}</textarea></label>`}<div class="task-actions">${checkinStep ? button("Back", "checkin-back") : ""}<button class="primary">Save & continue</button></div></form></article>`;
   }
   return `<form class="card stack" data-form="checkin-complete"><h2>Review your summary</h2><p class="small">Edit anything that does not reflect your understanding.</p><label>Session summary<textarea name="summary" maxlength="12000" required rows="12">${esc(c.summary || checkinSummary(c.responses))}</textarea></label>${field("Your next task", "next_task", c.next_task || c.responses[6], "text", 'required maxlength="240"')}<p class="small">Confirming saves your check-in and creates this task for tomorrow.</p><div class="task-actions">${button("Review answers", "checkin-review")}<button class="primary">Confirm & save</button></div></form>`;
 }
@@ -2348,10 +2348,13 @@ root.addEventListener("click", (event) => {
     }
     if (action === "begin-checkin") {
       const day = localDate(data.profile.timezone);
+      const weakestConcept=(data.concept_progress||[]).slice().sort((a,b)=>a.bkt_mastery-b.bkt_mastery||a.running_rate-b.running_rate)[0];
+      const suggestedTopic=weakestConcept?data.topics.find(topic=>topic.practice_key===weakestConcept.concept_key):null;
+      if(suggestedTopic)selectedTopic=suggestedTopic.id;
       activeCheckin = data.checkins.find((c) => c.status === "draft") ||
         data.checkins.find((c) => c.local_date === day) || {
           id: crypto.randomUUID(),
-          topic_id: currentTopic()?.id || null,
+          topic_id: suggestedTopic?.id || currentTopic()?.id || null,
           responses: [],
           summary: "",
           next_task: "",
