@@ -28,7 +28,7 @@ begin
  return jsonb_build_object('allowed',true,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds);
 end $$;
 revoke all on function public.asikon_reserve_ai_usage(text,integer,integer,integer) from public, anon;
-grant execute on function public.asikon_reserve_ai_usage(text,integer,integer) to authenticated;
+grant execute on function public.asikon_reserve_ai_usage(text,integer,integer,integer) to authenticated;
 
 create table if not exists public.asikon_research_consent (
  user_id uuid primary key references auth.users(id) on delete cascade,
