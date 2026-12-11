@@ -38,9 +38,10 @@ export async function allRows(table) {
   const rows = [];
   for (let from = 0; ; from += 500) {
     const sortColumn = table === "concept_progress" ? "updated_at" : "created_at";
+    const readTable = table === "teacher_reviews" ? "asikon_teacher_reviews_public" : "asikon_" + table;
     const page = checked(
       await client
-        .from("asikon_" + table)
+        .from(readTable)
         .select("*")
         .order(sortColumn, { ascending: false })
         .order(table === "call_preferences" ? "user_id" : "id")
@@ -129,7 +130,8 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   if (route === "home") return { ...base, ...summary, tasks: summary.home_summary.next_tasks, _route: route };
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
-    const query = client.from("asikon_" + name).select("*");
+    const readTable = name === "teacher_reviews" ? "asikon_teacher_reviews_public" : "asikon_" + name;
+    const query = client.from(readTable).select("*");
     const sortColumn = name === "concept_progress" ? "updated_at" : "created_at";
     const rows = checked(await (name === "practice_questions" ? query.range(0,limit-1) : query.order(sortColumn,{ascending:false}).range(0,limit-1)));
     return [name, rows];
