@@ -1298,13 +1298,24 @@ function settingsPersonalControls() {
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
     '<div class="form-grid">' + field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"') +
-    field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
+    field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") +
+    '<label>AI tutor language<select name="preferred_language"><option value="en" ' + (p.preferred_language !== "bn" ? "selected" : "") + '>English</option><option value="bn" ' + (p.preferred_language === "bn" ? "selected" : "") + '>বাংলা</option></select></label></div>' +
     '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
     '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
     '<label class="check-label"><input name="voice_invitations" type="checkbox" ' + (data.call_preferences?.[0]?.enabled ? "checked" : "") + '> Allow optional voice check-in invitations</label>' +
     '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
+    '<p class="small">This contact preference is not consent to join a study.</p>' +
     '<p class="small settings-member-since">Member since · ' + esc(p.created_at || p.consent_at ? dateLabel(p.created_at || p.consent_at) : "Not available") + '</p>' +
     '<button class="primary">Save profile changes</button></form>' +
+    '<section class="card stack" data-settings-item data-search="research study consent withdraw delete study records">' +
+      '<h3>Optional research participation</h3>' +
+      '<p class="small">Research enrollment is separate from app use. No research rows are collected unless ethics approval is in place and you explicitly consent. Raw audio is not collected.</p>' +
+      (p.study_consent_at && !p.study_withdrawn_at
+        ? '<p class="small">You are currently enrolled in the approved study version ' + esc(p.study_consent_version || "unknown") + '.</p>' + button("Withdraw and delete my study data","withdraw-study-consent","","danger")
+        : (researchEnrollmentOpen
+          ? '<details><summary>Read the study information</summary><p>Participation uses pseudonymized study records: app activity, practice answers and predictions, AI provider/model metadata, and optional teacher ratings. You may withdraw at any time; withdrawal deletes research rows. This is not a promise of improved learning outcomes.</p></details>' + button("I have read this; join the study","join-study","","primary")
+          : '<p class="small">Enrollment is currently closed pending ethics approval. Your learning features remain available.</p>')) +
+    '</section>' +
     '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
     '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
     '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
@@ -2885,6 +2896,7 @@ root.addEventListener("submit", (event) => {
             timezone: values.timezone,
             checkin_time: values.checkin_time,
             reminder_enabled: values.reminder_enabled === "on",
+            preferred_language: values.preferred_language === "bn" ? "bn" : "en",
             research_consent: values.research_consent === "on",
           })
           .eq("id", user.id),
