@@ -4,6 +4,7 @@ import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
+import { FreeVoiceCall } from "./free-voice.js";
 import {
   connect,
   client,
@@ -69,7 +70,11 @@ let learnTab = "courses",
   pendingLoginMfa = null,
   authSignInFlow = false,
   authBootstrapPending = false,
-  menuReturnRoute = "home";
+  menuReturnRoute = "home",
+  researchEnrollmentOpen = false,
+  activeBlindPairId = "",
+  supportOfferVisible = false,
+  freeVoiceCall = null;
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
@@ -624,6 +629,7 @@ function chat() {
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
     pilotDialog() +
+    freeVoiceDialog() +
     content +
     '</section>';
 }
@@ -1387,6 +1393,7 @@ function render() {
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
   if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
+  if(route==="chat" && document.getElementById("free-voice-dialog")?.open) return;
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (route !== "more" && data._route && data._route !== route) {
     const cached = routeCache.peek(route, detailLimit);
