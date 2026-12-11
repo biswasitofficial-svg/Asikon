@@ -158,17 +158,19 @@ async function consentedSupportOffer(userId,token,env) {
   try {
     const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+userId+"&consented=eq.true&select=study_id",env,{admin:true});
     if(!consent?.[0]?.study_id) return {offer:false,score:null};
-    const since=new Date(Date.now()-28*86400000).toISOString();
-    const [events,attempts,profiles]=await Promise.all([
-      cloud("/rest/v1/asikon_activity_events?created_at=gte."+encodeURIComponent(since)+"&select=*&limit=1000",env,{token}),
-      cloud("/rest/v1/asikon_attempts?created_at=gte."+encodeURIComponent(since)+"&select=*&limit=500",env,{token}),
-      cloud("/rest/v1/asikon_profiles?id=eq."+userId+"&select=created_at",env,{token})
+    const profiles=await cloud("/rest/v1/asikon_profiles?id=eq."+userId+"&select=created_at",env,{token});
+    const start=Date.parse(profiles?.[0]?.created_at||"");
+    if(!Number.isFinite(start)||Date.now()<start+28*86400000) return {offer:false,score:null};
+    const from=new Date(start).toISOString(),to=new Date(start+28*86400000).toISOString();
+    const [events,attempts]=await Promise.all([
+      cloud("/rest/v1/asikon_activity_events?created_at=gte."+encodeURIComponent(from)+"&created_at=lt."+encodeURIComponent(to)+"&select=*&limit=5000",env,{token}),
+      cloud("/rest/v1/asikon_attempts?created_at=gte."+encodeURIComponent(from)+"&created_at=lt."+encodeURIComponent(to)+"&select=*&limit=1000",env,{token})
     ]);
-    const rows=events||[],submissions=attempts||[],created=Date.parse(profiles?.[0]?.created_at||since);
+    const rows=events||[],submissions=attempts||[];
     const active=new Set(rows.map(x=>String(x.created_at||"").slice(0,10)).filter(Boolean));
     const clicks=rows.filter(x=>/click|open|view/i.test(String(x.event_type||x.action||x.type||""))).length;
     const resources=new Set(rows.map(x=>x.resource_id||x.item_id).filter(Boolean));
-    const last=submissions.reduce((v,x)=>Math.max(v,Math.floor((Date.parse(x.created_at)-created)/86400000)), -1);
+    const last=submissions.reduce((v,x)=>Math.max(v,Math.floor((Date.parse(x.created_at)-start)/86400000)), -1);
     const features={active_days:active.size,clicks,sites:resources.size,submitted:submissions.length,last_submission_day:last};
     const artifact=JSON.parse(env.EARLY_SUPPORT_MODEL_JSON);
     const {scoreEarlySupport}=await import("./lib/early-support-scorer.mjs");
