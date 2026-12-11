@@ -2232,10 +2232,14 @@ root.addEventListener("click", (event) => {
     }
     if (action === "begin-checkin") {
       const day = localDate(data.profile.timezone);
+      const predictionRows=checked(await client.from("asikon_concept_predictions").select("concept_id,predicted_bkt,predicted_running_rate,predicted_at").not("correct","is",null).order("predicted_at",{ascending:false}).limit(100));
+      const latest=new Map();for(const row of predictionRows||[])if(!latest.has(row.concept_id))latest.set(row.concept_id,Math.min(row.predicted_bkt,row.predicted_running_rate));
+      const weakest=[...latest.entries()].sort((a,b)=>a[1]-b[1])[0]?.[0];
+      const recommendedTopic=data.topics.find(topic=>topic.id===weakest||topic.practice_key===weakest)||currentTopic();
       activeCheckin = data.checkins.find((c) => c.status === "draft") ||
         data.checkins.find((c) => c.local_date === day) || {
           id: crypto.randomUUID(),
-          topic_id: currentTopic()?.id || null,
+          topic_id: recommendedTopic?.id || null,
           responses: [],
           summary: "",
           next_task: "",
