@@ -37,11 +37,12 @@ export function checked(result) {
 export async function allRows(table) {
   const rows = [];
   for (let from = 0; ; from += 500) {
+    const sortColumn = table === "concept_progress" ? "updated_at" : "created_at";
     const page = checked(
       await client
         .from("asikon_" + table)
         .select("*")
-        .order("created_at", { ascending: false })
+        .order(sortColumn, { ascending: false })
         .order(table === "call_preferences" ? "user_id" : "id")
         .range(from, from + 499),
     );
@@ -49,7 +50,7 @@ export async function allRows(table) {
     if (page.length < 500) return rows;
   }
 }
-const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
+const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources","ai_replies","concept_progress","blind_review_pairs"];
 const courseCatalogTables = [
   ["course_categories", "sort_order"],
   ["course_category_localizations", null],
@@ -114,9 +115,9 @@ async function loadCourseCatalog(limit = 200) {
 const routeRecords = {
   learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources","course_enrollments"],
   library: ["courses","topics","attempts","resources","saved_resources","course_enrollments"],
-  chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
-  dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
-  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
+  chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences","concept_progress"],
+  dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences","ai_replies","concept_progress","blind_review_pairs"],
+  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments","concept_progress"],
   more: [],
   search: ["courses","topics","tasks","attempts","notes","conversation_sessions","resources","saved_resources"],
   settings: ["activity_events","call_preferences"],
@@ -129,7 +130,8 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");
-    const rows = checked(await (name === "practice_questions" ? query.range(0,limit-1) : query.order("created_at",{ascending:false}).range(0,limit-1)));
+    const sortColumn = name === "concept_progress" ? "updated_at" : "created_at";
+    const rows = checked(await (name === "practice_questions" ? query.range(0,limit-1) : query.order(sortColumn,{ascending:false}).range(0,limit-1)));
     return [name, rows];
   }));
   const records = { ...base, ...Object.fromEntries(entries) };
