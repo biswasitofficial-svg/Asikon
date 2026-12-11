@@ -15,5 +15,5 @@ if not(len(feature_order)==len(scaler.mean_)==len(scaler.scale_)==len(classifier
 artifact={"source":"OULAD UK distance-learning benchmark","validated_for_asikon":False,"window_days":28,
  "feature_order":feature_order,"coefficients":classifier.coef_[0].tolist(),"intercept":float(classifier.intercept_[0]),
  "scaler_mean":scaler.mean_.tolist(),"scaler_scale":scaler.scale_.tolist()}
-(ROOT/"models/ou_lad_day28_logistic_regression.json").write_text(json.dumps(artifact,indent=2)+"\n")
+(ROOT/"models/oulad_day28_logistic_regression.json").write_text(json.dumps(artifact,indent=2)+"\n")
 print("Exported frozen model only; no fitting performed.")
