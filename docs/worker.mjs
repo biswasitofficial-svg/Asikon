@@ -187,12 +187,12 @@ async function handleAiChat(request, env) {
     if(request.method==="GET") return json({configured:Boolean(configured),providers:providers.filter(name=>name!=="openai")});
     const body=await payload(request); requestId=body.request_id;
     if(body.voice_session_start===true) {
-      const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:1}});
+      const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:1}});
       if(!voiceQuota?.allowed) return json({error:"আজকের voice limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily voice allowance has been used."},429);
       return json({voice_reserved:true,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60});
     }
     if(body.voice_usage_tick===true) {
-      const tick=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:60}});
+      const tick=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:60}});
       if(!tick?.allowed) return json({error:"Daily voice allowance reached."},429);
       return json({voice_reserved:true});
     }
@@ -202,7 +202,7 @@ async function handleAiChat(request, env) {
     if(reservation.status==="completed") return json({reply:reservation.reply});
     if(reservation.status!=="new") return json({error:reservation.status==="failed"?"That request failed. You can send it again.":"That request is being processed. Reopen this conversation shortly."},409);
     reserved=true;
-    const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
+    const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
     if(!quota?.allowed) { await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily AI chat allowance reached.",p_success:false}}); reserved=false; return json({error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."},429); }
     const [sessions,messages,topics,tasks,conceptRows]=await Promise.all([
       cloud("/rest/v1/asikon_conversation_sessions?id=eq."+body.session_id+"&select=mode,topic_id",env,{token}),
