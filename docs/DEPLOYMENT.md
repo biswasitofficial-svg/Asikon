@@ -87,7 +87,7 @@ The shared gateway is `docs/lib/llm.mjs`; it tries the comma-separated `LLM_PROV
 | `GROQ_MODEL` | Variable | Groq model identifier selected by the operator. |
 | `WORKERS_AI_MODEL` | Variable | Cloudflare Workers AI model identifier; requires the `AI` binding in Wrangler. |
 | `OPENAI_API_KEY` | Secret, optional | Paid final fallback and optional Realtime mode only. |
-| `OPENAI_MODEL` | Variable, optional | Existing OpenAI Responses API model identifier. |
+| `OPENAI_MODEL` | Variable, optional | Operator-selected OpenAI Responses API model identifier; required only when the optional OpenAI fallback is enabled. |
 | `AI_DAILY_CHAT_LIMIT` | Variable, optional | Daily per-user chat-turn cap; defaults to 40. |
 | `AI_DAILY_VOICE_MINUTES` | Variable, optional | Daily per-user voice cap in minutes; defaults to 15. The server meters browser voice sessions in minute increments. |
 | `ASIKON_RESEARCH_ENABLED` | Variable, optional | Research logging and the OULAD support offer remain disabled unless set to `true` after institutional ethics approval. Default: disabled. |\n| `EARLY_SUPPORT_MODEL_JSON` | Secret or protected runtime variable | JSON output from `python scripts/export_day28_lr.py`; enables the frozen OULAD day-28 support-offer scorer for consenting users only. |\n| `EARLY_SUPPORT_OFFER_THRESHOLD` | Variable, optional | Internal threshold for a neutral revision invitation; defaults to 0.5. Never expose the probability or a risk label to students. |
