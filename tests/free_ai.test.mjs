@@ -58,8 +58,8 @@ test("Supabase migration enforces quotas and withdrawal deletes linked research 
   assert.equal(denied.rows[0].result.allowed,false);
   const consent=await db.query("insert into public.asikon_research_consent(user_id,consented) values($1,true) returning study_id",[student]);
   const studyId=consent.rows[0].study_id;
-  await db.query("insert into public.asikon_research_logs(user_id,study_id,provider,model,prompt_version) values($1,$2,'gemini','model-x','v1')",[student,studyId]);
-  await db.query("insert into public.asikon_teacher_reviews(reply_id,teacher_id,student_study_id,provider,model,prompt_version) values('00000000-0000-4000-8000-000000000013',$1,$2,'groq','model-y','v1')",[teacher,studyId]);
+  await db.query("insert into public.asikon_research_logs(user_id,study_id,provider,model,prompt_version,reply_id) values($1,$2,'gemini','model-x','v1','00000000-0000-4000-8000-000000000013')",[student,studyId]);
+  await db.query("insert into public.asikon_teacher_reviews(reply_id,teacher_id) values('00000000-0000-4000-8000-000000000013',$1)",[teacher,studyId]);
   await db.exec("select set_config('request.jwt.claim.sub','"+student+"',false); select public.asikon_withdraw_research();");
   const [logs,reviews,flags]=await Promise.all([
    db.query("select count(*)::int as n from public.asikon_research_logs where user_id=$1",[student]),
