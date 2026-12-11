@@ -303,9 +303,29 @@ async function handleVoice(request, env) {
     if (!["GET", "POST", "PATCH"].includes(request.method)) return json({error:"Method not allowed."}, 405);
     const {token, user} = await authenticate(request, env);
     userId = user.id;
+    const { hasProvider } = await import("./lib/llm.mjs");
     const configured = env.ASIKON_PAID_VOICE === "enabled" && Boolean(env.OPENAI_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY);
-    if (request.method === "GET") return json({configured, max_seconds:900});
+    if (request.method === "GET") return json({configured, browser_available:Boolean(env.SUPABASE_SERVICE_ROLE_KEY && hasProvider(env)), max_seconds:900});
     const body = await payload(request);
+    if (request.method === "POST" && ["start","heartbeat","end"].includes(body.action)) {
+      if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({error:"Voice service is not configured."},503);
+      if (body.consent !== true && body.action === "start") return json({error:"Please accept the browser voice processing notice."},400);
+      const minutes=positiveLimit(env.AI_DAILY_VOICE_MINUTES,15,60);
+      try {
+        if (body.action === "start") {
+          if (!hasProvider(env)) return json({error:"No tutor provider is configured. You can continue in text chat."},503);
+          const result=await cloud("/rest/v1/rpc/asikon_start_browser_voice",env,{admin:true,method:"POST",body:{p_user:userId,p_limit:minutes*60}});
+          return json({...result,mode:"browser"});
+        }
+        if (!UUID.test(body.session_id||"")) return json({error:"Choose a valid browser voice session."},400);
+        const rpc=body.action==="end"?"asikon_end_browser_voice":"asikon_heartbeat_browser_voice";
+        const result=await cloud("/rest/v1/rpc/"+rpc,env,{admin:true,method:"POST",body:{p_user:userId,p_session:body.session_id,p_limit:minutes*60}});
+        return json(result);
+      } catch(error) {
+        if (/AI_VOICE_DAILY_LIMIT|VOICE_SESSION_NOT_ACTIVE|VOICE_ALREADY_ACTIVE/.test(error.message||"")) return json({error:"Your daily voice time is used up or the call has ended. You can continue in text chat."},429);
+        throw error;
+      }
+    }
     if (request.method === "PATCH") {
       if (!UUID.test(body.session_id || "")) return json({error:"Choose a valid voice session."}, 400);
       const path = ownerPath(body.session_id, userId);
