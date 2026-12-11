@@ -6513,3 +6513,35 @@ body { color: var(--ink); }
 }
 #app-root .call-resume-audio[hidden] { display:none !important; }
 #app-root .call-resume-audio:focus-visible { outline:3px solid #fff !important; outline-offset:3px !important; }
+
+
+/* Mobile accessibility: keep the active Chat, Profile and More controls thumb-sized. */
+#app-root .bottom-chat-composer .chat-composer-icon {
+  flex:0 0 44px !important;
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  min-height:44px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-close,
+#app-root .app-menu-dialog .chat-drawer-tool {
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  min-height:44px !important;
+}
+#app-root .app-menu-dialog .chat-drawer-modes .chat-sidebar-item { min-height:44px !important; }
+#app-root .profile-page-v2 .profile-cover-action {
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  min-height:44px !important;
+}
+#app-root .profile-page-v2 .profile-tab { min-height:44px !important; }
+#app-root .more-page .more-tab { min-height:44px !important; }
+#app-root .task-actions button,
+#app-root .auth-links button,
+#app-root .chat-copy-button,
+#app-root .profile-social-action button,
+#app-root .profile-photo-upload { min-height:44px !important; }
+#app-root .chat-copy-button { width:44px !important; min-width:44px !important; height:44px !important; }
