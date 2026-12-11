@@ -4,6 +4,7 @@ import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
+import { createVoiceLoop } from "../lib/voice-loop.mjs";
 import {
   connect,
   client,
@@ -72,6 +73,7 @@ let learnTab = "courses",
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+let freeVoiceLoop = null, freeVoiceStream = null, freeVoiceAudioContext = null, freeVoiceFrame = 0, freeVoiceTimer = null;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -606,26 +608,35 @@ function checkinHistory() {
       .join("") || empty("No completed check-ins yet.")
   }</details>`;
 }
+async function stopFreeVoice() {
+ if(freeVoiceLoop) freeVoiceLoop.end(); freeVoiceLoop=null; clearInterval(freeVoiceTimer); freeVoiceTimer=null;
+ cancelAnimationFrame(freeVoiceFrame); window.speechSynthesis?.cancel();
+ if(freeVoiceStream) freeVoiceStream.getTracks().forEach(t=>{t.stop();t.enabled=false;}); freeVoiceStream=null;
+ if(freeVoiceAudioContext) await freeVoiceAudioContext.close().catch(()=>{}); freeVoiceAudioContext=null; chatMode="tutor";
+}
+async function startFreeVoice() {
+ const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Engine||!window.speechSynthesis||!navigator.mediaDevices?.getUserMedia){chatMode="tutor";render();notify("Automatic voice conversation is not supported here. Continue with text chat.");return;}
+ try {
+  freeVoiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){freeVoiceAudioContext=new AC();const analyser=freeVoiceAudioContext.createAnalyser();analyser.fftSize=256;freeVoiceAudioContext.createMediaStreamSource(freeVoiceStream).connect(analyser);const samples=new Uint8Array(analyser.frequencyBinCount);const animate=()=>{if(!freeVoiceAudioContext)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const x of samples){const d=(x-128)/128;sum+=d*d;}const orb=document.querySelector(".free-voice-orb");if(orb)orb.style.transform="scale("+(1+Math.min(.22,Math.sqrt(sum/samples.length)*1.5))+")";freeVoiceFrame=requestAnimationFrame(animate);};animate();}
+  const lang=String(data?.profile?.language||data?.profile?.preferred_language||"").toLowerCase().startsWith("bn")?"bn-BD":"en-US";
+  const speak=text=>new Promise(resolve=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.onend=resolve;u.onerror=resolve;window.speechSynthesis.speak(u);});
+  const send=async text=>{if(!selectedSession){const s=await insert("conversation_sessions",{user_id:user.id,mode:"tutor",topic_id:currentTopic()?.id||null,title:text.slice(0,80)});selectedSession=s.id;}const r=await server("ai-chat",{session_id:selectedSession,request_id:crypto.randomUUID(),content:text});return r.reply||"দুঃখিত, উত্তর পাওয়া যায়নি।";};
+  freeVoiceLoop=createVoiceLoop({recognitionFactory:()=>new Engine(),speak,send,language:lang,onCaption:(text,role)=>{const el=document.getElementById("free-voice-caption");if(el)el.textContent=(role==="user"?"You: ":"Asikon: ")+text;},onState:state=>{const el=document.getElementById("free-voice-state");if(el)el.textContent=state==="listening"?"Listening":state==="speaking"?"Asikon is speaking":state==="muted"?"Microphone muted":state==="ended"?"Call ended":"Connecting";}});
+  freeVoiceLoop.start();freeVoiceTimer=setInterval(()=>{const el=document.getElementById("free-voice-timer");if(el&&freeVoiceLoop)el.textContent=formatCallDuration(freeVoiceLoop.state.seconds);},1000);
+ } catch(error){await stopFreeVoice();render();notify("Microphone permission is needed for voice mode. Continue with text chat.");}
+}
 function chat() {
-  const isCheckin = chatMode === "checkin";
-  const isGuided = chatMode === "guided";
-  const isAi = !isCheckin && !isGuided;
-  const content = isCheckin
-    ? '<div class="checkin-layout">' +
-      '<div class="checkin-side"><div class="checkin-side-icon">' + icon("chat-centered-text") + '</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div>' +
-      '<div class="checkin-main">' + checkinView() + '</div>' +
-      '</div>'
-    : isGuided ? practicePanel(true) : aiChatPanel();
-  return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
-    '<header class="simple-chat-header">' +
-    button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
-    '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
-    '<div class="chat-header-actions">' +
-    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
-    '</div></header>' +
-    pilotDialog() +
-    content +
-    '</section>';
+ const isCheckin=chatMode==="checkin",isGuided=chatMode==="guided",isVoice=chatMode==="voice",isAi=!isCheckin&&!isGuided&&!isVoice;
+ const content=isVoice
+ ? '<section class="free-voice-screen" aria-label="Asikon voice tutor"><button type="button" class="free-voice-back" data-action="voice-call-end" aria-label="End call">×</button><p class="eyebrow">ASIKON VOICE TUTOR</p><div class="free-voice-orb" aria-hidden="true"><span></span></div><h2>Asikon</h2><p id="free-voice-state" aria-live="polite">Connecting</p><time id="free-voice-timer">00:00</time><p id="free-voice-caption" class="free-voice-caption" aria-live="polite">Your live captions will appear here.</p><div class="free-voice-controls"><button type="button" data-action="voice-call-mute" aria-pressed="false">Mute</button><button type="button" class="end" data-action="voice-call-end">End call</button></div><p class="free-voice-note">Only recognized text is sent to Asikon. Audio is not uploaded to Asikon. Your browser may use its own speech service.</p></section>'
+ : isCheckin ? '<div class="checkin-layout"><div class="checkin-side"><div class="checkin-side-icon">'+icon("chat-centered-text")+'</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div><div class="checkin-main">'+checkinView()+'</div></div>'
+ : isGuided ? practicePanel(true) : aiChatPanel();
+ return '<section class="page chat-page '+(isAi?"ai-chat-page":"")+(isVoice?" free-voice-chat-page":"")+'">'+
+ (isVoice?'':'<header class="simple-chat-header">'+button(chatIcon("menu"),"chat-menu",'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"',"chat-round-button")+'<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div><div class="chat-header-actions">'+(isAi?button(chatIcon("phone"),"voice-call",'aria-label="Start free voice tutor call"',"chat-round-button"):'<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>')+'</div></header>')+
+ (isVoice?'':pilotDialog())+content+'</section>';
 }
 function safeChatImageUrl(source) {
   try {
@@ -1620,6 +1631,7 @@ function handleFastNavigationAction(node) {
     return true;
   }
   if (action === "open-voice") { voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true; }
+  if (action === "voice-call") { chatMode="voice"; navigate("chat"); setTimeout(startFreeVoice,0); return true; }
   if (action === "home-shortcut") {
     const target = node.dataset.target;
     if (["planning", "progress", "teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
@@ -2112,6 +2124,8 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
+    if(action==="voice-call-mute"){const muted=freeVoiceLoop?.mute();if(freeVoiceStream)freeVoiceStream.getAudioTracks().forEach(t=>t.enabled=!muted);node.setAttribute("aria-pressed",String(Boolean(muted)));node.textContent=muted?"Unmute":"Mute";return;}
+    if(action==="voice-call-end"){await stopFreeVoice();render();return;}
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
