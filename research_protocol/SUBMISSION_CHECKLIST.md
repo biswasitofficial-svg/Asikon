@@ -21,5 +21,16 @@ Audit date: 2026-12-08. The repository contains draft Markdown/DOCX/PDF and slid
 - [ ] Reconcile the current web/Android implementation with the older separate pilot architecture in the report.
 - [ ] Fill author placeholders and acknowledgement; update editable documents, exports and slides consistently.
 - [ ] Obtain supervisor approval of the final manuscript.
+- [ ] Review and approve `research_protocol/STUDY_PROTOCOL.md` with the institutional ethics committee and register it before recruitment.
+- [ ] Keep `RESEARCH_ETHICS_APPROVED=false` until written ethics approval and provider/data-protection review are complete.
+- [ ] Do not collect real participant data until separate, versioned, voluntary study consent is recorded.
+- [ ] Complete Study A external validation only after verified end-of-semester outcomes are joined by the authorised data custodian; report calibration and subgroup limitations.
+- [ ] Complete Study B with both fixed BKT and running-rate pre-answer predictions and user/dialogue-clustered bootstrap intervals; never fit on CoMTA.
+- [ ] Complete Study C with at least 50 blinded report pairs where feasible, provider mapping withheld from teachers, and inter-rater agreement reported.
+- [ ] Complete Study D as an engagement-only pilot (seven-day return and check-in completion); do not claim learning gains.
+- [ ] Export only `asikon_research_export`, which uses pseudonymous study/day/pair/reviewer IDs and omits raw account, attempt, report, reply and teacher IDs.
+- [ ] Verify withdrawal deletes research events, predictions, study-linked reviews and private provenance mappings while leaving ordinary learning records intact.
+- [ ] Run `python -m unittest discover -s tests` and `cd docs && npm test && npm run build`; retain synthetic-only test evidence.
+
 
 No new model training, benchmark experiment, teacher audit, real-student learning-outcome study or physical-phone validation was conducted in this implementation update. Existing aggregate result files were preserved.
