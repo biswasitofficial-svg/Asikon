@@ -80,6 +80,8 @@ const voice = new VoiceCheckin({request:server,
  onAudioReady() {
   const button=document.getElementById("call-resume-audio");
   if(button) button.hidden=true;
+  const label=document.getElementById("voice-state");
+  if(label && voice.state==="active") label.textContent="Voice audio connected.";
  },
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
