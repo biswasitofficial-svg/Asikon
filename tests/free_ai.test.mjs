@@ -60,6 +60,8 @@ test("Supabase migration enforces quotas and withdrawal deletes linked research 
   const studyId=consent.rows[0].study_id;
   await db.query("insert into public.asikon_research_logs(user_id,study_id,provider,model,prompt_version,reply_id) values($1,$2,'gemini','model-x','v1','00000000-0000-4000-8000-000000000013')",[student,studyId]);
   await db.query("insert into public.asikon_teacher_reviews(reply_id,teacher_id) values('00000000-0000-4000-8000-000000000013',$1)",[teacher,studyId]);
+  const linked=await db.query("select provider,model,prompt_version,student_study_id from public.asikon_teacher_reviews where reply_id='00000000-0000-4000-8000-000000000013'");
+  assert.equal(linked.rows[0].provider,"gemini");assert.equal(linked.rows[0].model,"model-x");assert.equal(linked.rows[0].prompt_version,"v1");assert.equal(linked.rows[0].student_study_id,studyId);
   await db.exec("select set_config('request.jwt.claim.sub','"+student+"',false); select public.asikon_withdraw_research();");
   const [logs,reviews,flags]=await Promise.all([
    db.query("select count(*)::int as n from public.asikon_research_logs where user_id=$1",[student]),
