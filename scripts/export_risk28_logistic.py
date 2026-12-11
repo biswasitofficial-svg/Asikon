@@ -37,7 +37,7 @@ def export(output=DEFAULT_OUTPUT, fixtures=DEFAULT_FIXTURES, check=False):
         "intercept": float(classifier.intercept_[0]),
         "threshold": 0.5,
         "window_days": 28,
-        "feature_mapping_note": "Asikon activity is mapped to the first 28 days after profile creation. This proxy is unvalidated and is used only for a gentle optional revision offer.",
+        "feature_mapping_note": "Asikon activity is mapped to the first 28 tracked days after profile creation, or after activity tracking began for an existing profile. This proxy is unvalidated and is used only for a gentle optional revision offer.",
     }
     examples = [
         {"clicks": 0, "active_days": 0, "sites": 0, "submitted": 0, "last_submission_day": -1},
