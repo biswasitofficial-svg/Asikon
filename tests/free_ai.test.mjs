@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {complete} from "../docs/lib/llm.mjs";
+import {updateBkt,runningRate,predictConcepts,nextTopics} from "../docs/lib/concept-tracking.mjs";
+import {createVoiceLoop} from "../docs/lib/voice-loop.mjs";
+import worker from "../docs/worker.mjs";
+
+test("provider fallback moves from Gemini 429 to Groq once",async()=>{
+ const original=globalThis.fetch;let gemini=0,groq=0;
+ globalThis.fetch=async(url)=>{if(String(url).includes("generativelanguage")){gemini++;return new Response("{}",{status:429});}groq++;return new Response(JSON.stringify({choices:[{message:{content:"Hello"}}]}),{status:200,headers:{"Content-Type":"application/json"}});};
+ try{const result=await complete({system:"tutor",messages:[{role:"user",content:"Hi"}],maxTokens:400,env:{LLM_PROVIDERS:"gemini,groq",GEMINI_API_KEY:"test",GEMINI_MODEL:"test-gemini",GROQ_API_KEY:"test",GROQ_MODEL:"test-groq"}});assert.equal(result.provider,"groq");assert.equal(result.model,"test-groq");assert.equal(result.text,"Hello");assert.equal(gemini,1);assert.equal(groq,1);}finally{globalThis.fetch=original;}
+});
+
+test("quota denial blocks chat before any LLM provider is called",async()=>{
+ const original=globalThis.fetch;let providerCalls=0;
+ globalThis.fetch=async(url)=>{if(String(url).includes("/auth/v1/user"))return new Response(JSON.stringify({id:"00000000-0000-4000-8000-000000000001",email_confirmed_at:"2026-01-01"}),{status:200});if(String(url).includes("asikon_reserve_ai_usage"))return new Response(JSON.stringify({allowed:false,chat_count:40}),{status:200});providerCalls++;return new Response("{}",{status:500});};
+ try{const response=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{method:"POST",headers:{Authorization:"Bearer test","Content-Type":"application/json"},body:JSON.stringify({request_id:"00000000-0000-4000-8000-000000000002",session_id:"00000000-0000-4000-8000-000000000003",content:"Help"})}),{SUPABASE_URL:"https://supabase.test",SUPABASE_PUBLISHABLE_KEY:"public",AI_DAILY_CHAT_LIMIT:"40"});assert.equal(response.status,429);assert.equal(providerCalls,0);}finally{globalThis.fetch=original;}
+});
+
+test("fixed BKT and Laplace running-rate update without fitting",()=>{
+ const next=updateBkt(.3,true);assert.ok(next>.3&&next<1);assert.equal(runningRate(0,0),.5);assert.equal(runningRate(1,2),.5);
+ const p=predictConcepts([{concept_id:"a",correct:true},{concept_id:"b",correct:false}],["a","b"]);
+ assert.ok(p.a.bkt>p.b.bkt);assert.deepEqual(nextTopics(p,1),["b"]);
+});
+
+test("voice loop pauses listening during speech and ends cleanly",async()=>{
+ let current,started=0,spoken=0,sent=0;
+ const loop=createVoiceLoop({recognitionFactory:()=>{current={start(){started++;},stop(){},abort(){}};return current;},send:async text=>{sent++;return "Reply";},speak:async()=>{spoken++;},onState:()=>{}});
+ loop.start();assert.equal(started,1);
+ const event={results:[{0:{transcript:"Explain photosynthesis"},isFinal:true}],length:1};
+ await current.onresult(event);
+ assert.equal(sent,1);assert.equal(spoken,1);assert.equal(started,2);
+ loop.end();assert.equal(loop.state.running,false);
+});
+
+test("research withdrawal SQL deletes reviews before participant logs",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const sql=await readFile(new URL("../supabase/migrations/20261212000100_asikon_ai_research.sql",import.meta.url),"utf8");
+ const fn=sql.slice(sql.indexOf("create or replace function public.asikon_withdraw_research()"));
+ assert.ok(fn.indexOf("delete from public.asikon_teacher_reviews")<fn.indexOf("delete from public.asikon_research_logs"));
+ assert.match(fn,/consented=false,withdrawn_at=now\(\)/);
+});
