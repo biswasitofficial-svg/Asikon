@@ -154,6 +154,67 @@ function freeVoiceDialog() {
       '<p class="small free-voice-fallback">If voice is unavailable, close this screen and continue in text chat.</p>' +
     '</section></dialog>';
 }
+async function startFreeVoiceCall() {
+  const consent=document.getElementById("free-voice-consent")?.checked===true;
+  if(!consent) { notify("Please accept the browser speech-recognition notice to start a call."); return; }
+  const dialog=document.getElementById("free-voice-dialog");
+  const call=new FreeVoiceCall({
+    request:(path,body)=>server(path,body),
+    language:data?.profile?.preferred_language||"en",
+    onState(state,message) {
+      const label=document.getElementById("free-voice-state");
+      if(label)label.textContent=message||state;
+      const start=dialog?.querySelector("[data-free-voice-start]");
+      const mute=dialog?.querySelector("[data-free-voice-mute]");
+      const end=dialog?.querySelector("[data-free-voice-end]");
+      const active=["listening","thinking","speaking"].includes(state);
+      if(start)start.hidden=active||state==="requesting"||state==="unsupported";
+      if(mute)mute.hidden=!active;
+      if(end)end.hidden=!active;
+      const consentPanel=document.getElementById("free-voice-consent-panel");
+      if(consentPanel)consentPanel.hidden=active||state==="requesting";
+      if(state==="ended"&&selectedSession)sessionMessages().catch(error=>reportAdminDiagnostic(error,"Loading voice conversation"));
+    },
+    onCaption(text,speaker,interim) {
+      const caption=document.getElementById("free-voice-caption");
+      if(caption)caption.textContent=(speaker==="student"?"You: ":speaker==="assistant"?"Asikon: ":"")+text+(interim?" …":"");
+    },
+    onLevel(level) {
+      const orb=document.getElementById("free-voice-orb");
+      if(orb){orb.style.transform="scale("+(1+Math.max(0,Math.min(1,level))*0.42)+")";orb.style.opacity=String(0.72+Math.min(1,level)*0.28);}
+    },
+    onTimer(seconds) {
+      const timer=document.getElementById("free-voice-timer");
+      if(timer)timer.textContent=formatCallDuration(seconds);
+    },
+    sendTurn:async(text,voiceSessionId)=>{
+      if(!selectedSession) {
+        const session=await insert("conversation_sessions",{
+          user_id:user.id,mode:"tutor",topic_id:currentTopic()?.id||null,title:"Voice tutor call",
+        });
+        selectedSession=session.id;
+      }
+      const result=await server("ai-chat",{
+        session_id:selectedSession,request_id:crypto.randomUUID(),content:text,
+        mode:"voice",voice_session_id:voiceSessionId,
+        language:data?.profile?.preferred_language||"en",
+      });
+      messages=[...messages,{role:"user",content:text},{role:"assistant",content:result.reply}];
+      if(result.support_offer)supportOfferVisible=true;
+      return result;
+    },
+  });
+  freeVoiceCall=call;
+  try { await call.start(true); }
+  catch(error) { notify(error.message||"Voice call could not start. Continue with text chat."); }
+}
+async function closeFreeVoiceCall() {
+  await stopFreeVoice("Call ended.");
+  if(selectedSession) {
+    try { await sessionMessages(); } catch(error) { reportAdminDiagnostic(error,"Loading voice conversation"); }
+  }
+  render();
+}
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
