@@ -1598,6 +1598,22 @@ async function refreshAiStatus() {
     render();
 }
 
+async function refreshResearchConsentStatus() {
+  if(!user)return;
+  const owner=user.id;
+  try {
+    const session=checked(await client.auth.getSession()).session;
+    if(!session)throw new Error("Sign in again.");
+    const response=await fetch("/api/research-consent",{
+      method:"GET",headers:{Authorization:"Bearer "+session.access_token},cache:"no-store",
+    });
+    const result=await response.json().catch(()=>({}));
+    researchEnrollmentOpen=response.ok&&result.open===true;
+  } catch {
+    researchEnrollmentOpen=false;
+  }
+  if(user?.id===owner&&routeName(location.hash)==="settings")render();
+}
 async function changeUser(session) {
   if (busy) return;
   const id = session?.user?.id;
@@ -1641,7 +1657,7 @@ async function changeUser(session) {
     }
   }
   render();
-  if (user) refreshAiStatus();
+  if (user) { refreshAiStatus(); refreshResearchConsentStatus(); }
 }
 
 async function perform(action) {
