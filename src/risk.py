@@ -16,6 +16,7 @@ from src.common import ROOT, SEED, metrics
 
 KEY = ["code_module", "code_presentation", "id_student"]
 TARGET = {"Fail": 1, "Withdrawn": 1, "Pass": 0, "Distinction": 0}
+RISK_FEATURES = ["clicks", "active_days", "sites", "submitted", "last_submission_day"]
 
 
 def build_window(cohort, activity, submissions, cutoff):
@@ -66,7 +67,7 @@ def train(archive):
     split.to_csv(ROOT / "evaluation/risk_split.csv", index=False)
     from xgboost import XGBClassifier
 
-    features = ["clicks", "active_days", "sites", "submitted", "last_submission_day"]
+    features = RISK_FEATURES
     results, predictions = [], []
     for cutoff in (14, 28):
         window = build_window(cohort, activity, submissions, cutoff)
