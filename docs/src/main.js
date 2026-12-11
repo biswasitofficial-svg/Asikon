@@ -187,6 +187,7 @@ async function startFreeVoiceCall() {
       const timer=document.getElementById("free-voice-timer");
       if(timer)timer.textContent=formatCallDuration(seconds);
     },
+    onSupportOfferAccepted:()=>rpc("asikon_log_support_offer_accept").catch(()=>{}),
     sendTurn:async(text,voiceSessionId)=>{
       if(!selectedSession) {
         const session=await insert("conversation_sessions",{
@@ -2339,6 +2340,7 @@ root.addEventListener("click", (event) => {
       navigate("chat");
       return;
     }    if (action === "start-support-revision") {
+      rpc("asikon_log_support_offer_accept").catch(()=>{});
       supportOfferVisible=false;
       const input=document.getElementById("ai-message");
       if(input){input.value="Please guide me through a 10-minute revision of the concept I should review next.";input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();}
