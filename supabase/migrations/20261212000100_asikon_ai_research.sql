@@ -71,7 +71,7 @@ alter table public.asikon_teacher_reviews enable row level security;
 create policy "Teachers insert own reviews" on public.asikon_teacher_reviews for insert to authenticated with check(auth.uid()=teacher_id);
 create policy "Teachers read own reviews" on public.asikon_teacher_reviews for select to authenticated using(auth.uid()=teacher_id);
 create or replace function public.asikon_withdraw_research()
-returns void language plpgsql security definer set search_path=public as $
+returns void language plpgsql security definer set search_path=public as $withdraw$
 declare v_study_id uuid;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
@@ -79,7 +79,8 @@ begin
  delete from public.asikon_teacher_reviews where student_study_id=v_study_id;
  delete from public.asikon_research_logs where user_id=auth.uid();
  update public.asikon_research_consent set consented=false,withdrawn_at=now() where user_id=auth.uid();
-end $;
+end;
+$withdraw$;
 revoke all on function public.asikon_withdraw_research() from public,anon;
 grant execute on function public.asikon_withdraw_research() to authenticated;
 
