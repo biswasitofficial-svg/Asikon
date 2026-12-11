@@ -10,14 +10,14 @@ alter table public.asikon_ai_usage enable row level security;
 create policy "Users read own AI usage" on public.asikon_ai_usage for select to authenticated using (auth.uid() = user_id);
 revoke insert, update, delete on public.asikon_ai_usage from anon, authenticated;
 grant select on public.asikon_ai_usage to authenticated;
-create or replace function public.asikon_reserve_ai_usage(p_kind text, p_chat_limit integer default 40, p_voice_limit_seconds integer default 900, p_voice_seconds integer default 900)
+create or replace function public.asikon_reserve_ai_usage(p_user uuid, p_kind text, p_chat_limit integer default 40, p_voice_limit_seconds integer default 900, p_voice_seconds integer default 900)
 returns jsonb language plpgsql security definer set search_path=public as $$
 declare v_day date := (now() at time zone 'Asia/Dhaka')::date; v_row public.asikon_ai_usage%rowtype;
 begin
- if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if p_user is null then raise exception 'User required'; end if;
  if p_kind not in ('chat','voice') then raise exception 'Invalid usage kind'; end if;
- insert into public.asikon_ai_usage(user_id,day) values(auth.uid(),v_day) on conflict do nothing;
- select * into v_row from public.asikon_ai_usage where user_id=auth.uid() and day=v_day for update;
+ insert into public.asikon_ai_usage(user_id,day) values(p_user,v_day) on conflict do nothing;
+ select * into v_row from public.asikon_ai_usage where user_id=p_user and day=v_day for update;
  if p_kind='chat' then
    if v_row.chat_count >= greatest(0,p_chat_limit) then return jsonb_build_object('allowed',false,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds); end if;
    update public.asikon_ai_usage set chat_count=chat_count+1 where user_id=auth.uid() and day=v_day returning * into v_row;
@@ -27,7 +27,7 @@ begin
  end if;
  return jsonb_build_object('allowed',true,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds);
 end $$;
-revoke all on function public.asikon_reserve_ai_usage(text,integer,integer,integer) from public, anon;
+revoke all on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) from public, anon;
 grant execute on function public.asikon_reserve_ai_usage(text,integer,integer,integer) to authenticated;
 
 create table if not exists public.asikon_research_consent (
@@ -38,7 +38,11 @@ create table if not exists public.asikon_research_consent (
  withdrawn_at timestamptz
 );
 alter table public.asikon_research_consent enable row level security;
-create policy "Users manage own research consent" on public.asikon_research_consent for all to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
+drop policy if exists "Users manage own research consent" on public.asikon_research_consent;
+create policy "Users read own research consent" on public.asikon_research_consent for select to authenticated using(auth.uid()=user_id);
+create policy "Users insert own research consent" on public.asikon_research_consent for insert to authenticated with check(auth.uid()=user_id);
+create policy "Users update own research consent" on public.asikon_research_consent for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
+revoke delete on public.asikon_research_consent from authenticated,anon;
 create table if not exists public.asikon_research_logs (
  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
  study_id uuid not null, provider text not null, model text not null, prompt_version text not null,
