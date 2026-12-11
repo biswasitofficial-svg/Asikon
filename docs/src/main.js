@@ -589,7 +589,7 @@ const OPEN_RESOURCES = [
 ];
 function learnResourceCard(r,saved=false){
  const safeUrl=esc(r.source_url||r.url||"");
- return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
+ return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a data-activity-type="resource_open" data-activity-key="'+esc(r.key || r.resource_key || "resource")+'" href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
 }
 function courseExperience() {
   return renderCatalogPage(data, {
