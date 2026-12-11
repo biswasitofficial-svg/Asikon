@@ -60,6 +60,7 @@ let learnTab = "courses",
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
+  settingsFocusTarget = "",
   securityFactors = [],
   securityLoadError = "",
   securityLoading = false,
@@ -72,11 +73,26 @@ let learnTab = "courses",
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
+ onAudioBlocked() {
+  const button=document.getElementById("call-resume-audio");
+  if(button && voice.state!=="ended") button.hidden=false;
+ },
+ onAudioReady() {
+  const button=document.getElementById("call-resume-audio");
+  if(button) button.hidden=true;
+ },
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
    const dialog=document.getElementById("voice-checkin-dialog");
    if(dialog) {
-     dialog.dataset.callState=state;
+     if(state==="connecting") {
+      const speaker=dialog.querySelector(".call-speaker-button");
+      if(speaker) {speaker.setAttribute("aria-pressed","true");speaker.setAttribute("aria-label","Turn speaker off");speaker.classList.remove("is-off");const label=speaker.closest(".call-control-wrap")?.querySelector(".call-control-label");if(label)label.textContent="Speaker";}
+      const mute=dialog.querySelector(".call-mute-button");
+      if(mute) {mute.setAttribute("aria-pressed","false");mute.setAttribute("aria-label","Mute microphone");mute.classList.remove("is-muted");const label=mute.closest(".call-control-wrap")?.querySelector(".call-control-label");if(label)label.textContent="Mute";}
+    }
+    if(state==="ended") {const resume=document.getElementById("call-resume-audio");if(resume)resume.hidden=true;}
+    dialog.dataset.callState=state;
      const caption=document.getElementById("call-status-caption");
      if(caption) caption.textContent=state==="active"?"LIVE SESSION":state==="connecting"?"CONNECTING":state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE";
      const consent=document.getElementById("call-consent");
@@ -125,6 +141,7 @@ function voiceDialog() {
     '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+icon("sparkles")+'</div><h2 id="voice-title">Asikon</h2><p>Your learning companion</p></div>' +
     '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
     '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
+    '<button type="button" class="call-resume-audio" data-action="resume-voice-audio" hidden>Resume audio</button>' +
     '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
    '</main>' +
    '<footer class="call-footer">' +
@@ -230,6 +247,7 @@ function syncChatKeyboard() {
 }
 window.addEventListener("resize", syncChatKeyboard);
 window.visualViewport?.addEventListener("resize", syncChatKeyboard);
+window.visualViewport?.addEventListener("scroll", syncChatKeyboard);
 document.addEventListener("focusin", syncChatKeyboard);
 document.addEventListener("focusout", () => setTimeout(syncChatKeyboard, 0));
 
@@ -886,7 +904,7 @@ function more() {
       moreSection("Profile & preferences", "Manage your personal learning space.", [
         moreTile("Profile overview", "Your details and learning summary", "user-circle", "profile", "overview"),
         moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
-        moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
+        moreTile("About your profile", "Institution, programme and study routine", "info", "settings", "personal"),
         moreTile("Settings & privacy", "Preferences, reminders and data controls", "sparkles", "settings")
        ]);
   } else if (moreTab === "support") {
@@ -1435,6 +1453,10 @@ function render() {
   }
   const previousView = root.dataset.viewRoute;
   shell({ home, learn, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  if (route === "settings" && settingsFocusTarget) {
+    document.getElementById(settingsFocusTarget)?.scrollIntoView?.({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    settingsFocusTarget = "";
+  }
   root.dataset.viewRoute = route;
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
   if (previousView !== route) window.scrollTo(0, 0);
@@ -1576,7 +1598,10 @@ root.addEventListener("touchstart", (event) => {
       : null;
     return;
   }
-  menuTouchStart = null;
+  const interactive = event.target?.closest?.("input, textarea, select, [contenteditable=\"true\"], .bottom-chat-composer");
+  menuTouchStart = routeName(location.hash) === "chat" && touch.clientX <= 24 && !interactive
+    ? { x: touch.clientX, y: touch.clientY, inDrawer: false, fromEdge: true }
+    : null;
 }, { passive: true });
 root.addEventListener("touchend", (event) => {
   if (!menuTouchStart) return;
@@ -1590,6 +1615,8 @@ root.addEventListener("touchend", (event) => {
   if (start.inDrawer && dx < -76) {
     document.getElementById("asikon-menu")?.close();
     setChatMenuExpanded(false);
+  } else if (start.fromEdge && dx > 76 && routeName(location.hash) === "chat") {
+    openMenu();
   }
 }, { passive: true });
 root.addEventListener("touchcancel", () => { menuTouchStart = null; }, { passive: true });
@@ -1631,6 +1658,8 @@ function handleFastNavigationAction(node) {
   }
   if (action === "more-open") {
     const target = node.dataset.route, tab = node.dataset.tab || "";
+    if (target === "settings") { settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return true; }
+    settingsFocusTarget = "";
     if (target === "dashboard") dashboardTab = tab || "overview";
     if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
     if (target === "chat") { chatMode = tab || "tutor"; if (node.dataset.voice === "true") voiceModalOpen = true; }
@@ -1859,6 +1888,8 @@ root.addEventListener("click", (event) => {
     if (action === "more-open") {
       const target = node.dataset.route;
       const tab = node.dataset.tab || "";
+      if (target === "settings") { settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return; }
+      settingsFocusTarget = "";
       if (target === "dashboard") dashboardTab = tab || "overview";
       if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
       if (target === "chat") { chatMode = tab || "tutor"; if (node.dataset.voice === "true") voiceModalOpen = true; }
@@ -2138,6 +2169,7 @@ root.addEventListener("click", (event) => {
       catch (error) { reportAdminDiagnostic(error, "Starting full-screen mode"); }
       return;
     }
+    if (action === "resume-voice-audio") { await voice.resumeAudio(); return; }
     if (action === "speaker-voice") {
       const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
       node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
@@ -2389,7 +2421,10 @@ root.addEventListener("input", (event) => {
   if (mic) mic.hidden = hasText;
   if (send) send.hidden = !hasText;
   input.style.height = "auto";
-  input.style.height = 48 + "px";
+  const measuredHeight = input.scrollHeight || 48;
+  input.style.height = Math.min(Math.max(measuredHeight, 48), 112) + "px";
+  input.style.overflowY = measuredHeight > 112 ? "auto" : "hidden";
+  syncChatKeyboard();
 });
 root.addEventListener("keydown", (event) => {
   if (event.target.matches("#global-search-input") && event.key === "Enter" && !event.isComposing) {
@@ -2837,6 +2872,7 @@ root.addEventListener("submit", (event) => {
       if (failure) {
         const retry = document.querySelector('[data-form="ai"]');
         retry.elements.content.value = values.content;
+        retry.elements.content.dispatchEvent(new Event("input", { bubbles: true }));
         if (!failure.status || failure.status === 409)
           retry.dataset.request = request;
         throw failure;
