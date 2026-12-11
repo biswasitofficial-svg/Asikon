@@ -1,3 +1,8 @@
+## 2026-12-11 15:43:11 UTC / 2026-12-11 21:43:11 Asia/Dhaka — Unified dark palette
+
+- Harmonized [app colors](docs/phase1.css) around a near-black canvas, neutral green-tinted surfaces, readable light text and evergreen actions. Matched home, More icons, navigation, tabs, chat and search; retained the borderless composer.
+- Verified with `npm --prefix docs run build`, `npm --prefix docs run verify:build`, and `git diff --check`. Physical device and visual verification remain pending; not yet published.
+
 ## 2026-12-11 15:34:35 UTC / 2026-12-11 21:34:35 Asia/Dhaka — Dark interface refinement
 
 - Updated [shared interface styles](docs/phase1.css) with neutral charcoal surfaces, clearer text, restrained borders, active navigation and tabs, and a rounded chat area inspired by the supplied references. Existing routes and actions remain intact.
