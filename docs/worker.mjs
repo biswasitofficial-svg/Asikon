@@ -163,8 +163,8 @@ async function consentedSupportOffer(userId,token,env) {
     if(!Number.isFinite(start)||Date.now()<start+28*86400000) return {offer:false,score:null};
     const from=new Date(start).toISOString(),to=new Date(start+28*86400000).toISOString();
     const [events,attempts]=await Promise.all([
-      cloud("/rest/v1/asikon_activity_events?created_at=gte."+encodeURIComponent(from)+"&created_at=lt."+encodeURIComponent(to)+"&select=*&limit=5000",env,{token}),
-      cloud("/rest/v1/asikon_attempts?created_at=gte."+encodeURIComponent(from)+"&created_at=lt."+encodeURIComponent(to)+"&select=*&limit=1000",env,{token})
+      cloud("/rest/v1/asikon_activity_events?and=(created_at.gte."+encodeURIComponent(from)+",created_at.lt."+encodeURIComponent(to)+")&select=*&limit=5000",env,{token}),
+      cloud("/rest/v1/asikon_attempts?and=(created_at.gte."+encodeURIComponent(from)+",created_at.lt."+encodeURIComponent(to)+")&select=*&limit=1000",env,{token})
     ]);
     const rows=events||[],submissions=attempts||[];
     const active=new Set(rows.map(x=>String(x.created_at||"").slice(0,10)).filter(Boolean));
