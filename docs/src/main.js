@@ -120,6 +120,10 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openFreeVoiceDialog() {
   const dialog=document.getElementById("free-voice-dialog");
   if(!dialog||!user)return;
+  if(!dialog.dataset.cancelBound) {
+    dialog.addEventListener("cancel",event=>{event.preventDefault();closeFreeVoiceCall();});
+    dialog.dataset.cancelBound="true";
+  }
   if(!dialog.open)dialog.showModal();
   syncThemeColor();
 }
