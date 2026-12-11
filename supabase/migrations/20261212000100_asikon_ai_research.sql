@@ -78,3 +78,22 @@ begin
 end $;
 revoke all on function public.asikon_withdraw_research() from public,anon;
 grant execute on function public.asikon_withdraw_research() to authenticated;
+
+
+create table if not exists public.asikon_concept_predictions (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ concept_id text not null,
+ source_type text not null check(source_type in ('practice','checkin')),
+ source_id uuid not null,
+ source_step integer not null default 0,
+ predicted_bkt double precision not null check(predicted_bkt between 0 and 1),
+ predicted_running_rate double precision not null check(predicted_running_rate between 0 and 1),
+ correct boolean,
+ predicted_at timestamptz not null default now(),
+ answered_at timestamptz,
+ unique(user_id,source_type,source_id,source_step)
+);
+alter table public.asikon_concept_predictions enable row level security;
+create policy "Students manage own concept predictions" on public.asikon_concept_predictions
+ for all to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
