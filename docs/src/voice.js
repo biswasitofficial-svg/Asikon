@@ -1,7 +1,7 @@
 // Audio travels directly to the voice provider. Only approved summaries are saved.
 export class VoiceCheckin {
- constructor({request,onState=()=>{},onDraft=()=>{},clock=()=>Date.now(),rtc=()=>new RTCPeerConnection(),media=()=>navigator.mediaDevices.getUserMedia({audio:true})}) {
-  Object.assign(this,{request,onState,onDraft,clock,rtc,media});this.state='idle';this.generation=0;this.startedAt=null;this.endedAt=null;this.speakerEnabled=true;
+ constructor({request,onState=()=>{},onDraft=()=>{},onAudioBlocked=()=>{},onAudioReady=()=>{},clock=()=>Date.now(),rtc=()=>new RTCPeerConnection(),media=()=>navigator.mediaDevices.getUserMedia({audio:true})}) {
+  Object.assign(this,{request,onState,onDraft,onAudioBlocked,onAudioReady,clock,rtc,media});this.state='idle';this.generation=0;this.startedAt=null;this.endedAt=null;this.speakerEnabled=true;
  }
  setState(state,message='') {this.state=state;this.onState(state,message);}
  async start(consent) {
@@ -17,7 +17,20 @@ export class VoiceCheckin {
    if(generation!==this.generation) {stream.getTracks().forEach(t=>t.stop());return;}
    this.stream=stream;const peer=this.peer=this.rtc();
    this.audio=document.createElement('audio');this.audio.autoplay=true;this.audio.muted=!this.speakerEnabled;
-   peer.ontrack=e=>{this.audio.srcObject=e.streams[0];this.audio.muted=!this.speakerEnabled;this.audio.play().catch(()=>this.onState(this.state,'Tap Resume audio if playback is paused.'));};
+   peer.ontrack=e=>{
+    this.audio.srcObject=e.streams[0];this.audio.muted=!this.speakerEnabled;
+    try {
+     const playback=this.audio.play();
+     if(playback?.then) playback.then(()=>this.onAudioReady()).catch(()=>{
+      this.onAudioBlocked();
+      this.onState(this.state,'Audio playback needs your tap to resume.');
+     });
+     else this.onAudioReady();
+    } catch {
+     this.onAudioBlocked();
+     this.onState(this.state,'Audio playback needs your tap to resume.');
+    }
+   };
    stream.getTracks().forEach(track=>peer.addTrack(track,stream));
    const channel=this.channel=peer.createDataChannel('asikon-events');
    channel.onmessage=e=>{try {const event=JSON.parse(e.data);if(event.type==='response.function_call_arguments.done'&&event.name==='draft_study_summary'){const args=JSON.parse(event.arguments);if(typeof args.summary==='string') this.onDraft(args.summary.slice(0,1200));}
@@ -44,7 +57,12 @@ export class VoiceCheckin {
  get elapsedSeconds() {const end=this.endedAt??this.clock();return this.startedAt!==null?Math.max(0,Math.floor((end-this.startedAt)/1000)):0;}
  setSpeakerEnabled(enabled) {this.speakerEnabled=Boolean(enabled);if(this.audio)this.audio.muted=!this.speakerEnabled;window.AsikonAndroid?.setSpeakerEnabled(this.speakerEnabled);return this.speakerEnabled;}
  mute() {const track=this.stream?.getAudioTracks()[0];if(track) track.enabled=!track.enabled;return track ? !track.enabled : false;}
- resumeAudio() {return this.audio?.play();}
+ async resumeAudio() {
+  if(!this.audio) throw Error('Call audio is not ready yet.');
+  await this.audio.play();
+  this.onAudioReady();
+  return true;
+ }
  async end(message='Voice check-in ended. Review your summary.') {
   window.AsikonAndroid?.voiceEnded();
   ++this.generation;clearInterval(this.timer);this.timer=null;
