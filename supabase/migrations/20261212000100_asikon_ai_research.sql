@@ -20,10 +20,10 @@ begin
  select * into v_row from public.asikon_ai_usage where user_id=p_user and day=v_day for update;
  if p_kind='chat' then
    if v_row.chat_count >= greatest(0,p_chat_limit) then return jsonb_build_object('allowed',false,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds); end if;
-   update public.asikon_ai_usage set chat_count=chat_count+1 where user_id=auth.uid() and day=v_day returning * into v_row;
+   update public.asikon_ai_usage set chat_count=chat_count+1 where user_id=p_user and day=v_day returning * into v_row;
  else
    if v_row.voice_seconds + greatest(0,p_voice_seconds) > greatest(0,p_voice_limit_seconds) then return jsonb_build_object('allowed',false,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds); end if;
-   update public.asikon_ai_usage set voice_seconds=voice_seconds+greatest(0,p_voice_seconds) where user_id=auth.uid() and day=v_day returning * into v_row;
+   update public.asikon_ai_usage set voice_seconds=voice_seconds+greatest(0,p_voice_seconds) where user_id=p_user and day=v_day returning * into v_row;
  end if;
  return jsonb_build_object('allowed',true,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds);
 end $$;
