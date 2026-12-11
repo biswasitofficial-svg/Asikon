@@ -2216,6 +2216,21 @@ root.addEventListener("click", (event) => {
         .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
       return;
     }
+    if (action === "free-voice-open") { openFreeVoiceDialog(); return; }
+    if (action === "free-voice-start") { await startFreeVoiceCall(); return; }
+    if (action === "free-voice-mute") {
+      if(!freeVoiceCall)return;
+      const muted=freeVoiceCall.mute();
+      node.textContent=muted?"Unmute microphone":"Mute microphone";
+      node.setAttribute("aria-pressed",String(muted));
+      return;
+    }
+    if (action === "free-voice-end") {
+      if(freeVoiceCall)await freeVoiceCall.end("Call ended.");
+      if(selectedSession)sessionMessages().catch(error=>reportAdminDiagnostic(error,"Loading voice conversation"));
+      return;
+    }
+    if (action === "free-voice-close") { await closeFreeVoiceCall(); return; }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
