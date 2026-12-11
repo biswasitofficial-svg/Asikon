@@ -1,7 +1,7 @@
 export class FreeVoiceCall {
   constructor({
     request, sendTurn, language = "en", onState = () => {}, onCaption = () => {},
-    onLevel = () => {}, onTimer = () => {}, mediaDevices,
+    onLevel = () => {}, onTimer = () => {}, onSupportOfferAccepted = () => {}, mediaDevices,
     SpeechRecognitionClass, speechSynthesis, AudioContextClass,
     createUtterance, clock = () => Date.now(),
     setIntervalFn = setInterval, clearIntervalFn = clearInterval,
@@ -16,6 +16,8 @@ export class FreeVoiceCall {
     this.onCaption = onCaption;
     this.onLevel = onLevel;
     this.onTimer = onTimer;
+    this.onSupportOfferAccepted = onSupportOfferAccepted;
+    this.supportOfferPending = false;
     this.mediaDevices = mediaDevices || (typeof navigator !== "undefined" ? navigator.mediaDevices : null);
     this.SpeechRecognitionClass = SpeechRecognitionClass || (typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null);
     this.speechSynthesis = speechSynthesis || (typeof window !== "undefined" ? window.speechSynthesis : null);
@@ -156,6 +158,13 @@ export class FreeVoiceCall {
   }
 
   async handleTurn(text) {
+    if(this.supportOfferPending) {
+      const answer=String(text||"").trim().toLowerCase();
+      if(/^(yes|yeah|yep|sure|okay|ok|হ্যাঁ|জি|ঠিক আছে)(\\b|$)/i.test(answer)) {
+        try { this.onSupportOfferAccepted(); } catch {}
+      }
+      this.supportOfferPending=false;
+    }
     this.processing = true;
     this.setState("thinking", "Thinking…");
     try {
@@ -163,7 +172,7 @@ export class FreeVoiceCall {
       if (this.stopped) return;
       let spoken = String(reply?.reply || reply || "").trim();
       if (!spoken) throw new Error("The tutor did not return a response. Please try again.");
-      if (reply?.support_offer) spoken += " Want a 10-minute revision?";
+      if (reply?.support_offer) { spoken += " Want a 10-minute revision?"; this.supportOfferPending=true; }
       this.onCaption(spoken, "assistant", false);
       this.setState("speaking", "Asikon is speaking…");
       this.processing = false;
