@@ -2019,6 +2019,15 @@ root.addEventListener("click", (event) => {
       else navigate(target);
       return;
     }
+    if (action === "blind-review-start") {
+      const result=await server("blind-review",{report_id:node.dataset.id});
+      activeBlindPairId=result.pair?.id||"";
+      await reload();render();
+      notify("Two anonymous replies are ready. Provider identities are hidden.");
+      return;
+    }
+    if (action === "blind-review-open") { activeBlindPairId=node.dataset.id;render();return; }
+    if (action === "blind-review-close") { activeBlindPairId="";render();return; }
     if (action === "revoke-teacher") {
       if(!window.confirm("Revoke this teacher’s access and remove the reports and reviews shared through this link?")) return;
       checked(await client.from("asikon_teacher_links").delete().eq("id",node.dataset.id));await reload();render();return;
@@ -2940,12 +2949,19 @@ root.addEventListener("submit", (event) => {
       await insert("teacher_links",{user_id:user.id,teacher_id:values.teacher_id});await reload();render();return;
     }
     if (kind === "share-report") {
-      await insert("shared_reports",{user_id:user.id,link_id:values.link_id,content:values.content.trim()});await reload();render();notify("Your report was shared with the selected teacher.");return;
+      await insert("shared_reports",{user_id:user.id,link_id:values.link_id,content:values.content.trim(),ai_reply_id:values.ai_reply_id||null});await reload();render();notify("Your report was shared with the selected teacher.");return;
     }
     if (kind === "teacher-review") {
       const scores=Object.fromEntries(["identification","relevance","accuracy","personalization","safety"].map(key=>[key,Number(values[key])]));
       if(Object.values(scores).some(n=>!Number.isInteger(n)||n<0||n>2)) throw Error("Choose a score from 0 to 2 for each category.");
       await insert("teacher_reviews",{user_id:values.student_id,report_id:values.report_id,teacher_id:user.id,...scores,feedback:values.feedback.trim()});await reload();render();notify("Your review was saved.");return;
+    }
+    if (kind === "blind-review-rating") {
+      const scores=Object.fromEntries(["identification","relevance","accuracy","personalization","safety"].map(key=>[key,Number(values[key])]));
+      if(Object.values(scores).some(n=>!Number.isInteger(n)||n<0||n>2)) throw Error("Choose a score from 0 to 2 for each category.");
+      if(!["A","B"].includes(values.blind_candidate)||!values.blind_pair_id)throw Error("The blinded candidate is unavailable.");
+      await insert("teacher_reviews",{user_id:values.student_id,report_id:values.report_id,teacher_id:user.id,blind_pair_id:values.blind_pair_id,blind_candidate:values.blind_candidate,...scores,feedback:values.feedback.trim()});
+      await reload();render();notify("Your blinded candidate rating was saved.");return;
     }
     if (kind === "voice-summary") {
       if(values.approved!=="on") throw Error("Review and approve the summary.");
