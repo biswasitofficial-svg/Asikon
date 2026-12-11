@@ -86,7 +86,7 @@ export class FreeVoiceCall {
       return true;
     } catch (error) {
       const message = this.permissionMessage(error);
-      await this.cleanup(false);
+      await this.cleanup(Boolean(this.sessionId));
       this.setState("error", message);
       throw new Error(message, { cause: error });
     }
@@ -130,7 +130,7 @@ export class FreeVoiceCall {
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         this.end("Speech recognition permission was denied. Allow microphone access or continue with text chat.");
       } else {
-        this.setState("error", "Speech recognition paused. " + (event.error || "Try again or use text chat."));
+        this.end("Speech recognition paused. " + (event.error || "Please try again or use text chat."));
       }
     };
     recognition.onend = () => {
@@ -160,7 +160,7 @@ export class FreeVoiceCall {
   async handleTurn(text) {
     if(this.supportOfferPending) {
       const answer=String(text||"").trim().toLowerCase();
-      if(/^(yes|yeah|yep|sure|okay|ok|হ্যাঁ|জি|ঠিক আছে)(\\b|$)/i.test(answer)) {
+      if(/^(?:(?:yes|yeah|yep|sure|okay|ok)(?:\\b|[,.! ]|$)|(?:হ্যাঁ|জি|ঠিক আছে)(?:[,.! ]|$))/i.test(answer)) {
         try { this.onSupportOfferAccepted(); } catch {}
       }
       this.supportOfferPending=false;
