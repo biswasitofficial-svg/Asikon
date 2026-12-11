@@ -42,7 +42,11 @@ async function groq({system,messages,maxTokens,env}) {
 }
 async function workersAI({system,messages,maxTokens,env}) {
   if (!env.AI || !env.WORKERS_AI_MODEL) throw new Error("Workers AI binding/model not configured");
-  const result=await env.AI.run(env.WORKERS_AI_MODEL,{messages:[{role:"system",content:system},...messages],max_tokens:maxTokens});
+  let timer;
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{const e=new Error("Workers AI timed out");e.name="TimeoutError";reject(e);},TIMEOUT_MS);});
+  let result;
+  try { result=await Promise.race([env.AI.run(env.WORKERS_AI_MODEL,{messages:[{role:"system",content:system},...messages],max_tokens:maxTokens}),timeout]); }
+  finally { clearTimeout(timer); }
   const text=contentText({choices:[{message:{content:result?.response || result?.result?.response || ""}}]}).trim();
   if (!text) throw new Error("Workers AI returned an empty response");
   return {text,provider:"workers-ai",model:env.WORKERS_AI_MODEL};
