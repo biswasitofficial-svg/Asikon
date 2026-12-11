@@ -172,12 +172,18 @@ export class FreeVoiceCall {
       utterance.onend = () => {
         if (this.stopped) return;
         this.processing = false;
-        if (!this.muted) this.startRecognition();
+        if (!this.muted) {
+          this.setState("listening", "Listening…");
+          this.startRecognition();
+        }
       };
       utterance.onerror = () => {
         if (this.stopped) return;
         this.processing = false;
-        if (!this.muted) this.startRecognition();
+        if (!this.muted) {
+          this.setState("listening", "Listening…");
+          this.startRecognition();
+        }
       };
       this.speechSynthesis.cancel();
       this.speechSynthesis.speak(utterance);
