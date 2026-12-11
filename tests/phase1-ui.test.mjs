@@ -261,6 +261,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="voice-checkin"]');
   const callDialog=window.document.querySelector('#voice-checkin-dialog[open]');
   assert.ok(callDialog,'Phone action should open the call screen directly');
+  assert.ok(callDialog.querySelector('[data-action="resume-voice-audio"][hidden]'),'A hidden audio recovery control should be available for mobile autoplay restrictions');
   assert.ok(window.document.querySelector('.dot-call-avatar'));
   assert.match(callDialog.textContent,/Asikon/);
   assert.equal(window.document.querySelector('#call-timer').textContent,'00:00');
