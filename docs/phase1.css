@@ -6492,3 +6492,24 @@ body { color: var(--ink); }
   #app-root .profile-page-v2 .profile-cover-action,
   #app-root .profile-page-v2 .profile-week-bar { transition:none !important; animation:none !important; }
 }
+
+
+/* Mobile audio recovery: expose a real, thumb-sized retry when autoplay is blocked. */
+#app-root .call-resume-audio {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-width:148px !important;
+  min-height:48px !important;
+  margin:16px auto 0 !important;
+  padding:0 22px !important;
+  border:1px solid rgba(255,255,255,.72) !important;
+  border-radius:999px !important;
+  color:#07365d !important;
+  background:linear-gradient(135deg,#fff,#bde8ff) !important;
+  box-shadow:0 8px 24px rgba(0,24,60,.2) !important;
+  font-size:.9rem !important;
+  font-weight:750 !important;
+}
+#app-root .call-resume-audio[hidden] { display:none !important; }
+#app-root .call-resume-audio:focus-visible { outline:3px solid #fff !important; outline-offset:3px !important; }
