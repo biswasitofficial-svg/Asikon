@@ -1,3 +1,11 @@
+## 2026-12-11 — Add a mobile recovery path for blocked voice audio
+
+- **Finding:** mobile browsers can reject remote audio autoplay. The call status previously told students to tap Resume audio, but the call UI had no such control.
+- **Fix:** expose a 48px Resume audio action only after playback is blocked; retry playback from the student's tap and hide the action after playback succeeds or the call ends.
+- **Safety:** existing call transport, microphone permission flow, account data, approved-summary behavior and routes remain unchanged.
+- **Affected paths:** `docs/src/voice.js`, `docs/src/main.js`, `docs/phase1.css`, `tests/voice.test.mjs`, `tests/phase1-ui.test.mjs`.
+- **Verification:** added a regression test for blocked autoplay and successful user-gesture recovery; GitHub Actions will run the full existing suite after this commit.
+
 ## 2026-12-09 19:16 UTC / 2026-12-10 01:16 Asia/Dhaka — Match the Profile page to the monochrome activity-dashboard reference
 
 - **Request:** apply the supplied mobile Profile reference to Asikon while retaining the existing authenticated student profile and learning features.
