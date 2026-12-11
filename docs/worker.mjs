@@ -193,12 +193,12 @@ async function handleAiChat(request, env) {
     }
     if(!UUID.test(requestId||"")||!UUID.test(body.session_id||"")||typeof body.content!=="string"||!body.content.trim()||body.content.length>1500)
       return json({error:"Send a study question of up to 1500 characters."},400);
-    const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
-    if(!quota?.allowed) return json({error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."},429);
     const reservation=await cloud("/rest/v1/rpc/asikon_begin_ai_request",env,{token,method:"POST",body:{p_request:requestId,p_session:body.session_id,p_content:body.content}});
     if(reservation.status==="completed") return json({reply:reservation.reply});
     if(reservation.status!=="new") return json({error:reservation.status==="failed"?"That request failed. You can send it again.":"That request is being processed. Reopen this conversation shortly."},409);
     reserved=true;
+    const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
+    if(!quota?.allowed) { await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily AI chat allowance reached.",p_success:false}}); reserved=false; return json({error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."},429); }
     const [sessions,messages,topics,tasks]=await Promise.all([
       cloud("/rest/v1/asikon_conversation_sessions?id=eq."+body.session_id+"&select=mode,topic_id",env,{token}),
       cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&order=created_at.desc&limit=8&select=role,content",env,{token}),
