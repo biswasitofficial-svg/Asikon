@@ -432,7 +432,7 @@ begin
     'clicks',v_clicks,'active_days',v_active,'sites',v_sites,'submitted',v_submitted,'last_submission_day',v_last));
 end $$;
 create function public.asikon_log_early_support_signal(p_user uuid,p_score double precision,p_feature_version text,p_offer boolean) returns boolean
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $fn$
 declare v_study uuid; v_last timestamptz; v_show boolean:=false;
 begin
   select study_id,last_support_offer_at into v_study,v_last from public.asikon_profiles where id=p_user;
@@ -449,7 +449,7 @@ begin
     end if;
   end if;
   return v_show;
-end $;
+end $fn$;
 revoke all on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) from public,anon,authenticated;
 grant execute on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) to service_role;
 
