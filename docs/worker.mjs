@@ -165,11 +165,11 @@ async function getSupportOffer(userId, env, requestUrl) {
     const model = await response.json();
     const { scoreEarlySupport } = await import("./lib/early-support-signal.mjs");
     const score = scoreEarlySupport(result.features, model);
-    await cloud("/rest/v1/rpc/asikon_log_early_support_signal", env, {
+    const shown = await cloud("/rest/v1/rpc/asikon_log_early_support_signal", env, {
       admin: true, method: "POST",
-      body: { p_user: userId, p_score: score.probability, p_feature_version: "oulad-day28-logistic-v1" },
-    }).catch(() => {});
-    return score.offer;
+      body: { p_user: userId, p_score: score.probability, p_feature_version: "oulad-day28-logistic-v1", p_offer: score.offer },
+    }).catch(() => false);
+    return shown === true;
   } catch {
     return false;
   }
