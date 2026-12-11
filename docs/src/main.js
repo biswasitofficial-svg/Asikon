@@ -2988,6 +2988,28 @@ root.addEventListener("submit", (event) => {
     }
   });
 });
+const activityLogThrottle = new Map();
+function logLearningActivity(eventType, resourceKey) {
+  if(!user||!["click","open","resource_open","submission"].includes(eventType))return;
+  const key=String(resourceKey||"app").toLowerCase().replace(/[^a-z0-9._:-]/g,"-").slice(0,80)||"app";
+  const throttleKey=eventType+":"+key;
+  const now=Date.now();
+  if(eventType!=="submission"&&now-(activityLogThrottle.get(throttleKey)||0)<2500)return;
+  activityLogThrottle.set(throttleKey,now);
+  rpc("log_learning_activity",{p_event_type:eventType,p_resource_key:key}).catch(()=>{});
+}
+root.addEventListener("click",event=>{
+  const target=event.target.closest?.("[data-action],a[href]");
+  if(!target)return;
+  const action=target.dataset.action||"";
+  const eventType=target.dataset.activityType||(target.matches("a[href]")?"open":"click");
+  const key=target.dataset.activityKey||target.dataset.route||action||"route";
+  logLearningActivity(eventType,key);
+});
+root.addEventListener("submit",event=>{
+  const form=event.target.closest?.("form[data-form]");
+  if(form)logLearningActivity("submission",form.dataset.form||"form");
+});
 function validateTimezone(value) {
   try {
     new Intl.DateTimeFormat("en", { timeZone: value }).format();
