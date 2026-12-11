@@ -19,11 +19,11 @@ async function supportOffer(userId) {
     const model = JSON.parse(await readFile(modelPath, "utf8"));
     const { scoreEarlySupport } = await import("../lib/early-support-signal.mjs");
     const score = scoreEarlySupport(result.features, model);
-    await cloud("/rest/v1/rpc/asikon_log_early_support_signal", {
+    const shown = await cloud("/rest/v1/rpc/asikon_log_early_support_signal", {
       admin: true, method: "POST",
-      body: { p_user: userId, p_score: score.probability, p_feature_version: "oulad-day28-logistic-v1" },
-    }).catch(() => {});
-    return score.offer;
+      body: { p_user: userId, p_score: score.probability, p_feature_version: "oulad-day28-logistic-v1", p_offer: score.offer },
+    }).catch(() => false);
+    return shown === true;
   } catch {
     // The signal is optional; missing model data never blocks tutoring.
     return false;
