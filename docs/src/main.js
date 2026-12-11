@@ -51,8 +51,21 @@ let learnTab = "courses",
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
 const voice = new VoiceCheckin({request:server,
+ onAudioBlocked() {
+  if(voice.state==="ended") return;
+  const button=document.getElementById("call-resume-audio");
+  if(button) button.hidden=false;
+ },
+ onAudioReady() {
+  const button=document.getElementById("call-resume-audio");
+  if(button) button.hidden=true;
+ },
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
+   if(state==="ended") {
+    const resumeButton=document.getElementById("call-resume-audio");
+    if(resumeButton) resumeButton.hidden=true;
+   }
    const dialog=document.getElementById("voice-checkin-dialog");
    if(dialog) {
      dialog.dataset.callState=state;
@@ -103,6 +116,8 @@ function openVoiceCall(startImmediately=false) {
  if(!dialog.open) dialog.showModal();
  if(!startImmediately || ["connecting","active"].includes(voice.state)) return;
  voiceDraft="";
+ const resumeButton=document.getElementById("call-resume-audio");
+ if(resumeButton) resumeButton.hidden=true;
  const field=document.getElementById("voice-summary");
  if(field) field.value="";
  voice.start(true).catch(error=>{
@@ -124,6 +139,7 @@ function voiceDialog() {
     '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true"><img class="call-asikon-logo" src="/icon.svg" alt=""></div><h2 id="voice-title">Asikon</h2></div>' +
     '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
     '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+esc(message)+'</p></div>' +
+    '<button type="button" class="call-resume-audio" data-action="resume-voice-audio" hidden>Resume audio</button>' +
     '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
    '</main>' +
    '<footer class="call-footer">' +
@@ -1705,6 +1721,7 @@ root.addEventListener("click", (event) => {
       catch {notify("Full-screen mode is unavailable in this browser.");}
       return;
     }
+    if (action === "resume-voice-audio") { await voice.resumeAudio(); return; }
     if (action === "speaker-voice") {
       const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
       node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
