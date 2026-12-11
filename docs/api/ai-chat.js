@@ -85,7 +85,7 @@ module.exports = async function handler(req, res) {
         });
       } catch (error) {
         if (/AI_CHAT_DAILY_LIMIT/.test(error.message || ""))
-          throw Object.assign(new Error("You have reached today's 40-turn tutor limit. Please continue tomorrow."), { status: 429 });
+          throw Object.assign(new Error(`You have reached today's ${limit}-turn tutor limit. Please continue tomorrow.`), { status: 429 });
         throw error;
       }
     }
