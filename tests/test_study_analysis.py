@@ -11,7 +11,7 @@ class StudyAnalysisTests(unittest.TestCase):
           "bkt_probability":[.2,.8,.4,.7],"running_probability":[.3,.7,.4,.6],
           "correct":[0,1,0,1],"dialogue_id":["d1","d1","d2","d2"],
           "criterion":["accuracy","accuracy","safety","safety"],"score":[2,1,2,2],
-          "reviewer_id":["r1","r2","r1","r2"],"model_blind_id":["p1","p1","p2","p2"],
+          "reviewer_id":["r1","r2","r1","r2"],"blind_pair_id":["p1","p1","p2","p2"],"blind_model_key":["A","B","A","B"],
           "offered":[0,0,1,1],"returned_7d":[0,0,1,0],"checkin_completed":[0,0,1,1]})
         result=analyze(frame)
         self.assertAlmostEqual(result["study_a"]["roc_auc"],1.0)
