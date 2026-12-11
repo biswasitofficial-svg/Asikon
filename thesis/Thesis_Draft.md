@@ -109,7 +109,7 @@ Teacher validation is pending. There are no completed teacher audits or observed
 
 The experiments establish benchmark performance for concept-aware next-response prediction and early academic risk classification. The prototype demonstrates a repeatable daily workflow.
 
-Next research steps include authentic teacher rubric evaluation, estimating uncertainty and subgroup performance, evaluating a full AKT implementation and LLMKT, and testing integration with consented matched records. Real scheduled calls and learning-outcomes evaluation require a separate deployment study.
+Next research steps are pre-registered in `research_protocol/STUDY_PROTOCOL.md`: (a) external validation of the frozen OULAD day-28 Logistic Regression on consenting Asikon students against verified end-of-semester outcomes; (b) an in-app fixed-BKT versus Laplace-smoothed running-rate comparison using pre-answer predictions and dialogue/user-clustered bootstrap intervals; (c) blinded teacher ratings of two free-provider tutor replies using the existing five-criterion rubric, targeting at least 50 report pairs; and (d) a feasibility pilot of optional 10-minute revision offers measuring seven-day return and check-in completion only. These are planned studies, not completed results. The OULAD model was trained on UK distance-learning data and is not validated for Asikon users. No teacher reviews, user-study results or learning-outcome evidence currently exist. No existing benchmark number in this draft has been changed.
 
 ## References
 
