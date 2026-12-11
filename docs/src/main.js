@@ -663,7 +663,7 @@ function chat() {
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
     '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
-    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
+    (isAi ? button(chatIcon("phone"), "free-voice-open", 'aria-label="Start voice tutor call"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
     pilotDialog() +
     freeVoiceDialog() +
