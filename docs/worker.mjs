@@ -187,9 +187,14 @@ async function handleAiChat(request, env) {
     if(request.method==="GET") return json({configured:Boolean(configured),providers:providers.filter(name=>name!=="openai")});
     const body=await payload(request); requestId=body.request_id;
     if(body.voice_session_start===true) {
-      const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
+      const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:1}});
       if(!voiceQuota?.allowed) return json({error:"আজকের voice limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily voice allowance has been used."},429);
       return json({voice_reserved:true,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60});
+    }
+    if(body.voice_usage_tick===true) {
+      const tick=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:60}});
+      if(!tick?.allowed) return json({error:"Daily voice allowance reached."},429);
+      return json({voice_reserved:true});
     }
     if(!UUID.test(requestId||"")||!UUID.test(body.session_id||"")||typeof body.content!=="string"||!body.content.trim()||body.content.length>1500)
       return json({error:"Send a study question of up to 1500 characters."},400);
