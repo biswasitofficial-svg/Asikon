@@ -154,7 +154,7 @@ async function handleStudent(request, env) {
 }
 
 async function consentedSupportOffer(userId,token,env) {
-  if(!env.EARLY_SUPPORT_MODEL_JSON) return {offer:false,score:null};
+  if(env.ASIKON_RESEARCH_ENABLED!=="true"||!env.EARLY_SUPPORT_MODEL_JSON) return {offer:false,score:null};
   try {
     const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+userId+"&consented=eq.true&select=study_id",env,{admin:true});
     if(!consent?.[0]?.study_id) return {offer:false,score:null};
@@ -184,7 +184,7 @@ async function handleAiChat(request, env) {
     const {token,user}=await authenticate(request,env); userId=user.id;
     const providers=String(env.LLM_PROVIDERS||"gemini,groq,workers-ai").split(",").map(x=>x.trim());
     const configured=providers.some(name=>({gemini:env.GEMINI_API_KEY&&env.GEMINI_MODEL,groq:env.GROQ_API_KEY&&env.GROQ_MODEL,"workers-ai":env.AI&&env.WORKERS_AI_MODEL,openai:env.OPENAI_API_KEY})[name])||Boolean(env.OPENAI_API_KEY);
-    if(request.method==="GET") return json({configured:Boolean(configured),providers:providers.filter(name=>name!=="openai")});
+    if(request.method==="GET") return json({configured:Boolean(configured),research_enabled:env.ASIKON_RESEARCH_ENABLED==="true",providers:providers.filter(name=>name!=="openai")});
     const body=await payload(request); requestId=body.request_id;
     if(body.voice_session_start===true) {
       const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:1}});
@@ -220,7 +220,7 @@ async function handleAiChat(request, env) {
     const support=await consentedSupportOffer(user.id,token,env);
     await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:reply.slice(0,8000),p_success:true}});
     const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+user.id+"&consented=eq.true&select=study_id",env,{admin:true});
-    if(consent?.[0]?.study_id) {
+    if(env.ASIKON_RESEARCH_ENABLED==="true"&&consent?.[0]?.study_id) {
       const replies=await cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&role=eq.assistant&order=created_at.desc&limit=1&select=id",env,{token});
       await cloud("/rest/v1/asikon_research_logs",env,{admin:true,method:"POST",body:{user_id:user.id,study_id:consent[0].study_id,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,reply_id:replies?.[0]?.id||requestId,signal_score:support.score}});
     }
