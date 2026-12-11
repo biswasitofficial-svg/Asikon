@@ -55,6 +55,14 @@ create table if not exists public.asikon_teacher_reviews (
  personalization smallint check(personalization between 0 and 2), safety smallint check(safety between 0 and 2),
  feedback text, created_at timestamptz not null default now()
 );
+alter table public.asikon_teacher_reviews
+ add column if not exists reply_id uuid,
+ add column if not exists student_study_id uuid,
+ add column if not exists provider text,
+ add column if not exists model text,
+ add column if not exists prompt_version text,
+ add column if not exists blind_pair_id uuid,
+ add column if not exists blind_model_key text;
 alter table public.asikon_teacher_reviews enable row level security;
 create policy "Teachers insert own reviews" on public.asikon_teacher_reviews for insert to authenticated with check(auth.uid()=teacher_id);
 create policy "Teachers read own reviews" on public.asikon_teacher_reviews for select to authenticated using(auth.uid()=teacher_id);
