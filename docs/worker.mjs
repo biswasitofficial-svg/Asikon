@@ -220,7 +220,10 @@ async function handleAiChat(request, env) {
     const support=await consentedSupportOffer(user.id,token,env);
     await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:reply.slice(0,8000),p_success:true}});
     const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+user.id+"&consented=eq.true&select=study_id",env,{admin:true});
-    if(consent?.[0]?.study_id) await cloud("/rest/v1/asikon_research_logs",env,{admin:true,method:"POST",body:{user_id:user.id,study_id:consent[0].study_id,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,reply_id:requestId,signal_score:support.score}});
+    if(consent?.[0]?.study_id) {
+      const replies=await cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&role=eq.assistant&order=created_at.desc&limit=1&select=id",env,{token});
+      await cloud("/rest/v1/asikon_research_logs",env,{admin:true,method:"POST",body:{user_id:user.id,study_id:consent[0].study_id,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,reply_id:replies?.[0]?.id||requestId,signal_score:support.score}});
+    }
     return json({reply,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,support_offer:support.offer});
   } catch(error) {
     if(reserved) await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:userId,p_request:requestId,p_reply:"The AI service could not complete this request.",p_success:false}}).catch(()=>{});
