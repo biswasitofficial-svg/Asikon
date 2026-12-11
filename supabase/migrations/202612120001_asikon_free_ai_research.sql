@@ -593,3 +593,18 @@ create view public.asikon_research_export as
   where study_id is not null and blind_pair_id is not null;
 revoke all on public.asikon_research_export from public,anon,authenticated;
 grant select on public.asikon_research_export to service_role;
+
+
+-- Teacher UI reads a safe projection: blinded provider provenance remains hidden
+-- until the study export is produced by a service-role operator.
+revoke select on public.asikon_teacher_reviews from authenticated;
+grant select (id,user_id,report_id,teacher_id,identification,relevance,accuracy,
+  personalization,safety,total_score,feedback,created_at,blind_pair_id,blind_candidate)
+  on public.asikon_teacher_reviews to authenticated;
+create or replace view public.asikon_teacher_reviews_public
+  with (security_invoker=true) as
+  select id,user_id,report_id,teacher_id,identification,relevance,accuracy,
+    personalization,safety,total_score,feedback,created_at,blind_pair_id,blind_candidate
+  from public.asikon_teacher_reviews;
+revoke all on public.asikon_teacher_reviews_public from public,anon;
+grant select on public.asikon_teacher_reviews_public to authenticated;
