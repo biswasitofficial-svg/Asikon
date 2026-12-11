@@ -1,3 +1,11 @@
+## 2026-12-11 — Normalize mobile tap targets
+
+- **Finding:** several active mobile controls were sized 39–43px, including Chat composer actions, drawer tools/close, Profile shortcuts/tabs and More tabs.
+- **Fix:** raised those interactive targets to at least 44px; decorative icons were left unchanged.
+- **Safety:** no navigation destinations, data behavior, API calls or account records changed.
+- **Affected paths:** `docs/phase1.css`, `tests/student_navigation.test.mjs`.
+- **Verification:** added static regression assertions for the minimum-size rules; full CI and physical-device verification are still pending.
+
 ## 2026-12-11 — Add a mobile recovery path for blocked voice audio
 
 - **Finding:** mobile browsers can reject remote audio autoplay. The call status previously told students to tap Resume audio, but the call UI had no such control.
