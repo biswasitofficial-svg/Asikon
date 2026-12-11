@@ -138,6 +138,9 @@ public final class MainActivity extends Activity {
    });
    return exact?"Daily invitation scheduled.":"Approximate daily invitation scheduled.";
   }
+  @JavascriptInterface public boolean testReminder(String owner){
+   return trusted && owner!=null && owner.equals(DailyAlarm.preferences(MainActivity.this).getString("owner","")) && DailyAlarm.testReminder(MainActivity.this);
+  }
   @JavascriptInterface public void pause(){if(trusted)DailyAlarm.pause(MainActivity.this);}
   @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
   @JavascriptInterface public void setSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}

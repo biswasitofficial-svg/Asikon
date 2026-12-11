@@ -1,3 +1,14 @@
+## 2026-12-11 17:42 UTC / 2026-12-11 23:42 Asia/Dhaka — Guided voice pilot
+
+- Added [device speech and typed check-ins](docs/src/pilot-call.js), editable daily notes, owner-scoped offline pending saves and timed invitations. Profile settings include English/Bangla and conversation style. Android includes a local test notification when permissions allow.
+- [Worker](docs/worker.mjs) and [Vercel](docs/api/voice-session.js) require an explicit server setting before paid voice can start. Default is off even when credentials exist.
+- Ran the production build and artifact verification, navigation, UI and Cloudflare tests. Built and verified a development-signed Android APK. Physical-device audio, notification delivery, cross-browser usability and production cloud sync require a release and pilot measurements.
+
+## 2026-12-11 15:49 UTC / 2026-12-11 21:49 Asia/Dhaka — Shared charcoal canvas
+
+- Matched the initial [page](docs/index.html), [manifest](docs/manifest.webmanifest), [browser theme](docs/src/main.js), and [route surfaces](docs/phase1.css). Removed green hero fills and the black backing behind navigation.
+- Local production build and output verification passed. Mobile visual review and publication pending.
+
 ## 2026-12-11 15:43:11 UTC / 2026-12-11 21:43:11 Asia/Dhaka — Unified dark palette
 
 - Harmonized [app colors](docs/phase1.css) around a near-black canvas, neutral green-tinted surfaces, readable light text and evergreen actions. Matched home, More icons, navigation, tabs, chat and search; retained the borderless composer.

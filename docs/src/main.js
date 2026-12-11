@@ -1,3 +1,4 @@
+import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
@@ -111,37 +112,13 @@ function syncNativeSchedule() {
  else bridge.pause();
 }
 window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
-function voiceDialog() {
- const status=voice.state==="active"?"CONNECTED":voice.state==="connecting"?"CONNECTING":voice.state==="ended"?"CALL ENDED":"READY";
- const phone=chatIcon("phone"), speaker=chatIcon("speaker"), end=chatIcon("end"), mute=chatIcon("mute"), expand=chatIcon("expand");
- return '<dialog class="voice-checkin-dialog" id="voice-checkin-dialog" aria-labelledby="voice-title" data-call-state="'+voice.state+'">' +
-  '<section class="call-page">' +
-   '<header class="call-topbar">' +
-    '<button type="button" class="call-fullscreen-button" data-action="toggle-call-fullscreen" aria-label="Expand call screen" title="Expand call screen">'+expand+'</button>' +
-    '<div class="call-brand-lockup"><strong>ASIKON</strong><small>VOICE CALL</small></div>' +
-    '<span class="call-private"><i></i> PRIVATE</span>' +
-   '</header>' +
-   '<main class="call-main">' +
-    '<div class="dot-call-identity"><div class="dot-call-avatar" aria-hidden="true">'+icon("sparkles")+'</div><h2 id="voice-title">Asikon</h2><p>Your learning companion</p></div>' +
-    '<div class="call-timer" id="call-timer" aria-label="Call duration">'+formatCallDuration(voice.elapsedSeconds)+'</div>' +
-    '<div class="call-status-line"><span id="call-status-caption">'+status+'</span><p id="voice-state" role="status" aria-live="polite">'+(voice.state==="active"?"Voice call connected.":"Ready when you are.")+'</p></div>' +
-    '<section class="call-summary-panel" id="call-summary-panel" '+(voice.state==="ended"||voiceDraft?"":"hidden")+'><div class="call-summary-heading"><span>SESSION NOTES</span><strong>Review before saving</strong></div><form data-form="voice-summary" class="stack"><label>What did you learn or find difficult?<textarea id="voice-summary" name="summary" maxlength="1200" minlength="3" required rows="4" placeholder="Your challenge, what you understood, and what to practise next">'+esc(voiceDraft)+'</textarea></label><label class="check-label"><input name="approved" type="checkbox" required> I reviewed and approve this summary.</label><button class="primary">Save approved summary</button></form></section>' +
-   '</main>' +
-   '<footer class="call-footer">' +
-    '<div class="call-precall-controls" id="call-precall-controls" '+(["connecting","active"].includes(voice.state)?"hidden":"")+'>' +
-     '<div class="call-privacy-note"><span class="call-lock-icon">✓</span><span>Up to 15 minutes. Audio is processed by the AI voice provider; only the summary you approve is saved.</span></div>' +
-     '<div class="call-consent" id="call-consent"><label class="check-label"><input type="checkbox" id="voice-consent"> I agree to send my microphone audio to the AI voice provider for this session.</label></div>' +
-     '<button type="button" class="call-start-button" id="call-start" data-action="start-realtime" '+(["active","connecting"].includes(voice.state)?"disabled":"")+'>'+phone+'<span>Start voice call</span></button>' +
-     '<button type="button" class="call-voice-typing" data-action="start-voice">Use voice typing instead</button>' +
-    '</div>' +
-    '<div class="call-active-controls" '+(voice.state!=="active"?"hidden":"")+'>' +
-     '<div class="call-control-wrap"><button type="button" class="call-control-button call-speaker-button" data-action="speaker-voice" aria-label="Turn speaker off" aria-pressed="true"><span class="call-control-icon">'+speaker+'</span></button><span class="call-control-label">Speaker</span></div>' +
-     '<div class="call-control-wrap"><button type="button" class="call-control-button call-end-button" data-action="end-voice" aria-label="End call" disabled><span class="call-control-icon">'+end+'</span></button><span class="call-control-label">End</span></div>' +
-     '<div class="call-control-wrap"><button type="button" class="call-control-button call-mute-button" data-action="mute-voice" aria-label="Mute microphone" aria-pressed="false" disabled><span class="call-control-icon">'+mute+'</span></button><span class="call-control-label">Mute</span></div>' +
-    '</div>' +
-   '</footer>' +
-  '</section></dialog>';
+function openPilotDialog() {
+ const dialog=document.getElementById("voice-checkin-dialog");
+ if (!dialog || !user || dialog.open) return;
+ bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",practice:data.practice_questions?.find(q=>q.practice_key===currentTopic()?.practice_key),notes:data.notes,client,onClose:()=>{voiceModalOpen=false;}});
+ dialog.showModal();
 }
+window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
 let questionId = "",
   practiceResult = null,
   busy = false,
@@ -235,7 +212,7 @@ document.addEventListener("focusout", () => setTimeout(syncChatKeyboard, 0));
 
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = voiceModalOpen ? "#08699d" : "#000000";
+  if (meta) meta.content = "#191919";
 }
 const formatCallDuration = (seconds) => {
   const value=Math.max(0,Math.floor(Number(seconds)||0));
@@ -646,7 +623,7 @@ function chat() {
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
-    voiceDialog() +
+    pilotDialog() +
     content +
     '</section>';
 }
@@ -1212,7 +1189,7 @@ function settingsPersonalControls() {
   const socialCard = '<form class="card stack" data-settings-item data-search="social links instagram tiktok youtube pinterest email" data-form="profile-links"><h3>Social links</h3>' +
     profileAccounts.map(([key,label]) => field(label, key, p.social_links?.[key] || "", key === "email" ? "email" : "url", 'maxlength="700"')).join("") +
     '<button class="primary">Save social links</button></form>';
-  return photoCard + coverCard + socialCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
+  return '<section class="card stack"><h3>Daily call</h3>'+pilotSettings(user.id)+'</section>' + photoCard + coverCard + socialCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
@@ -1409,6 +1386,7 @@ function render() {
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
+  if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (route !== "more" && data._route && data._route !== route) {
     const cached = routeCache.peek(route, detailLimit);
@@ -1446,7 +1424,8 @@ function render() {
   if (document.getElementById("checkin-topic"))
     document.getElementById("checkin-topic").value =
       activeCheckin?.topic_id || data.topics[0]?.id || "";
-  if (voiceModalOpen) document.getElementById("voice-checkin-dialog")?.showModal();
+  if(user) bindPrefs(root,user.id,notify);
+  if (voiceModalOpen) openPilotDialog();
   const voiceModal = document.getElementById("voice-checkin-dialog");
   if (voiceModal) voiceModal.addEventListener("cancel", () => { voiceModalOpen = false; voice.end(); syncThemeColor(); });
   const log = document.getElementById("conversation");
@@ -1509,7 +1488,8 @@ async function changeUser(session) {
   if (id && user?.id === id && (data || loading)) return;
   stopFocusTimer();
   routeCache.clear();routeLoading="";
-  await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+  stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";
+  if(user && user.id!==id) window.AsikonAndroid?.pause();
   const previousUserId = user?.id;
   user = session?.user || null;
   if (previousUserId !== user?.id) {
@@ -1520,6 +1500,7 @@ async function changeUser(session) {
     document.getElementById("asikon-admin-diagnostics")?.remove();
   }
   if (user) {
+    flushPilot(client,user.id).catch(()=>{});
     catalogLocale = localStorage.getItem("asikon-course-locale:" + user.id) || "en";
     catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
   }
@@ -2130,7 +2111,7 @@ root.addEventListener("click", (event) => {
         .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
       return;
     }
-    if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();document.getElementById("voice-checkin-dialog").showModal();return; }
+    if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
@@ -2257,7 +2238,7 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "signout") {
-      await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
@@ -2852,7 +2833,7 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
-  if(routeName(location.hash)!=="chat") {voice.end();voiceModalOpen=false;}
+  if(routeName(location.hash)!=="chat") {stopPilot();voice.end();voiceModalOpen=false;}
   notify("");
   render();
 });
@@ -2909,20 +2890,25 @@ async function start() {
   reminderTimer = setInterval(() => {
     if (!user || !data?.profile) return;
     const dayKey = "asikon-reminder-" + user.id;
-    if (
+    if (document.querySelector("dialog[open]")) return;
+    const testDue=consumeTest(user.id);
+    if (testDue ||
       reminderDue(
         data.profile,
         localStorage.getItem(dayKey),
         Number(localStorage.getItem("asikon-snooze-" + user.id) || 0),
       )
     ) {
-      localStorage.setItem(dayKey, localDate(data.profile.timezone));
+      if(!testDue) localStorage.setItem(dayKey, localDate(data.profile.timezone));
       const invitation = document.createElement("dialog");
       invitation.className = "scheduled-call-invitation";
       invitation.setAttribute("aria-labelledby", "scheduled-call-title");
-      invitation.innerHTML = '<h2 id="scheduled-call-title">Your study check-in is ready</h2>' +
+      const owner=user.id;
+      const clock=new Intl.DateTimeFormat("en-GB",{timeZone:data.profile.timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+      const missed=!testDue && clock!==data.profile.checkin_time.slice(0,5) && !Number(localStorage.getItem("asikon-snooze-"+owner));
+      invitation.innerHTML = '<h2 id="scheduled-call-title">'+(missed?'Missed check-in':'Asikon is calling')+'</h2>' +
         '<p>Start a voice conversation when you are ready.</p>' +
-        '<div><button type="button" data-choice="later">Later</button>' +
+        '<div><button type="button" data-choice="skip">Skip today</button><button type="button" data-choice="later">Later</button>' +
         '<button type="button" class="primary" data-choice="answer">Answer</button></div>';
       document.body.append(invitation);
       invitation.addEventListener("close", () => invitation.remove(), {once:true});
@@ -2930,10 +2916,13 @@ async function start() {
         const choice = event.target.closest("[data-choice]")?.dataset.choice;
         if (!choice) return;
         invitation.close();
+        if(user?.id!==owner) return;
+        if(choice==="later" && testDue){localStorage.setItem("asikon-guided:"+owner+":test",Date.now()+1800000);return;}
+        if(choice==="later"){localStorage.removeItem(dayKey);localStorage.setItem("asikon-snooze-"+owner,Date.now()+1800000);}
         if (choice === "answer" && user) window.showIncomingCheckIn();
       });
       invitation.showModal();
     }
-  }, 60000);
+  }, 5000);
 }
 start().catch(error => reportAdminDiagnostic(error, "Application startup"));

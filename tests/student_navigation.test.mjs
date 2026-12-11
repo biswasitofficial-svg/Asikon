@@ -69,8 +69,8 @@ assert.match(css,/background:linear-gradient\(130deg,#0b4b30,#147d4c 62%,#15965b
 assert.match(css,/bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 72px\)/);
 assert.match(app,/id="global-search-input"/);
 assert.match(app,/id="settings-search"/);
-assert.equal(manifest.background_color,"#000");
-assert.equal(manifest.theme_color,"#000");
+assert.equal(manifest.background_color,"#191919");
+assert.equal(manifest.theme_color,"#191919");
 assert.match(app,/function aiChatPanel\(/);
 assert.match(app,/data\.focus_sessions/);
 assert.match(app,/add_personal_task/);
@@ -102,11 +102,11 @@ assert.match(primaryNavigation,/navIcon\("chat"\)/);
 assert.doesNotMatch(primaryNavigation,/dotMark\(\)/);
 assert.match(app,/class="chat-drawer app-menu-panel"/);
 assert.match(app,/data-action="open-session"/);
-assert.match(app,/data-action="speaker-voice"/);
+assert.match(app,/openPilotDialog\(/);
 assert.ok(css.includes("dialog.app-menu-dialog"));
 assert.ok(css.includes("Search page: recent queries/files"));
 assert.ok(css.includes("Blue Dot voice-call reference"));
-assert.match(app,/class="call-control-wrap"/);
+assert.match(app,/pilotDialog\(\)/);
 assert.match(app,/closest\("\.call-control-wrap"\)/);
 
 assert.match(app,/function syncThemeColor\(/);

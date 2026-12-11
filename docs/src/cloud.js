@@ -114,7 +114,7 @@ async function loadCourseCatalog(limit = 200) {
 const routeRecords = {
   learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources","course_enrollments"],
   library: ["courses","topics","attempts","resources","saved_resources","course_enrollments"],
-  chat: ["courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
+  chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
   profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
   more: [],

@@ -368,15 +368,15 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
   await click('[data-action="voice-checkin"]');
   assert.ok(window.document.querySelector('#voice-checkin-dialog[open]'));
-  assert.ok(window.document.querySelector('.dot-call-avatar'));
-  assert.equal(window.document.querySelector('#call-timer').textContent,'00:00');
-  assert.ok(window.document.querySelector('#voice-consent'));
-  assert.ok(window.document.querySelector('[data-action="speaker-voice"]'));
-  assert.ok(window.document.querySelector('[data-action="end-voice"]'));
-  assert.ok(window.document.querySelector('[data-action="mute-voice"]'));
-  await click('[data-action="start-voice"]');
-  assert.equal(window.document.querySelector('#voice-checkin-dialog[open]'),null);
-  assert.match(window.document.getElementById('notification').textContent,/not supported/);
+  await click('[data-start]');
+  const answer=window.document.querySelector('[data-pilot-body] textarea');
+  answer.value='I can add fractions';answer.dispatchEvent(new window.Event('input'));
+  await click('[data-end]');
+  assert.equal(window.document.querySelector('[data-field="learned"]').value,'I can add fractions');
+  await click('[data-save]');
+  assert.match(window.localStorage.getItem('asikon-guided:'+uid+':last'),/add fractions/);
+  await click('[data-pilot-close]');
+  window.document.querySelector('#voice-checkin-dialog').dispatchEvent(new window.Event('close'));
   const aiBottomBar=window.document.querySelector('.bottom-nav');
   assert.ok(aiBottomBar?.classList.contains('chat-composer-nav'),'AI Tutor should replace the icon nav with the message bar');
   const aiComposer=window.document.querySelector('.bottom-chat-composer');
@@ -448,4 +448,19 @@ test('student can navigate, practise, resume check-in and sign out without priva
   loginMfaForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
   await pause();
   assert.ok(window.document.querySelector('.shell'),'A verified MFA challenge should complete sign-in');
+});
+
+test('pilot test reminder becomes due after two minutes, belongs to its owner and fires once', async t=>{
+ const {consumeTest,bindPrefs}=await import('../docs/src/pilot-call.js');
+ const dom=new JSDOM('<button data-pilot-test>Test</button>',{url:'https://example.test'});
+ const beforeWindow=globalThis.window,beforeStore=globalThis.localStorage;
+ Object.defineProperty(globalThis,'window',{value:dom.window,configurable:true});
+ Object.defineProperty(globalThis,'localStorage',{value:dom.window.localStorage,configurable:true});
+ t.after(()=>{Object.defineProperty(globalThis,'window',{value:beforeWindow,configurable:true});Object.defineProperty(globalThis,'localStorage',{value:beforeStore,configurable:true});dom.window.close();});
+ let now=10000;t.mock.method(Date,'now',()=>now);
+ bindPrefs(dom.window.document,'student-a',()=>{});
+ dom.window.document.querySelector('button').click();
+ now+=119999;assert.equal(consumeTest('student-a'),false);
+ now++;assert.equal(consumeTest('student-b'),false);assert.equal(consumeTest('student-a'),true);
+ assert.equal(consumeTest('student-a'),false);
 });

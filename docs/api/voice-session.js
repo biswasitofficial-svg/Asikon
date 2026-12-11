@@ -5,7 +5,7 @@ module.exports=async(req,res)=>{
  try {
   if(!['GET','POST','PATCH'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
   const {token,user}=await authenticate(req);uid=user.id;
-  const configured=Boolean(process.env.OPENAI_API_KEY&&process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const configured=process.env.ASIKON_PAID_VOICE==="enabled" && Boolean(process.env.OPENAI_API_KEY&&process.env.SUPABASE_SERVICE_ROLE_KEY);
   if(req.method==='GET') return send(res,200,{configured,max_seconds:900});
   const body=payload(req);
   if(req.method==='PATCH') {

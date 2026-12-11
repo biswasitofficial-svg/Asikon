@@ -7445,11 +7445,11 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
 
 /* Asikon palette: black canvas, neutral surfaces and a restrained evergreen accent. */
 #app-root {
-  --app-canvas:#080a09;
-  --app-surface:#151817;
-  --app-surface-raised:#202522;
-  --app-field:#202522;
-  --app-border:#303a34;
+  --app-canvas:var(--page-charcoal);
+  --app-surface:#232323;
+  --app-surface-raised:#2b2b2b;
+  --app-field:#2b2b2b;
+  --app-border:#373737;
   --app-text:#f2f5f3;
   --app-muted:#b5c1b9;
   --app-accent:#176b49;
@@ -7464,7 +7464,7 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   background:var(--app-surface)!important;
   border-color:var(--app-border)!important;
 }
-#app-root .home-overview .home-next { background:#123626!important; border-color:#24523b!important; }
+#app-root .home-overview .home-next { background:var(--app-surface)!important; border-color:var(--app-border)!important; }
 #app-root .more-page .more-tile:hover { background:#202a24!important; border-color:#486153!important; }
 #app-root .more-page .more-tile:active { background:#26332b!important; }
 #app-root .more-page .more-tile:nth-child(n) .more-tile-icon { color:var(--app-text)!important; }
@@ -7480,3 +7480,31 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
 #app-root :is(.bottom-chat-composer,.search-input-shell,.settings-search-shell):focus-within { background:#29342d!important; }
 #app-root .bottom-chat-composer .chat-composer-send { background:var(--app-accent)!important; color:var(--app-accent-text)!important; }
 #app-root .bottom-chat-composer .chat-composer-send:hover { background:#207c56!important; }
+
+/* The viewport, scrolling page and fixed safe-area backing share one canvas. */
+:root { --page-charcoal: #191919; }
+html:root, html body, body:has(.simple-chat-shell), body #app-root,
+#app-root .shell :is(main, .page, .topbar, .simple-chat-header, .settings-topbar,
+  .search-footer, .settings-search-footer, .call-page),
+#app-root .simple-chat-shell .conversation,
+#app-root .bottom-nav:not(.chat-composer-nav),
+#app-root:has(.bottom-nav:not(.chat-composer-nav))::after {
+  background: var(--page-charcoal) !important;
+}
+#app-root .simple-chat-shell .conversation {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#app-root .learning-page .course-catalog-heading,
+#app-root .course-detail-view .course-detail-hero,
+#app-root .library-page .library-hero {
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  box-shadow: none !important;
+}
+
+#app-root .pilot-call { width:min(100%,32rem); max-height:90dvh; overflow:auto; box-sizing:border-box; padding:24px; border:1px solid #373737; border-radius:24px; color:#f2f5f3; background:#191919; }
+.pilot-call::backdrop { background:#000a; }
+.pilot-call label,.pilot-call output,.pilot-call pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; }
+.pilot-call textarea,.pilot-call input,.pilot-call select { width:100%; box-sizing:border-box; }
+.pilot-call button { min-height:44px; margin:4px; }

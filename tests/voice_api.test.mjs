@@ -16,6 +16,10 @@ test('voice API validates identity and consent, hides keys, reserves quota and c
   return Response.json([]);
  });
  let r=res();await handler({method:'GET',headers:{}},r);assert.equal(r.code,401);
+ delete process.env.ASIKON_PAID_VOICE;
+ r=res();await handler({method:'POST',headers:{authorization:'Bearer student-token'},body:{consent:true,sdp:'v=0'}},r);
+ assert.equal(r.code,503);assert.ok(!calls.some(c=>/realtime.calls|reserve_voice/.test(c.url)));
+ process.env.ASIKON_PAID_VOICE='enabled';
  r=res();await handler({method:'GET',headers:{authorization:'Bearer student-token'}},r);assert.deepEqual(r.body,{configured:true,max_seconds:900});assert.equal(r.headers['Cache-Control'],'no-store, max-age=0');
  const req=body=>({method:'POST',headers:{authorization:'Bearer student-token'},body});
  r=res();await handler(req({sdp:'v=0\r\noffer'}),r);assert.equal(r.code,400);assert.ok(!calls.some(c=>c.url.includes('realtime/calls')));

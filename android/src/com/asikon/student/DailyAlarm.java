@@ -56,7 +56,22 @@ public final class DailyAlarm extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static boolean testReminder(Context context) {
+        if (!context.getSystemService(NotificationManager.class).areNotificationsEnabled()) return false;
+        AlarmManager alarms = context.getSystemService(AlarmManager.class);
+        long due = System.currentTimeMillis() + 120000;
+        PendingIntent test = pending(context, FIRE + ".TEST", 4);
+        try {
+            if (exactAvailable(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, test);
+            else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, test);
+        } catch (SecurityException e) {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, test);
+        }
+        return true;
+    }
+
     static void pause(Context context) {
+        context.getSystemService(AlarmManager.class).cancel(pending(context, FIRE + ".TEST", 4));
         preferences(context).edit().remove("time").apply();
         context.getSystemService(AlarmManager.class).cancel(pending(context, FIRE, 1));
         context.getSystemService(NotificationManager.class).cancel(NOTIFICATION);
@@ -69,9 +84,11 @@ public final class DailyAlarm extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
         if (DECLINE.equals(action)) { clearIncoming(context); return; }
-        if (preferences(context).getString("time", "").isEmpty()) return;
-        schedule(context);
-        if (!FIRE.equals(action)) return;
+        if (!(FIRE + ".TEST").equals(action)) {
+            if (preferences(context).getString("time", "").isEmpty()) return;
+            schedule(context);
+            if (!FIRE.equals(action)) return;
+        }
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (!manager.areNotificationsEnabled()) return;
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Daily study check-in",

@@ -84,3 +84,17 @@ test("enforces methods for API endpoints", async () => {
   assert.equal(response.status, 405);
   assert.deepEqual(await response.json(), { error: "Method not allowed." });
 });
+
+test("pilot rejects a paid voice offer even with provider credentials", async t => {
+  const urls=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    urls.push(String(url));
+    return Response.json({id:"11111111-1111-4111-8111-111111111111",email_confirmed_at:"2026-01-01"});
+  });
+  const response=await worker.fetch(new Request("https://app.example/api/voice-session",{
+    method:"POST",headers:{Authorization:"Bearer example","Content-Type":"application/json"},
+    body:JSON.stringify({sdp:"v=0",consent:true})
+  }),publicEnv);
+  assert.equal(response.status,503);
+  assert.ok(urls.every(url=>url.endsWith("/auth/v1/user")));
+});

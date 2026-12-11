@@ -305,7 +305,7 @@ async function handleVoice(request, env) {
     if (!["GET", "POST", "PATCH"].includes(request.method)) return json({error:"Method not allowed."}, 405);
     const {token, user} = await authenticate(request, env);
     userId = user.id;
-    const configured = Boolean(env.OPENAI_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY);
+    const configured = env.ASIKON_PAID_VOICE === "enabled" && Boolean(env.OPENAI_API_KEY && env.SUPABASE_SERVICE_ROLE_KEY);
     if (request.method === "GET") return json({configured, max_seconds:900});
     const body = await payload(request);
     if (request.method === "PATCH") {
