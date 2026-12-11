@@ -4,7 +4,7 @@ const uid='11111111-1111-4111-8111-111111111111',sid='22222222-2222-4222-8222-22
 const res=()=>({headers:{},setHeader(k,v){this.headers[k]=v;},status(s){this.code=s;return this;},json(b){this.body=b;return this;}});
 test('voice API validates identity and consent, hides keys, reserves quota and checks summary ownership',async(t)=>{
  const saved={...process.env};t.after(()=>{for(const k of Object.keys(process.env))if(!(k in saved))delete process.env[k];Object.assign(process.env,saved);});
- Object.assign(process.env,{SUPABASE_URL:'https://db.example.test',SUPABASE_PUBLISHABLE_KEY:'public-test-key',SUPABASE_SERVICE_ROLE_KEY:'private-test-key',OPENAI_API_KEY:'provider-test-key'});
+ Object.assign(process.env,{SUPABASE_URL:'https://db.example.test',SUPABASE_PUBLISHABLE_KEY:'public-test-key',SUPABASE_SERVICE_ROLE_KEY:'private-test-key',OPENAI_API_KEY:'provider-test-key',OPENAI_REALTIME_MODEL:'test-realtime-model'});
  let owned=true,calls=[];
  t.mock.method(globalThis,'fetch',async(url,options={})=>{
   calls.push({url:String(url),options});
@@ -20,7 +20,7 @@ test('voice API validates identity and consent, hides keys, reserves quota and c
  r=res();await handler({method:'POST',headers:{authorization:'Bearer student-token'},body:{consent:true,sdp:'v=0'}},r);
  assert.equal(r.code,503);assert.ok(!calls.some(c=>/realtime.calls|reserve_voice/.test(c.url)));
  process.env.ASIKON_PAID_VOICE='enabled';
- r=res();await handler({method:'GET',headers:{authorization:'Bearer student-token'}},r);assert.deepEqual(r.body,{configured:true,max_seconds:900});assert.equal(r.headers['Cache-Control'],'no-store, max-age=0');
+ r=res();await handler({method:'GET',headers:{authorization:'Bearer student-token'}},r);assert.deepEqual(r.body,{configured:true,browser_available:false,max_seconds:900});assert.equal(r.headers['Cache-Control'],'no-store, max-age=0');
  const req=body=>({method:'POST',headers:{authorization:'Bearer student-token'},body});
  r=res();await handler(req({sdp:'v=0\r\noffer'}),r);assert.equal(r.code,400);assert.ok(!calls.some(c=>c.url.includes('realtime/calls')));
  r=res();await handler(req({sdp:'v=0\r\noffer',consent:true}),r);assert.equal(r.code,200);assert.equal(r.body.session_id,sid);assert.ok(!JSON.stringify(r.body).includes('provider-test-key'));
