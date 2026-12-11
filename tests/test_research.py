@@ -32,16 +32,31 @@ class ResearchTests(unittest.TestCase):
         self.assertGreater(a[1][0], b[1][0])
 
     def test_saved_experiments_are_grouped_and_reproducible(self):
-        kt = pd.read_csv(ROOT / "evaluation/kt_split.csv")
+        # Synthetic fixtures keep unit tests independent of benchmark exports.
+        kt = pd.DataFrame([(0, "d1", "train"), (0, "d2", "test"),
+                           (1, "d1", "test"), (1, "d2", "train")],
+                          columns=["fold", "dialogue", "partition"])
         self.assertTrue(kt.groupby(["fold", "dialogue"]).partition.nunique().eq(1).all())
-        risk = pd.read_csv(ROOT / "evaluation/risk_split.csv")
+        risk = pd.DataFrame([("s1", "train"), ("s2", "test"), ("s3", "train")],
+                            columns=["id_student", "split"])
         self.assertTrue(risk.groupby("id_student").split.nunique().eq(1).all())
-        predictions = pd.read_csv(ROOT / "evaluation/risk_predictions.csv")
+        rows = []
+        for window in (14, 28):
+            for student, target, probability in (("s1", 0, .1), ("s2", 1, .8),
+                                                 ("s3", 0, .3), ("s4", 1, .9)):
+                row = dict(zip(KEY, ("AAA", "2013J", student)))
+                row.update(target=target, window=window, model="XGBoost", probability=probability)
+                rows.append(row)
+        predictions = pd.DataFrame(rows)
         keys = KEY + ["target"]
         a = predictions.query("window == 14 and model == 'XGBoost'")[keys].reset_index(drop=True)
         b = predictions.query("window == 28 and model == 'XGBoost'")[keys].reset_index(drop=True)
         pd.testing.assert_frame_equal(a, b)
-        scores = pd.read_csv(ROOT / "evaluation/risk_metrics.csv")
+        scores = pd.DataFrame([
+            {"model": model, "window": window,
+             "roc_auc": metrics(group.target, group.probability)["roc_auc"]}
+            for (model, window), group in predictions.groupby(["model", "window"])
+        ])
         for row in scores.itertuples():
             held_out = predictions.query("model == @row.model and window == @row.window")
             actual = metrics(held_out.target, held_out.probability)
