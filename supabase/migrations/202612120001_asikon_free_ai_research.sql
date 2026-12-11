@@ -6,7 +6,8 @@ alter table public.asikon_profiles
   add column if not exists study_consent_at timestamptz,
   add column if not exists study_consent_version text,
   add column if not exists study_withdrawn_at timestamptz,
-  add column if not exists study_id uuid;
+  add column if not exists study_id uuid,
+  add column if not exists last_support_offer_at timestamptz;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='asikon_profiles_preferred_language_check') then
     alter table public.asikon_profiles add constraint asikon_profiles_preferred_language_check
@@ -429,21 +430,25 @@ begin
   return jsonb_build_object('eligible',true,'features',jsonb_build_object(
     'clicks',v_clicks,'active_days',v_active,'sites',v_sites,'submitted',v_submitted,'last_submission_day',v_last));
 end $$;
-create function public.asikon_log_early_support_signal(p_user uuid,p_score double precision,p_feature_version text,p_offer boolean) returns void
-language plpgsql security definer set search_path='' as $$
-declare v_study uuid;
+create function public.asikon_log_early_support_signal(p_user uuid,p_score double precision,p_feature_version text,p_offer boolean) returns boolean
+language plpgsql security definer set search_path='' as $
+declare v_study uuid; v_last timestamptz; v_show boolean:=false;
 begin
-  select study_id into v_study from public.asikon_profiles
-    where id=p_user and study_consent_at is not null and study_withdrawn_at is null;
-  if v_study is not null then
+  select study_id,last_support_offer_at into v_study,v_last from public.asikon_profiles where id=p_user;
+  if p_offer and (v_last is null or v_last<now()-interval '7 days') then
+    v_show:=true;
+    update public.asikon_profiles set last_support_offer_at=now() where id=p_user;
+  end if;
+  if v_study is not null and exists(select 1 from public.asikon_profiles where id=p_user and study_consent_at is not null and study_withdrawn_at is null) then
     insert into public.asikon_research_events(study_id,event_type,signal_score,feature_version)
-      values(v_study,'early_support_signal',jsonb_build_object('probability',p_score),'oulad-day28-logistic-v1');
-    if p_offer then
+      values(v_study,'early_support_signal',jsonb_build_object('probability',p_score),p_feature_version);
+    if v_show then
       insert into public.asikon_research_events(study_id,event_type,feature_version)
-        values(v_study,'support_offer_shown','oulad-day28-logistic-v1');
+        values(v_study,'support_offer_shown',p_feature_version);
     end if;
   end if;
-end $$;
+  return v_show;
+end $;
 revoke all on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) from public,anon,authenticated;
 grant execute on function public.asikon_get_early_support_features(uuid),public.asikon_log_early_support_signal(uuid,double precision,text,boolean) to service_role;
 
