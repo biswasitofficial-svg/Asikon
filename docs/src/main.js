@@ -1660,7 +1660,7 @@ function handleFastNavigationAction(node) {
   }
   if (action === "more-open") {
     const target = node.dataset.route, tab = node.dataset.tab || "";
-    if (target === "settings") { settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return true; }
+    if (target === "settings") { menuReturnRoute = routeName(location.hash); settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return true; }
     settingsFocusTarget = "";
     if (target === "dashboard") dashboardTab = tab || "overview";
     if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
@@ -1676,7 +1676,7 @@ function handleFastNavigationAction(node) {
     else navigate(target);
     return true;
   }
-  if (action === "go") { navigate(node.dataset.route); return true; }
+  if (action === "go") { const target=node.dataset.route; if(target==="settings") menuReturnRoute=routeName(location.hash); navigate(target); return true; }
   if (action === "open-library-section") {
     const value = node.dataset.value;
     navigate("library");
@@ -1890,7 +1890,7 @@ root.addEventListener("click", (event) => {
     if (action === "more-open") {
       const target = node.dataset.route;
       const tab = node.dataset.tab || "";
-      if (target === "settings") { settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return; }
+      if (target === "settings") { menuReturnRoute = routeName(location.hash); settingsView = "home"; settingsQuery = ""; settingsFocusTarget = tab === "personal" ? "personal-preferences" : ""; navigate("settings"); return; }
       settingsFocusTarget = "";
       if (target === "dashboard") dashboardTab = tab || "overview";
       if (target === "learn") { learnTab = tab || "courses"; practiceResult = null; }
