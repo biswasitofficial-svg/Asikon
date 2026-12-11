@@ -1522,6 +1522,7 @@ async function changeUser(session) {
     catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
   }
   aiStatusUser = "";
+  researchEnabled = false;
   aiStatus = "checking";
   data = null;
   detailLimit = 200;
@@ -2278,6 +2279,7 @@ root.addEventListener("click", (event) => {
       data = null;
       messages = [];
       aiStatusUser = "";
+      researchEnabled = false;
       aiStatus = "checking";
       activeCheckin = null;
       revision++;
