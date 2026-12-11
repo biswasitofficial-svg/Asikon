@@ -4,6 +4,7 @@ import {complete} from "../docs/lib/llm.mjs";
 import {updateBkt,runningRate,predictConcepts,nextTopics} from "../docs/lib/concept-tracking.mjs";
 import {createVoiceLoop} from "../docs/lib/voice-loop.mjs";
 import worker from "../docs/worker.mjs";
+import {PGlite} from "../docs/node_modules/@electric-sql/pglite/dist/index.js";
 
 test("provider fallback moves from Gemini 429 to Groq once",async()=>{
  const original=globalThis.fetch;let gemini=0,groq=0;
@@ -39,4 +40,32 @@ test("research withdrawal SQL deletes reviews before participant logs",async()=>
  const fn=sql.slice(sql.indexOf("create or replace function public.asikon_withdraw_research()"));
  assert.ok(fn.indexOf("delete from public.asikon_teacher_reviews")<fn.indexOf("delete from public.asikon_research_logs"));
  assert.match(fn,/consented=false,withdrawn_at=now\(\)/);
+});
+
+test("Supabase migration enforces quotas and withdrawal deletes linked research rows",async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec("create schema auth; create role anon; create role authenticated; create role service_role; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;");
+  const {readFile}=await import("node:fs/promises");
+  const sql=await readFile(new URL("../supabase/migrations/20261212000100_asikon_ai_research.sql",import.meta.url),"utf8");
+  await db.exec(sql);
+  const student="00000000-0000-4000-8000-000000000011",teacher="00000000-0000-4000-8000-000000000012";
+  await db.exec("insert into auth.users(id) values('"+student+"'),('"+teacher+"');");
+  const usage=await db.query("select public.asikon_reserve_ai_usage($1,'chat',2,900,0) as result",[student]);
+  assert.equal(usage.rows[0].result.allowed,true);
+  await db.query("select public.asikon_reserve_ai_usage($1,'chat',2,900,0)",[student]);
+  const denied=await db.query("select public.asikon_reserve_ai_usage($1,'chat',2,900,0) as result",[student]);
+  assert.equal(denied.rows[0].result.allowed,false);
+  const consent=await db.query("insert into public.asikon_research_consent(user_id,consented) values($1,true) returning study_id",[student]);
+  const studyId=consent.rows[0].study_id;
+  await db.query("insert into public.asikon_research_logs(user_id,study_id,provider,model,prompt_version) values($1,$2,'gemini','model-x','v1')",[student,studyId]);
+  await db.query("insert into public.asikon_teacher_reviews(teacher_id,student_study_id,provider,model,prompt_version) values($1,$2,'groq','model-y','v1')",[teacher,studyId]);
+  await db.exec("select set_config('request.jwt.claim.sub','"+student+"',false); select public.asikon_withdraw_research();");
+  const [logs,reviews,flags]=await Promise.all([
+   db.query("select count(*)::int as n from public.asikon_research_logs where user_id=$1",[student]),
+   db.query("select count(*)::int as n from public.asikon_teacher_reviews where student_study_id=$1",[studyId]),
+   db.query("select consented from public.asikon_research_consent where user_id=$1",[student])
+  ]);
+  assert.equal(logs.rows[0].n,0);assert.equal(reviews.rows[0].n,0);assert.equal(flags.rows[0].consented,false);
+ } finally {await db.close();}
 });
