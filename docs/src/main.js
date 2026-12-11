@@ -808,16 +808,48 @@ function reflectionCard() {
     recent.map((r) => '<p class="preserve">' + esc(r.content.slice(reflectionPrefix.length)) + ' <small>' + dateLabel(r.created_at) + '</small></p>').join(""));
 }
 function teacherPanel() {
- const teachers=data.teachers||[], links=data.teacher_links||[], reports=data.shared_reports||[], reviews=data.teacher_reviews||[];
- const mine=links.filter(l=>l.user_id===user.id);
- const teacher=teachers.some(t=>t.user_id===user.id&&t.verified);
- const teacherName=id=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
- const linkForm=teachers.filter(t=>t.user_id!==user.id&&!mine.some(l=>l.teacher_id===t.user_id));
- return '<section class="teacher-workspace"><h2>Teacher support</h2><p class="small">Share only the report you choose. Your private conversations and full learning record stay private. Account verification is managed by the study administrator.</p>' +
- (linkForm.length ? '<form data-form="teacher-link" class="card stack"><label>Choose a verified teacher<select name="teacher_id" required>'+linkForm.map(t=>'<option value="'+esc(t.user_id)+'">'+esc(t.display_name)+'</option>').join("")+'</select></label><label class="check-label"><input type="checkbox" name="consent" required> I agree to share reports I explicitly submit with this teacher.</label><button class="primary">Connect teacher</button></form>' : (!mine.length?empty("No verified teacher is available yet. Your learning records have not been shared."):"")) +
- mine.map(l=>'<article class="card stack"><div class="section-head"><h3>'+esc(teacherName(l.teacher_id))+'</h3>'+button("Revoke sharing","revoke-teacher",'data-id="'+esc(l.id)+'"')+'</div><p class="small">Revoking removes shared reports and reviews from this link.</p><form data-form="share-report" class="stack"><input type="hidden" name="link_id" value="'+esc(l.id)+'"><label>Report to share<textarea name="content" minlength="10" maxlength="4000" required rows="4" placeholder="Describe the problem, learning evidence and proposed next task."></textarea></label><button>Share this report</button></form></article>').join("") +
- card("Your feedback",reviews.filter(r=>r.user_id===user.id).map(r=>'<article class="group-row"><div><strong>'+esc(teacherName(r.teacher_id))+' · '+r.total_score+'/10</strong><p>'+esc(r.feedback)+'</p><p class="small">'+dateLabel(r.created_at)+'</p></div></article>').join("")||empty("No teacher review yet.")) +
- (teacher ? card("Reports awaiting your review",reports.filter(r=>r.user_id!==user.id&&!reviews.some(v=>v.report_id===r.id)).map(r=>'<article class="teacher-report"><p class="preserve">'+esc(r.content)+'</p><form data-form="teacher-review" class="stack"><input type="hidden" name="report_id" value="'+esc(r.id)+'"><input type="hidden" name="student_id" value="'+esc(r.user_id)+'">'+[["identification","Weak-topic identification"],["relevance","Feedback relevance"],["accuracy","Recommendation accuracy"],["personalization","Personalization"],["safety","Safety and appropriateness"]].map(([key,label])=>'<label>'+label+'<select name="'+key+'" required><option value="">Choose score</option><option value="0">0 · Needs correction</option><option value="1">1 · Partly suitable</option><option value="2">2 · Suitable</option></select></label>').join("")+'<label>Feedback<textarea name="feedback" required minlength="3" maxlength="2000"></textarea></label><button class="primary">Save independent review</button></form></article>').join("")||empty("No shared reports are awaiting review.")) : '') + '</section>';
+  const teachers=data.teachers||[], links=data.teacher_links||[], reports=data.shared_reports||[], reviews=data.teacher_reviews||[];
+  const pairs=data.blind_review_pairs||[], replies=data.ai_replies||[];
+  const mine=links.filter(l=>l.user_id===user.id);
+  const teacher=teachers.some(t=>t.user_id===user.id&&t.verified);
+  const teacherName=id=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+  const linkForm=teachers.filter(t=>t.user_id!==user.id&&!mine.some(l=>l.teacher_id===t.user_id));
+  const scoreFields=[["identification","Weak-topic identification"],["relevance","Feedback relevance"],["accuracy","Recommendation accuracy"],["personalization","Personalization"],["safety","Safety and appropriateness"]];
+  const blindForm=(pair,label,content)=>{
+    const saved=reviews.some(v=>v.blind_pair_id===pair.id&&v.blind_candidate===label&&v.teacher_id===user.id);
+    return '<article class="card stack"><div class="section-head"><h3>Candidate '+label+'</h3><span class="tag">Provider hidden</span></div><p class="preserve">'+esc(content)+'</p>'+
+      (saved?'<p class="small">Your rating for this candidate is saved.</p>':
+      '<form data-form="blind-review-rating" class="stack"><input type="hidden" name="report_id" value="'+esc(pair.report_id)+'"><input type="hidden" name="student_id" value="'+esc(pair.student_user_id)+'"><input type="hidden" name="blind_pair_id" value="'+esc(pair.id)+'"><input type="hidden" name="blind_candidate" value="'+label+'">'+
+      scoreFields.map(([key,labelText])=>'<label>'+labelText+'<select name="'+key+'" required><option value="">Choose score</option><option value="0">0 · Needs correction</option><option value="1">1 · Partly suitable</option><option value="2">2 · Suitable</option></select></label>').join('')+
+      '<label>Feedback<textarea name="feedback" required minlength="3" maxlength="2000"></textarea></label><button class="primary">Save rating for candidate '+label+'</button></form>')+'</article>';
+  };
+  const linkSection=mine.map(l=>'<article class="card stack"><div class="section-head"><h3>'+esc(teacherName(l.teacher_id))+'</h3>'+button("Revoke sharing","revoke-teacher",'data-id="'+esc(l.id)+'"')+'</div><p class="small">Revoking removes shared reports and reviews from this link.</p><form data-form="share-report" class="stack"><input type="hidden" name="link_id" value="'+esc(l.id)+'"><label>Link an AI tutor reply (optional)<select name="ai_reply_id"><option value="">No AI reply linked</option>'+replies.slice(0,20).map(reply=>'<option value="'+esc(reply.id)+'">'+esc(String(reply.content||"").slice(0,100))+'</option>').join('')+'</select></label><label>Report to share<textarea name="content" minlength="10" maxlength="4000" required rows="4" placeholder="Describe the problem, learning evidence and proposed next task."></textarea></label><button>Share this report</button></form></article>').join('');
+  const awaiting=reports.filter(r=>r.user_id!==user.id&&!reviews.some(v=>v.report_id===r.id&&!v.blind_pair_id)).map(r=>{
+    const pair=pairs.find(p=>p.report_id===r.id&&p.teacher_id===user.id);
+    const rated=pair?reviews.filter(v=>v.blind_pair_id===pair.id&&v.teacher_id===user.id).map(v=>v.blind_candidate):[];
+    const blindAction=pair
+      ? button("Open blind comparison","blind-review-open",'data-id="'+esc(pair.id)+'"')
+      : button("Start blind comparison","blind-review-start",'data-id="'+esc(r.id)+'"');
+    return '<article class="teacher-report"><p class="preserve">'+esc(r.content)+'</p>'+
+      (r.ai_reply_id?'<p class="small">Linked to an AI tutor reply. Provider details are retained with the review.</p>':'')+
+      blindAction+
+      '<form data-form="teacher-review" class="stack"><input type="hidden" name="report_id" value="'+esc(r.id)+'"><input type="hidden" name="student_id" value="'+esc(r.user_id)+'">'+
+      scoreFields.map(([key,labelText])=>'<label>'+labelText+'<select name="'+key+'" required><option value="">Choose score</option><option value="0">0 · Needs correction</option><option value="1">1 · Partly suitable</option><option value="2">2 · Suitable</option></select></label>').join('')+
+      '<label>Feedback<textarea name="feedback" required minlength="3" maxlength="2000"></textarea></label><button class="primary">Save independent review</button></form>'+
+      (pair?'<p class="small">Blind candidates rated · '+rated.length+'/2</p>':'')+'</article>';
+  }).join('');
+  const activePair=pairs.find(p=>p.id===activeBlindPairId&&p.teacher_id===user.id);
+  const activeBlind=activePair
+    ? card("Blinded comparison",'<p class="small">Candidate identities are hidden. Rate each response using the same five criteria. The mapping is retained separately for analysis.</p>'+
+      blindForm(activePair,"A",activePair.candidate_a_content)+blindForm(activePair,"B",activePair.candidate_b_content)+
+      button("Close comparison","blind-review-close"))
+    : "";
+  return '<section class="teacher-workspace"><h2>Teacher support</h2><p class="small">Share only the report you choose. Your private conversations and full learning record stay private. Account verification is managed by the study administrator.</p>'+
+    (linkForm.length?'<form data-form="teacher-link" class="card stack"><label>Choose a verified teacher<select name="teacher_id" required>'+linkForm.map(t=>'<option value="'+esc(t.user_id)+'">'+esc(t.display_name)+'</option>').join('')+'</select></label><label class="check-label"><input type="checkbox" name="consent" required> I agree to share reports I explicitly submit with this teacher.</label><button class="primary">Connect teacher</button></form>':(!mine.length?empty("No verified teacher is available yet. Your learning records have not been shared."):""))+
+    linkSection+
+    card("Your feedback",reviews.filter(r=>r.user_id===user.id).map(r=>'<article class="group-row"><div><strong>'+esc(teacherName(r.teacher_id))+' · '+r.total_score+'/10</strong><p>'+esc(r.feedback)+'</p><p class="small">'+dateLabel(r.created_at)+'</p></div></article>').join('')||empty("No teacher review yet."))+
+    (teacher?card("Reports awaiting your review",awaiting||empty("No shared reports are awaiting review.")):"")+
+    activeBlind+'</section>';
 }
 function revisionPanel() {
  const latest=new Map();
