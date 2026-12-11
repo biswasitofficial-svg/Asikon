@@ -9,7 +9,7 @@ module.exports = async function handler(req,res) {
   if(req.method==="GET") return send(res,200,{configured:Boolean(configured),research_enabled:process.env.ASIKON_RESEARCH_ENABLED==="true"});
   const body=payload(req); requestId=body.request_id;
   if(body.voice_session_start===true) {
-   const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
+   const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60}});
    if(!voiceQuota?.allowed) return send(res,429,{error:"আজকের voice limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily voice allowance has been used."});
    return send(res,200,{voice_reserved:true,max_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60});
   }
