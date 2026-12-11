@@ -5,6 +5,7 @@ import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
 import { createVoiceLoop } from "../lib/voice-loop.mjs";
+import { updateBkt, runningRate } from "../lib/concept-tracking.mjs";
 import {
   connect,
   client,
@@ -2718,17 +2719,35 @@ root.addEventListener("submit", (event) => {
           : crypto.randomUUID();
       form.dataset.request = request;
       form.dataset.answer = values.answer;
+      const conceptId=String(q.concept_id||currentTopic()?.practice_key||currentTopic()?.id||"");
+      let conceptPrediction=null;
+      if(conceptId){
+        const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+        let mastery=.30,correctCount=0;
+        for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+        conceptPrediction=checked(await client.from("asikon_concept_predictions").insert({user_id:user.id,concept_id:conceptId,source_type:"practice",source_id:q.id,source_step:0,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)}).select("id").single());
+      }
       practiceResult = await rpc("submit_practice", {
         p_request: request,
         p_topic: currentTopic().id,
         p_question: q.id,
         p_answer: values.answer,
       });
+      if(conceptPrediction?.id){
+        const correct=practiceResult.correct===true||practiceResult.is_correct===true;
+        checked(await client.from("asikon_concept_predictions").update({correct,answered_at:new Date().toISOString()}).eq("id",conceptPrediction.id).eq("user_id",user.id));
+      }
       await reload();
       render();
       return;
     }
     if (kind === "checkin-answer") {
+      const conceptId=String(values.topic_id||activeCheckin.topic_id||"");
+      if(conceptId){
+        const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+        let mastery=.30,correctCount=0;for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+        checked(await client.from("asikon_concept_predictions").upsert({user_id:user.id,concept_id:conceptId,source_type:"checkin",source_id:activeCheckin.id,source_step:checkinStep,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)},{onConflict:"user_id,source_type,source_id,source_step"}));
+      }
       const responses = [...activeCheckin.responses];
       responses[checkinStep] = values.answer.trim();
       const result = await rpc("save_checkin", {
