@@ -45,6 +45,7 @@ test("AI quota, consent withdrawal, fixed BKT, running-rate predictions and blin
  const localDay=(await query("select (now() at time zone 'Asia/Dhaka')::date as d")).rows[0].d;
  await query("insert into public.asikon_ai_usage(user_id,day,voice_seconds) values($1,$2,900) on conflict(user_id,day) do update set voice_seconds=900",[student,localDay]);
  await assert.rejects(query("select public.asikon_start_browser_voice($1,900)",[student]),/AI_VOICE_DAILY_LIMIT/);
+ await asUser(student);
  await assert.rejects(query("select public.asikon_set_study_consent($1,'asikon-study-v1')",[student]),/permission denied/);
 
  await asUser(student);
