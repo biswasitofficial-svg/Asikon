@@ -38,7 +38,7 @@ test('cancel during microphone permission stops late microphone stream',async()=
 const voiceRequest=async(path,body,method)=>{
  if(method==='GET')return {configured:true};
  if(method==='PATCH')return {saved:true};
- return {session_id:'22222222-2222-4222-8222-222222222222',sdp:'v=0\\r\\nanswer',ends_at:new Date(900000).toISOString()};
+ return {session_id:'22222222-2222-4222-8222-222222222222',sdp:'v=0\r\nanswer',ends_at:new Date(900000).toISOString()};
 };
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
