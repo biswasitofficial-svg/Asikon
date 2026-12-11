@@ -75,7 +75,7 @@ let learnTab = "courses",
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
-let freeVoiceLoop = null, freeVoiceStream = null, freeVoiceAudioContext = null, freeVoiceFrame = 0, freeVoiceTimer = null, freeVoiceMaxSeconds = 900, freeVoiceLastMinute = 0;
+let freeVoiceLoop = null, freeVoiceStream = null, freeVoiceAudioContext = null, freeVoiceFrame = 0, freeVoiceTimer = null, freeVoiceMaxSeconds = 900;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -622,7 +622,7 @@ async function startFreeVoice() {
  try {
   const reservation=await server("ai-chat",{voice_session_start:true});
   if(!reservation?.voice_reserved) throw new Error("Daily voice quota unavailable");
-  freeVoiceMaxSeconds=Number(reservation.max_seconds)||900;freeVoiceLastMinute=0;
+  freeVoiceMaxSeconds=Number(reservation.max_seconds)||900;
   freeVoiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
   const AC=window.AudioContext||window.webkitAudioContext;
   if(AC){freeVoiceAudioContext=new AC();const analyser=freeVoiceAudioContext.createAnalyser();analyser.fftSize=256;freeVoiceAudioContext.createMediaStreamSource(freeVoiceStream).connect(analyser);const samples=new Uint8Array(analyser.frequencyBinCount);const animate=()=>{if(!freeVoiceAudioContext)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const x of samples){const d=(x-128)/128;sum+=d*d;}const orb=document.querySelector(".free-voice-orb");if(orb)orb.style.transform="scale("+(1+Math.min(.22,Math.sqrt(sum/samples.length)*1.5))+")";freeVoiceFrame=requestAnimationFrame(animate);};animate();}
@@ -630,7 +630,7 @@ async function startFreeVoice() {
   const speak=text=>new Promise(resolve=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.onend=resolve;u.onerror=resolve;window.speechSynthesis.speak(u);});
   const send=async text=>{if(!selectedSession){const s=await insert("conversation_sessions",{user_id:user.id,mode:"tutor",topic_id:currentTopic()?.id||null,title:text.slice(0,80)});selectedSession=s.id;}const r=await server("ai-chat",{session_id:selectedSession,request_id:crypto.randomUUID(),content:text,voice_mode:true});return (r.reply||"দুঃখিত, উত্তর পাওয়া যায়নি।")+(r.support_offer?" Want a 10-minute revision?":"");};
   freeVoiceLoop=createVoiceLoop({recognitionFactory:()=>new Engine(),speak,send,language:lang,onCaption:(text,role)=>{const el=document.getElementById("free-voice-caption");if(el)el.textContent=(role==="user"?"You: ":"Asikon: ")+text;},onState:state=>{const el=document.getElementById("free-voice-state");if(el)el.textContent=state==="listening"?"Listening":state==="speaking"?"Asikon is speaking":state==="muted"?"Microphone muted":state==="ended"?"Call ended":"Connecting";}});
-  freeVoiceLoop.start();freeVoiceTimer=setInterval(async()=>{const seconds=freeVoiceLoop?.state.seconds||0;const el=document.getElementById("free-voice-timer");if(el&&freeVoiceLoop)el.textContent=formatCallDuration(seconds);if(freeVoiceLoop&&seconds>=freeVoiceMaxSeconds){await stopFreeVoice();render();notify("Your daily voice allowance has ended.");return;}const minute=Math.floor(seconds/60);if(freeVoiceLoop&&minute>freeVoiceLastMinute&&minute>0){freeVoiceLastMinute=minute;try{await server("ai-chat",{voice_usage_tick:true});}catch{await stopFreeVoice();render();notify("Your daily voice allowance has ended.");}}},1000);
+  freeVoiceLoop.start();freeVoiceTimer=setInterval(()=>{const seconds=freeVoiceLoop?.state.seconds||0;const el=document.getElementById("free-voice-timer");if(el&&freeVoiceLoop)el.textContent=formatCallDuration(seconds);if(freeVoiceLoop&&seconds>=freeVoiceMaxSeconds){stopFreeVoice().then(()=>{render();notify("Your daily voice allowance has ended.");});}},1000);
  } catch(error){await stopFreeVoice();render();notify("Microphone permission is needed for voice mode. Continue with text chat.");}
 }
 function chat() {
