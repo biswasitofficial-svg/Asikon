@@ -612,7 +612,7 @@ function checkinHistory() {
 }
 async function stopFreeVoice() {
  if(freeVoiceLoop) freeVoiceLoop.end(); freeVoiceLoop=null; clearInterval(freeVoiceTimer); freeVoiceTimer=null;
- cancelAnimationFrame(freeVoiceFrame); window.speechSynthesis?.cancel();
+ window.cancelAnimationFrame?.(freeVoiceFrame); window.speechSynthesis?.cancel();
  if(freeVoiceStream) freeVoiceStream.getTracks().forEach(t=>{t.stop();t.enabled=false;}); freeVoiceStream=null;
  if(freeVoiceAudioContext) await freeVoiceAudioContext.close().catch(()=>{}); freeVoiceAudioContext=null; chatMode="tutor";
 }
@@ -2232,10 +2232,13 @@ root.addEventListener("click", (event) => {
     }
     if (action === "begin-checkin") {
       const day = localDate(data.profile.timezone);
-      const predictionRows=checked(await client.from("asikon_concept_predictions").select("concept_id,predicted_bkt,predicted_running_rate,predicted_at").not("correct","is",null).order("predicted_at",{ascending:false}).limit(100));
-      const latest=new Map();for(const row of predictionRows||[])if(!latest.has(row.concept_id))latest.set(row.concept_id,Math.min(row.predicted_bkt,row.predicted_running_rate));
-      const weakest=[...latest.entries()].sort((a,b)=>a[1]-b[1])[0]?.[0];
-      const recommendedTopic=data.topics.find(topic=>topic.id===weakest||topic.practice_key===weakest)||currentTopic();
+      let recommendedTopic=currentTopic();
+      try {
+        const predictionRows=checked(await client.from("asikon_concept_predictions").select("concept_id,predicted_bkt,predicted_running_rate,predicted_at").not("correct","is",null).order("predicted_at",{ascending:false}).limit(100));
+        const latest=new Map();for(const row of predictionRows||[])if(!latest.has(row.concept_id))latest.set(row.concept_id,Math.min(row.predicted_bkt,row.predicted_running_rate));
+        const weakest=[...latest.entries()].sort((a,b)=>a[1]-b[1])[0]?.[0];
+        recommendedTopic=data.topics.find(topic=>topic.id===weakest||topic.practice_key===weakest)||recommendedTopic;
+      } catch { /* Keep the normal topic when the optional concept migration is not installed. */ }
       activeCheckin = data.checkins.find((c) => c.status === "draft") ||
         data.checkins.find((c) => c.local_date === day) || {
           id: crypto.randomUUID(),
@@ -2731,10 +2734,12 @@ root.addEventListener("submit", (event) => {
       const conceptId=String(q.concept_id||currentTopic()?.practice_key||currentTopic()?.id||"");
       let conceptPrediction=null;
       if(conceptId){
-        const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
-        let mastery=.30,correctCount=0;
-        for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
-        conceptPrediction=checked(await client.from("asikon_concept_predictions").insert({user_id:user.id,concept_id:conceptId,source_type:"practice",source_id:q.id,source_step:0,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)}).select("id").single());
+        try {
+          const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+          let mastery=.30,correctCount=0;
+          for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+          conceptPrediction=checked(await client.from("asikon_concept_predictions").insert({user_id:user.id,concept_id:conceptId,source_type:"practice",source_id:q.id,source_step:0,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)}).select("id").single());
+        } catch { conceptPrediction=null; }
       }
       practiceResult = await rpc("submit_practice", {
         p_request: request,
@@ -2753,9 +2758,11 @@ root.addEventListener("submit", (event) => {
     if (kind === "checkin-answer") {
       const conceptId=String(values.topic_id||activeCheckin.topic_id||"");
       if(conceptId){
-        const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
-        let mastery=.30,correctCount=0;for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
-        checked(await client.from("asikon_concept_predictions").upsert({user_id:user.id,concept_id:conceptId,source_type:"checkin",source_id:activeCheckin.id,source_step:checkinStep,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)},{onConflict:"user_id,source_type,source_id,source_step"}));
+        try {
+          const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+          let mastery=.30,correctCount=0;for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+          checked(await client.from("asikon_concept_predictions").upsert({user_id:user.id,concept_id:conceptId,source_type:"checkin",source_id:activeCheckin.id,source_step:checkinStep,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)},{onConflict:"user_id,source_type,source_id,source_step"}));
+        } catch { /* Check-in must remain available if optional research storage is unavailable. */ }
       }
       const responses = [...activeCheckin.responses];
       responses[checkinStep] = values.answer.trim();
