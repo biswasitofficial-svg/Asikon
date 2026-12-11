@@ -129,3 +129,17 @@ assert.match(css,/grid-template-columns:44px 28px minmax\(0,1fr\) 44px 44px/);
 assert.match(css,/background:#3b82f6!important/);
 assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
 assert.match(css,/bottom:calc\(82px \+ env\(safe-area-inset-bottom\)\)!important/);
+
+
+assert.match(app,/touch\.clientX <= 24/,'The Chat drawer should open from a deliberate left-edge swipe.');
+assert.match(app,/start\.fromEdge && dx > 76 && routeName\(location\.hash\) === "chat"/);
+assert.match(app,/Math\.abs\(dx\) < Math\.abs\(dy\) \* 1\.25/,'Vertical scrolling must not trigger the drawer.');
+assert.match(app,/interactive = event\.target\?\.closest/,'Typing and composer gestures must not trigger the drawer.');
+assert.match(app,/start\.inDrawer && dx < -76/,'A left swipe inside the drawer should close it.');
+assert.match(css,/\.chat-history-list[\s\S]*overflow-y:auto/);
+assert.match(css,/\.chat-drawer-footer[\s\S]*flex:none/);
+assert.match(app,/window\.visualViewport\?\.addEventListener\("scroll", syncChatKeyboard\)/);
+assert.match(app,/Math\.min\(Math\.max\(measuredHeight, 48\), 112\)/,'The Chat textarea should grow up to its maximum height.');
+assert.match(css,/grid-template-columns:44px 28px minmax\(0,1fr\) 44px 44px/,'Chat composer buttons must remain thumb-sized on narrow phones.');
+assert.match(app,/aria-current/,'The active primary destination should be exposed to the UI.');
+assert.match(app,/settingsFocusTarget = tab === "personal" \? "personal-preferences" : ""/,'The About your profile shortcut should open the existing personal-details section.');

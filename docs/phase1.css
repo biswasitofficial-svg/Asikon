@@ -7372,3 +7372,65 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   #app-root .bottom-chat-composer,
   #app-root .bottom-chat-composer * { transition:none!important; }
 }
+
+
+/* Targeted mobile QA fixes — preserve the existing Asikon visual system. */
+@media (max-width:760px) {
+  #app-root .bottom-chat-composer .chat-composer-icon {
+    flex:0 0 44px !important;
+    width:44px !important;
+    min-width:44px !important;
+    height:44px !important;
+    min-height:44px !important;
+  }
+  #app-root .chat-composer-toolbar {
+    grid-template-columns:44px 28px minmax(0,1fr) 44px 44px !important;
+    gap:3px !important;
+  }
+}
+@media (max-width:370px) {
+  #app-root .chat-composer-toolbar {
+    grid-template-columns:44px 28px minmax(0,1fr) 44px 44px !important;
+    gap:2px !important;
+  }
+  #app-root .chat-composer-model { font-size:.72rem !important; }
+}
+#app-root .app-menu-dialog .chat-drawer-close {
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  min-height:44px !important;
+}
+#app-root .app-menu-dialog .chat-history-list {
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+  -webkit-overflow-scrolling:touch;
+}
+#app-root .app-menu-dialog .chat-drawer-footer { flex:none !important; }
+#app-root .call-resume-audio {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:max-content !important;
+  max-width:100% !important;
+  min-width:144px !important;
+  min-height:44px !important;
+  margin:12px auto 0 !important;
+  padding:0 18px !important;
+  border:1px solid #555 !important;
+  border-radius:999px !important;
+  color:#fff !important;
+  background:#303030 !important;
+  font:inherit !important;
+  font-size:.9rem !important;
+  font-weight:650 !important;
+  cursor:pointer !important;
+}
+#app-root .call-resume-audio[hidden] { display:none !important; }
+@media (max-width:380px) {
+  #app-root .profile-learning-rings { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+  #app-root .profile-learning-rings .profile-ring-item { min-width:0 !important; line-height:1.35 !important; }
+  #app-root .profile-learning-rings .profile-ring-item small { max-width:20ch !important; font-size:.76rem !important; overflow-wrap:anywhere !important; }
+}
