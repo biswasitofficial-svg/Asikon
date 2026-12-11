@@ -228,6 +228,7 @@ export class FreeVoiceCall {
       this.setState("listening", "Microphone muted.");
     } else {
       this.setState("listening", "Microphone on. Listening…");
+      this.createRecognition();
       this.startRecognition();
     }
     return this.muted;
@@ -245,9 +246,10 @@ export class FreeVoiceCall {
 
   async cleanup(notifyServer) {
     this.stopped = true;
-    for (const handle of [this.timerHandle, this.heartbeatHandle, this.restartHandle]) {
+    for (const handle of [this.timerHandle, this.heartbeatHandle]) {
       if (handle) this.clearIntervalFn(handle);
     }
+    if (this.restartHandle) this.clearTimeoutFn(this.restartHandle);
     this.timerHandle = this.heartbeatHandle = this.restartHandle = null;
     if (this.frameHandle && this.cancelFrame) this.cancelFrame(this.frameHandle);
     this.frameHandle = null;
