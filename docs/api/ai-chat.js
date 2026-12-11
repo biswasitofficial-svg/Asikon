@@ -8,6 +8,11 @@ module.exports = async function handler(req,res) {
   const configured=providers.some(name=>({gemini:process.env.GEMINI_API_KEY&&process.env.GEMINI_MODEL,groq:process.env.GROQ_API_KEY&&process.env.GROQ_MODEL,"workers-ai":false,openai:process.env.OPENAI_API_KEY})[name]);
   if(req.method==="GET") return send(res,200,{configured:Boolean(configured)});
   const body=payload(req); requestId=body.request_id;
+  if(body.voice_session_start===true) {
+   const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{token,method:"POST",body:{p_kind:"voice",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60}});
+   if(!voiceQuota?.allowed) return send(res,429,{error:"আজকের voice limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily voice allowance has been used."});
+   return send(res,200,{voice_reserved:true,max_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60});
+  }
   if(!UUID.test(requestId||"")||!UUID.test(body.session_id||"")||typeof body.content!=="string"||!body.content.trim()||body.content.length>1500)
     return send(res,400,{error:"Send a study question of up to 1500 characters."});
   const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",{token,method:"POST",body:{p_kind:"chat",p_chat_limit:Number(process.env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(process.env.AI_DAILY_VOICE_MINUTES||15)*60}});
