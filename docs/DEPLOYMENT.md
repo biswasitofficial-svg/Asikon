@@ -35,8 +35,8 @@ The public Supabase connection values, provider order, default quotas and defaul
 | `LLM_PROVIDERS` | `wrangler.jsonc` → `vars` | Ordered free-provider fallback: `gemini,groq,workers-ai` |
 | `AI_DAILY_CHAT_LIMIT` | `wrangler.jsonc` → `vars` | Daily per-user chat limit; default 40 |
 | `AI_DAILY_VOICE_MINUTES` | `wrangler.jsonc` → `vars` | Daily browser voice reservation in minutes; default 15 |
-| `GEMINI_MODEL` | Worker Variable | Operator-selected Gemini model ID; required with `GEMINI_API_KEY` |
-| `GROQ_MODEL` | Worker Variable | Operator-selected Groq model ID; required with `GROQ_API_KEY` |
+| `GEMINI_MODEL` | `wrangler.jsonc` → `vars` | Operator-selected Gemini model ID; required with `GEMINI_API_KEY` |
+| `GROQ_MODEL` | `wrangler.jsonc` → `vars` | Operator-selected Groq model ID; required with `GROQ_API_KEY` |
 | `WORKERS_AI_MODEL` | `wrangler.jsonc` → `vars` | Free multilingual tutor model `@cf/zai-org/glm-4.7-flash`; change only to another currently available text-generation model |
 | `GEMINI_API_KEY` | Worker Secret | Gemini provider credential |
 | `GROQ_API_KEY` | Worker Secret | Groq provider credential |
@@ -48,7 +48,7 @@ The Supabase URL and publishable key are public client configuration values, not
 
 The Worker reports AI chat as ready only when both a provider/model and `SUPABASE_SERVICE_ROLE_KEY` are present, because the quota RPC must run before every chat request. If the secret is absent, the Chat page intentionally shows the disconnected state rather than accepting requests that will fail at quota reservation.
 
-Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**, or set them interactively with `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`, `npx wrangler secret put GEMINI_API_KEY`, and `npx wrangler secret put GROQ_API_KEY` from `docs/`. Add the selected `GEMINI_MODEL`, `GROQ_MODEL`, and/or `WORKERS_AI_MODEL` identifiers as Worker **Variables** in the same environment. The default Cloudflare model is `@cf/zai-org/glm-4.7-flash`, a multilingual text-generation model documented as available on Workers Free. It uses the existing `AI` binding and does not require a separate provider API key. Gemini and Groq model IDs remain operator-selected variables when those optional providers are enabled. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**, or set them interactively with `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`, `npx wrangler secret put GEMINI_API_KEY`, and `npx wrangler secret put GROQ_API_KEY` from `docs/`. The selected `GEMINI_MODEL`, `GROQ_MODEL`, and `WORKERS_AI_MODEL` identifiers are kept in `wrangler.jsonc` → `vars` so Dashboard and Wrangler deployments stay in sync. The default Cloudflare model is `@cf/zai-org/glm-4.7-flash`, a multilingual text-generation model documented as available on Workers Free. It uses the existing `AI` binding and does not require a separate provider API key. Gemini and Groq model IDs remain operator-selected variables when those optional providers are enabled. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
 
 ## API behavior
 
