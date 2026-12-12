@@ -1141,7 +1141,7 @@ function settingsDetailGroup(heading, rows) {
 }
 function settingsAccountDetails() {
   const p = data.profile;
-  const initials = p.name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
+  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   return '<section class="settings-account-detail-card"><span class="settings-account-avatar">' + esc(initials) + '</span><div><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></div><span class="settings-account-badge">Signed in</span></section>' +
     settingsDetailGroup("Profile & learning record", [
       settingsRow("Profile overview", "Your personal profile and learning summary", "user-circle", "route:profile:overview"),
@@ -1201,7 +1201,7 @@ function settings() {
         settingsRow("About Asikon", "App information and privacy summary", "info", "about")
       ]) + '</section>';
   }
-  const initials = p.name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
+  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   return '<section class="page settings-page settings-index-page">' +
     '<header class="settings-topbar">' +
       button(chatIcon("back"), "close-settings", 'aria-label="Close Settings"', "settings-round-button") +
