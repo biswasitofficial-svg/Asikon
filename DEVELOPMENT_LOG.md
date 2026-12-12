@@ -1,3 +1,8 @@
+## 2026-12-12 22:48:39 UTC / 2026-12-13 04:48:39 Asia/Dhaka — Correct landing-page visual regression checks
+
+- Updated regression selectors for the bilingual hero tagline and the final CTA panel after adding explicit layout classes. Refined the evidence grid so its wrapper remains transparent while each evidence item renders as a separate elevated card in both themes.
+- The first CI run passed the production build, output verification, startup smoke tests, Worker runtime checks, database/account-isolation tests and student UI tests; the navigation step failed only on the two stale selectors. A fresh CI run is required to verify the corrections.
+
 ## 2026-12-12 22:43:45 UTC / 2026-12-13 04:43:45 Asia/Dhaka — Responsive landing-page visual refinement
 
 - Reworked the English and Bangla hero markup into copy, phone-preview and action groups. At 900px and above the hero becomes a two-column composition; narrower screens retain the centered stack and existing three-line thesis-title treatment. The primary web-app action now has a clear blue-gradient button treatment.
