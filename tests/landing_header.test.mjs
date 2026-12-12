@@ -53,3 +53,18 @@ test("landing header stays visible at the top of the page", () => {
   component.onScroll({ target: { scrollTop: 0 } });
   assert.equal(component.state.headerHidden, false);
 });
+
+test("English and Bangla hero thesis titles use three mobile lines without truncating the text", () => {
+  assert.match(page, /class="rv hero-title"[^>]*>Academic risk prediction<br class="mobile-title-break">and personalised feedback through<br class="mobile-title-break">conversational knowledge tracing<\/h1>/);
+  assert.match(page, /class="rv hero-title"[^>]*>কথোপকথনভিত্তিক নলেজ ট্রেসিংয়ের<br class="mobile-title-break">মাধ্যমে একাডেমিক ঝুঁকি পূর্বাভাস<br class="mobile-title-break">ও ব্যক্তিগত ফিডব্যাক<\/h1>/);
+  assert.equal((page.match(/class="mobile-title-break"/g) || []).length, 4);
+  assert.match(page, /\.mobile-title-break\{display:none\}/);
+  assert.match(page, /@media\(max-width:600px\)\{\.hero-title\{font-size:clamp\(17px,5\.2vw,21px\)!important/);
+  assert.match(page, /\.mobile-title-break\{display:inline\}/);
+});
+
+test("hero intro copy is left-aligned and does not force hyphenated word breaks", () => {
+  assert.equal((page.match(/class="rv hero-intro"/g) || []).length, 2);
+  assert.match(page, /\.hero-intro\{text-align:left;text-align-last:left;hyphens:none;overflow-wrap:normal\}/);
+  assert.doesNotMatch(page, /text-align: justify; text-align-last: center; hyphens: (?:auto|manual); position: relative; font-size: 17px; color: var\(--ink2\)/);
+});
