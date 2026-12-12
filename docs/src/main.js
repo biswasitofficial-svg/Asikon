@@ -1,4 +1,3 @@
-import { appIcon } from "./app-icons.js";
 import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
@@ -129,7 +128,7 @@ let activeCheckin = null,
   reminderTimer;
 const icons = {
   home: "house",
-  learn: "graduation-cap",
+  learn: "notebook",
   chat: "chat-centered-text",
   dashboard: "chart-bar",
   more: "squares-four",
@@ -146,9 +145,74 @@ const title = {
   search: "Search",
   settings: "Settings",
 };
-const icon = name => appIcon(name, "icon icon-svg");
-const chatIcon = name => appIcon(chatNames[name] || name, "chat-svg-icon");
-const chatNames = {menu:"list", search:"magnifying-glass", settings:"gear-six", back:"arrow-left", more:"dots-three-vertical", expand:"corners-out", speaker:"speaker-high", end:"phone-disconnect", mute:"microphone-slash"};
+const iconShapes = {
+  // Additional glyphs from Lucide 0.468.0 (assets/lucide-LICENSE.txt).
+  "pencil-line": '<path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /><path d="m15 5 3 3" />',
+  "note-pencil": '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />',
+  "graduation-cap": '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />',
+  "calendar-check": '<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="m9 16 2 2 4-4" />',
+  "calendar-days": '<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" />',
+  "microphone": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />',
+  "timer": '<line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" />',
+  "list-checks": '<path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><path d="M13 6h8" /><path d="M13 12h8" /><path d="M13 18h8" />',
+  "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />',
+  "squares-four": '<rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />',
+  "flask": '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /><path d="M6.453 15h11.094" /><path d="M8.5 2h7" />',
+  "clock-counter-clockwise": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />',
+  "info": '<circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />',
+  "download-simple": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />',
+  "lifebuoy": '<circle cx="12" cy="12" r="10" /><path d="m4.93 4.93 4.24 4.24" /><path d="m14.83 9.17 4.24-4.24" /><path d="m14.83 14.83 4.24 4.24" /><path d="m9.17 14.83-4.24 4.24" /><circle cx="12" cy="12" r="4" />',
+  "sign-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" />',
+  "gear-six": '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />',
+  "bell": '<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />',
+  "search": '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />',
+  "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" />',
+  "book-open": '<path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />',
+  "play-circle": '<circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" />',
+  "alarm": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M5 3 3 5m16-2 2 2M12 2v2"/>',
+  "arrow-counter-clockwise": '<path d="M3 11a9 9 0 1 1 2.6 6.4M3 4v7h7"/>',
+  "caret-down": '<path d="m6 9 6 6 6-6"/>',
+  "chart-bar": '<path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/>',
+  "chart-line": '<path d="M3 19V5m0 14h18M5 15l4-4 3 2 6-7 2 2"/>',
+  "chat-centered-text": '<path d="M20 11.5a8 8 0 0 1-8 8 8.8 8.8 0 0 1-3.1-.6L4 20l1.2-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/>',
+  "chats-circle": '<path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.1-.6L4 21l1.4-4.1A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
+  "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/>',
+  "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/>',
+  "file-text": '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  "house": '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  "list": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  "notebook": '<path d="M6 3h13v18H6zM3 7h3m-3 5h3m-3 5h3M10 8h5m-5 4h5"/>',
+  "paper-plane-tilt": '<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>',
+  "pencil-simple": '<path d="m4 16.5 11.8-11.8a2.1 2.1 0 0 1 3 3L7 19.5 3 21zM14 6l4 4"/>',
+  "phone": '<path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/>',
+  "play": '<path d="m8 5 12 7-12 7z"/>',
+  "user-circle": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/>',
+  "sparkles": '<path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'
+};
+const icon = (name) => {
+  const key = String(name || "sparkles").toLowerCase();
+  const paths = iconShapes[key] || iconShapes.sparkles;
+  return '<svg class="icon icon-svg i-' + key.replace(/[^a-z0-9-]/g, '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+};
+const chatIcon = (name) => {
+  const shapes = {
+    menu: '<path d="M4 7h16M4 12h12M4 17h16"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    microphone: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    settings: iconShapes["gear-six"],
+    expand: '<path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7"/>',
+    speaker: '<path d="M4 10v4h3l5 4V6l-5 4H4Z"/><path d="M16 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12"/>',
+    end: '<path d="M3 15.5c4.8-4.2 13.2-4.2 18 0l-1.6 4.1-5-1.2-.4-3.2a9.8 9.8 0 0 0-4 0l-.4 3.2-5 1.2L3 15.5Z"/>',
+    mute: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8M4 4l16 16"/>',
+    phone: '<path d="M7 3h3l2 5-2 2a15 15 0 0 0 4 4l2-2 5 2v3a2 2 0 0 1-2 2C10 19 5 14 5 5a2 2 0 0 1 2-2Z"/>',
+    more: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
+    back: '<path d="M19 12H5m7 7-7-7 7-7"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  };
+  return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
+};
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
 // Detect a mobile software keyboard without hiding navigation for desktop typing.
 let chatViewportBaseline = window.innerHeight;
@@ -177,7 +241,21 @@ const formatCallDuration = (seconds) => {
   const value=Math.max(0,Math.floor(Number(seconds)||0));
   return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
 };
-const navIcon = (route) => appIcon(icons[route], "navigation-glyph");
+const navIcon = (route) => {
+  if (route === "home") {
+    return '<span class="home-svg-icons" aria-hidden="true"><span class="home-svg-icon home-svg-outline"></span><span class="home-svg-icon home-svg-filled"></span></span>';
+  }
+  if (route === "learn") {
+    return '<span class="learning-medal-icons" aria-hidden="true"><span class="learning-medal-icon learning-medal-outline"></span><span class="learning-medal-icon learning-medal-filled"></span></span>';
+  }
+  const shapes = {
+    chat: '<path class="icon-fill" d="M20.45 11.45a8.45 8.45 0 0 1-8.45 8.45c-1.1 0-2.15-.2-3.1-.58L4 20.5l1.35-4.05A8.45 8.45 0 1 1 20.45 11.45Z"/><circle class="icon-dot" cx="8.5" cy="11.5" r=".85"/><circle class="icon-dot" cx="12" cy="11.5" r=".85"/><circle class="icon-dot" cx="15.5" cy="11.5" r=".85"/>',
+    dashboard: '<rect class="icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    more: '<circle class="icon-fill" cx="7" cy="7" r="3.6"/><circle class="icon-fill" cx="17" cy="7" r="3.6"/><circle class="icon-fill" cx="7" cy="17" r="3.6"/><circle class="icon-fill" cx="17" cy="17" r="3.6"/>',
+    profile: '<circle class="icon-fill" cx="12" cy="8" r="3.6"/><path class="icon-fill" d="M4 20.5c.45-3.8 3.35-6 8-6s7.55 2.2 8 6z"/>',
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (shapes[route] || shapes.home) + '</svg>';
+};
 const button = (label, action, extra = "", kind = "quiet") =>
   `<button type="button" class="${kind}" data-action="${action}" ${extra}>${label}</button>`;
 const field = (label, name, value = "", type = "text", extra = "") =>
@@ -304,7 +382,7 @@ function shell(content, ready = true) {
     '</div>' +
     '<div class="chat-composer-toolbar">' +
       '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-      '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information.">' + icon("warning") + '</span>' +
+      '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span>' +
       '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>Asikon AI</span></span>' +
       '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
       '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
@@ -314,7 +392,7 @@ function shell(content, ready = true) {
   const navigation = user && data?.profile && !hideNavigation ? mainNavigation : "";
   const chatComposerSlot = user && data?.profile && isAiChat ? chatComposer : "";
   const profileButton = user && data?.profile && route !== "profile"
-    ? button(icon("user-circle"), "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
+    ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
     : "";
   const libraryButton = user && data?.profile && route === "learn"
     ? button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-icon")
@@ -403,8 +481,8 @@ function home() {
     '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
     '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
     '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
-    '<section class="card home-checkin"><p class="eyebrow">' + icon("bell") + 'Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
-    '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2>' + icon("thumbs-up") + 'Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p><p class="small">Reviewed ' + dateLabel(feedback.created_at) + ' · ' + feedback.total_score + '/10</p>' : '<p class="small">No teacher review yet. Choose a verified teacher and share a report when you’re ready.</p>') + '</section>' +
+    '<section class="card home-checkin"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
+    '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p><p class="small">Reviewed ' + dateLabel(feedback.created_at) + ' · ' + feedback.total_score + '/10</p>' : '<p class="small">No teacher review yet. Choose a verified teacher and share a report when you’re ready.</p>') + '</section>' +
     '<section class="card"><div class="section-head"><h2>Upcoming</h2>' + button("Open planning","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(t=>'<div class="home-upcoming"><div><strong>'+esc(t.title)+'</strong><p class="small">'+esc(t.due_date)+' · '+t.minutes+' min</p></div>'+icon("alarm")+'</div>').join("") : '<p class="small">No upcoming tasks. Your next planned session will appear here.</p>') + '</section>' +
     (visibleUpdates.length ? '<section class="home-updates" aria-label="Asikon updates"><p class="eyebrow">What’s new in Asikon</p>' + visibleUpdates.slice(0,2).map(n=>'<article class="card home-update"><div><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p></div>'+button("Dismiss","dismiss-update",'data-id="'+esc(n.id)+'" aria-label="Dismiss '+esc(n.title)+'"')+'</article>').join("")+'</section>' : '') + '</section>';
 }
@@ -566,7 +644,7 @@ function chat() {
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
     '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
-    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile">' + icon("user-circle") + '</a>') +
+    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
     pilotDialog() +
     content +
@@ -790,13 +868,13 @@ function more() {
         moreTile("Voice check-in", "Talk through your study session", "microphone", "chat", "tutor", true),
         moreTile("Focus timer", "Use the 25-minute focus session", "timer", "dashboard", "planning"),
         moreTile("Personal tasks", "Create and manage your own study tasks", "list-checks", "dashboard", "planning"),
-        moreTile("Study reflections", "Record what you learned and what was difficult", "journal", "dashboard", "planning")
+        moreTile("Study reflections", "Record what you learned and what was difficult", "notebook", "dashboard", "planning")
       ]);
   } else if (moreTab === "insights") {
     content =
       moreSection("Your learning insights", "See your plan, activity and recorded practice evidence.", [
         moreTile("Dashboard overview", "A snapshot of your learning activity", "squares-four", "dashboard", "overview"),
-        moreTile("Study planning", "Tasks, focus time and reflections", "calendar-check", "dashboard", "planning"),
+        moreTile("Study planning", "Tasks, focus time and reflections", "calendar-days", "dashboard", "planning"),
         moreTile("Progress & knowledge map", "Review practice evidence and weekly activity", "chart-line", "dashboard", "progress"),
         moreTile("Teacher support", "Share selected reports and receive feedback", "users", "dashboard", "teacher")
       ]) +
@@ -821,7 +899,7 @@ function more() {
     content =
       moreSection("Quick access", "Pick up where you want to continue.", [
         moreTile("Dashboard", "Your learning overview and next steps", "chart-bar", "dashboard", "overview"),
-        moreTile("Study plan", "Tasks, focus timer and reflections", "calendar-dots", "dashboard", "planning"),
+        moreTile("Study plan", "Tasks, focus timer and reflections", "calendar-days", "dashboard", "planning"),
         moreTile("AI tutor", "Ask a question or explore a topic", "chat-centered-text", "chat", "tutor"),
         moreTile("Learning", "Courses, practice, notes and revision", "notebook", "learn", "courses")
       ]) +
@@ -1026,7 +1104,7 @@ function securitySettings() {
     ? '<div class="security-setup-card"><p class="eyebrow">CONFIRM REMOVAL</p><h3>Verify your authenticator</h3><p class="small">Enter a current code from ' + esc(removal.name || "your authenticator") + ' to remove it from this account.</p><form class="stack" data-form="mfa-remove">' + field("6-digit authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="danger">Verify and remove</button>' + button("Cancel", "security-cancel-removal", "", "quiet") + '</form></div>'
     : "";
   return '<section class="page settings-page settings-security-page">' +
-    '<header class="settings-topbar">' + button(chatIcon("back"), "settings-back", 'aria-label="Back to settings"', "settings-round-button") + '<h1>Account security</h1>' + button(icon("arrow-clockwise"), "security-refresh", 'aria-label="Refresh security status"', "settings-round-button") + '</header>' +
+    '<header class="settings-topbar">' + button(chatIcon("back"), "settings-back", 'aria-label="Back to settings"', "settings-round-button") + '<h1>Account security</h1>' + button("↻", "security-refresh", 'aria-label="Refresh security status"', "settings-round-button") + '</header>' +
     '<article class="security-account-card"><span class="security-account-icon">' + icon("user-circle") + '</span><div><p class="eyebrow">SIGNED-IN ACCOUNT</p><strong>' + esc(user.email || "Account") + '</strong><small>' + (confirmed ? "Email verified" : "Email verification pending") + '</small></div><span class="security-account-badge ' + (confirmed ? "is-secure" : "is-pending") + '">' + (confirmed ? "Verified" : "Pending") + '</span></article>' +
     '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">TWO-STEP VERIFICATION</p><h2>Authenticator app</h2><p>Require a time-based code after your password when signing in.</p></div><span class="security-pill ' + (verified.length ? "is-secure" : "is-muted") + '">' + (verified.length ? "Enabled" : "Off") + '</span></div>' + mfaSetup + removeChallenge + '</section>' +
     '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">SIGN-IN DETAILS</p><h2>Change email address</h2><p>A confirmation email will be sent before the new address becomes active.</p></div></div><form class="security-form" data-form="security-email">' + field("New email address", "email", "", "email", 'required maxlength="254" autocomplete="email"') + '<button class="quiet">Request email change</button></form></section>' +
@@ -1072,11 +1150,11 @@ function settings() {
       settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-personal-form", "settings-section"),
       settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-account-controls", "settings-section"),
       settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section"),
-      settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "magnifying-glass", "route:search")
+      settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "search", "route:search")
     ]) +
     '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
     group("Help & about", [
-      settingsRow("Report a problem", "Open the Asikon project feedback page", "lifebuoy", "support"),
+      settingsRow("Report a problem", "Open the Asikon project feedback page", "info", "support"),
       settingsRow("About Asikon", "App information and privacy summary", "info", "about")
     ]) +
     '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
@@ -1279,7 +1357,7 @@ function profile() {
   const links = profileAccounts.map(([key,label]) => {
     const href = profileLink(key, p.social_links?.[key]);
     const mark = key === "email"
-      ? icon("envelope")
+      ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>'
       : '<img width="22" height="22" alt="" src="/assets/profile-' + key + '.svg">';
     return href ? '<a class="profile-cover-action" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + label + '">' + mark + '</a>' : '';
   }).join("");

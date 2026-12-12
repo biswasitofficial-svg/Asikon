@@ -1,3 +1,9 @@
+## 2026-12-12 06:36 UTC / 2026-12-12 12:36 Asia/Dhaka — Restore the original navigation icons
+
+- Restored the Home, Learning, Chat and More artwork from commit 37ddf56 in the [student interface](docs/src/main.js). Added locally bundled Lucide geometry for missing actions, including teacher support and daily check-in, and corrected the Settings gear. [Icon license](docs/assets/lucide-LICENSE.txt)
+- Adjusted [navigation styles](docs/phase1.css) for equal glyph dimensions, legible selected chat dots, and the Home mask in the chat drawer.
+- Ran `npm --prefix docs run build`, `npm --prefix docs run verify:build`, `npm --prefix docs run test:navigation` and `npm --prefix docs run test:ui`. All passed (27 UI tests). A local Chromium fixture using the production styles and navigation renderer measured 25 × 25 px for all four selected glyphs at 320, 390 and 768 px, with visible Home/Learning masks and distinct chat dot fill. Physical Android and production deployment are pending.
+
 ## 2026-12-12 06:28 UTC / 2026-12-12 12:28 Asia/Dhaka — Shared navigation and action icons
 
 - Replaced the incomplete shape map, navigation masks and chat controls with [locally bundled SVGs](docs/src/app-icons.js) from [Phosphor Core 2.1.1](https://www.npmjs.com/package/@phosphor-icons/core/v/2.1.1). Settings uses a gear and study planning and daily check-in use distinct calendar glyphs.

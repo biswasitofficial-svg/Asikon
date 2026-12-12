@@ -30,7 +30,7 @@ const runtimeFiles = [
   "manifest.webmanifest",
   "icon.svg",
 ];
-const runtimeAssets = ["icons.css", "phosphor.woff2", "study.jpg", "home-outline.svg", "home-filled.svg", "learning-medal-outline.svg", "learning-medal-filled.svg", "profile.svg", "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "profile-tiktok.svg", "profile-youtube.svg", "profile-pinterest.svg"];
+const runtimeAssets = ["lucide-LICENSE.txt", "icons.css", "phosphor.woff2", "study.jpg", "home-outline.svg", "home-filled.svg", "learning-medal-outline.svg", "learning-medal-filled.svg", "profile.svg", "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "profile-tiktok.svg", "profile-youtube.svg", "profile-pinterest.svg"];
 
 for (const file of runtimeFiles) {
   await cp(path.join(root, file), path.join(output, file));
@@ -42,10 +42,7 @@ for (const file of runtimeAssets) {
   );
 }
 
-await cp(path.join(root,"src/phosphor/LICENSE"),path.join(output,"assets/phosphor-svg-license.txt"));
-
 await build({
-  loader: { ".svg": "text" },
   entryPoints: [path.join(root, "src/main.js")],
   outfile: path.join(output, "phase1.js"),
   bundle: true,

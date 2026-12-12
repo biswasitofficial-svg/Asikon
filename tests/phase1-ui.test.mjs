@@ -4,7 +4,7 @@ import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 import {build} from '../docs/node_modules/esbuild/lib/main.js';
 import {readFile} from 'node:fs/promises';
 
-const bundle=await build({loader:{".svg":"text"},entryPoints:[new URL('../docs/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
+const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
   name:'cloud-fixture',setup(build){
     build.onResolve({filter:/\.\/cloud\.js$/},()=>({path:'fixture',namespace:'fixture'}));
     build.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`const fixture=globalThis.testCloud; export const client=fixture.client; export const connect=fixture.connect; export const checked=fixture.checked; export const snapshot=fixture.snapshot; export const rpc=fixture.rpc; export const server=fixture.server; export const insert=fixture.insert; export const allRows=fixture.allRows; export const legacyNotes=()=>[];`}));
@@ -171,15 +171,16 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('h1').textContent,'Asikon');
   assert.equal(window.document.querySelectorAll('.bottom-nav > *').length,4);
   assert.deepEqual([...window.document.querySelectorAll('.bottom-nav > *')].map(node=>node.id),['nav-home','nav-learn','nav-chat','nav-more']);
-  assert.ok(window.document.querySelector('#nav-learn svg[data-glyph=graduation-cap]'));
+  assert.ok(window.document.querySelector('#nav-learn .learning-medal-icons'));
   assert.ok(window.document.querySelector('#nav-chat .nav-icon svg'));
   assert.ok(window.document.querySelector('#nav-more .nav-icon svg'));
   assert.ok(window.document.querySelector('#nav-chat .nav-label'));
   assert.ok(window.document.querySelector('#nav-more .nav-label'));
-  assert.ok(window.document.querySelector('#nav-home svg[data-glyph=house]'));
-  assert.ok(window.document.querySelector('.profile-icon svg[data-glyph=user-circle]'));
-  assert.ok(window.document.querySelector('.home-checkin svg[data-glyph=bell]'));
-  assert.ok(window.document.querySelector('.home-teacher svg[data-glyph=thumbs-up]'));
+  assert.ok(window.document.querySelector('#nav-home .home-svg-outline'));
+  assert.ok(window.document.querySelector('#nav-home .home-svg-filled'));
+  assert.ok(window.document.querySelector('.profile-icon .profile-svg-icon'));
+  assert.ok(window.document.querySelector('.home-checkin .bell-svg-icon'));
+  assert.ok(window.document.querySelector('.home-teacher .like-svg-icon'));
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelectorAll('.home-quick-button').length,5);
   assert.match(window.document.body.textContent,/Today’s progress/);
