@@ -366,6 +366,9 @@ export default {
       return handleApi(request, env);
     }
     if (["/about", "/about/", "/about.html"].includes(pathname)) {
+      if (env.ASIKON_LANDING === "true") {
+        return Response.redirect(new URL("/", request.url).toString(), 302);
+      }
       return Response.redirect("https://asikon.vercel.app/about", 302);
     }
     return env.ASSETS.fetch(request);

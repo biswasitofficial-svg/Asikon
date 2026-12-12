@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script>
-  // Older Android installs and emailed sign-in links still return to the Vercel origin.
-  if (location.hostname.endsWith(".vercel.app") && ["/", "/index.html"].includes(location.pathname)) {
+  // Older Android installs and emailed sign-in links return to the landing origin.
+  const isAsikonLandingHost = location.hostname.endsWith(".vercel.app") ||
+    (location.hostname.startsWith("asikon-landing.") && location.hostname.endsWith(".workers.dev"));
+  if (isAsikonLandingHost && ["/", "/index.html"].includes(location.pathname)) {
     const query = new URLSearchParams(location.search);
     const fragment = new URLSearchParams(location.hash.slice(1));
     if (window.AsikonAndroid || query.has("code") || fragment.has("access_token") ||
@@ -14,7 +16,7 @@
   }
   // Prompt existing root-scoped service workers to pick up the landing-safe
   // navigation handler without requiring the visitor to clear browser data.
-  if (location.hostname.endsWith(".vercel.app") && "serviceWorker" in navigator) {
+  if (isAsikonLandingHost && "serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistration().then(function (registration) {
       if (registration) return registration.update();
     }).catch(function () {});
