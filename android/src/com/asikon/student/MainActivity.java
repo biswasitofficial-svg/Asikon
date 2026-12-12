@@ -24,7 +24,7 @@ import java.time.ZoneId;
 
 /** Uses the same Supabase login as the web application. No pilot database. */
 public final class MainActivity extends Activity {
- private static final String ORIGIN="https://asikon.vercel.app";
+ private static final String ORIGIN="https://asikon.asikon.workers.dev";
  private WebView browser;
  private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
   }
   voiceAudioRouteSaved=false;
  }
- private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&"asikon.vercel.app".equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
+ private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&Uri.parse(ORIGIN).getHost().equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
  @Override protected void onDestroy(){handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}

@@ -1,6 +1,6 @@
 # Asikon Android development application
 
-This application opens `https://asikon.vercel.app/` and uses the same Supabase login and `asikon_` tables as the web app. It does not use the separate `pilot/` backend or SQLite identities.
+This application opens `https://asikon.asikon.workers.dev/` and uses the same Supabase login and `asikon_` tables as the web app. It does not use the separate `pilot/` backend or SQLite identities.
 
 ## Student flow
 1. Install the development APK on a controlled test device, sign in, and open Profile.

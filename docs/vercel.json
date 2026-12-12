@@ -2,7 +2,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": null,
-  "rewrites": [{"source": "/about", "destination": "/about.html"}],
+  "rewrites": [
+    {"source": "/", "destination": "/about.html"},
+    {"source": "/about", "destination": "/about.html"}
+  ],
   "headers": [
     {
       "source": "/recover.html",

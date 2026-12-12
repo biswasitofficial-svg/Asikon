@@ -365,6 +365,9 @@ export default {
     if (pathname === "/api" || pathname.startsWith("/api/")) {
       return handleApi(request, env);
     }
+    if (["/about", "/about/", "/about.html"].includes(pathname)) {
+      return Response.redirect("https://asikon.vercel.app/about", 302);
+    }
     return env.ASSETS.fetch(request);
   },
 };

@@ -1,3 +1,9 @@
+## 2026-12-12 13:05 UTC / 2026-12-12 19:05 Asia/Dhaka — Temporary landing and student app domain split
+
+- Prepared a [Vercel root rewrite](docs/vercel.json) to the bilingual landing page. Both language versions link to the Cloudflare app. The [Worker](docs/worker.mjs) serves the app at root and redirects About requests temporarily to Vercel. No expiration date was specified.
+- Rebuilt the [Android wrapper](android/src/com/asikon/student/MainActivity.java) against the Cloudflare origin. The landing page routes legacy Android WebViews and Vercel sign-in callbacks back to their existing same-origin app entry.
+- Verified the signed APK via `bash android/build.sh`, ran `npm --prefix docs run build`, `npm --prefix docs run verify:build` and `npm --prefix docs run test:cloudflare` (8 passed). Checked Worker root and About routing and the Vercel rewrite locally. Chromium checked both languages and themes at 360 and 1024 px. Production and physical Android verification pending.
+
 ## 2026-12-12 13:02 UTC / 2026-12-12 19:02 Asia/Dhaka — Names-only research team
 
 - Simplified both [About page](docs/about.html) team sections to the existing heading and three names in their original order. Removed the affiliation, portraits, initials, roles and biography.
