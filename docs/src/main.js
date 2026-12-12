@@ -1476,7 +1476,7 @@ function render() {
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
   if (route === "settings") {
-    const requestedView = location.hash.replace(/^#settings\\/?/, "").split(/[/?]/)[0] || "home";
+    const requestedView = location.hash.slice(1).split("/")[1] || "home";
     settingsView = ["home", "account", "preferences", "appearance", "learning", "help", "security"].includes(requestedView) ? requestedView : "home";
   } else settingsView = "home";
   if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
