@@ -387,6 +387,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(aiSend.hidden,false,'The send button remains available for text messages');
   assert.equal(window.document.querySelector('.ai-chat-room form[data-form="ai"]'),null,'AI composer should not be duplicated inside the chat panel');
   assert.ok(window.document.querySelector('.ai-chat-context'),'Tutor should show its study context and connection state');
+  assert.match(window.document.querySelector('.ai-disclosure').textContent,/study context.*AI provider/i,'Students should be told that relevant study context is sent to the AI provider.');
   assert.match(window.document.querySelector('.ai-context-line').textContent,/Math.*Fractions/);
   assert.ok(window.document.querySelector('[data-action="chat-prompt"]'),'New conversations should offer useful study prompts');
   await click('[data-action="chat-prompt"]');
