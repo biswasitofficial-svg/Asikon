@@ -172,6 +172,7 @@ const iconShapes = {
   "user-circle": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/>',
   "book-open": '<path d="M3 5.5c3.2-1.2 6.2-.8 9 1.3v14c-2.8-2.1-5.8-2.5-9-1.3zM21 5.5c-3.2-1.2-6.2-.8-9 1.3v14c2.8-2.1 5.8-2.5 9-1.3z"/><path d="M12 7v14"/>',
   "clock-counter-clockwise": '<path d="M3 11a9 9 0 1 1 2.6 6.4M3 4v7h7"/><path d="M12 7v5l3 2"/>',
+  "chevron-right": '<path d="m9 5 7 7-7 7"/>',
   "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   "palette": '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.2A3.7 3.7 0 0 0 21 11C21 6.6 17 3 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7.2" r="1"/><circle cx="15.5" cy="8" r="1"/><circle cx="7.5" cy="14.5" r="1"/>',
   "shield-check": '<path d="M12 3 20 6v5.5c0 4.5-3.2 7.8-8 9.5-4.8-1.7-8-5-8-9.5V6z"/><path d="m8.5 12 2.3 2.3 4.8-5"/>',
@@ -1062,7 +1063,7 @@ function search() {
     '</section>';
 }
 function settingsRow(label, description, glyph, target, action = "settings-open") {
-  return button('<span class="settings-row-icon">' + icon(glyph) + '</span><span class="settings-row-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span><span class="settings-row-arrow">›</span>', action, 'data-target="' + esc(target) + '" data-settings-item="true" data-search="' + esc((label + " " + description).toLocaleLowerCase()) + '" aria-label="' + esc(label + ". " + description) + '"', "settings-row");
+  return button('<span class="settings-row-icon">' + icon(glyph) + '</span><span class="settings-row-copy"><strong>' + esc(label) + '</strong><small>' + esc(description) + '</small></span><span class="settings-row-arrow" aria-hidden="true">' + icon("chevron-right") + '</span>', action, 'data-target="' + esc(target) + '" data-settings-item="true" data-search="' + esc((label + " " + description).toLocaleLowerCase()) + '" aria-label="' + esc(label + ". " + description) + '"', "settings-row");
 }
 function reducedMotionPreference() {
   const saved = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
@@ -1176,7 +1177,7 @@ function settings() {
   if (settingsView === "preferences") {
     return '<section class="page settings-page settings-detail-page settings-preferences-page">' +
       settingsDetailHeader("Profile & preferences", "Personal information, study routine, reminders, privacy and data controls.") +
-      settingsPersonalControls() + '</section>';
+      '<div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>';
   }
   if (settingsView === "appearance") {
     return '<section class="page settings-page settings-detail-page">' +
@@ -1208,7 +1209,7 @@ function settings() {
     '<button type="button" class="settings-account-card" data-action="settings-open" data-target="account" aria-label="Account settings for ' + esc(p.name || "Account") + '">' +
       '<span class="settings-account-avatar">' + esc(initials) + '</span>' +
       '<span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span>' +
-      '<span class="settings-row-arrow">›</span></button>' +
+      '<span class="settings-row-arrow" aria-hidden="true">' + icon("chevron-right") + '</span></button>' +
     group("Account", [
       settingsRow("Account & security", "Profile, learning history and sign-in protection", "user-circle", "account")
     ]) +
