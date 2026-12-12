@@ -321,17 +321,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.location.hash,'#settings/account');
   assert.ok(window.document.querySelector('.settings-account-detail-page'));
   for(const label of ['Profile overview','Learning record','Practice results','Activity history','Personal details','Account security']) {
-    assert.match(window.document.body.textContent,new RegExp(label.replace(/[.*+?^$\\{\\}()|[\\]\\\\]/g,'\\\\  await click('[data-action="menu-settings"]');
-  assert.ok(window.document.querySelector('.settings-page'));
-  assert.ok(window.document.querySelector('#settings-search'));
-  for(const label of ['Account security','Home','Learning space','Course library','Study dashboard','Study plan & focus timer','Practice results','AI tutor & chat history','Daily check-in','Voice check-in','Teacher support','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Search Asikon','Reduce motion','Personal information & preferences','Full name','Institution','Study routine','Profile picture','Your data & account']) {
-    assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Settings should expose '+label);
-  }
-  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing must be directly available in Settings');
-  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile photo controls must be directly available in Settings');
-  assert.ok(window.document.querySelector('[data-form="delete"]'),'Account data deletion controls must be directly available in Settings');
-  await click('[data-action="settings-open"][data-target="security"]');
-')));
+    assert.ok(window.document.body.textContent.includes(label),'Account details should expose '+label);
   }
   await click('[data-action="settings-open"][data-target="security"]');
   assert.ok(window.document.querySelector('.settings-security-page'));
