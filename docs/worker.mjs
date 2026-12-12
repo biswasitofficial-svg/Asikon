@@ -185,8 +185,9 @@ async function handleAiChat(request, env) {
     if(!["GET","POST"].includes(request.method)) return json({error:"Method not allowed."},405);
     const {token,user}=await authenticate(request,env); userId=user.id;
     const providers=String(env.LLM_PROVIDERS||"gemini,groq,workers-ai").split(",").map(x=>x.trim());
-    const configured=providers.some(name=>({gemini:env.GEMINI_API_KEY&&env.GEMINI_MODEL,groq:env.GROQ_API_KEY&&env.GROQ_MODEL,"workers-ai":env.AI&&env.WORKERS_AI_MODEL,openai:env.OPENAI_API_KEY})[name])||Boolean(env.OPENAI_API_KEY);
-    if(request.method==="GET") return json({configured:Boolean(configured),research_enabled:env.ASIKON_RESEARCH_ENABLED==="true",providers:providers.filter(name=>name!=="openai")});
+    const providerConfigured=providers.some(name=>({gemini:env.GEMINI_API_KEY&&env.GEMINI_MODEL,groq:env.GROQ_API_KEY&&env.GROQ_MODEL,"workers-ai":env.AI&&env.WORKERS_AI_MODEL,openai:env.OPENAI_API_KEY})[name])||Boolean(env.OPENAI_API_KEY);
+    const quotaConfigured=Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
+    if(request.method==="GET") return json({configured:Boolean(providerConfigured&&quotaConfigured),provider_configured:Boolean(providerConfigured),quota_configured:quotaConfigured,research_enabled:env.ASIKON_RESEARCH_ENABLED==="true",providers:providers.filter(name=>name!=="openai")});
     const body=await payload(request); requestId=body.request_id;
     if(body.voice_session_start===true) {
       const voiceQuota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
