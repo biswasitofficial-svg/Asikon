@@ -9,11 +9,16 @@ test("dark landing theme uses a solid dark charcoal page background", () => {
   assert.ok(style, "landing page must include its theme styles");
   const darkTheme = style.match(/\.th-dark\{([^}]+)\}/)?.[1] || "";
   assert.match(darkTheme, /--bg:#202428/);
-  assert.match(darkTheme, /--bg2:#202428/);
-  assert.match(darkTheme, /--card-solid:#2B3036/);
+  assert.match(darkTheme, /--bg2:#272E35/);
+  assert.match(darkTheme, /--card:#38434F/);
+  assert.match(darkTheme, /--card-solid:#38434F/);
+  assert.ok(darkTheme.includes("--line:rgba(255,255,255,0.14)"));
+  assert.ok(darkTheme.includes("--line-strong:rgba(255,255,255,0.23)"));
   assert.ok(darkTheme.includes("--glass:rgba(32,36,40,0.94)"));
   assert.match(darkTheme, /--glow:0/);
   assert.match(style, /body\{margin:0;background:#202428\}/);
+  assert.ok(style.includes('.th-dark [style*="background: var(--card)"]{box-shadow:'));
+  assert.ok(style.includes('.th-dark [style*="background: var(--card-solid)"]{box-shadow:'));
   assert.equal((page.match(/<section id="problem"[^>]*background: var\(--bg\)/g) || []).length, 2,
     "English and Bangla problem sections must use the solid page background");
 });

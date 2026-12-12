@@ -70,3 +70,30 @@ test("hero title and intro are centered without forced hyphenated word breaks", 
   assert.match(page, /\.hero-intro\{text-align:center;text-align-last:center;hyphens:none;overflow-wrap:normal\}/);
   assert.doesNotMatch(page, /text-align: justify; text-align-last: center; hyphens: (?:auto|manual); position: relative; font-size: 17px; color: var\(--ink2\)/);
 });
+
+test("tablet and desktop landing layouts expand and switch repeated cards to grids", () => {
+  assert.equal((page.match(/class="landing-main"/g) || []).length, 2);
+  assert.equal((page.match(/class="problem-cards"/g) || []).length, 2);
+  assert.equal((page.match(/class="audience-cards"/g) || []).length, 2);
+  assert.equal((page.match(/class="study-parts-grid"/g) || []).length, 2);
+  assert.match(page, /\.landing-main\{width:100%;max-width:1080px!important/);
+  assert.match(page, /@media\(min-width:700px\) and \(max-width:1099px\)/);
+  assert.match(page, /\.problem-cards,\.audience-cards\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(page, /\.study-parts-grid>div\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(page, /\.study-parts-grid\+div\{display:none!important\}/);
+  assert.match(page, /@media\(min-width:1100px\)/);
+});
+
+test("landing copy reports completed OULAD and CoMTA results without claiming unfinished validation", () => {
+  assert.match(page, /What we <span[^>]*>have tested<\/span>/);
+  assert.match(page, /Fixed BKT was evaluated on 151 usable CoMTA dialogues \(624 turns\); pooled ROC-AUC: 0\.615/);
+  assert.match(page, /Six model\/window combinations were evaluated on 5,457 held-out OULAD enrolments\. Best ROC-AUC: 0\.684/);
+  assert.match(page, /no completed teacher ratings are recorded yet/);
+  assert.match(page, /Prospective student validation and real automated-call results are not claimed/);
+  assert.match(page, /OULAD ও CoMTA-তে অফলাইন মূল্যায়ন সম্পন্ন/);
+  assert.match(page, /CoMTA-এর ১৫১টি ব্যবহারযোগ্য সংলাপের ৬২৪টি টার্নে Fixed BKT মূল্যায়িত/);
+  assert.match(page, /OULAD-এর ৫,৪৫৭টি held-out enrolment-এ ১৪ ও ২৮ দিনের ছয়টি model\/window combination মূল্যায়িত/);
+  assert.match(page, /এখনো কোনো সম্পন্ন teacher rating নেই/);
+  assert.doesNotMatch(page, /what we hope to show|What we expect to hand over|will deliver|চাইলে যা হাতে আসবে বলে আশা করছি/i);
+  assert.doesNotMatch(page, /voice call already work|ভয়েস কল এখনই কাজ করছে/i);
+});
