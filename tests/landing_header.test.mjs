@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const page = readFileSync(new URL("../docs/about.html", import.meta.url), "utf8");
 const componentScript = page.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+const style = page.match(/<style\b[^>]*>([\s\S]*?)<\/style>/i)?.[1] || "";
 
 assert.ok(componentScript, "landing page must contain its DC component");
 
@@ -96,4 +97,36 @@ test("landing copy reports completed OULAD and CoMTA results without claiming un
   assert.match(page, /এখনো কোনো সম্পন্ন teacher rating নেই/);
   assert.doesNotMatch(page, /what we hope to show|What we expect to hand over|will deliver|চাইলে যা হাতে আসবে বলে আশা করছি/i);
   assert.doesNotMatch(page, /voice call already work|ভয়েস কল এখনই কাজ করছে/i);
+});
+
+
+test("English and Bangla hero sections share a responsive copy, preview and action layout", () => {
+  assert.equal((page.match(/class="landing-hero"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-copy"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-preview"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-actions"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-tagline"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-authors strip"/g) || []).length, 2);
+  assert.equal((page.match(/class="hero-affiliation"/g) || []).length, 2);
+  assert.ok(style.includes("@media(min-width:900px)"));
+  assert.ok(style.includes('grid-template-areas:"copy preview" "actions preview"'));
+  assert.ok(style.includes(".hero-copy .hero-title{text-align:left!important"));
+  assert.ok(style.includes(".hero-actions a:first-child{background:linear-gradient"));
+});
+
+test("research, process, evidence and proof sections use responsive card grids", () => {
+  for (const className of ["process-steps", "feature-grid", "research-questions", "evidence-grid", "proof-grid", "download-layout", "team-list", "faq-list", "cta-panel"]) {
+    assert.equal((page.match(new RegExp('class="[^"]*' + className + '[^"]*"','g')) || []).length, 2, className + " must exist in both languages");
+  }
+  assert.ok(style.includes("@media(min-width:700px)"));
+  assert.ok(style.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
+  assert.ok(style.includes("@media(min-width:1100px)"));
+  assert.ok(style.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
+});
+
+test("landing cards retain both themes, visible keyboard focus and reduced-motion support", () => {
+  assert.ok(style.includes('.th-dark .landing-main [style*="background: var(--card)"]'));
+  assert.ok(style.includes(".th-light .cta-panel"));
+  assert.ok(style.includes(".landing-main a:focus-visible"));
+  assert.ok(style.includes("prefers-reduced-motion"));
 });

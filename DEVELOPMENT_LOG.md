@@ -1,3 +1,10 @@
+## 2026-12-12 22:43:45 UTC / 2026-12-13 04:43:45 Asia/Dhaka — Responsive landing-page visual refinement
+
+- Reworked the English and Bangla hero markup into copy, phone-preview and action groups. At 900px and above the hero becomes a two-column composition; narrower screens retain the centered stack and existing three-line thesis-title treatment. The primary web-app action now has a clear blue-gradient button treatment.
+- Added responsive grids for the five-step process, differentiators, research questions, evidence cards and proof cards; refined download, team, FAQ and final call-to-action surfaces. Added restrained layered charcoal card treatments, light-theme handling, hover feedback and visible keyboard focus. Existing research wording, navigation destinations, language/theme controls and page interactions are preserved.
+- **Affected paths:** `docs/about.html`, `tests/landing_header.test.mjs`, `DEVELOPMENT_LOG.md`.
+- **Verification at commit preparation:** existing PR head `193b735` had a successful `Asikon checks` workflow and deployed Vercel/Cloudflare previews. This new refinement has not yet been built or tested; CI and updated preview verification are pending. Planned commands: `npm --prefix docs run test:landing-header`, `npm --prefix docs run build -- --landing`, `npm --prefix docs run verify:build`, and `git diff --check`. No production merge or deployment is included.
+
 ## 2026-12-12 13:23 UTC / 2026-12-12 19:23 Asia/Dhaka — Hide the landing header on upward scroll
 
 - Updated the [landing page](docs/about.html) scroll handler to hide the header on upward movement and show it on downward movement or at the top. A six-pixel movement threshold filters jitter. Keyboard focus reveals header controls and reduced-motion preferences disable the slide.
