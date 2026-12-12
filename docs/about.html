@@ -38,12 +38,15 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .shine{animation:shine 3s ease-in-out infinite alternate}.pulse{animation:pulse 2.4s ease-out infinite}
 @supports (animation-timeline: view()){.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}.prog{animation:grow linear both;animation-timeline:scroll(root)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;scroll-behavior:auto!important}}
+.landing-header{transition:transform .18s ease-out}
+.landing-header.is-hidden:not(:has(:focus-visible)){transform:translateY(-100%)}
+@media (prefers-reduced-motion:reduce){.landing-header{transition:none}}
 button:active,a:active{transform:scale(0.97)}
 </style>
 </helmet>
 <div class="{{ themeClass }}" style="width: 100%; min-height: 100%; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased">
 <div class="prog" aria-hidden="true" style="position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 30; background: linear-gradient(135deg, #08308B 0%, #2456E0 55%, #6F7BFF 100%); transform-origin: 0 50%; transform: scaleX(0)"></div>
-<header style="position: sticky; top: 0; z-index: 20; background: var(--glass); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--line)">
+<header class="{{ headerClass }}" style="position: sticky; top: 0; z-index: 20; background: var(--glass); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--line)">
 <div style="max-width: 560px; margin: 0 auto; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: Inter, 'Hind Siliguri', sans-serif">
 <a href="#" aria-label="Asikon home" style="display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none"><img class="only-dark" src="/about-static/assets/f23a5045f9dd3ce185dff3d3492ba932.png" alt="Asikon" style="height: 26px; width: auto; display: block"><img class="only-light" src="/about-static/assets/21024cfcddc8f943ef9bb22fde991a3a.png" alt="Asikon" style="height: 26px; width: auto; display: block"><span style="font-family: 'Inter Tight', 'Hind Siliguri', Inter, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.01em; color: var(--ink)">Asikon</span></a>
 <div style="display: flex; align-items: center; gap: 8px">
@@ -321,12 +324,20 @@ button:active,a:active{transform:scale(0.97)}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { lang: 'en', theme: null, ans: [], gal: 0, trk: 0, bar: false };
+    this.state = { lang: 'en', theme: null, ans: [], gal: 0, trk: 0, bar: false, headerHidden: false };
+    this.lastHeaderY = 0;
     this.onScroll = (e) => {
       const t = e && e.target && e.target.scrollTop !== undefined ? e.target.scrollTop : 0;
       const y = Math.max(window.scrollY || 0, t || 0);
       const b = y > 520;
-      if (b !== this.state.bar) this.setState({ bar: b });
+      let headerHidden = this.state.headerHidden;
+      if (y <= 1 || Math.abs(y - this.lastHeaderY) >= 6) {
+        headerHidden = y > 1 && y < this.lastHeaderY;
+        this.lastHeaderY = y;
+      }
+      if (b !== this.state.bar || headerHidden !== this.state.headerHidden) {
+        this.setState({ bar: b, headerHidden });
+      }
     };
   }
   componentDidMount() { document.addEventListener('scroll', this.onScroll, true); }
@@ -378,6 +389,7 @@ class Component extends DCLogic {
     const gal = this.carousel('gal', 3), trk = this.carousel('trk', 2);
     const barBase = 'position: fixed; left: 50%; bottom: 14px; z-index: 25; width: calc(100% - 24px); max-width: 536px; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s; ';
     return {
+      headerClass: this.state.headerHidden ? 'landing-header is-hidden' : 'landing-header',
       themeClass: theme === 'light' ? 'th-light' : 'th-dark',
       themeLabel: theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme',
       toggleTheme: () => { this.tick(520); this.setState({ theme: theme === 'light' ? 'dark' : 'light' }); },

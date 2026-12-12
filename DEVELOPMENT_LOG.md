@@ -1,3 +1,8 @@
+## 2026-12-12 13:23 UTC / 2026-12-12 19:23 Asia/Dhaka — Hide the landing header on upward scroll
+
+- Updated the [landing page](docs/about.html) scroll handler to hide the header on upward movement and show it on downward movement or at the top. A six-pixel movement threshold filters jitter. Keyboard focus reveals header controls and reduced-motion preferences disable the slide.
+- Ran `npm --prefix docs run build -- --landing` and verified the header bounds through both scroll directions and top restoration in Chromium at 360 and 1024 pixels. Theme and language controls remained usable. Publication pending.
+
 ## 2026-12-12 13:07 UTC / 2026-12-12 19:07 Asia/Dhaka — Route production landing traffic to the correct entry
 
 - After publishing [e0778b2](https://github.com/biswasitofficial-svg/Asikon/commit/e0778b2), the live Vercel root matched the student HTML despite the root rewrite. Cloudflare already served the correct app and temporary About redirect. Updated the [Vercel build command](docs/vercel.json) to select the landing output and preserve the student entry for legacy clients.
