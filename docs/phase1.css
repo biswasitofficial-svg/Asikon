@@ -7531,3 +7531,18 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .bottom-nav a[aria-current="page"] .nav-icon .icon-dot {
   fill: #252525 !important;
 }
+
+#app-root .asikon-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex: none;
+  vertical-align: middle;
+  border-radius: 7px;
+}
+#app-root :is(.brand,.chat-header-title h1,#app-menu-title) .asikon-logo { margin-inline-end: 7px; }
+#app-root .auth-intro .asikon-logo { width: 44px; height: 44px; border-radius: 11px; margin-bottom: 12px; }
+#app-root :is(.library-hero-mark,.learn-art-core) {
+  width: 54px; height: 54px; flex: 0 0 54px; border: 0; background: transparent; box-shadow: none;
+}
+#app-root :is(.library-hero-mark,.learn-art-core) .asikon-logo { width: 100%; height: 100%; border-radius: 13px; }

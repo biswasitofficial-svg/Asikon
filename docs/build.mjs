@@ -18,6 +18,7 @@ const runtimeFiles = [
   "recover.html",
   "bootstrap.js",
   "research.html",
+  "about.html",
   "style.css",
   "phase1.css",
   "research.css",
@@ -30,11 +31,12 @@ const runtimeFiles = [
   "manifest.webmanifest",
   "icon.svg",
 ];
-const runtimeAssets = ["lucide-LICENSE.txt", "icons.css", "phosphor.woff2", "study.jpg", "home-outline.svg", "home-filled.svg", "learning-medal-outline.svg", "learning-medal-filled.svg", "profile.svg", "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "profile-tiktok.svg", "profile-youtube.svg", "profile-pinterest.svg"];
+const runtimeAssets = ["asikon-any-192.png", "asikon-any-512.png", "asikon-maskable-512.png", "asikon-touch-180.png", "lucide-LICENSE.txt", "icons.css", "phosphor.woff2", "study.jpg", "home-outline.svg", "home-filled.svg", "learning-medal-outline.svg", "learning-medal-filled.svg", "profile.svg", "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "profile-tiktok.svg", "profile-youtube.svg", "profile-pinterest.svg"];
 
 for (const file of runtimeFiles) {
   await cp(path.join(root, file), path.join(output, file));
 }
+await cp(path.join(root, "about-static"), path.join(output, "about-static"), { recursive: true });
 for (const file of runtimeAssets) {
   await cp(
     path.join(root, "assets", file),

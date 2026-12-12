@@ -402,7 +402,7 @@ function shell(content, ready = true) {
     : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
   const pageTitle = route === "home"
-    ? '<a class="brand" href="#home" aria-label="Asikon home">Asikon</a>'
+    ? '<a class="brand" href="#home" aria-label="Asikon home"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</a>'
     : title[route];
   const header = showHeader
     ? route === "more"
@@ -416,7 +416,7 @@ function shell(content, ready = true) {
 }
 function authScreen() {
   if (authMode === "mfa") {
-    shell('<section class="page auth-page auth-mfa-page"><div class="auth-intro"><p class="eyebrow">ACCOUNT SECURITY</p><h1>Verify it’s you.</h1><p class="subtitle">Enter the 6-digit code from your authenticator app to finish signing in.</p></div><div class="auth-panel"><form class="card stack" data-form="auth-mfa">' + field("Authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="primary auth-submit">Verify and continue</button></form><div class="auth-links">' + button("Cancel sign-in", "auth-cancel-mfa") + '</div><p class="subtitle small auth-footnote">Your account data stays protected until this check is complete.</p></div></section>');
+    shell('<section class="page auth-page auth-mfa-page"><div class="auth-intro"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="Asikon"><p class="eyebrow">ACCOUNT SECURITY</p><h1>Verify it’s you.</h1><p class="subtitle">Enter the 6-digit code from your authenticator app to finish signing in.</p></div><div class="auth-panel"><form class="card stack" data-form="auth-mfa">' + field("Authenticator code", "code", "", "text", 'required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') + '<button class="primary auth-submit">Verify and continue</button></form><div class="auth-links">' + button("Cancel sign-in", "auth-cancel-mfa") + '</div><p class="subtitle small auth-footnote">Your account data stays protected until this check is complete.</p></div></section>');
     return;
   }
   const signup = authMode === "signup";
@@ -424,7 +424,7 @@ function authScreen() {
   const heading = recovery ? "Set a new password" : reset ? "Reset your password" : signup ? "Create an account" : "Welcome back.";
   const subtitle = recovery ? "Choose a new password for your account." : reset ? "We will email you a password reset link." : "Sign in to continue.";
   const intro =
-    '<div class="auth-intro">' +
+    '<div class="auth-intro"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="Asikon">' +
     '<h1>' + heading + '</h1>' +
     '<p class="subtitle">' + subtitle + '</p>' +
     '</div>';
@@ -526,7 +526,7 @@ function learn(){
  const saved=data.saved_resources||[],resources=data.resources||[];
  let content="";
  if(learnTab==="for-you"){
-  content='<section class="learn-promo glass-card"><div class="learn-promo-copy"><span class="learn-kicker">YOUR LEARNING JOURNEY</span><h2>Learn smarter.<br><em>Grow every day.</em></h2><p>Your courses, practice and research resources — all in one calm space.</p><div class="learn-promo-actions">'+button("Continue learning","learn-tab",'data-value="courses"',"primary")+button("Ask AI tutor","learn-ai")+'</div></div><div class="learn-promo-art" aria-hidden="true"><span class="learn-orbit orbit-one"></span><span class="learn-orbit orbit-two"></span><span class="learn-orbit orbit-three"></span><span class="learn-art-core">A</span></div></section>'+
+  content='<section class="learn-promo glass-card"><div class="learn-promo-copy"><span class="learn-kicker">YOUR LEARNING JOURNEY</span><h2>Learn smarter.<br><em>Grow every day.</em></h2><p>Your courses, practice and research resources — all in one calm space.</p><div class="learn-promo-actions">'+button("Continue learning","learn-tab",'data-value="courses"',"primary")+button("Ask AI tutor","learn-ai")+'</div></div><div class="learn-promo-art" aria-hidden="true"><span class="learn-orbit orbit-one"></span><span class="learn-orbit orbit-two"></span><span class="learn-orbit orbit-three"></span><span class="learn-art-core"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt=""></span></div></section>'+
 
   '<div class="learn-heading"><div><h2>Pick up where you left off</h2><p>Your courses and current topics</p></div>'+button("See all","learn-tab",'data-value="courses"')+'</div>'+
   (data.courses.length?'<div class="learn-course-rail">'+data.courses.map(c=>'<article class="learn-course-card glass-card"><span class="learn-course-label">YOUR COURSE</span><h3>'+esc(c.title)+'</h3><p>'+data.topics.filter(t=>t.course_id===c.id).length+' learning topics</p>'+data.topics.filter(t=>t.course_id===c.id).slice(0,2).map(t=>'<div class="learn-topic-row"><span>'+esc(t.title)+'</span>'+button("Open","topic",'data-id="'+t.id+'"')+'</div>').join("")+'</article>').join("")+'</div>':empty("Add a course to build your personal learning path."))+
@@ -571,7 +571,7 @@ function library() {
       renderLibraryCourseDetail(data, { locale: catalogLocale, courseId: libraryCourse }, esc) + '</section>';
   }
   return '<section class="page library-page">' +
-    '<section class="library-hero"><div><span class="course-catalog-eyebrow">YOUR PERSONAL LEARNING SPACE</span><h2>My Library</h2><p>Your enrolled courses, personal study paths, saved resources and private documents — all together.</p></div><div class="library-hero-mark" aria-hidden="true">A</div></section>' +
+    '<section class="library-hero"><div><span class="course-catalog-eyebrow">YOUR PERSONAL LEARNING SPACE</span><h2>My Library</h2><p>Your enrolled courses, personal study paths, saved resources and private documents — all together.</p></div><div class="library-hero-mark" aria-hidden="true"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt=""></div></section>' +
     '<nav class="library-tabs more-tabs" role="tablist" aria-label="Library sections">' +
       [['courses','Courses'],['practice','Practice'],['revision','Revision'],['notes','Notes'],['paths','Study paths'],['documents','Documents'],['saved','Saved resources']].map(([value,label]) => '<button type="button" class="library-tab more-tab ' + (value === "courses" ? "active" : "") + '" role="tab" aria-selected="' + (value === "courses") + '" data-action="library-tab" data-value="' + value + '">' + label + '</button>').join("") +
     '</nav>' +
@@ -642,7 +642,7 @@ function chat() {
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
-    '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
+    '<div class="chat-header-title"><h1 class="route-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
@@ -892,6 +892,7 @@ function more() {
   } else if (moreTab === "support") {
     content = moreSection("Your data & support", "Keep control of your records and get help when needed.", [
         moreActionTile("Export my records", "Download a copy of your Asikon records", "download-simple", "export"),
+        moreLinkTile("About Asikon", "Explore the project and research", "info", "/about"),
         moreLinkTile("Report a problem", "Send feedback about a bug or issue", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
         moreActionTile("Sign out", "Securely leave this account", "sign-out", "signout")
       ]);
@@ -932,7 +933,7 @@ function menuDialog() {
     .map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
-      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
       '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Navigation and conversation history" tabindex="0">' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
         '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home" ' + (currentRoute === "home" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
@@ -1155,7 +1156,7 @@ function settings() {
     '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
     group("Help & about", [
       settingsRow("Report a problem", "Open the Asikon project feedback page", "info", "support"),
-      settingsRow("About Asikon", "App information and privacy summary", "info", "about")
+      settingsRow("About Asikon", "Explore the Asikon project and research", "info", "about")
     ]) +
     '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
     '<p class="settings-search-empty" hidden>No matching settings.</p>' +
@@ -1744,7 +1745,7 @@ root.addEventListener("click", (event) => {
     if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return; }
     if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return; }
     if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
-    if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
+    if (action === "settings-info" || action === "settings-about") { window.location.assign("/about"); return; }
     if (action === "settings-section") {
       const target = document.getElementById(node.dataset.target || "");
       if (target && root.contains(target)) target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -1755,7 +1756,7 @@ root.addEventListener("click", (event) => {
       if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
-      else if (target === "about") { notify("Asikon · Your learning space, AI tutor and study companion."); }
+      else if (target === "about") { window.location.assign("/about"); }
       else if (target === "support") { window.open("https://github.com/biswasitofficial-svg/Asikon/issues/new", "_blank", "noopener,noreferrer"); }
       else if (target.startsWith("route:")) {
         const [route, tab] = target.slice(6).split(":");

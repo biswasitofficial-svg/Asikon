@@ -47,7 +47,7 @@ assert.match(app,/route === "chat" \? menuDialog\(\) : ""/);
 assert.match(app,/data-action="chat-menu"/);
 assert.match(app,/button\(chatIcon\("phone"\), "voice-checkin"/);
 assert.match(app,/chatIcon\("menu"\), "chat-menu"/);
-assert.match(app,/class="chat-header-title"><h1 class="route-title">Asikon<\/h1><\/div>/);
+assert.match(app,/class="chat-header-title"><h1 class="route-title"><img class="asikon-logo" [^>]+>Asikon<\/h1><\/div>/);
 assert.match(app,/data-route="chat" aria-label="Open Chat"/);
 assert.match(app,/currentRoute === "chat"/);
 assert.match(app,/class="chat-drawer-scroll"/);

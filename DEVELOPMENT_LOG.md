@@ -1,3 +1,9 @@
+## 2026-12-12 12:38 UTC / 2026-12-12 18:38 Asia/Dhaka — Public About page and Asikon branding
+
+- Connected Settings → About Asikon and More → Support to the public [landing page](docs/about.html). The uploaded bilingual layout, illustrations, fonts and interactive controls are bundled locally by the [web build](docs/build.mjs). Vercel rewrites /about to the public HTML asset. Cloudflare serves the same asset with its static HTML routing.
+- The supplied GitHub APK URL returned 404. The download button and QR now target the bundled development-signed Android build. The QR uses the primary Vercel domain. Used the blue logo asset supplied in the landing page archive for the [web icon](docs/icon.svg), student interface, installable web app and [Android launcher](android/AndroidManifest.xml).
+- Passed `npm --prefix docs run build`, `npm --prefix docs run verify:build`, `npm --prefix docs run test:navigation` and `npm --prefix docs run test:ui` (27 tests). Local Chromium loaded /about directly, switched to Bangla and light mode, and confirmed no horizontal overflow at 360 and 1024 px. `bash android/build.sh` produced a verified v2/v3-signed pilot APK. Live deployment and physical-device installation remain pending.
+
 ## 2026-12-12 06:36 UTC / 2026-12-12 12:36 Asia/Dhaka — Restore the original navigation icons
 
 - Restored the Home, Learning, Chat and More artwork from commit 37ddf56 in the [student interface](docs/src/main.js). Added locally bundled Lucide geometry for missing actions, including teacher support and daily check-in, and corrected the Settings gear. [Icon license](docs/assets/lucide-LICENSE.txt)

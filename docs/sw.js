@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./bootstrap.js?v=4",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./icon.svg?v=blue1",
   "./assets/icons.css",
   "./assets/home-outline.svg",
   "./assets/home-filled.svg",
