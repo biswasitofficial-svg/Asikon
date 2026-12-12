@@ -365,6 +365,7 @@ function shell(content, ready = true) {
     '</div>' +
     '<div class="chat-composer-toolbar">' +
       '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat" ' + (aiSending ? 'disabled' : '') + '>' + chatIcon("plus") + '</button>' +
+      '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span>' +
       '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>' + (aiSending ? 'Thinking…' : 'Asikon AI') + '</span></span>' +
       '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" ' + (aiSending ? 'disabled' : '') + ' hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</div>' +
