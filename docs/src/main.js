@@ -1687,7 +1687,14 @@ function handleFastNavigationAction(node) {
   if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return true; }
   if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return true; }
   if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "more"); return true; }
-  if (action === "settings-back") { securityLoadError = ""; navigate("settings"); return true; }
+  if (action === "settings-back") {
+    securityLoadError = "";
+    const parent = settingsView === "security" ? "settings/account" : "settings";
+    history.replaceState(history.state, "", "#" + parent);
+    settingsView = parent === "settings/account" ? "account" : "home";
+    render();
+    return true;
+  }
   if (action === "settings-section") {
     const target = document.getElementById(node.dataset.target || "");
     if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
@@ -1814,7 +1821,14 @@ root.addEventListener("click", (event) => {
     if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
     if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return; }
     if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "more"); return; }
-    if (action === "settings-back") { securityLoadError = ""; navigate("settings"); return; }
+    if (action === "settings-back") {
+      securityLoadError = "";
+      const parent = settingsView === "security" ? "settings/account" : "settings";
+      history.replaceState(history.state, "", "#" + parent);
+      settingsView = parent === "settings/account" ? "account" : "home";
+      render();
+      return;
+    }
     if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
     if (action === "settings-section") {
       const target = document.getElementById(node.dataset.target || "");
