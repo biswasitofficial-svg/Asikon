@@ -705,7 +705,7 @@ function aiChatPanel() {
     '</section>' +
     '<article class="chat-room ai-chat-room"><div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + typing + '</div>' +
     error +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Checking your secure AI connection…' : 'The tutor connection is not ready yet. Your study messages are not sent until the connection is available.') + '</p>') + '</article>' +
+    (aiStatus === "ready" ? "" : '<div class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Checking your secure AI connection…' : 'The connection needs attention. You can try sending; if the provider is unavailable, your question will stay in the composer for retry.') + (aiStatus === "unavailable" ? '<button type="button" data-action="retry-ai-status">Check connection again</button>' : '') + '</div>') + '</article>' +
     '<p class="small ai-disclosure">AI can make mistakes. Check important study information with your teacher. Your chats are saved to your Asikon account.</p></div>';
 }
 function focusClock(seconds) {
@@ -2138,6 +2138,8 @@ root.addEventListener("click", (event) => {
     if (action === "open-session") {
       chatMode = node.dataset.mode || "tutor";
       selectedSession = node.dataset.id;
+      selectedTopic = (data.conversation_sessions || []).find(session => session.id === selectedSession)?.topic_id || "";
+      aiSendError = "";
       messages = [];
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
@@ -2180,6 +2182,7 @@ root.addEventListener("click", (event) => {
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
+      aiSendError = "";
       practiceResult = null;
       questionId = "";
       selectedSession = "";
@@ -2195,6 +2198,13 @@ root.addEventListener("click", (event) => {
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       navigate("chat");
+      return;
+    }
+    if (action === "retry-ai-status") {
+      aiStatusUser = "";
+      aiStatus = "checking";
+      render();
+      refreshAiStatus();
       return;
     }
     if (action === "chat-prompt") {
