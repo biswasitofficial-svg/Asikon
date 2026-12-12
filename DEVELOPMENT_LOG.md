@@ -1,3 +1,12 @@
+## 2026-12-12 02:18:57 UTC / 2026-12-12 08:18:57 Asia/Dhaka — Enable Workers AI as the ready default for Chat
+
+- **Request/problem:** after Wrangler provider/quota defaults were synced, Chat still could not report a ready AI provider because `WORKERS_AI_MODEL` was missing. The configured `AI` binding alone is insufficient; the gateway needs a text-generation model ID.
+- **Change:** set `WORKERS_AI_MODEL=@cf/zai-org/glm-4.7-flash` in `docs/wrangler.jsonc`. Cloudflare documents this as a multilingual text-generation model and lists it as available on Workers Free. It uses the existing `AI` binding and needs no Gemini/Groq API key. Added a regression test that parses Wrangler config and checks the binding, provider order, model and quota defaults. Updated deployment docs with the selected default and optional Gemini/Groq fallback setup.
+- **Affected paths:** `docs/wrangler.jsonc`, `docs/DEPLOYMENT.md`, `tests/free_ai.test.mjs`, `DEVELOPMENT_LOG.md`.
+- **Verification:** config and test changes committed; GitHub Actions verification is pending. No real Worker invocation or production deployment has been performed.
+- **Required external release gate:** Cloudflare deployment must include `SUPABASE_SERVICE_ROLE_KEY` as a Worker Secret, and the additive migration `supabase/migrations/20261212000100_asikon_ai_research.sql` must be applied to the target Supabase project before chat quota reservation can work. The repository's CI does not apply production migrations. Configure the secret in both Preview and Production if both are used. Gemini/Groq credentials are optional; Workers AI is the configured default.
+- **Immutable commits:** Wrangler model `5cf07e0438e10072d52d81730927968388838c6f`; config test `270004ca09a80ca417fb167f4296375eafce7b89`; deployment docs `fdd9453957e5a6b7783d828a1e9af40a40fd96b2`.
+
 ## 2026-12-12 02:14:42 UTC / 2026-12-12 08:14:42 Asia/Dhaka — Sync Cloudflare AI runtime defaults in Wrangler
 
 - **Request/problem:** the deployed Cloudflare Worker showed “AI service is not connected” because the Wrangler source configuration did not explicitly declare the new free-provider order and daily quotas. The existing `AI` binding was already present, but model IDs and provider credentials remain runtime configuration.
