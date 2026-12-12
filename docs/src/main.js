@@ -707,7 +707,7 @@ function aiChatPanel() {
     '<article class="chat-room ai-chat-room"><div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + typing + '</div>' +
     error +
     (aiStatus === "ready" ? "" : '<div class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Checking your secure AI connection…' : 'The connection needs attention. You can try sending; if the provider is unavailable, your question will stay in the composer for retry.') + (aiStatus === "unavailable" ? '<button type="button" data-action="retry-ai-status">Check connection again</button>' : '') + '</div>') + '</article>' +
-    '<p class="small ai-disclosure">AI can make mistakes. Check important study information with your teacher. Your chats are saved to your Asikon account.</p></div>';
+    '<p class="small ai-disclosure">AI can make mistakes. Check important study information with your teacher. Relevant study context—your course, topic, selected notes, practice results and check-in summaries—may be sent to the configured AI provider to answer your question. Your chats are saved to your Asikon account.</p></div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
