@@ -44,6 +44,7 @@ create policy "Users insert own research consent" on public.asikon_research_cons
 create policy "Users update own research consent" on public.asikon_research_consent for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
 revoke delete on public.asikon_research_consent from authenticated,anon;
 grant select,insert,update on public.asikon_research_consent to authenticated;
+grant all on public.asikon_research_consent to service_role;
 create table if not exists public.asikon_research_logs (
  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
  study_id uuid not null, provider text not null, model text not null, prompt_version text not null,
