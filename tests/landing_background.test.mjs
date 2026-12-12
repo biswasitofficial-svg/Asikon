@@ -26,7 +26,7 @@ test("dark landing theme uses a solid dark charcoal page background", () => {
 test("large landing-page panels use solid charcoal surfaces instead of blue gradients", () => {
   assert.equal((page.match(/data-picture-slot="contain" style="[^"]*background: var\(--card-solid\)/g) || []).length, 2,
     "English and Bangla video placeholders must use a solid charcoal card");
-  assert.equal((page.match(/class="rv" style="position: relative; overflow: hidden;[^"]*background: var\(--card-solid\)/g) || []).length, 2,
+  assert.equal((page.match(/class="rv cta-panel" style="position: relative; overflow: hidden;[^"]*background: var\(--card-solid\)/g) || []).length, 2,
     "English and Bangla call-to-action panels must use a solid charcoal card");
   assert.doesNotMatch(page, /background: radial-gradient\(130% 80% at 50% 0%/);
   assert.doesNotMatch(page, /background: radial-gradient\(120% 120% at 0% 0%/);

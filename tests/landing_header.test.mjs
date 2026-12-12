@@ -105,7 +105,7 @@ test("English and Bangla hero sections share a responsive copy, preview and acti
   assert.equal((page.match(/class="hero-copy"/g) || []).length, 2);
   assert.equal((page.match(/class="hero-preview"/g) || []).length, 2);
   assert.equal((page.match(/class="hero-actions"/g) || []).length, 2);
-  assert.equal((page.match(/class="hero-tagline"/g) || []).length, 2);
+  assert.equal((page.match(/class="rv hero-tagline"/g) || []).length, 2);
   assert.equal((page.match(/class="hero-authors strip"/g) || []).length, 2);
   assert.equal((page.match(/class="hero-affiliation"/g) || []).length, 2);
   assert.ok(style.includes("@media(min-width:900px)"));
