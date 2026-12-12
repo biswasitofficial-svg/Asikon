@@ -16,6 +16,7 @@
     "SUPABASE_URL": "https://howlgoylhbuorzlojpaj.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Gb8Lskp1A1b3V9GEJxWneQ_s9_CidWu",
     "LLM_PROVIDERS": "gemini,groq,workers-ai",
+    "WORKERS_AI_MODEL": "@cf/zai-org/glm-4.7-flash",
     "AI_DAILY_CHAT_LIMIT": "40",
     "AI_DAILY_VOICE_MINUTES": "15"
   },
