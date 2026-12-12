@@ -15,7 +15,8 @@
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
     "test": "npm run test:app && npm run test:research && npm run test:cloudflare",
     "test:production-startup": "node --test ../tests/production_startup.test.mjs",
-    "test:landing-header": "node --test ../tests/landing_header.test.mjs"
+    "test:landing-header": "node --test ../tests/landing_header.test.mjs",
+    "test:vercel": "node build.mjs --landing && node verify-build.mjs && node --test ../tests/vercel_routing.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0"
