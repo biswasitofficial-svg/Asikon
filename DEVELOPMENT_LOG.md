@@ -1,3 +1,7 @@
+## 2026-12-12 12:54 UTC / 2026-12-12 18:54 Asia/Dhaka — About production release
+
+- Published [e68bc0f](https://github.com/biswasitofficial-svg/Asikon/commit/e68bc0f) to main. Production checks surfaced a misplaced rewrite inside the [Vercel response headers](docs/vercel.json). Restricted the rewrite to the top-level route list and verified all header entries contain only source and headers. Both the clean-checkout production build and asset verification passed. The [Cloudflare Actions job](https://github.com/biswasitofficial-svg/Asikon/actions/runs/48976538454) reached deployment but lacked the Wrangler API token. Live-domain verification follows the corrected push.
+
 ## 2026-12-12 12:38 UTC / 2026-12-12 18:38 Asia/Dhaka — Public About page and Asikon branding
 
 - Connected Settings → About Asikon and More → Support to the public [landing page](docs/about.html). The uploaded bilingual layout, illustrations, fonts and interactive controls are bundled locally by the [web build](docs/build.mjs). Vercel rewrites /about to the public HTML asset. Cloudflare serves the same asset with its static HTML routing.
