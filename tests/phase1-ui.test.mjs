@@ -204,8 +204,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(window.document.body.textContent,/Courses & topics/);
   await click('[data-action="more-tab"][data-value="insights"]');
   assert.match(window.document.body.textContent,/Your learning insights/);
-  await click('[data-action="more-tab"][data-value="account"]');
-  assert.match(window.document.body.textContent,/Settings & privacy/);
+  assert.equal(window.document.querySelector('[data-action="more-tab"][data-value="account"]'),null,'Account management belongs under Settings, not More.');
   window.document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'End',bubbles:true}));await pause();
   assert.equal(window.document.activeElement.id,'more-tab-support');
   assert.match(window.document.querySelector('#more-panel').textContent,/Export my records/);
@@ -312,6 +311,17 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="close-search"]');
   await click('[data-action="chat-menu"]');
   await click('[data-action="menu-settings"]');
+  assert.ok(window.document.querySelector('.settings-index-page'),'Settings should open on a compact category index.');
+  assert.equal(window.document.querySelector('#settings-search'),null,'The initial Settings screen should stay uncluttered.');
+  for(const label of ['Account & security','Profile & preferences','Appearance','Learning & AI','Help & about']) {
+    assert.ok(window.document.querySelector('.settings-index-page').textContent.includes(label),'Settings index should expose '+label);
+  }
+  assert.equal(window.document.querySelector('[data-form="profile"]'),null,'Detailed controls should not clutter the Settings index.');
+  await click('[data-action="settings-open"][data-target="account"]');
+  assert.equal(window.location.hash,'#settings/account');
+  assert.ok(window.document.querySelector('.settings-account-detail-page'));
+  for(const label of ['Profile overview','Learning record','Practice results','Activity history','Personal details','Account security']) {
+    assert.match(window.document.body.textContent,new RegExp(label.replace(/[.*+?^$\\{\\}()|[\\]\\\\]/g,'\\\\  await click('[data-action="menu-settings"]');
   assert.ok(window.document.querySelector('.settings-page'));
   assert.ok(window.document.querySelector('#settings-search'));
   for(const label of ['Account security','Home','Learning space','Course library','Study dashboard','Study plan & focus timer','Practice results','AI tutor & chat history','Daily check-in','Voice check-in','Teacher support','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Search Asikon','Reduce motion','Personal information & preferences','Full name','Institution','Study routine','Profile picture','Your data & account']) {
@@ -320,6 +330,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing must be directly available in Settings');
   assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile photo controls must be directly available in Settings');
   assert.ok(window.document.querySelector('[data-form="delete"]'),'Account data deletion controls must be directly available in Settings');
+  await click('[data-action="settings-open"][data-target="security"]');
+')));
+  }
   await click('[data-action="settings-open"][data-target="security"]');
   assert.ok(window.document.querySelector('.settings-security-page'));
   assert.match(window.document.body.textContent,/Change email address/);
@@ -350,11 +363,21 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="security-signout-others"]');
   assert.ok(signOutScopes.includes('others'),'Other sessions should be revocable without signing out the current device');
   await click('[data-action="settings-back"]');
-  assert.ok(window.document.querySelector('#settings-search'));
-  const settingsSearch=window.document.querySelector('#settings-search');
-  settingsSearch.value='voice';
-  settingsSearch.dispatchEvent(new window.Event('input',{bubbles:true}));
-  assert.ok(!window.document.querySelector('.settings-row[data-search*="voice"]').hidden);
+  assert.ok(window.document.querySelector('.settings-account-detail-page'),'Security back arrow should return to its Account parent.');
+  await click('[data-action="settings-back"]');
+  assert.ok(window.document.querySelector('.settings-index-page'),'Account back arrow should return to the Settings index.');
+  await click('[data-action="settings-open"][data-target="preferences"]');
+  assert.equal(window.location.hash,'#settings/preferences');
+  for(const label of ['Full name','Institution','Study routine','Profile picture','Your data & account','Study reminders']) {
+    assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Preferences detail should expose '+label);
+  }
+  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing remains available in the Preferences detail screen.');
+  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile photo controls remain available.');
+  assert.ok(window.document.querySelector('[data-form="delete"]'),'Account data deletion controls remain available.');
+  await click('[data-action="settings-back"]');
+  await click('[data-action="settings-open"][data-target="appearance"]');
+  assert.ok(window.document.querySelector('[data-change="settings-motion"]'),'Appearance detail should expose the working reduce-motion setting.');
+  await click('[data-action="settings-back"]');
   await click('[data-action="close-settings"]');
   await click('[data-action="chat-menu"]');
   await click('[data-action="close-menu"]');
