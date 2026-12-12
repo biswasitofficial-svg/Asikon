@@ -61,6 +61,8 @@ let learnTab = "courses",
   selectedTopic = "",
   selectedSession = "",
   messages = [],
+  aiSending = false,
+  aiSendError = "",
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
@@ -359,14 +361,12 @@ function shell(content, ready = true) {
     '<form class="composer bottom-chat-composer" data-form="ai">' +
     '<div class="chat-composer-input-row">' +
       '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Ask Asikon about your studies…" aria-label="Message Asikon" ' + (aiSending ? 'disabled' : '') + '></textarea>' +
     '</div>' +
     '<div class="chat-composer-toolbar">' +
-      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-      '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span>' +
-      '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>Asikon AI</span></span>' +
-      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat" ' + (aiSending ? 'disabled' : '') + '>' + chatIcon("plus") + '</button>' +
+      '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>' + (aiSending ? 'Thinking…' : 'Asikon AI') + '</span></span>' +
+      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" ' + (aiSending ? 'disabled' : '') + ' hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
@@ -640,7 +640,7 @@ function chat() {
  : isCheckin ? '<div class="checkin-layout"><div class="checkin-side"><div class="checkin-side-icon">'+icon("chat-centered-text")+'</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div><div class="checkin-main">'+checkinView()+'</div></div>'
  : isGuided ? practicePanel(true) : aiChatPanel();
  return '<section class="page chat-page '+(isAi?"ai-chat-page":"")+(isVoice?" free-voice-chat-page":"")+'">'+
- (isVoice?'':'<header class="simple-chat-header">'+button(chatIcon("menu"), "chat-menu",'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"',"chat-round-button")+'<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div><div class="chat-header-actions">'+(isAi?button(chatIcon("phone"),"voice-call",'aria-label="Start free voice tutor call"',"chat-round-button")+button(chatIcon("phone"), "voice-checkin",'aria-label="Open guided voice check-in"',"chat-round-button"):'<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>')+'</div></header>')+
+ (isVoice?'':'<header class="simple-chat-header">'+button(chatIcon("menu"), "chat-menu",'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"',"chat-round-button")+'<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div><div class="chat-header-actions">'+'<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>'+'</div></header>')+
  (isVoice?'':pilotDialog())+content+'</section>';
 }
 function safeChatImageUrl(source) {
@@ -684,13 +684,29 @@ function renderChatMessage(message) {
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const topic = currentTopic();
+  const course = topic ? (data.courses || []).find(item => item.id === topic.course_id) : null;
+  const contextLabel = [course?.title, topic?.title].filter(Boolean).join(" · ");
+  const statusLabel = aiStatus === "ready" ? "Tutor ready" : aiStatus === "checking" ? "Checking connection" : "Connection needs attention";
+  const statusClass = aiStatus === "ready" ? "is-ready" : aiStatus === "checking" ? "is-checking" : "is-unavailable";
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
-  return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
-    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
-    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>What would you like to understand today?</strong><p>Ask in Bangla or English. Asikon can explain a lesson, guide you through a problem, or help you revise.</p><div class="chat-prompt-list">' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Explain my current topic step by step.">Explain my topic</button>' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Give me a short practice question about my current topic.">Practice a question</button>' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Summarize my recent study progress and suggest what to revise next.">What should I revise?</button>' +
+      '</div></div>';
+  const typing = aiSending ? '<div class="message-row assistant-message ai-typing-row" role="status"><div class="message-content ai-typing"><span></span><span></span><span></span><small>Asikon is thinking…</small></div></div>' : '';
+  const error = aiSendError ? '<div class="chat-send-error" role="alert">' + esc(aiSendError) + '</div>' : '';
+  return '<div class="ai-tutor-panel">' +
+    '<section class="ai-chat-context"><div class="ai-chat-identity"><span class="ai-chat-mark">A</span><div><strong>Asikon AI Tutor</strong><small>Patient, course-aware study support</small></div></div>' +
+    '<span class="ai-connection-pill ' + statusClass + '"><i></i>' + statusLabel + '</span>' +
+    (contextLabel ? '<p class="ai-context-line"><span>STUDYING</span><strong>' + esc(contextLabel) + '</strong></p>' : '<p class="ai-context-line">Choose a course topic in Learning to give your tutor more context.</p>') +
+    '</section>' +
+    '<article class="chat-room ai-chat-room"><div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + typing + '</div>' +
+    error +
+    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Checking your secure AI connection…' : 'The tutor connection is not ready yet. Your study messages are not sent until the connection is available.') + '</p>') + '</article>' +
+    '<p class="small ai-disclosure">AI can make mistakes. Check important study information with your teacher. Your chats are saved to your Asikon account.</p></div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -2175,11 +2191,21 @@ root.addEventListener("click", (event) => {
       chatMode = "tutor";
       selectedSession = "";
       messages = [];
+      aiSendError = "";
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       navigate("chat");
       return;
-    }    if (action === "copy-code") {
+    }
+    if (action === "chat-prompt") {
+      const input = document.getElementById("ai-message");
+      if (!input) return;
+      input.value = node.dataset.prompt || "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      return;
+    }
+    if (action === "copy-code") {
       const code = node.closest(".chat-code-card")?.querySelector("pre code")?.textContent || "";
       if (!code) return;
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
@@ -2404,10 +2430,8 @@ root.addEventListener("input", (event) => {
   if (!input) return;
   const form = input.closest("form");
   const hasText = Boolean(input.value.trim());
-  const mic = form.querySelector(".chat-composer-mic");
   const send = form.querySelector(".chat-composer-send");
-  if (mic) mic.hidden = hasText;
-  if (send) send.hidden = !hasText;
+  if (send) send.hidden = !hasText || aiSending;
   input.style.height = "auto";
   input.style.height = 48 + "px";
 });
@@ -2852,38 +2876,60 @@ root.addEventListener("submit", (event) => {
       return;
     }
     if (kind === "ai") {
-      if (!selectedSession) {
-        const s = await insert("conversation_sessions", {
-          user_id: user.id,
-          mode: chatMode,
-          topic_id: currentTopic()?.id || null,
-          title: values.content.slice(0, 80),
-        });
-        selectedSession = s.id;
-      }
-      const request = form.dataset.request || crypto.randomUUID();
-      form.dataset.request = request;
-      let failure;
+      const content = String(values.content || "").trim();
+      if (!content) throw new Error("Write a study question before sending.");
+      if (aiSending) return;
+      aiSending = true;
+      aiSendError = "";
       try {
-        const aiResult=await server("ai-chat", {
+        if (!selectedSession) {
+          const topic = currentTopic();
+          const s = await insert("conversation_sessions", {
+            user_id: user.id,
+            mode: chatMode === "academic" ? "academic" : "tutor",
+            topic_id: topic?.id || null,
+            title: content.slice(0, 80),
+          });
+          selectedSession = s.id;
+        }
+        messages = [...messages, { role: "user", content }];
+        render();
+        const aiResult = await server("ai-chat", {
           session_id: selectedSession,
-          request_id: request,
-          content: values.content,
+          request_id: crypto.randomUUID(),
+          content,
         });
-        if(aiResult?.support_offer) notify("Want a 10-minute revision?");
+        if (!String(aiResult?.reply || "").trim() || aiResult?.provider === "unavailable")
+          throw Object.assign(new Error("Asikon could not get a reply from the AI providers. Please try again."), { status: 503 });
+        aiSending = false;
+        try {
+          await reload();
+          await sessionMessages();
+        } catch (refreshError) {
+          messages = [...messages, { role: "assistant", content: aiResult.reply }];
+          reportAdminDiagnostic(refreshError, "Refreshing the saved chat");
+        }
+        aiSendError = "";
+        render();
+        if (aiResult.support_offer) notify("Want a 10-minute revision?");
+        else notify("Reply received" + (aiResult.provider ? " · " + aiResult.provider : "") + ".");
       } catch (error) {
-        failure = error;
-      }
-      await reload();
-      await sessionMessages();
-      render();
-      if (failure) {
+        aiSending = false;
+        aiSendError = error.status === 429
+          ? "Your daily AI chat allowance has been used. Please try again tomorrow."
+          : error.status === 503
+            ? "The tutor is temporarily unavailable. Your question is still here—please retry in a moment."
+            : (error.message || "Your message could not be sent. Please retry.");
+        await sessionMessages().catch(() => {});
+        render();
         const retry = document.querySelector('[data-form="ai"]');
-        retry.elements.content.value = values.content;
-        if (!failure.status || failure.status === 409)
-          retry.dataset.request = request;
-        throw failure;
+        if (retry?.elements?.content) {
+          retry.elements.content.value = content;
+          retry.elements.content.dispatchEvent(new Event("input", { bubbles: true }));
+          retry.elements.content.focus();
+        }
       }
+      return;
     }
   });
 });
