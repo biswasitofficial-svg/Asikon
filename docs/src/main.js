@@ -323,8 +323,11 @@ function flushPendingDiagnostics() {
   pending.forEach(record => reportAdminDiagnostic(record, record.context || "Browser startup"));
 }
 function navigate(route) {
-  if (routeName(location.hash) === route) { render(); return; }
-  location.hash = route;
+  const nextHash = "#" + String(route || "home").replace(/^#/, "");
+  if (routeName(nextHash) === "settings" && routeName(location.hash) !== "settings")
+    menuReturnRoute = routeName(location.hash);
+  if (location.hash === nextHash) { render(); return; }
+  location.hash = nextHash.slice(1);
 }
 function dateLabel(value) {
   return new Intl.DateTimeFormat("en", {
@@ -855,7 +858,8 @@ root.addEventListener("keydown", event => {
   selected?.scrollIntoView?.({block:"nearest", inline:"nearest"});
 });
 function more() {
-  const tabs = [["overview", "Overview"], ["study", "Study"], ["routine", "Daily routine"], ["insights", "Insights"], ["account", "Account"], ["support", "Data & help"]];
+  if (moreTab === "account") moreTab = "overview";
+  const tabs = [["overview", "Overview"], ["study", "Study"], ["routine", "Daily routine"], ["insights", "Insights"], ["support", "Data & help"]];
   const tabBar = '<nav class="more-tabs" role="tablist" aria-label="More sections">' +
     tabs.map(([value, label]) => '<button type="button" class="more-tab ' + (moreTab === value ? "active" : "") +
       '" role="tab" id="more-tab-' + value + '" aria-selected="' + (moreTab === value) +
@@ -891,14 +895,6 @@ function more() {
       moreSection("Research workspace", "Keep experimental research separate from personal learning records.", [
         moreLinkTile("Research experiments", "Open the separate research workspace", "flask", "/research.html")
       ]);
-  } else if (moreTab === "account") {
-    content =
-      moreSection("Profile & preferences", "Manage your personal learning space.", [
-        moreTile("Profile overview", "Your details and learning summary", "user-circle", "profile", "overview"),
-        moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
-        moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
-        moreTile("Settings & privacy", "Preferences, reminders and data controls", "sparkles", "settings")
-       ]);
   } else if (moreTab === "support") {
     content = moreSection("Your data & support", "Keep control of your records and get help when needed.", [
         moreActionTile("Export my records", "Download a copy of your Asikon records", "download-simple", "export"),
@@ -1124,51 +1120,101 @@ function securitySettings() {
     '<p class="security-footer-note">Security is provided by Supabase Auth. Email changes require confirmation. Enabling an authenticator can sign out your other sessions.</p>' +
     '</section>';
 }
-function settings() {
-  if (settingsView === "security") return securitySettings();
+function settingsDetailHeader(title, description) {
+  return '<header class="settings-topbar settings-detail-topbar">' +
+    button(chatIcon("back"), "settings-back", 'aria-label="Back to Settings"', "settings-round-button") +
+    '<div class="settings-detail-heading"><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></div>' +
+    '<span class="settings-header-spacer" aria-hidden="true"></span></header>';
+}
+function settingsDetailGroup(heading, rows) {
+  return '<section class="settings-group"><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
+}
+function settingsAccountDetails() {
   const p = data.profile;
-  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
-  const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
+  const initials = p.name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
+  return '<section class="settings-account-detail-card"><span class="settings-account-avatar">' + esc(initials) + '</span><div><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></div><span class="settings-account-badge">Signed in</span></section>' +
+    settingsDetailGroup("Profile & learning record", [
+      settingsRow("Profile overview", "Your personal profile and learning summary", "user-circle", "route:profile:overview"),
+      settingsRow("Learning record", "Courses, progress and topic evidence", "notebook", "route:profile:learning"),
+      settingsRow("Practice results", "Review saved answers and results", "check-circle", "route:profile:results"),
+      settingsRow("Activity history", "Your recent learning activity", "clock-counter-clockwise", "route:profile:activity"),
+      settingsRow("Personal details", "Edit your name, institution and study routine", "user", "preferences")
+    ]) +
+    settingsDetailGroup("Sign-in & security", [
+      settingsRow("Account security", "Email, password, authenticator and sessions", "shield-check", "security")
+    ]);
+}
+function settingsLearningDetails() {
+  return settingsDetailGroup("Learning space", [
+    settingsRow("Courses & topics", "Browse courses, subjects and topics", "notebook", "route:learn:courses"),
+    settingsRow("Course library", "Your enrolled courses and saved resources", "book-open", "route:library"),
+    settingsRow("Practice & revision", "Practice questions and topics to revisit", "pencil-line", "route:learn:practice"),
+    settingsRow("Study dashboard", "Overview, planning and progress", "chart-line", "route:dashboard:overview"),
+    settingsRow("Study plan & focus timer", "Tasks, planning and focused study", "alarm", "route:dashboard:planning"),
+    settingsRow("AI tutor & chat history", "Ask questions and continue conversations", "chats-circle", "route:chat:tutor"),
+    settingsRow("Daily check-in", "Reflect and choose your next learning step", "calendar-check", "route:chat:checkin"),
+    settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
+  ]);
+}
+function settings() {
+  const p = data.profile;
   const motion = reducedMotionPreference();
-  return '<section class="page settings-page">' +
-    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
-    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
-    group("Account & security", [
-      settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security"),
-      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile")
+  const group = (heading, rows) => settingsDetailGroup(heading, rows);
+  if (settingsView === "security") return securitySettings();
+  if (settingsView === "account") {
+    return '<section class="page settings-page settings-detail-page settings-account-detail-page">' +
+      settingsDetailHeader("Account", "Manage your profile, learning history and sign-in security.") +
+      settingsAccountDetails() + '</section>';
+  }
+  if (settingsView === "preferences") {
+    return '<section class="page settings-page settings-detail-page settings-preferences-page">' +
+      settingsDetailHeader("Profile & preferences", "Personal information, study routine, reminders, privacy and data controls.") +
+      settingsPersonalControls() + '</section>';
+  }
+  if (settingsView === "appearance") {
+    return '<section class="page settings-page settings-detail-page">' +
+      settingsDetailHeader("Appearance", "Choose how Asikon feels and moves on this device.") +
+      group("Accessibility", [
+        '<label class="settings-preference-row" data-settings-item="true"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label>'
+      ]) + '</section>';
+  }
+  if (settingsView === "learning") {
+    return '<section class="page settings-page settings-detail-page">' +
+      settingsDetailHeader("Learning & AI", "Open the tools connected to your learning space.") +
+      settingsLearningDetails() + '</section>';
+  }
+  if (settingsView === "help") {
+    return '<section class="page settings-page settings-detail-page">' +
+      settingsDetailHeader("Help & about", "Get help and learn more about Asikon.") +
+      group("Support", [
+        settingsRow("Report a problem", "Send feedback or report an issue", "info", "support"),
+        settingsRow("About Asikon", "App information and privacy summary", "info", "about")
+      ]) + '</section>';
+  }
+  const initials = p.name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
+  return '<section class="page settings-page settings-index-page">' +
+    '<header class="settings-topbar">' +
+      button(chatIcon("back"), "close-settings", 'aria-label="Close Settings"', "settings-round-button") +
+      '<h1>Settings</h1>' +
+      button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") +
+    '</header>' +
+    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="account" aria-label="Account settings for ' + esc(p.name || "Account") + '">' +
+      '<span class="settings-account-avatar">' + esc(initials) + '</span>' +
+      '<span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span>' +
+      '<span class="settings-row-arrow">›</span></button>' +
+    group("Account", [
+      settingsRow("Account & security", "Profile, learning history and sign-in protection", "user-circle", "account")
     ]) +
-    '<section class="settings-group settings-personal-group" id="personal-preferences" data-settings-group><h2>Personal information & preferences</h2><div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>' +
-    group("Learning & progress", [
-      settingsRow("Home", "Your daily overview and next steps", "house", "route:home"),
-      settingsRow("Learning space", "Courses, practice, notes and revision", "notebook", "route:learn:courses"),
-      settingsRow("Course library", "Enrolled courses and saved resources", "book-open", "route:library"),
-      settingsRow("Study dashboard", "Your learning overview and progress", "chart-line", "route:dashboard:overview"),
-      settingsRow("Study plan & focus timer", "Tasks, planning and focused study", "alarm", "route:dashboard:planning"),
-      settingsRow("Practice results", "Review saved answers and learning activity", "check-circle", "route:profile:results")
+    group("Preferences", [
+      settingsRow("Profile & preferences", "Personal details, reminders, privacy and data", "sliders-horizontal", "preferences"),
+      settingsRow("Appearance", "Display and accessibility preferences", "palette", "appearance")
     ]) +
-    group("AI & communication", [
-      settingsRow("AI tutor & chat history", "Continue conversations with Asikon", "chats-circle", "route:chat:tutor"),
-      settingsRow("Daily check-in", "Reflect and plan your next learning step", "calendar-check", "route:chat:checkin"),
-      settingsRow("Voice check-in", "Speak with Asikon AI about your study session", "phone", "voice"),
-      settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
+    group("Learning", [
+      settingsRow("Learning & AI", "Courses, study tools and AI tutor", "notebook", "learning")
     ]) +
-    group("Notifications & preferences", [
-      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-personal-form", "settings-section"),
-      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-personal-form", "settings-section")
+    group("Support", [
+      settingsRow("Help & about", "Support, app information and privacy", "info", "help")
     ]) +
-    group("Privacy & data", [
-      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-personal-form", "settings-section"),
-      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-account-controls", "settings-section"),
-      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section"),
-      settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "search", "route:search")
-    ]) +
-    '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
-    group("Help & about", [
-      settingsRow("Report a problem", "Open the Asikon project feedback page", "info", "support"),
-      settingsRow("About Asikon", "App information and privacy summary", "info", "about")
-    ]) +
-    '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
-    '<p class="settings-search-empty" hidden>No matching settings.</p>' +
     '</section>';
 }
 function profileActivityEntries() {
@@ -1419,6 +1465,10 @@ function render() {
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
+  if (route === "settings") {
+    const requestedView = location.hash.replace(/^#settings\\/?/, "").split(/[/?]/)[0] || "home";
+    settingsView = ["home", "account", "preferences", "appearance", "learning", "help", "security"].includes(requestedView) ? requestedView : "home";
+  } else settingsView = "home";
   if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (route !== "more" && data._route && data._route !== route) {
@@ -1628,8 +1678,8 @@ function handleFastNavigationAction(node) {
   if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return true; }
   if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return true; }
   if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return true; }
-  if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return true; }
-  if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return true; }
+  if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "more"); return true; }
+  if (action === "settings-back") { securityLoadError = ""; navigate("settings"); return true; }
   if (action === "settings-section") {
     const target = document.getElementById(node.dataset.target || "");
     if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
@@ -1755,8 +1805,8 @@ root.addEventListener("click", (event) => {
     if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return; }
     if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
     if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return; }
-    if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return; }
-    if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
+    if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "more"); return; }
+    if (action === "settings-back") { securityLoadError = ""; navigate("settings"); return; }
     if (action === "settings-info" || action === "settings-about") { notify("Asikon brings your learning space, AI tutor, study planning, progress and account controls together. Your learning records are private to your signed-in account."); return; }
     if (action === "settings-section") {
       const target = document.getElementById(node.dataset.target || "");
@@ -1765,7 +1815,8 @@ root.addEventListener("click", (event) => {
     }
     if (action === "settings-open") {
       const target = node.dataset.target;
-      if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
+      if (["account", "preferences", "appearance", "learning", "help"].includes(target)) navigate("settings/" + target);
+      else if (target === "security") { pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); navigate("settings/security"); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "about") { notify("Asikon · Your learning space, AI tutor and study companion."); }
