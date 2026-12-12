@@ -1,3 +1,12 @@
+## 2026-12-12 02:25:14 UTC / 2026-12-12 08:25:14 Asia/Dhaka — Make Chat readiness reflect quota backend configuration
+
+- **Request/problem:** the Chat UI could report a provider as connected even when the required Supabase service-role secret was missing, although the first chat request would fail during quota reservation.
+- **Change:** Worker and Vercel `GET /api/ai-chat` readiness now requires both a configured provider/model and `SUPABASE_SERVICE_ROLE_KEY`; the response separately reports provider and quota configuration booleans. The Chat page continues to use its existing `configured` field, so it displays the disconnected state until both dependencies are present. Added regression coverage for both cases and documented the requirement.
+- **Affected paths:** `docs/worker.mjs`, `docs/api/ai-chat.js`, `tests/free_ai.test.mjs`, `docs/DEPLOYMENT.md`, `DEVELOPMENT_LOG.md`.
+- **Verification:** GitHub Actions run for this latest change is pending; the test verifies the authenticated Worker status endpoint with mocked Supabase Auth. No live Cloudflare deployment or real provider response was performed.
+- **Remaining limitation:** Cloudflare must still receive the `SUPABASE_SERVICE_ROLE_KEY` Worker Secret and deploy the feature branch Preview. The Supabase AI schema and privilege hardening migrations have already been applied and verified on the connected Asikon project.
+- **Immutable commits:** Worker `721919a26e349cf5900562d9ddc878b669391687`; Vercel handler `c12f43ac8c8a54e8d863555bd8f7f03d42005af5`; status test `75682511bec9e3e456fd53c0bfae08217f0d35a3`; deployment docs `118a19b18d263645664b9f0777af1b4afae8c35d`.
+
 ## 2026-12-12 02:23:54 UTC / 2026-12-12 08:23:54 Asia/Dhaka — Enable free Workers AI and apply hardened Asikon AI schema
 
 - **Request/problem:** make the existing Chat Tutor use a free Cloudflare-hosted model rather than remain in the disconnected state.
