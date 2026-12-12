@@ -28,6 +28,9 @@ test("large landing-page panels use solid charcoal surfaces instead of blue grad
     "English and Bangla video placeholders must use a solid charcoal card");
   assert.equal((page.match(/class="rv cta-panel" style="position: relative; overflow: hidden;[^"]*background: var\(--card-solid\)/g) || []).length, 2,
     "English and Bangla call-to-action panels must use a solid charcoal card");
+  assert.ok(style.includes('.th-dark .landing-main .evidence-grid,.th-light .landing-main .evidence-grid{background:transparent!important'));
+  assert.ok(style.includes('.th-dark .landing-main .cta-panel{background:linear-gradient'));
+
   assert.doesNotMatch(page, /background: radial-gradient\(130% 80% at 50% 0%/);
   assert.doesNotMatch(page, /background: radial-gradient\(120% 120% at 0% 0%/);
   assert.doesNotMatch(page, /background: radial-gradient\(120% 120% at 100% 0%/);
