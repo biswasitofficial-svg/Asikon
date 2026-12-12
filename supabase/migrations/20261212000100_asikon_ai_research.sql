@@ -27,7 +27,7 @@ begin
  end if;
  return jsonb_build_object('allowed',true,'chat_count',v_row.chat_count,'voice_seconds',v_row.voice_seconds);
 end $$;
-revoke all on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) from public, anon;
+revoke all on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) from public, anon, authenticated;
 grant execute on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) to service_role;
 
 create table if not exists public.asikon_research_consent (
@@ -43,7 +43,10 @@ create policy "Users read own research consent" on public.asikon_research_consen
 create policy "Users insert own research consent" on public.asikon_research_consent for insert to authenticated with check(auth.uid()=user_id);
 create policy "Users update own research consent" on public.asikon_research_consent for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
 revoke delete on public.asikon_research_consent from authenticated,anon;
-grant select,insert,update on public.asikon_research_consent to authenticated;
+revoke all on public.asikon_research_consent from anon, authenticated;
+grant select on public.asikon_research_consent to authenticated;
+grant insert(user_id,consented,consented_at,withdrawn_at) on public.asikon_research_consent to authenticated;
+grant update(user_id,consented,consented_at,withdrawn_at) on public.asikon_research_consent to authenticated;
 grant all on public.asikon_research_consent to service_role;
 create table if not exists public.asikon_research_logs (
  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
@@ -88,6 +91,7 @@ drop trigger if exists asikon_teacher_review_ai_provenance on public.asikon_teac
 create trigger asikon_teacher_review_ai_provenance
  before insert or update of reply_id on public.asikon_teacher_reviews
  for each row execute function public.asikon_fill_teacher_review_ai_provenance();
+revoke all on function public.asikon_fill_teacher_review_ai_provenance() from public, anon, authenticated;
 alter table public.asikon_teacher_reviews enable row level security;
 -- Preserve the existing verified-teacher/report-linked RLS policies on asikon_teacher_reviews.
 -- Research review UI must reuse that authorization path; do not add broad teacher-only policies.
