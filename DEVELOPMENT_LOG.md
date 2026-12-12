@@ -1,3 +1,16 @@
+## 2026-12-12 03:47:29 UTC / 2026-12-12 09:47:29 Asia/Dhaka — Verify Cloudflare Production Workers AI binding; deployment remains gated
+
+- **User-facing problem:** Asikon Chat needs a live Worker AI provider and the Cloudflare Dashboard showed a Wrangler configuration drift warning after the user added a Workers AI binding.
+- **Observed configuration:** user-provided Cloudflare Production screenshot shows a Workers AI binding with variable name `AI` and value `Workers AI Catalog`. This confirms the dashboard binding exists; it does not prove a model invocation succeeds.
+- **Repository source of truth:** `docs/wrangler.jsonc` on this branch declares `"ai": {"binding":"AI"}`, `WORKERS_AI_MODEL=@cf/zai-org/glm-4.7-flash`, provider order `gemini,groq,workers-ai`, and default chat/voice limits. The current `main` branch does not yet contain those declarations. PR #34 contains the Cloudflare Worker gateway and matching Wrangler configuration; its latest CI run #48919255548 passed.
+- **Deployment blockers visible from supplied Dashboard screenshot:** Cloudflare Build reports `Error fetching GitHub User or Organization details`, so the GitHub-connected deployment path is not confirmed healthy. The Runtime Variables table showed two Supabase entries as Variables, but no `SUPABASE_SERVICE_ROLE_KEY` Secret was visible. The quota-protected chat endpoint will intentionally report disconnected until this server-only secret is configured. The screenshot also did not show a `GROQ_MODEL` variable; without it the Groq fallback cannot call its provider, although Workers AI can still be attempted.
+- **Security:** previously pasted Gemini/Groq keys are treated as exposed; do not reuse them. No credential values are recorded here.
+- **Changes made in this verification:** no production code or secret values changed in response to the screenshot. The existing PR branch already contains the Worker gateway and Wrangler binding configuration.
+- **Affected paths:** `docs/wrangler.jsonc`, `docs/worker.mjs`, `docs/lib/llm.mjs`, `docs/DEPLOYMENT.md`, `DEVELOPMENT_LOG.md`.
+- **Verification:** inspected GitHub `main` and feature-branch Wrangler configs; inspected PR #34 changed-file list and CI run #48919255548 (success); visually inspected user-provided Cloudflare Production screenshot for the `AI` binding and deployment warning. No live Worker deployment, secret readback, or real AI model request was performed.
+- **Next release gates:** configure `SUPABASE_SERVICE_ROLE_KEY` as a Cloudflare Worker Secret in Production; configure `GROQ_MODEL` if Groq fallback is wanted; repair Cloudflare's GitHub integration or deploy through an authorized Cloudflare deployment connection; then deploy the reviewed PR branch and test `GET /api/ai-chat` plus an authenticated chat with a disposable student account. Keep Production branch on `main` until the PR is approved and merged.
+- **Branch/PR:** `feat/free-ai-voice-research-pipeline`, PR #34.
+
 ## 2026-12-12 02:25:14 UTC / 2026-12-12 08:25:14 Asia/Dhaka — Make Chat readiness reflect quota backend configuration
 
 - **Request/problem:** the Chat UI could report a provider as connected even when the required Supabase service-role secret was missing, although the first chat request would fail during quota reservation.
