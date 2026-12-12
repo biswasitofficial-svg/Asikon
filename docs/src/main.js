@@ -1502,10 +1502,11 @@ function render() {
     }
   }
   const previousView = root.dataset.viewRoute;
+  const viewKey = route === "settings" ? route + "/" + settingsView : route;
   shell({ home, learn, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
-  root.dataset.viewRoute = route;
+  root.dataset.viewRoute = viewKey;
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
-  if (previousView !== route) window.scrollTo(0, 0);
+  if (previousView !== viewKey) window.scrollTo(0, 0);
   syncFocusTimer();
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
