@@ -1,4 +1,4 @@
-const IS_VERCEL_LANDING = self.location.hostname.endsWith(".vercel.app");
+const IS_VERCEL_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname.endsWith(".vercel.app"));
 const APP_ENTRY = IS_VERCEL_LANDING ? "/student.html" : "./index.html";
 const CACHE_NAME = "asikon-shell-__BUILD_ID__";
 const APP_SHELL = [
