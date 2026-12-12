@@ -178,6 +178,8 @@ const iconShapes = {
   "shield-check": '<path d="M12 3 20 6v5.5c0 4.5-3.2 7.8-8 9.5-4.8-1.7-8-5-8-9.5V6z"/><path d="m8.5 12 2.3 2.3 4.8-5"/>',
   "sliders-horizontal": '<path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   "user": '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.6-4 3.1-6 7.5-6s6.9 2 7.5 6"/>',
+  "users": '<circle cx="9" cy="8" r="3"/><path d="M3 20c.4-3.3 2.4-5 6-5s5.6 1.7 6 5M16 5.5a3 3 0 0 1 0 5.8M17 15c2.4.5 3.7 2.1 4 5"/>',
+  "calendar-check": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2.2 2.2L15 14"/>',
   "sparkles": '<path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'
 };
 const icon = (name) => {
@@ -1156,7 +1158,7 @@ function settingsLearningDetails() {
   return settingsDetailGroup("Learning space", [
     settingsRow("Courses & topics", "Browse courses, subjects and topics", "notebook", "route:learn:courses"),
     settingsRow("Course library", "Your enrolled courses and saved resources", "book-open", "route:library"),
-    settingsRow("Practice & revision", "Practice questions and topics to revisit", "pencil-line", "route:learn:practice"),
+    settingsRow("Practice & revision", "Practice questions and topics to revisit", "pencil-simple", "route:learn:practice"),
     settingsRow("Study dashboard", "Overview, planning and progress", "chart-line", "route:dashboard:overview"),
     settingsRow("Study plan & focus timer", "Tasks, planning and focused study", "alarm", "route:dashboard:planning"),
     settingsRow("AI tutor & chat history", "Ask questions and continue conversations", "chats-circle", "route:chat:tutor"),
