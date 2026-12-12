@@ -8,7 +8,7 @@ import vm from "node:vm";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const docs = path.join(root, "../docs");
 const dist = path.join(docs, "dist");
-const [landing, student, workerSource, manifestText, about, research, vercelText] = await Promise.all([
+const [landing, student, workerSource, manifestText, about, research, vercelText, cloudflareLandingConfigText] = await Promise.all([
   readFile(path.join(dist, "index.html"), "utf8"),
   readFile(path.join(dist, "student.html"), "utf8"),
   readFile(path.join(dist, "sw.js"), "utf8"),
@@ -16,9 +16,11 @@ const [landing, student, workerSource, manifestText, about, research, vercelText
   readFile(path.join(docs, "about.html"), "utf8"),
   readFile(path.join(dist, "research.html"), "utf8"),
   readFile(path.join(docs, "vercel.json"), "utf8"),
+  readFile(path.join(docs, "wrangler.landing.jsonc"), "utf8"),
 ]);
 const manifest = JSON.parse(manifestText);
 const vercel = JSON.parse(vercelText);
+const cloudflareLandingConfig = JSON.parse(cloudflareLandingConfigText);
 
 test("Vercel keeps the public landing page and student app on separate entry URLs", () => {
   assert.match(landing, /Asikon research landing page/);
@@ -121,4 +123,27 @@ test("Cloudflare keeps the student app at its root URL", async () => {
   const response = await request.responsePromise;
   assert.equal(await response.text(), "cached:./index.html");
   assert.deepEqual(worker.matched, ["./index.html"]);
+});
+
+test("Cloudflare landing worker has a separate public worker.dev entry", () => {
+  assert.equal(cloudflareLandingConfig.name, "asikon-landing");
+  assert.equal(cloudflareLandingConfig.workers_dev, true);
+  assert.equal(cloudflareLandingConfig.assets.directory, "./dist");
+  assert.equal(cloudflareLandingConfig.vars.ASIKON_LANDING, "true");
+});
+
+test("Cloudflare landing service worker preserves the landing page and app entry separately", async () => {
+  const worker = loadWorker("asikon-landing.asikon.workers.dev");
+  const rootRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/");
+  worker.handler(rootRequest.event);
+  assert.equal(rootRequest.responsePromise, undefined);
+  const aboutRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/about");
+  worker.handler(aboutRequest.event);
+  assert.equal(aboutRequest.responsePromise, undefined);
+  const appRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/student.html");
+  worker.handler(appRequest.event);
+  assert.ok(appRequest.responsePromise);
+  const response = await appRequest.responsePromise;
+  assert.equal(await response.text(), "cached:/student.html");
+  assert.deepEqual(worker.matched, ["/student.html"]);
 });
