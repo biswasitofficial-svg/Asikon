@@ -125,22 +125,22 @@ test("Cloudflare keeps the student app at its root URL", async () => {
   assert.deepEqual(worker.matched, ["./index.html"]);
 });
 
-test("Cloudflare landing worker has a separate public worker.dev entry", () => {
-  assert.equal(cloudflareLandingConfig.name, "asikon-landing");
+test("Cloudflare landing worker uses the short app.asikon.workers.dev URL", () => {
+  assert.equal(cloudflareLandingConfig.name, "app");
   assert.equal(cloudflareLandingConfig.workers_dev, true);
   assert.equal(cloudflareLandingConfig.assets.directory, "./dist");
   assert.equal(cloudflareLandingConfig.vars.ASIKON_LANDING, "true");
 });
 
 test("Cloudflare landing service worker preserves the landing page and app entry separately", async () => {
-  const worker = loadWorker("asikon-landing.asikon.workers.dev");
-  const rootRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/");
+  const worker = loadWorker("app.asikon.workers.dev");
+  const rootRequest = navigationEvent("https://app.asikon.workers.dev/");
   worker.handler(rootRequest.event);
   assert.equal(rootRequest.responsePromise, undefined);
-  const aboutRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/about");
+  const aboutRequest = navigationEvent("https://app.asikon.workers.dev/about");
   worker.handler(aboutRequest.event);
   assert.equal(aboutRequest.responsePromise, undefined);
-  const appRequest = navigationEvent("https://asikon-landing.asikon.workers.dev/student.html");
+  const appRequest = navigationEvent("https://app.asikon.workers.dev/student.html");
   worker.handler(appRequest.event);
   assert.ok(appRequest.responsePromise);
   const response = await appRequest.responsePromise;

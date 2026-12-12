@@ -92,7 +92,7 @@ assert.ok(worker.includes(`phase1.js?v=${buildId}`), "service worker must pre-ca
 assert.ok(worker.includes(`style.css?v=${buildId}`), "service worker must pre-cache the exact base stylesheet");
 assert.ok(worker.includes(`phase1.css?v=${buildId}`), "service worker must pre-cache the exact current stylesheet");
 assert.ok(worker.includes('self.location.hostname.endsWith(".vercel.app")'), "service worker must identify Vercel landing deployments");
-assert.ok(worker.includes('self.location.hostname.startsWith("asikon-landing.")'), "service worker must identify the Cloudflare landing worker");
+assert.ok(worker.includes('self.location.hostname === "app.asikon.workers.dev"'), "service worker must identify the Cloudflare landing worker");
 assert.ok(worker.includes('const IS_LANDING_DEPLOYMENT = IS_VERCEL_LANDING || IS_CLOUDFLARE_LANDING;'), "service worker must share landing navigation rules across hosts");
 assert.ok(worker.includes('const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.html" : "./index.html";'), "service worker must use the correct offline app entry");
 
