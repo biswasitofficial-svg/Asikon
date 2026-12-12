@@ -22,11 +22,11 @@ The Cloudflare Worker project root is `docs/`.
 - A push to a non-production branch updates that branch's Cloudflare Worker Preview; it does not promote the production Worker.
 - Wrangler 4.171.1 satisfies the Worker Previews minimum version (4.135.0). The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
 - Configure Preview runtime variables and secrets separately from Production. Do not copy production secrets into a Preview unless that is explicitly intended; use a test Supabase project for isolated testing where possible.
-- The current Asikon Preview needs the public Supabase values and the provider-order/quota variables from `wrangler.jsonc`, plus at least one complete provider configuration: Gemini API key secret + Gemini model variable, Groq API key secret + Groq model variable, or the Workers AI binding + Workers AI model variable. Add the service-role key secret for authenticated quota reservations. Configure Preview and Production independently. These values must be configured in Cloudflare Preview settings, never committed to Git.
+- The current Asikon Preview needs the public Supabase values and provider-order/quota/Workers AI model variables from `wrangler.jsonc`; the existing Workers AI binding and configured model provide the default free provider. Gemini and Groq are optional fallback providers. Add the service-role key secret for authenticated quota reservations. Configure Preview and Production independently. These values must be configured in Cloudflare Preview settings, never committed to Git.
 
 ## Required Worker runtime variables
 
-The public Supabase connection values, provider order and default quotas are source-controlled in `wrangler.jsonc` under `vars`:
+The public Supabase connection values, provider order, default quotas and default Workers AI model are source-controlled in `wrangler.jsonc` under `vars`:
 
 | Name | Configuration | Purpose |
 |---|---|---|
@@ -37,7 +37,7 @@ The public Supabase connection values, provider order and default quotas are sou
 | `AI_DAILY_VOICE_MINUTES` | `wrangler.jsonc` → `vars` | Daily browser voice reservation in minutes; default 15 |
 | `GEMINI_MODEL` | Worker Variable | Operator-selected Gemini model ID; required with `GEMINI_API_KEY` |
 | `GROQ_MODEL` | Worker Variable | Operator-selected Groq model ID; required with `GROQ_API_KEY` |
-| `WORKERS_AI_MODEL` | Worker Variable | Operator-selected Cloudflare Workers AI model ID; required with the existing `AI` binding |
+| `WORKERS_AI_MODEL` | `wrangler.jsonc` → `vars` | Free multilingual tutor model `@cf/zai-org/glm-4.7-flash`; change only to another currently available text-generation model |
 | `GEMINI_API_KEY` | Worker Secret | Gemini provider credential |
 | `GROQ_API_KEY` | Worker Secret | Groq provider credential |
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
@@ -46,7 +46,7 @@ The public Supabase connection values, provider order and default quotas are sou
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
-Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**, or set them interactively with `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`, `npx wrangler secret put GEMINI_API_KEY`, and `npx wrangler secret put GROQ_API_KEY` from `docs/`. Add the selected `GEMINI_MODEL`, `GROQ_MODEL`, and/or `WORKERS_AI_MODEL` identifiers as Worker **Variables** in the same environment. Model identifiers are deliberately not guessed or hard-coded in this repository: choose IDs currently available to your Gemini, Groq and Cloudflare accounts. The existing `AI` binding is already declared in `wrangler.jsonc`. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**, or set them interactively with `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`, `npx wrangler secret put GEMINI_API_KEY`, and `npx wrangler secret put GROQ_API_KEY` from `docs/`. Add the selected `GEMINI_MODEL`, `GROQ_MODEL`, and/or `WORKERS_AI_MODEL` identifiers as Worker **Variables** in the same environment. The default Cloudflare model is `@cf/zai-org/glm-4.7-flash`, a multilingual text-generation model documented as available on Workers Free. It uses the existing `AI` binding and does not require a separate provider API key. Gemini and Groq model IDs remain operator-selected variables when those optional providers are enabled. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
 
 ## API behavior
 
