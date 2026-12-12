@@ -1,3 +1,10 @@
+## 2026-12-12 02:50:11 UTC / 2026-12-12 08:50:11 Asia/Dhaka — Vercel Chat gateway regression suite passed
+
+- **Verification:** GitHub Actions run [#48921396226](https://github.com/biswasitofficial-svg/Asikon/actions/runs/48921396226) completed successfully. Exact CI commands: `cd docs && npm ci`; `cd docs && npm run build`; `cd docs && npm run verify:build`; `cd docs && npm run test:production-startup`; `cd docs && npm run test:cloudflare`; `cd docs && npm run test:database`; `cd docs && npm run test:ui`; `cd docs && npm run test:navigation`; `cd docs && npm run test:models`; `cd docs && npm run test:legacy-demo`; `cd docs && npm run test:research-workspace`; `cd docs && node --check api/ai-chat.js`; `cd docs && node --test ../tests/ai_chat_gateway.test.mjs`. All passed, including the new provider fallback/readiness tests.
+- **Not tested:** a real Gemini/Groq provider call, authenticated Vercel production deployment, actual student phone/browser rendering and voice loop. Local clone/test execution was unavailable because the container could not resolve github.com; CI supplied the code verification.
+- **Release requirement remains:** add a free provider key/model pair and `SUPABASE_SERVICE_ROLE_KEY` to Vercel Environment Variables, then redeploy. The repository changes are prepared in PR #35; production is not yet changed.
+- **CI commit:** `3605ca83689c7623af105354411e79d5bca79b79`.
+
 ## 2026-12-12 02:47:19 UTC / 2026-12-12 08:47:19 Asia/Dhaka — Restore Vercel Chat replies through free-provider fallback
 
 - **User-facing problem:** the live Vercel Chat displayed that the AI service was not connected and allowed the student to prepare a message without receiving an answer.
