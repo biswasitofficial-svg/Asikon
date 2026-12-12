@@ -11,6 +11,8 @@ test("Wrangler enables the free Workers AI tutor model without provider API keys
  const config=JSON.parse(await readFile(new URL("../docs/wrangler.jsonc",import.meta.url),"utf8"));
  assert.equal(config.ai.binding,"AI");
  assert.equal(config.vars.LLM_PROVIDERS,"gemini,groq,workers-ai");
+ assert.equal(config.vars.GEMINI_MODEL,"gemini-3.8-flash");
+ assert.equal(config.vars.GROQ_MODEL,"openai/gpt-oss-120b");
  assert.equal(config.vars.WORKERS_AI_MODEL,"@cf/zai-org/glm-4.7-flash");
  assert.equal(config.vars.AI_DAILY_CHAT_LIMIT,"40");
  assert.equal(config.vars.AI_DAILY_VOICE_MINUTES,"15");
@@ -97,4 +99,53 @@ test("Supabase migration enforces quotas and withdrawal deletes linked research 
   ]);
   assert.equal(logs.rows[0].n,0);assert.equal(reviews.rows[0].n,0);assert.equal(flags.rows[0].consented,false);
  } finally {await db.close();}
+});
+
+test("Worker grounds tutor prompt in the signed-in student's selected course, topic and learning records",async t=>{
+ const original=globalThis.fetch;let tutorContext="",finishBody=null;
+ const uid="00000000-0000-4000-8000-000000000001",session="00000000-0000-4000-8000-000000000002",topic="00000000-0000-4000-8000-000000000003";
+ t.mock.method(globalThis,"fetch",async(url,init={})=>{
+  const path=String(url);
+  if(path.includes("/auth/v1/user"))return Response.json({id:uid,email_confirmed_at:"2026-01-01"});
+  if(path.includes("asikon_begin_ai_request"))return Response.json({status:"new"});
+  if(path.includes("asikon_reserve_ai_usage"))return Response.json({allowed:true});
+  if(path.includes("asikon_conversation_sessions"))return Response.json([{mode:"tutor",topic_id:topic}]);
+  if(path.includes("asikon_messages"))return Response.json([{role:"user",content:"Explain Newton's second law"}]);
+  if(path.includes("asikon_tasks"))return Response.json([]);
+  if(path.includes("asikon_concept_predictions"))return Response.json([]);
+  if(path.includes("asikon_topics"))return Response.json([{id:topic,title:"Newton's Laws",course_id:"00000000-0000-4000-8000-000000000004",practice_key:null}]);
+  if(path.includes("asikon_courses"))return Response.json([{id:"00000000-0000-4000-8000-000000000004",title:"Physics",priority:2}]);
+  if(path.includes("asikon_notes"))return Response.json([{content:"My teacher said acceleration changes with net force."}]);
+  if(path.includes("asikon_attempts"))return Response.json([{question_id:"q-force",correct:false,created_at:"2026-12-11T10:00:00Z"}]);
+  if(path.includes("asikon_checkins"))return Response.json([{local_date:"2026-12-11",summary:"I need help understanding force and acceleration."}]);
+  if(path.includes("asikon_finish_ai_request")){finishBody=JSON.parse(init.body);return Response.json({});}
+  throw new Error("Unexpected Supabase request: "+path);
+ });
+ const env={SUPABASE_URL:"https://supabase.test",SUPABASE_PUBLISHABLE_KEY:"public",SUPABASE_SERVICE_ROLE_KEY:"service",LLM_PROVIDERS:"workers-ai",WORKERS_AI_MODEL:"@cf/test-model",AI:{run:async(model,input)=>{tutorContext=input.messages[0].content;return {response:"Newton's second law relates net force, mass and acceleration."};}}};
+ try{
+  const response=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{method:"POST",headers:{Authorization:"Bearer test","Content-Type":"application/json"},body:JSON.stringify({request_id:"00000000-0000-4000-8000-000000000005",session_id:session,content:"Explain Newton's second law"})}),env);
+  const body=await response.json();
+  assert.equal(response.status,200);assert.equal(body.provider,"workers-ai");assert.match(body.reply,/Newton's second law/);
+  assert.match(tutorContext,/Physics/);assert.match(tutorContext,/Newton's Laws/);assert.match(tutorContext,/acceleration changes with net force/);assert.match(tutorContext,/I need help understanding force and acceleration/);
+  assert.equal(finishBody.p_success,true);
+ }finally{globalThis.fetch=original;}
+});
+test("Worker returns a retryable failure, not a successful AI reply, when all providers return empty output",async t=>{
+ const original=globalThis.fetch;let finishBody=null;
+ t.mock.method(globalThis,"fetch",async(url,init={})=>{
+  const path=String(url);
+  if(path.includes("/auth/v1/user"))return Response.json({id:"00000000-0000-4000-8000-000000000001",email_confirmed_at:"2026-01-01"});
+  if(path.includes("asikon_begin_ai_request"))return Response.json({status:"new"});
+  if(path.includes("asikon_reserve_ai_usage"))return Response.json({allowed:true});
+  if(path.includes("asikon_conversation_sessions"))return Response.json([{mode:"tutor",topic_id:null}]);
+  if(path.includes("asikon_messages"))return Response.json([{role:"user",content:"Please help"}]);
+  if(path.includes("asikon_tasks")||path.includes("asikon_concept_predictions"))return Response.json([]);
+  if(path.includes("asikon_finish_ai_request")){finishBody=JSON.parse(init.body);return Response.json({});}
+  throw new Error("Unexpected Supabase request: "+path);
+ });
+ const env={SUPABASE_URL:"https://supabase.test",SUPABASE_PUBLISHABLE_KEY:"public",SUPABASE_SERVICE_ROLE_KEY:"service",LLM_PROVIDERS:"workers-ai",WORKERS_AI_MODEL:"@cf/test-model",AI:{run:async()=>({})}};
+ try{
+  const response=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{method:"POST",headers:{Authorization:"Bearer test","Content-Type":"application/json"},body:JSON.stringify({request_id:"00000000-0000-4000-8000-000000000006",session_id:"00000000-0000-4000-8000-000000000002",content:"Please help"})}),env);
+  assert.equal(response.status,503);assert.match((await response.json()).error,/temporarily unavailable/i);assert.equal(finishBody.p_success,false);
+ }finally{globalThis.fetch=original;}
 });
