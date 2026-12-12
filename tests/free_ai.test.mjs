@@ -6,6 +6,15 @@ import {createVoiceLoop} from "../docs/lib/voice-loop.mjs";
 import worker from "../docs/worker.mjs";
 import {PGlite} from "../docs/node_modules/@electric-sql/pglite/dist/index.js";
 
+test("Wrangler enables the free Workers AI tutor model without provider API keys",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const config=JSON.parse(await readFile(new URL("../docs/wrangler.jsonc",import.meta.url),"utf8"));
+ assert.equal(config.ai.binding,"AI");
+ assert.equal(config.vars.LLM_PROVIDERS,"gemini,groq,workers-ai");
+ assert.equal(config.vars.WORKERS_AI_MODEL,"@cf/zai-org/glm-4.7-flash");
+ assert.equal(config.vars.AI_DAILY_CHAT_LIMIT,"40");
+ assert.equal(config.vars.AI_DAILY_VOICE_MINUTES,"15");
+});
 test("provider fallback moves from Gemini 429 to Groq once",async()=>{
  const original=globalThis.fetch;let gemini=0,groq=0;
  globalThis.fetch=async(url)=>{if(String(url).includes("generativelanguage")){gemini++;return new Response("{}",{status:429});}groq++;return new Response(JSON.stringify({choices:[{message:{content:"Hello"}}]}),{status:200,headers:{"Content-Type":"application/json"}});};
