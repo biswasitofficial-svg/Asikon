@@ -1,3 +1,16 @@
+## 2026-12-12 02:47:19 UTC / 2026-12-12 08:47:19 Asia/Dhaka — Restore Vercel Chat replies through free-provider fallback
+
+- **User-facing problem:** the live Vercel Chat displayed that the AI service was not connected and allowed the student to prepare a message without receiving an answer.
+- **Root cause found:** the current `main` branch Vercel API handler only checked/called OpenAI. The free Gemini/Groq gateway was present only in Draft PR #34; Cloudflare Workers AI's `AI` binding is not available inside a Vercel serverless function.
+- **Change:** added the shared provider gateway and versioned tutor prompt to the mainline hotfix branch. Vercel `/api/ai-chat` now supports ordered Gemini and Groq providers, with optional OpenAI fallback; it checks provider and Supabase quota configuration before processing; enforces the already-applied per-user quota RPC before provider calls; uses the last eight messages and 400-token cap; treats total provider failure as a failed request instead of a successful fallback reply; and makes optional research logging best-effort so it cannot suppress a tutor reply. Failed request IDs receive a retryable 503 rather than a stuck in-progress 409.
+- **Database provenance:** added the already-applied Asikon AI research and privilege-hardening migration files to the branch so schema changes are version-controlled. No CoMTA data/model fitting or real learner records were used.
+- **Deployment guidance:** documented Vercel-specific environment variables and the distinction between Vercel provider APIs and Cloudflare's Workers AI binding.
+- **Tests added:** provider fallback (Gemini 429 → Groq success), truthful Vercel readiness, and early rejection before quota/provider calls when no provider is configured.
+- **Affected paths:** `docs/lib/llm.mjs`, `docs/lib/tutor-prompt.mjs`, `docs/api/ai-chat.js`, `docs/package.json`, `docs/DEPLOYMENT.md`, `supabase/migrations/20261212000100_asikon_ai_research.sql`, `supabase/migrations/20261212000200_asikon_ai_privilege_hardening.sql`, `tests/ai_chat_gateway.test.mjs`, `DEVELOPMENT_LOG.md`.
+- **Verification:** pending GitHub Actions on `fix/chat-replies-vercel`; exact local command target is `cd docs && npm test && npm run build`. No live Vercel deployment or real provider call has been tested in this change.
+- **Required runtime setup:** configure at least one free provider pair (`GEMINI_API_KEY` + `GEMINI_MODEL`, or `GROQ_API_KEY` + `GROQ_MODEL`) and `SUPABASE_SERVICE_ROLE_KEY` in Vercel Project → Settings → Environment Variables, then redeploy. Never put secret values in Git or chat.
+- **Branch:** `fix/chat-replies-vercel`.
+
 ## 2026-12-11 17:42 UTC / 2026-12-11 23:42 Asia/Dhaka — Guided voice pilot
 
 - Added [device speech and typed check-ins](docs/src/pilot-call.js), editable daily notes, owner-scoped offline pending saves and timed invitations. Profile settings include English/Bangla and conversation style. Android includes a local test notification when permissions allow.
