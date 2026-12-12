@@ -1,5 +1,7 @@
 const IS_VERCEL_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname.endsWith(".vercel.app"));
-const APP_ENTRY = IS_VERCEL_LANDING ? "/student.html" : "./index.html";
+const IS_CLOUDFLARE_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname.startsWith("asikon-landing.") && self.location.hostname.endsWith(".workers.dev"));
+const IS_LANDING_DEPLOYMENT = IS_VERCEL_LANDING || IS_CLOUDFLARE_LANDING;
+const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.html" : "./index.html";
 const CACHE_NAME = "asikon-shell-__BUILD_ID__";
 const APP_SHELL = [
   APP_ENTRY,
@@ -79,9 +81,9 @@ self.addEventListener("fetch", (event) => {
   ) return;
 
   if (event.request.mode === "navigate") {
-    // Vercel hosts the public landing page at /. Never replace it with a cached
+    // Landing deployments serve the public site at /. Never replace it with a cached
     // student-app shell when an embedded browser has a slow or interrupted request.
-    const isStudentNavigation = !IS_VERCEL_LANDING ||
+    const isStudentNavigation = !IS_LANDING_DEPLOYMENT ||
       ["/student.html", "/student", "/student/"].includes(url.pathname);
     if (!isStudentNavigation) return;
 
