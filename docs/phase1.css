@@ -7508,3 +7508,18 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 .pilot-call label,.pilot-call output,.pilot-call pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; }
 .pilot-call textarea,.pilot-call input,.pilot-call select { width:100%; box-sizing:border-box; }
 .pilot-call button { min-height:44px; margin:4px; }
+
+/* Phosphor uses filled paths for its outline artwork. All states keep one SVG box. */
+#app-root svg.app-glyph { width:1.4em; height:1.4em; flex:none; vertical-align:middle; }
+#app-root svg.app-glyph path { fill:currentColor !important; stroke:none !important; }
+#app-root .bottom-nav:not(.chat-composer-nav) > a .nav-icon .navigation-glyph {
+  display:block !important; width:25px !important; height:25px !important; margin:0; transform:none;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) > a,
+#app-root .bottom-nav:not(.chat-composer-nav) > a .nav-icon {
+  transform:none !important;
+  transition:color .15s ease, background-color .15s ease !important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) > a[aria-current="page"] .nav-icon {
+  color:var(--app-text) !important;
+}

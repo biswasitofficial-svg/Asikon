@@ -1,3 +1,8 @@
+## 2026-12-12 06:28 UTC / 2026-12-12 12:28 Asia/Dhaka — Shared navigation and action icons
+
+- Replaced the incomplete shape map, navigation masks and chat controls with [locally bundled SVGs](docs/src/app-icons.js) from [Phosphor Core 2.1.1](https://www.npmjs.com/package/@phosphor-icons/core/v/2.1.1). Settings uses a gear and study planning and daily check-in use distinct calendar glyphs.
+- Production build, output verification, navigation suite and UI suite passed. Chromium measured unchanged 25px glyph boxes when switching Home to Learning at 320, 390 and 768px with selected color rgb(242,245,243). Physical Android WebView and publication pending.
+
 ## 2026-12-11 17:42 UTC / 2026-12-11 23:42 Asia/Dhaka — Guided voice pilot
 
 - Added [device speech and typed check-ins](docs/src/pilot-call.js), editable daily notes, owner-scoped offline pending saves and timed invitations. Profile settings include English/Bangla and conversation style. Android includes a local test notification when permissions allow.

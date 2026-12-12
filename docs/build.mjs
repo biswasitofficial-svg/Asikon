@@ -42,7 +42,10 @@ for (const file of runtimeAssets) {
   );
 }
 
+await cp(path.join(root,"src/phosphor/LICENSE"),path.join(output,"assets/phosphor-svg-license.txt"));
+
 await build({
+  loader: { ".svg": "text" },
   entryPoints: [path.join(root, "src/main.js")],
   outfile: path.join(output, "phase1.js"),
   bundle: true,
