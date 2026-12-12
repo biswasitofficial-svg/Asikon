@@ -1,3 +1,9 @@
+## 2026-12-12 22:40 UTC / 2026-12-13 04:40 Asia/Dhaka — Thesis-aligned bilingual landing page
+
+- Replaced the [interactive prediction demo](docs/about.html) and unfinished media with accessible static content and real check-in, learning and task screens. The check-in and home illustrations use synthetic UI fixtures. The blue brand, application links, Android and legacy sign-in routing are retained. The [stylesheet](docs/about-static/landing.css) uses responsive grids, solid graphite surfaces and a light theme.
+- Linked the [thesis](thesis/Thesis_Draft.md), [run status](evaluation/Run_Status.md) and [planned teacher review protocol](research_protocol/teacher_review_protocol.md). Distinguished the two independent studies, measured activities and pending evaluations. No personal prediction, projected grade or performance percentage is presented.
+- Passed `npm --prefix docs run build -- --landing`, `npm --prefix docs run verify:build -- --landing`, the standard build and output verification, Cloudflare and UI suites. Local Chromium checked both languages and both themes at 390, 820 and 1440 px, FAQ, header scroll behavior, image loading and horizontal overflow. App, APK and three source links returned HTTP 200. Before/after images were captured; physical-device review, publication and post-deployment verification are pending.
+
 ## 2026-12-12 13:23 UTC / 2026-12-12 19:23 Asia/Dhaka — Hide the landing header on upward scroll
 
 - Updated the [landing page](docs/about.html) scroll handler to hide the header on upward movement and show it on downward movement or at the top. A six-pixel movement threshold filters jitter. Keyboard focus reveals header controls and reduced-motion preferences disable the slide.

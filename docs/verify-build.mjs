@@ -11,7 +11,9 @@ const required = [
   "bootstrap.js",
   "research.html",
   "about.html",
-  "about-static/support.js",
+  "about-static/landing.js",
+  "about-static/landing.css",
+  "about-static/assets/asikon-preview.jpg",
   "about-static/Asikon.apk",
   "phase1.js",
   "style.css",
@@ -65,7 +67,14 @@ for (const name of forbidden) {
   assert.ok(!topLevel.includes(name), `Unexpected source/development content in dist/: ${name}`);
 }
 
-const html = await readFile(path.join(dist, "index.html"), "utf8");
+const landingMode = process.argv.includes("--landing");
+const landing = await readFile(path.join(dist, "about.html"), "utf8");
+if (landingMode) assert.equal(await readFile(path.join(dist, "index.html"), "utf8"), landing);
+for (const asset of ["check-in.webp", "learning.webp", "study-plan.webp", "download-qr.svg"]) {
+  assert.ok(landing.includes("/about-static/assets/" + asset));
+  await access(path.join(dist, "about-static/assets", asset));
+}
+const html = await readFile(path.join(dist, landingMode ? "student.html" : "index.html"), "utf8");
 const research = await readFile(path.join(dist, "research.html"), "utf8");
 const appBundle = html.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
 assert.ok(appBundle, "app entry must include a content-derived bundle version");
