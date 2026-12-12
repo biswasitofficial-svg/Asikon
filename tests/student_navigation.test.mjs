@@ -53,7 +53,7 @@ assert.match(app,/settings-index-page/);
 assert.match(app,/settings-detail-page/);
 assert.match(app,/history\.replaceState\(history\.state, "", "#" \+ parent\)/);
 const moreSource=app.slice(app.indexOf("function more()"),app.indexOf("function menuHistoryItems()"));
-assert.doesNotMatch(moreSource,/data-value="account"/,"The Account tab must be removed from More.");
+assert.doesNotMatch(moreSource,/\["account",\s*"Account"\]/,"The Account tab must be removed from More.");
 assert.match(app,/if \(moreTab === "account"\) moreTab = "overview"/,"Legacy Account tab state should safely fall back to More overview.");
 assert.match(app,/class="bottom-nav chat-composer-nav"/);
 assert.match(app,/const chatComposerSlot = user && data\?\.profile && isAiChat \? chatComposer : ""/);
