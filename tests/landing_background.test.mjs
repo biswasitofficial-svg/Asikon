@@ -10,8 +10,8 @@ test("dark landing theme uses a solid dark charcoal page background", () => {
   const darkTheme = style.match(/\.th-dark\{([^}]+)\}/)?.[1] || "";
   assert.match(darkTheme, /--bg:#202428/);
   assert.match(darkTheme, /--bg2:#272E35/);
-  assert.match(darkTheme, /--card:#38434F/);
-  assert.match(darkTheme, /--card-solid:#38434F/);
+  assert.match(darkTheme, /--card:#3D4854/);
+  assert.match(darkTheme, /--card-solid:#3D4854/);
   assert.ok(darkTheme.includes("--line:rgba(255,255,255,0.14)"));
   assert.ok(darkTheme.includes("--line-strong:rgba(255,255,255,0.23)"));
   assert.ok(darkTheme.includes("--glass:rgba(32,36,40,0.94)"));
