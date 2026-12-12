@@ -375,7 +375,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const aiBottomInput=aiComposer.querySelector('textarea[name="content"]');
   assert.ok(aiBottomInput,'AI message textarea should be available in the composer');
   assert.equal(aiBottomInput.disabled,false,'AI message input must remain editable when the AI service is offline');
-  assert.match(aiBottomInput.placeholder,/Message Asikon/);
+  assert.match(aiBottomInput.placeholder,/Ask Asikon/);
   assert.ok(aiComposer.querySelector('[data-action="new-session"]'),'Plus control should start a new conversation');
   assert.equal(aiComposer.querySelector('[data-action="voice-input"]'),null,'Voice input is deferred to a later phase');
   const aiSend=aiComposer.querySelector('button[type="submit"]');
