@@ -7605,3 +7605,6 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   .ai-chat-room .conversation { scroll-behavior:auto; }
   .ai-typing > span { animation:none; opacity:.8; }
 }
+
+.ai-chat-room .chat-service-status { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; line-height:1.5; }
+.chat-service-status button { min-height:34px; padding:6px 11px; border:1px solid #c9f36b50; border-radius:999px; color:#e9f5d9; background:#c9f36b12; font-size:.72rem; }
