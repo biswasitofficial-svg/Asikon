@@ -16,6 +16,9 @@ const required = [
   "about-static/vendor/react-dom.js",
   "about-static/vendor/google-fonts/fonts.css",
   "about-static/Asikon.apk",
+  "about-static/assets/student-night-study.webp",
+  "about-static/assets/bangladesh-classroom.webp",
+  "about-static/assets/student-study-phone.webp",
   "phase1.js",
   "style.css",
   "phase1.css",
@@ -102,6 +105,12 @@ if (hasStudentEntry) {
   assert.match(landingHtml, /about-static\/vendor\/react-dom\.js/);
   assert.match(landingHtml, /about-static\/support\.js/);
   assert.match(landingHtml, /href="\/student\.html"/);
+  assert.match(landingHtml, /src="\/about-static\/assets\/student-night-study\.webp"/);
+  assert.match(landingHtml, /src="\/about-static\/assets\/bangladesh-classroom\.webp"/);
+  assert.match(landingHtml, /src="\/about-static\/assets\/student-study-phone\.webp"/);
+  assert.doesNotMatch(landingHtml, /Photo:|ছবি:/, "photo placeholder labels must not ship");
+  assert.match(landingHtml, /bottom: calc\(14px \+ env\(safe-area-inset-bottom\)\)/, "fixed Get app bar must respect the bottom safe area");
+  assert.match(landingHtml, /padding: 24px 22px calc\(152px \+ env\(safe-area-inset-bottom\)\)/, "landing footer must clear the fixed Get app bar");
   assert.doesNotMatch(landingHtml, /asikon\.asikon\.workers\.dev/);
   assert.equal(manifest.start_url, "/student.html#home");
   assert.match(research, /\.\/student\.html#home/);
