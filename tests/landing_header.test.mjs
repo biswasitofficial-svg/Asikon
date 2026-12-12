@@ -66,6 +66,7 @@ test("English and Bangla hero thesis titles use three mobile lines without trunc
 
 test("hero intro copy is left-aligned and does not force hyphenated word breaks", () => {
   assert.equal((page.match(/class="rv hero-intro"/g) || []).length, 2);
-  assert.match(page, /\.hero-title\{max-width:100%;text-align:center;text-wrap:balance\}/);\n  assert.match(page, /\.hero-intro\{text-align:center;text-align-last:center;hyphens:none;overflow-wrap:normal\}/);
+  assert.match(page, /\.hero-title\{max-width:100%;text-align:center;text-wrap:balance\}/);
+  assert.match(page, /\.hero-intro\{text-align:center;text-align-last:center;hyphens:none;overflow-wrap:normal\}/);
   assert.doesNotMatch(page, /text-align: justify; text-align-last: center; hyphens: (?:auto|manual); position: relative; font-size: 17px; color: var\(--ink2\)/);
 });
