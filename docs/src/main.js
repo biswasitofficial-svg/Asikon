@@ -1,9 +1,11 @@
-import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
+import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot,pilotLanguage} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
+import { createVoiceLoop } from "../lib/voice-loop.mjs";
+import { updateBkt, runningRate } from "../lib/concept-tracking.mjs";
 import {
   connect,
   client,
@@ -55,9 +57,12 @@ let learnTab = "courses",
   chatMode = "tutor",
   aiStatus = "checking",
   aiStatusUser = "",
+  researchEnabled = false,
   selectedTopic = "",
   selectedSession = "",
   messages = [],
+  aiSending = false,
+  aiSendError = "",
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
@@ -72,6 +77,7 @@ let learnTab = "courses",
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+let freeVoiceLoop = null, freeVoiceStream = null, freeVoiceAudioContext = null, freeVoiceFrame = 0, freeVoiceTimer = null, freeVoiceMaxSeconds = 900;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -355,14 +361,13 @@ function shell(content, ready = true) {
     '<form class="composer bottom-chat-composer" data-form="ai">' +
     '<div class="chat-composer-input-row">' +
       '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Ask Asikon about your studies…" aria-label="Message Asikon" ' + (aiSending ? 'disabled' : '') + '></textarea>' +
     '</div>' +
     '<div class="chat-composer-toolbar">' +
-      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat" ' + (aiSending ? 'disabled' : '') + '>' + chatIcon("plus") + '</button>' +
       '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span>' +
-      '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>Asikon AI</span></span>' +
-      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+      '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>' + (aiSending ? 'Thinking…' : 'Asikon AI') + '</span></span>' +
+      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" ' + (aiSending ? 'disabled' : '') + ' hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
@@ -606,26 +611,38 @@ function checkinHistory() {
       .join("") || empty("No completed check-ins yet.")
   }</details>`;
 }
+async function stopFreeVoice() {
+ if(freeVoiceLoop) freeVoiceLoop.end(); freeVoiceLoop=null; clearInterval(freeVoiceTimer); freeVoiceTimer=null;
+ window.cancelAnimationFrame?.(freeVoiceFrame); window.speechSynthesis?.cancel();
+ if(freeVoiceStream) freeVoiceStream.getTracks().forEach(t=>{t.stop();t.enabled=false;}); freeVoiceStream=null;
+ if(freeVoiceAudioContext) await freeVoiceAudioContext.close().catch(()=>{}); freeVoiceAudioContext=null; chatMode="tutor";
+}
+async function startFreeVoice() {
+ const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Engine||!window.speechSynthesis||!navigator.mediaDevices?.getUserMedia){chatMode="tutor";render();notify("Automatic voice conversation is not supported here. Continue with text chat.");return;}
+ try {
+  const reservation=await server("ai-chat",{voice_session_start:true});
+  if(!reservation?.voice_reserved) throw new Error("Daily voice quota unavailable");
+  freeVoiceMaxSeconds=Number(reservation.max_seconds)||900;
+  freeVoiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){freeVoiceAudioContext=new AC();const analyser=freeVoiceAudioContext.createAnalyser();analyser.fftSize=256;freeVoiceAudioContext.createMediaStreamSource(freeVoiceStream).connect(analyser);const samples=new Uint8Array(analyser.frequencyBinCount);const animate=()=>{if(!freeVoiceAudioContext)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const x of samples){const d=(x-128)/128;sum+=d*d;}const orb=document.querySelector(".free-voice-orb");if(orb)orb.style.transform="scale("+(1+Math.min(.22,Math.sqrt(sum/samples.length)*1.5))+")";freeVoiceFrame=requestAnimationFrame(animate);};animate();}
+  const lang=String(data?.profile?.language||data?.profile?.preferred_language||"").toLowerCase().startsWith("bn")?"bn-BD":"en-US";
+  const speak=text=>new Promise(resolve=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.onend=resolve;u.onerror=resolve;window.speechSynthesis.speak(u);});
+  const send=async text=>{if(!selectedSession){const s=await insert("conversation_sessions",{user_id:user.id,mode:"tutor",topic_id:currentTopic()?.id||null,title:text.slice(0,80)});selectedSession=s.id;}const r=await server("ai-chat",{session_id:selectedSession,request_id:crypto.randomUUID(),content:text,voice_mode:true});return (r.reply||"দুঃখিত, উত্তর পাওয়া যায়নি।")+(r.support_offer?" Want a 10-minute revision?":"");};
+  freeVoiceLoop=createVoiceLoop({recognitionFactory:()=>new Engine(),speak,send,language:lang,onCaption:(text,role)=>{const el=document.getElementById("free-voice-caption");if(el)el.textContent=(role==="user"?"You: ":"Asikon: ")+text;},onState:state=>{const el=document.getElementById("free-voice-state");if(el)el.textContent=state==="listening"?"Listening":state==="speaking"?"Asikon is speaking":state==="muted"?"Microphone muted":state==="ended"?"Call ended":"Connecting";}});
+  freeVoiceLoop.start();freeVoiceTimer=setInterval(()=>{const seconds=freeVoiceLoop?.state.seconds||0;const el=document.getElementById("free-voice-timer");if(el&&freeVoiceLoop)el.textContent=formatCallDuration(seconds);if(freeVoiceLoop&&seconds>=freeVoiceMaxSeconds){stopFreeVoice().then(()=>{render();notify("Your daily voice allowance has ended.");});}},1000);
+ } catch(error){await stopFreeVoice();render();notify("Microphone permission is needed for voice mode. Continue with text chat.");}
+}
 function chat() {
-  const isCheckin = chatMode === "checkin";
-  const isGuided = chatMode === "guided";
-  const isAi = !isCheckin && !isGuided;
-  const content = isCheckin
-    ? '<div class="checkin-layout">' +
-      '<div class="checkin-side"><div class="checkin-side-icon">' + icon("chat-centered-text") + '</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div>' +
-      '<div class="checkin-main">' + checkinView() + '</div>' +
-      '</div>'
-    : isGuided ? practicePanel(true) : aiChatPanel();
-  return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
-    '<header class="simple-chat-header">' +
-    button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
-    '<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div>' +
-    '<div class="chat-header-actions">' +
-    (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
-    '</div></header>' +
-    pilotDialog() +
-    content +
-    '</section>';
+ const isCheckin=chatMode==="checkin",isGuided=chatMode==="guided",isVoice=chatMode==="voice",isAi=!isCheckin&&!isGuided&&!isVoice;
+ const content=isVoice
+ ? '<section class="free-voice-screen" aria-label="Asikon voice tutor"><button type="button" class="free-voice-back" data-action="voice-call-end" aria-label="End call">×</button><p class="eyebrow">ASIKON VOICE TUTOR</p><div class="free-voice-orb" aria-hidden="true"><span></span></div><h2>Asikon</h2><p id="free-voice-state" aria-live="polite">Connecting</p><time id="free-voice-timer">00:00</time><p id="free-voice-caption" class="free-voice-caption" aria-live="polite">Your live captions will appear here.</p><div class="free-voice-controls"><button type="button" data-action="voice-call-mute" aria-pressed="false">Mute</button><button type="button" class="end" data-action="voice-call-end">End call</button></div><p class="free-voice-note">Only recognized text is sent to Asikon. Audio is not uploaded to Asikon. Your browser may use its own speech service.</p></section>'
+ : isCheckin ? '<div class="checkin-layout"><div class="checkin-side"><div class="checkin-side-icon">'+icon("chat-centered-text")+'</div><h2>Make learning visible.</h2><p>Small, honest reflections help you decide what to focus on next.</p><div class="checkin-side-note"><strong>7 thoughtful prompts</strong><span>Your progress is saved to your account after each step.</span></div></div><div class="checkin-main">'+checkinView()+'</div></div>'
+ : isGuided ? practicePanel(true) : aiChatPanel();
+ return '<section class="page chat-page '+(isAi?"ai-chat-page":"")+(isVoice?" free-voice-chat-page":"")+'">'+
+ (isVoice?'':'<header class="simple-chat-header">'+button(chatIcon("menu"), "chat-menu",'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"',"chat-round-button")+'<div class="chat-header-title"><h1 class="route-title">Asikon</h1></div><div class="chat-header-actions">'+'<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>'+'</div></header>')+
+ (isVoice?'':pilotDialog())+content+'</section>';
 }
 function safeChatImageUrl(source) {
   try {
@@ -668,13 +685,29 @@ function renderChatMessage(message) {
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const topic = currentTopic();
+  const course = topic ? (data.courses || []).find(item => item.id === topic.course_id) : null;
+  const contextLabel = [course?.title, topic?.title].filter(Boolean).join(" · ");
+  const statusLabel = aiStatus === "ready" ? "Tutor ready" : aiStatus === "checking" ? "Checking connection" : "Connection needs attention";
+  const statusClass = aiStatus === "ready" ? "is-ready" : aiStatus === "checking" ? "is-checking" : "is-unavailable";
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
-  return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
-    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
-    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>What would you like to understand today?</strong><p>Ask in Bangla or English. Asikon can explain a lesson, guide you through a problem, or help you revise.</p><div class="chat-prompt-list">' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Explain my current topic step by step.">Explain my topic</button>' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Give me a short practice question about my current topic.">Practice a question</button>' +
+      '<button type="button" data-action="chat-prompt" data-prompt="Summarize my recent study progress and suggest what to revise next.">What should I revise?</button>' +
+      '</div></div>';
+  const typing = aiSending ? '<div class="message-row assistant-message ai-typing-row" role="status"><div class="message-content ai-typing"><span></span><span></span><span></span><small>Asikon is thinking…</small></div></div>' : '';
+  const error = aiSendError ? '<div class="chat-send-error" role="alert">' + esc(aiSendError) + '</div>' : '';
+  return '<div class="ai-tutor-panel">' +
+    '<section class="ai-chat-context"><div class="ai-chat-identity"><span class="ai-chat-mark">A</span><div><strong>Asikon AI Tutor</strong><small>Patient, course-aware study support</small></div></div>' +
+    '<span class="ai-connection-pill ' + statusClass + '"><i></i>' + statusLabel + '</span>' +
+    (contextLabel ? '<p class="ai-context-line"><span>STUDYING</span><strong>' + esc(contextLabel) + '</strong></p>' : '<p class="ai-context-line">Choose a course topic in Learning to give your tutor more context.</p>') +
+    '</section>' +
+    '<article class="chat-room ai-chat-room"><div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + typing + '</div>' +
+    error +
+    (aiStatus === "ready" ? "" : '<div class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Checking your secure AI connection…' : 'The connection needs attention. You can try sending; if the provider is unavailable, your question will stay in the composer for retry.') + (aiStatus === "unavailable" ? '<button type="button" data-action="retry-ai-status">Check connection again</button>' : '') + '</div>') + '</article>' +
+    '<p class="small ai-disclosure">AI can make mistakes. Check important study information with your teacher. Relevant study context—your course, topic, selected notes, practice results and check-in summaries—may be sent to the configured AI provider to answer your question. Your chats are saved to your Asikon account.</p></div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -1202,7 +1235,7 @@ function settingsPersonalControls() {
     '<p class="small settings-member-since">Member since · ' + esc(p.created_at || p.consent_at ? dateLabel(p.created_at || p.consent_at) : "Not available") + '</p>' +
     '<button class="primary">Save profile changes</button></form>' +
     '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
-    '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
+    '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' + (researchEnabled ? '<div class="stack"><p class="eyebrow">OPTIONAL RESEARCH PARTICIPATION</p><p class="small">Research participation is separate from using Asikon. If you consent, pseudonymous AI provider, model, prompt-version and prediction metadata may be logged for approved studies. No raw audio is collected.</p><div class="section-actions">' + button("Consent to approved research logging", "research-consent", "", "quiet") + button("Withdraw consent and delete research records", "research-withdraw", "", "quiet") + '</div></div>' : '<p class="small">Research participation is currently closed. No research data is logged unless institutional approval, server activation and your separate consent are in place.</p>') +
     '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
     button("Export my records", "export", "", "quiet") +
     (!imported && legacyNotes().length ? button("Import previous demo records as notes", "import", "", "quiet") : "") +
@@ -1474,11 +1507,12 @@ async function refreshAiStatus() {
     });
     const result = await response.json().catch(() => ({}));
     aiStatus = response.ok && result.configured ? "ready" : "unavailable";
+    researchEnabled = response.ok && result.research_enabled === true;
   } catch (error) {
     aiStatus = "unavailable";
     reportAdminDiagnostic(error, "Checking AI tutor availability");
   }
-  if (user?.id === requestedUser && routeName(location.hash) === "chat")
+  if (user?.id === requestedUser && ["chat","profile"].includes(routeName(location.hash)))
     render();
 }
 
@@ -1488,7 +1522,7 @@ async function changeUser(session) {
   if (id && user?.id === id && (data || loading)) return;
   stopFocusTimer();
   routeCache.clear();routeLoading="";
-  stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";
+  stopPilot();await stopFreeVoice();await voice.end();voiceModalOpen=false;voiceDraft="";
   if(user && user.id!==id) window.AsikonAndroid?.pause();
   const previousUserId = user?.id;
   user = session?.user || null;
@@ -1505,6 +1539,7 @@ async function changeUser(session) {
     catalogCategory = ""; catalogCourse = ""; libraryCourse = ""; catalogSearch = ""; catalogLevel = "all"; catalogLanguage = "all";
   }
   aiStatusUser = "";
+  researchEnabled = false;
   aiStatus = "checking";
   data = null;
   detailLimit = 200;
@@ -1620,6 +1655,7 @@ function handleFastNavigationAction(node) {
     return true;
   }
   if (action === "open-voice") { voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true; }
+  if (action === "voice-call") { chatMode="voice"; navigate("chat"); setTimeout(startFreeVoice,0); return true; }
   if (action === "home-shortcut") {
     const target = node.dataset.target;
     if (["planning", "progress", "teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
@@ -2103,6 +2139,8 @@ root.addEventListener("click", (event) => {
     if (action === "open-session") {
       chatMode = node.dataset.mode || "tutor";
       selectedSession = node.dataset.id;
+      selectedTopic = (data.conversation_sessions || []).find(session => session.id === selectedSession)?.topic_id || "";
+      aiSendError = "";
       messages = [];
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
@@ -2111,7 +2149,19 @@ root.addEventListener("click", (event) => {
         .catch(error => reportAdminDiagnostic(error, "Loading chat history"));
       return;
     }
+    if(action==="research-consent"){
+      if(!window.confirm("Do you explicitly consent to pseudonymous research logging for institutionally approved Asikon studies? This is optional and can be withdrawn at any time.")) return;
+      checked(await client.from("asikon_research_consent").upsert({user_id:user.id,consented:true,consented_at:new Date().toISOString(),withdrawn_at:null},{onConflict:"user_id"}));
+      notify("Research consent saved. You can withdraw at any time.");return;
+    }
+    if(action==="research-withdraw"){
+      if(!window.confirm("Withdraw research consent and delete your research logs and linked teacher reviews? Your normal learning records will remain.")) return;
+      checked(await client.rpc("asikon_withdraw_research"));
+      notify("Research consent withdrawn and research records deleted.");return;
+    }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
+    if(action==="voice-call-mute"){const muted=freeVoiceLoop?.mute();if(freeVoiceStream)freeVoiceStream.getAudioTracks().forEach(t=>t.enabled=!muted);node.setAttribute("aria-pressed",String(Boolean(muted)));node.textContent=muted?"Unmute":"Mute";return;}
+    if(action==="voice-call-end"){await stopFreeVoice();render();return;}
     if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
     if (action === "toggle-call-fullscreen") {
       const dialog=document.getElementById("voice-checkin-dialog");
@@ -2133,6 +2183,7 @@ root.addEventListener("click", (event) => {
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
+      aiSendError = "";
       practiceResult = null;
       questionId = "";
       selectedSession = "";
@@ -2144,11 +2195,28 @@ root.addEventListener("click", (event) => {
       chatMode = "tutor";
       selectedSession = "";
       messages = [];
+      aiSendError = "";
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       navigate("chat");
       return;
-    }    if (action === "copy-code") {
+    }
+    if (action === "retry-ai-status") {
+      aiStatusUser = "";
+      aiStatus = "checking";
+      render();
+      refreshAiStatus();
+      return;
+    }
+    if (action === "chat-prompt") {
+      const input = document.getElementById("ai-message");
+      if (!input) return;
+      input.value = node.dataset.prompt || "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      return;
+    }
+    if (action === "copy-code") {
       const code = node.closest(".chat-code-card")?.querySelector("pre code")?.textContent || "";
       if (!code) return;
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
@@ -2201,10 +2269,17 @@ root.addEventListener("click", (event) => {
     }
     if (action === "begin-checkin") {
       const day = localDate(data.profile.timezone);
+      let recommendedTopic=currentTopic();
+      try {
+        const predictionRows=checked(await client.from("asikon_concept_predictions").select("concept_id,predicted_bkt,predicted_running_rate,predicted_at").not("correct","is",null).order("predicted_at",{ascending:false}).limit(100));
+        const latest=new Map();for(const row of predictionRows||[])if(!latest.has(row.concept_id))latest.set(row.concept_id,Math.min(row.predicted_bkt,row.predicted_running_rate));
+        const weakest=[...latest.entries()].sort((a,b)=>a[1]-b[1])[0]?.[0];
+        recommendedTopic=data.topics.find(topic=>topic.id===weakest||topic.practice_key===weakest)||recommendedTopic;
+      } catch { /* Keep the normal topic when the optional concept migration is not installed. */ }
       activeCheckin = data.checkins.find((c) => c.status === "draft") ||
         data.checkins.find((c) => c.local_date === day) || {
           id: crypto.randomUUID(),
-          topic_id: currentTopic()?.id || null,
+          topic_id: recommendedTopic?.id || null,
           responses: [],
           summary: "",
           next_task: "",
@@ -2248,6 +2323,7 @@ root.addEventListener("click", (event) => {
       data = null;
       messages = [];
       aiStatusUser = "";
+      researchEnabled = false;
       aiStatus = "checking";
       activeCheckin = null;
       revision++;
@@ -2365,10 +2441,8 @@ root.addEventListener("input", (event) => {
   if (!input) return;
   const form = input.closest("form");
   const hasText = Boolean(input.value.trim());
-  const mic = form.querySelector(".chat-composer-mic");
   const send = form.querySelector(".chat-composer-send");
-  if (mic) mic.hidden = hasText;
-  if (send) send.hidden = !hasText;
+  if (send) send.hidden = !hasText || aiSending;
   input.style.height = "auto";
   input.style.height = 48 + "px";
 });
@@ -2692,17 +2766,39 @@ root.addEventListener("submit", (event) => {
           : crypto.randomUUID();
       form.dataset.request = request;
       form.dataset.answer = values.answer;
+      const conceptId=String(q.concept_id||currentTopic()?.practice_key||currentTopic()?.id||"");
+      let conceptPrediction=null;
+      if(conceptId){
+        try {
+          const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+          let mastery=.30,correctCount=0;
+          for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+          conceptPrediction=checked(await client.from("asikon_concept_predictions").insert({user_id:user.id,concept_id:conceptId,source_type:"practice",source_id:q.id,source_step:0,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)}).select("id").single());
+        } catch { conceptPrediction=null; }
+      }
       practiceResult = await rpc("submit_practice", {
         p_request: request,
         p_topic: currentTopic().id,
         p_question: q.id,
         p_answer: values.answer,
       });
+      if(conceptPrediction?.id){
+        const correct=practiceResult.correct===true||practiceResult.is_correct===true;
+        checked(await client.from("asikon_concept_predictions").update({correct,answered_at:new Date().toISOString()}).eq("id",conceptPrediction.id).eq("user_id",user.id));
+      }
       await reload();
       render();
       return;
     }
     if (kind === "checkin-answer") {
+      const conceptId=String(values.topic_id||activeCheckin.topic_id||"");
+      if(conceptId){
+        try {
+          const history=checked(await client.from("asikon_concept_predictions").select("correct").eq("user_id",user.id).eq("concept_id",conceptId).not("correct","is",null).order("answered_at"));
+          let mastery=.30,correctCount=0;for(const row of history){mastery=updateBkt(mastery,row.correct===true);if(row.correct===true)correctCount++;}
+          checked(await client.from("asikon_concept_predictions").upsert({user_id:user.id,concept_id:conceptId,source_type:"checkin",source_id:activeCheckin.id,source_step:checkinStep,predicted_bkt:mastery,predicted_running_rate:runningRate(correctCount,history.length)},{onConflict:"user_id,source_type,source_id,source_step"}));
+        } catch { /* Check-in must remain available if optional research storage is unavailable. */ }
+      }
       const responses = [...activeCheckin.responses];
       responses[checkinStep] = values.answer.trim();
       const result = await rpc("save_checkin", {
@@ -2791,37 +2887,60 @@ root.addEventListener("submit", (event) => {
       return;
     }
     if (kind === "ai") {
-      if (!selectedSession) {
-        const s = await insert("conversation_sessions", {
-          user_id: user.id,
-          mode: chatMode,
-          topic_id: currentTopic()?.id || null,
-          title: values.content.slice(0, 80),
-        });
-        selectedSession = s.id;
-      }
-      const request = form.dataset.request || crypto.randomUUID();
-      form.dataset.request = request;
-      let failure;
+      const content = String(values.content || "").trim();
+      if (!content) throw new Error("Write a study question before sending.");
+      if (aiSending) return;
+      aiSending = true;
+      aiSendError = "";
       try {
-        await server("ai-chat", {
+        if (!selectedSession) {
+          const topic = currentTopic();
+          const s = await insert("conversation_sessions", {
+            user_id: user.id,
+            mode: chatMode === "academic" ? "academic" : "tutor",
+            topic_id: topic?.id || null,
+            title: content.slice(0, 80),
+          });
+          selectedSession = s.id;
+        }
+        messages = [...messages, { role: "user", content }];
+        render();
+        const aiResult = await server("ai-chat", {
           session_id: selectedSession,
-          request_id: request,
-          content: values.content,
+          request_id: crypto.randomUUID(),
+          content,
         });
+        if (!String(aiResult?.reply || "").trim() || aiResult?.provider === "unavailable")
+          throw Object.assign(new Error("Asikon could not get a reply from the AI providers. Please try again."), { status: 503 });
+        aiSending = false;
+        try {
+          await reload();
+          await sessionMessages();
+        } catch (refreshError) {
+          messages = [...messages, { role: "assistant", content: aiResult.reply }];
+          reportAdminDiagnostic(refreshError, "Refreshing the saved chat");
+        }
+        aiSendError = "";
+        render();
+        if (aiResult.support_offer) notify("Want a 10-minute revision?");
+        else notify("Reply received" + (aiResult.provider ? " · " + aiResult.provider : "") + ".");
       } catch (error) {
-        failure = error;
-      }
-      await reload();
-      await sessionMessages();
-      render();
-      if (failure) {
+        aiSending = false;
+        aiSendError = error.status === 429
+          ? "Your daily AI chat allowance has been used. Please try again tomorrow."
+          : error.status === 503
+            ? "The tutor is temporarily unavailable. Your question is still here—please retry in a moment."
+            : (error.message || "Your message could not be sent. Please retry.");
+        await sessionMessages().catch(() => {});
+        render();
         const retry = document.querySelector('[data-form="ai"]');
-        retry.elements.content.value = values.content;
-        if (!failure.status || failure.status === 409)
-          retry.dataset.request = request;
-        throw failure;
+        if (retry?.elements?.content) {
+          retry.elements.content.value = content;
+          retry.elements.content.dispatchEvent(new Event("input", { bubbles: true }));
+          retry.elements.content.focus();
+        }
       }
+      return;
     }
   });
 });
@@ -2833,15 +2952,15 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
-  if(routeName(location.hash)!=="chat") {stopPilot();voice.end();voiceModalOpen=false;}
+  if(routeName(location.hash)!=="chat") {stopPilot();stopFreeVoice();voice.end();voiceModalOpen=false;}
   notify("");
   render();
 });
 window.addEventListener("online", () => notify("Connection restored."));
 window.addEventListener("offline", () => reportAdminDiagnostic(new Error("The browser lost its network connection."), "Network status"));
 window.addEventListener("asikon:diagnostic", event => reportAdminDiagnostic(event.detail || new Error("Unknown browser diagnostic"), event.detail?.context || "Browser runtime"));
-window.addEventListener("pagehide",()=>{voice.end();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
+window.addEventListener("pagehide",()=>{stopFreeVoice();voice.end();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopFreeVoice();if(["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");}});
 async function start() {
   if (!(await connect())) {
     reportAdminDiagnostic(new Error("Cloud accounts are not configured."), "Application startup");

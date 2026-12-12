@@ -1,0 +1,5 @@
+export const BKT_PARAMETERS=Object.freeze({prior:0.30,learn:0.10,guess:0.20,slip:0.10});
+export function updateBkt(mastery,correct,p=BKT_PARAMETERS){const prior=Number.isFinite(mastery)?mastery:p.prior;const observed=prior*(1-p.slip)+(1-prior)*p.guess;const posterior=correct?prior*(1-p.slip)/observed:prior*p.slip/(1-observed);return posterior+(1-posterior)*p.learn;}
+export function runningRate(correctCount,totalCount){return (correctCount+1)/(totalCount+2);}
+export function predictConcepts(events,concepts){const result={};for(const concept of concepts){let mastery=BKT_PARAMETERS.prior,correct=0,total=0;for(const e of events.filter(x=>x.concept_id===concept)){mastery=updateBkt(mastery,Boolean(e.correct));correct+=Number(Boolean(e.correct));total++;}const rate=runningRate(correct,total);result[concept]={bkt:mastery,rate,lower:Math.min(mastery,rate)};}return result;}
+export function nextTopics(predictions,limit=3){return Object.entries(predictions).sort((a,b)=>a[1].lower-b[1].lower).slice(0,limit).map(([concept_id])=>concept_id);}

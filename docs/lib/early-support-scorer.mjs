@@ -1,0 +1,2 @@
+// UK OULAD-trained model only; NOT validated for Asikon students. Never display a risk label or score.
+export function scoreEarlySupport(features,artifact){if(!artifact||!Array.isArray(artifact.feature_order)||!Array.isArray(artifact.coefficients))throw new Error("Model artifact unavailable");const z=artifact.feature_order.map((key,i)=>(Number(features[key]||0)-artifact.scaler_mean[i])/artifact.scaler_scale[i]);const logit=artifact.intercept+z.reduce((sum,v,i)=>sum+v*artifact.coefficients[i],0);return 1/(1+Math.exp(-logit));}

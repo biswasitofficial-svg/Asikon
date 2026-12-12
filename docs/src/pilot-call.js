@@ -5,6 +5,7 @@ const read = key => JSON.parse(localStorage.getItem(key) || 'null');
 const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
 const prefs = id => read(prefix+id+':prefs') || {lang:'en',tone:'Teacher'};
 const options = (values,current) => values.map(([v,label])=>'<option value="'+v+'" '+(current===v?'selected':'')+'>'+label+'</option>').join('');
+export function pilotLanguage(id) { return prefs(id).lang === "bn" ? "bn-BD" : "en-US"; }
 export function pilotSettings(id) {
   const {lang,tone}=prefs(id);
   return '<label>Check-in language<select data-pilot-pref="lang">'+options([['en','English'],['bn','বাংলা']],lang)+'</select></label><label>Conversation style<select data-pilot-pref="tone">'+options(['Friend','Teacher','Supervisor'].map(x=>[x,x]),tone)+'</select></label><button type="button" data-pilot-test>Test reminder in 2 minutes</button>';
