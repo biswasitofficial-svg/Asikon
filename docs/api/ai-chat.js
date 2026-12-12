@@ -35,10 +35,14 @@ module.exports = async function handler(req,res) {
   if(result.provider==="unavailable") throw Object.assign(new Error("All configured AI providers are temporarily unavailable."),{status:503});
   await cloud("/rest/v1/rpc/asikon_finish_ai_request",{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:result.text.slice(0,8000),p_success:true}});
   reserved=false;
-  const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+user.id+"&consented=eq.true&select=study_id",{admin:true});
-  if(process.env.ASIKON_RESEARCH_ENABLED==="true"&&consent?.[0]?.study_id) {
-   const replies=await cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&role=eq.assistant&order=created_at.desc&limit=1&select=id",{token});
-   await cloud("/rest/v1/asikon_research_logs",{admin:true,method:"POST",body:{user_id:user.id,study_id:consent[0].study_id,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,reply_id:replies?.[0]?.id||requestId}});
+  if(process.env.ASIKON_RESEARCH_ENABLED==="true") {
+   try {
+    const consent=await cloud("/rest/v1/asikon_research_consent?user_id=eq."+user.id+"&consented=eq.true&select=study_id",{admin:true});
+    if(consent?.[0]?.study_id) {
+     const replies=await cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&role=eq.assistant&order=created_at.desc&limit=1&select=id",{token});
+     await cloud("/rest/v1/asikon_research_logs",{admin:true,method:"POST",body:{user_id:user.id,study_id:consent[0].study_id,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION,reply_id:replies?.[0]?.id||requestId}});
+    }
+   } catch { /* Optional consented research logging must not block a student reply. */ }
   }
   return send(res,200,{reply:result.text,provider:result.provider,model:result.model,prompt_version:TUTOR_PROMPT_VERSION});
  } catch(error) {
