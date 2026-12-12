@@ -358,7 +358,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.settings-index-page'),'Account back arrow should return to the Settings index.');
   await click('[data-action="settings-open"][data-target="preferences"]');
   assert.equal(window.location.hash,'#settings/preferences');
-  for(const label of ['Full name','Institution','Study routine','Profile picture','Your data & account','Study reminders']) {
+  for(const label of ['Full name','Institution','Study routine','Profile picture','Your data & account','Show in-app reminders']) {
     assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Preferences detail should expose '+label);
   }
   assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing remains available in the Preferences detail screen.');
