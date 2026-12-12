@@ -22,7 +22,7 @@ The Cloudflare Worker project root is `docs/`.
 - A push to a non-production branch updates that branch's Cloudflare Worker Preview; it does not promote the production Worker.
 - Wrangler 4.171.1 satisfies the Worker Previews minimum version (4.135.0). The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
 - Configure Preview runtime variables and secrets separately from Production. Do not copy production secrets into a Preview unless that is explicitly intended; use a test Supabase project for isolated testing where possible.
-- The current Asikon Preview needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as runtime variables, plus `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as secrets if the corresponding API routes are to be exercised. These values must be configured in Cloudflare Preview settings, never committed to Git.
+- The current Asikon Preview needs the public Supabase values and the provider-order/quota variables from `wrangler.jsonc`, plus at least one complete provider configuration: Gemini API key secret + Gemini model variable, Groq API key secret + Groq model variable, or the Workers AI binding + Workers AI model variable. Add the service-role key secret for authenticated quota reservations. Configure Preview and Production independently. These values must be configured in Cloudflare Preview settings, never committed to Git.
 
 ## Required Worker runtime variables
 
