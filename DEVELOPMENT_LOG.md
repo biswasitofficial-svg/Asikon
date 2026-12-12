@@ -1,3 +1,12 @@
+## 2026-12-12 02:14:42 UTC / 2026-12-12 08:14:42 Asia/Dhaka — Sync Cloudflare AI runtime defaults in Wrangler
+
+- **Request/problem:** the deployed Cloudflare Worker showed “AI service is not connected” because the Wrangler source configuration did not explicitly declare the new free-provider order and daily quotas. The existing `AI` binding was already present, but model IDs and provider credentials remain runtime configuration.
+- **Change:** added `LLM_PROVIDERS=gemini,groq,workers-ai`, `AI_DAILY_CHAT_LIMIT=40`, and `AI_DAILY_VOICE_MINUTES=15` to `docs/wrangler.jsonc`. Updated `docs/DEPLOYMENT.md` with the corresponding source-of-truth table, provider secret commands, required model-ID variables, and separate Preview/Production configuration guidance. No API keys or guessed model identifiers were added to Git.
+- **Affected paths:** `docs/wrangler.jsonc`, `docs/DEPLOYMENT.md`, `DEVELOPMENT_LOG.md`.
+- **Verification:** Wrangler config parsed as JSON-compatible JSONC after editing (pending check below); GitHub Actions will run the repository test/build workflow for this branch. No Cloudflare deployment was triggered from this change.
+- **Important limitation:** this configuration declares the provider order and quota defaults; it does **not** connect a provider by itself. In Cloudflare Worker → Settings → Variables and Secrets, configure at least one complete provider pair: Gemini (`GEMINI_API_KEY` Secret + `GEMINI_MODEL` Variable), Groq (`GROQ_API_KEY` Secret + `GROQ_MODEL` Variable), or Workers AI (`WORKERS_AI_MODEL` Variable; the `AI` binding already exists). Also configure `SUPABASE_SERVICE_ROLE_KEY` as a Secret for quota RPCs. Set these separately for Preview and Production. Do not share or commit secret values.
+- **Immutable config commit:** `4e699dc0213e6bffb5065d9828f1aba6217847ad`; deployment documentation commits: `1f5436e07e896b9b429a8125b3e44f53cbbdc730`, `e602a51816d4d0f7f9d6bc99797583706d127a`.
+
 ## 2026-12-11 18:49:08 UTC / 2026-12-12 00:49:08 Asia/Dhaka — Free AI gateway, in-chat browser voice and ethics-gated research foundation
 
 - **Request/problem:** reduce paid AI dependence while preserving Asikon's existing Chat destination; add a browser speech call flow, server-enforced daily quotas, concept-level prediction records and a carefully consent-gated research plan.
