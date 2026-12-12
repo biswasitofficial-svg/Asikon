@@ -203,16 +203,16 @@ async function handleAiChat(request, env) {
     reserved=true;
     const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{admin:true,method:"POST",body:{p_user:user.id,p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||40),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}});
     if(!quota?.allowed) { await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily AI chat allowance reached.",p_success:false}}); reserved=false; return json({error:"আজকের AI chat limit শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন. Your daily chat allowance has been used."},429); }
-    const [sessions,messages,topics,tasks,conceptRows]=await Promise.all([
+    const [sessions,messages,tasks,conceptRows]=await Promise.all([
       cloud("/rest/v1/asikon_conversation_sessions?id=eq."+body.session_id+"&select=mode,topic_id",env,{token}),
       cloud("/rest/v1/asikon_messages?session_id=eq."+body.session_id+"&order=created_at.desc&limit=8&select=role,content",env,{token}),
-      cloud("/rest/v1/asikon_topics?select=id,title,course_id,practice_key&limit=30",env,{token}),
       cloud("/rest/v1/asikon_tasks?status=neq.completed&select=title,reason,expected_outcome,minutes,due_date,topic_id&limit=5",env,{token}),
       cloud("/rest/v1/asikon_concept_predictions?select=concept_id,predicted_bkt,predicted_running_rate,predicted_at&order=predicted_at.desc&limit=100",env,{token})
     ]);
     const activeTopicId=sessions[0]?.topic_id||null;
-    const activeTopic=activeTopicId?(topics||[]).find(topic=>topic.id===activeTopicId)||null:null;
-    const [courses,notes,attempts,checkins]=activeTopicId?await Promise.all([
+    const activeTopicRows=activeTopicId?await cloud("/rest/v1/asikon_topics?id=eq."+activeTopicId+"&select=id,title,course_id,practice_key&limit=1",env,{token}):[];
+    const activeTopic=activeTopicRows?.[0]||null;
+    const [courses,notes,attempts,checkins]=activeTopic?await Promise.all([
       cloud("/rest/v1/asikon_courses?id=eq."+activeTopic.course_id+"&select=id,title,priority&limit=1",env,{token}),
       cloud("/rest/v1/asikon_notes?topic_id=eq."+activeTopicId+"&order=created_at.desc&limit=3&select=content,created_at",env,{token}),
       cloud("/rest/v1/asikon_attempts?topic_id=eq."+activeTopicId+"&order=created_at.desc&limit=5&select=question_id,correct,created_at",env,{token}),
