@@ -58,7 +58,7 @@ test('app entry is a blank shell without unnecessary loading or recovery UI',asy
  assert.equal(window.document.getElementById('boot-recovery'),null);
  assert.doesNotMatch(html,/Opening Asikon|Opening your study space|Refresh Asikon|Independent inline recovery/);
  assert.equal(window.document.querySelector('script[src*="bootstrap.js"]').getAttribute('src'),'/bootstrap.js?v=4');
- assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').media,'print');
+ assert.equal(window.document.querySelector('link[rel="stylesheet"][href*="phase1.css"]').getAttribute('media'),null);
 });
 
 test('service worker times out stalled navigation and returns visible HTML without a cached shell',async()=>{
@@ -98,6 +98,6 @@ test('service worker and app entry receive one automatic content-derived cache k
  assert.ok(sw.includes('asikon-shell-__BUILD_ID__'),'service-worker cache must use the same build-time hash');
  assert.ok(sw.includes('phase1.js?v=__BUILD_ID__'),'service worker must pre-cache the same hashed app bundle');
  assert.ok(build.includes('createHash("sha256")'),'build must derive cache versions from bundle contents');
- assert.ok(build.includes('path.join(output, "phase1.css")'),'build hash must include the stylesheet contents');
+ assert.ok(build.includes('await listFiles(output)') && build.includes('readFile(path.join(output, file))'),'build hash must include every deployed file, including stylesheet contents');
  assert.ok(build.includes('replaceAll("__BUILD_ID__"'),'build must inject the hash into runtime files');
 });
