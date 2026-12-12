@@ -12,6 +12,9 @@ const required = [
   "research.html",
   "about.html",
   "about-static/support.js",
+  "about-static/vendor/react.js",
+  "about-static/vendor/react-dom.js",
+  "about-static/vendor/google-fonts/fonts.css",
   "about-static/Asikon.apk",
   "phase1.js",
   "style.css",
@@ -65,18 +68,52 @@ for (const name of forbidden) {
   assert.ok(!topLevel.includes(name), `Unexpected source/development content in dist/: ${name}`);
 }
 
-const html = await readFile(path.join(dist, "index.html"), "utf8");
+let hasStudentEntry = false;
+try {
+  await access(path.join(dist, "student.html"));
+  hasStudentEntry = true;
+} catch {}
+
+const appHtml = await readFile(path.join(dist, hasStudentEntry ? "student.html" : "index.html"), "utf8");
+const landingHtml = hasStudentEntry ? await readFile(path.join(dist, "index.html"), "utf8") : "";
 const research = await readFile(path.join(dist, "research.html"), "utf8");
-const appBundle = html.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
+const manifest = JSON.parse(await readFile(path.join(dist, "manifest.webmanifest"), "utf8"));
+const appBundle = appHtml.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
 assert.ok(appBundle, "app entry must include a content-derived bundle version");
-assert.match(html, /\/bootstrap\.js\?v=4/);
+assert.match(appHtml, /\/bootstrap\.js\?v=4/);
 const buildId = appBundle[1];
-assert.ok(html.includes(`/phase1.css?v=${buildId}`), "stylesheet URL must use the current content hash");
+assert.ok(appHtml.includes(`/style.css?v=${buildId}`), "base stylesheet URL must use the current content hash");
+assert.ok(appHtml.includes(`/phase1.css?v=${buildId}`), "app stylesheet URL must use the current content hash");
+assert.ok(!/media="print"|onload="this.media/.test(appHtml), "app stylesheets must not depend on an onload JavaScript handler");
+
 const worker = await readFile(path.join(dist, "sw.js"), "utf8");
-assert.ok(worker.includes(`asikon-shell-${buildId}`), "service-worker cache must match the app bundle build");
+assert.ok(worker.includes(`asikon-shell-${buildId}`), "service-worker cache must match the deployed asset build");
 assert.ok(worker.includes(`phase1.js?v=${buildId}`), "service worker must pre-cache the exact current app bundle");
+assert.ok(worker.includes(`style.css?v=${buildId}`), "service worker must pre-cache the exact base stylesheet");
 assert.ok(worker.includes(`phase1.css?v=${buildId}`), "service worker must pre-cache the exact current stylesheet");
-assert.ok(!html.includes("__BUILD_ID__") && !worker.includes("__BUILD_ID__"), "build placeholders must be replaced before deployment");
+assert.ok(worker.includes('self.location.hostname.endsWith(".vercel.app")'), "service worker must identify Vercel landing deployments");
+assert.ok(worker.includes('const APP_ENTRY = IS_VERCEL_LANDING ? "/student.html" : "./index.html";'), "service worker must use the correct offline app entry");
+
+if (hasStudentEntry) {
+  assert.match(landingHtml, /Asikon research landing page/);
+  assert.match(landingHtml, /about-static\/vendor\/react\.js/);
+  assert.match(landingHtml, /about-static\/vendor\/react-dom\.js/);
+  assert.match(landingHtml, /about-static\/support\.js/);
+  assert.match(landingHtml, /href="\/student\.html"/);
+  assert.doesNotMatch(landingHtml, /asikon\.asikon\.workers\.dev/);
+  assert.equal(manifest.start_url, "/student.html#home");
+  assert.match(research, /\.\/student\.html#home/);
+  assert.doesNotMatch(research, /\.\/index\.html#/);
+  assert.ok(worker.includes('"/student.html"'), "Vercel offline shell must point to the student app");
+} else {
+  assert.equal(manifest.start_url, "./index.html#home");
+  assert.match(research, /\.\/index\.html#home/);
+}
+
+assert.ok(!appHtml.includes("__BUILD_ID__") && !worker.includes("__BUILD_ID__"), "build placeholders must be replaced before deployment");
+assert.ok(!landingHtml.includes("__BUILD_ID__"), "landing page must not contain build placeholders");
+assert.ok(!JSON.stringify(manifest).includes("__BUILD_ID__"), "manifest must not contain build placeholders");
+
 const homeOutline = await readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
 const homeFilled = await readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
 assert.match(homeOutline, /stroke=/);

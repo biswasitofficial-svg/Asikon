@@ -1,8 +1,10 @@
+const IS_VERCEL_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname.endsWith(".vercel.app"));
+const APP_ENTRY = IS_VERCEL_LANDING ? "/student.html" : "./index.html";
 const CACHE_NAME = "asikon-shell-__BUILD_ID__";
 const APP_SHELL = [
-  "./index.html",
+  APP_ENTRY,
   "./recover.html",
-  "./style.css?v=phase1-6",
+  "./style.css?v=__BUILD_ID__",
   "./phase1.css?v=__BUILD_ID__",
   "./phase1.js?v=__BUILD_ID__",
   "./bootstrap.js?v=4",
@@ -60,7 +62,7 @@ function fetchWithDeadline(request) {
 }
 
 function unavailableShell() {
-  return new Response('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000"><title>Asikon</title><style>html,body{margin:0;min-height:100%;background:#000}</style></head><body></body></html>', {
+  return new Response('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000"><title>Asikon</title><style>html,body{margin:0;min-height:100%;background:#000;color:#f5f5f5;font:16px system-ui,sans-serif}main{max-width:520px;margin:12vh auto;padding:24px}a{color:#9bb4ff}</style></head><body><main><h1>Asikon is temporarily unavailable</h1><p>Please reconnect and refresh the page.</p><p><a href="/">Open the Asikon website</a></p></main></body></html>', {
     status: 503,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
@@ -77,10 +79,16 @@ self.addEventListener("fetch", (event) => {
   ) return;
 
   if (event.request.mode === "navigate") {
+    // Vercel hosts the public landing page at /. Never replace it with a cached
+    // student-app shell when an embedded browser has a slow or interrupted request.
+    const isStudentNavigation = !IS_VERCEL_LANDING ||
+      ["/student.html", "/student", "/student/"].includes(url.pathname);
+    if (!isStudentNavigation) return;
+
     event.respondWith(fetchWithDeadline(event.request).then((response) => {
       if (response.status >= 500) throw new Error("Server unavailable");
       return response;
-    }).catch(async () => (await caches.match("./index.html")) || unavailableShell()));
+    }).catch(async () => (await caches.match(APP_ENTRY)) || unavailableShell()));
     return;
   }
 
