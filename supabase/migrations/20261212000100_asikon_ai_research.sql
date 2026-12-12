@@ -88,8 +88,8 @@ create trigger asikon_teacher_review_ai_provenance
  before insert or update of reply_id on public.asikon_teacher_reviews
  for each row execute function public.asikon_fill_teacher_review_ai_provenance();
 alter table public.asikon_teacher_reviews enable row level security;
-create policy "Teachers insert own reviews" on public.asikon_teacher_reviews for insert to authenticated with check(auth.uid()=teacher_id);
-create policy "Teachers read own reviews" on public.asikon_teacher_reviews for select to authenticated using(auth.uid()=teacher_id);
+-- Preserve the existing verified-teacher/report-linked RLS policies on asikon_teacher_reviews.
+-- Research review UI must reuse that authorization path; do not add broad teacher-only policies.
 create or replace function public.asikon_withdraw_research()
 returns void language plpgsql security definer set search_path=public as $withdraw$
 declare v_study_id uuid;
