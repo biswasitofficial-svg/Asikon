@@ -1,3 +1,8 @@
+## 2026-12-12 13:02 UTC / 2026-12-12 19:02 Asia/Dhaka — Names-only research team
+
+- Simplified both [About page](docs/about.html) team sections to the existing heading and three names in their original order. Removed the affiliation, portraits, initials, roles and biography.
+- Ran `npm --prefix docs run build` and `npm --prefix docs run verify:build`. Both passed. Checked the built HTML for three list entries and the absence of portraits and description paragraphs in each language. Publication pending.
+
 ## 2026-12-12 12:54 UTC / 2026-12-12 18:54 Asia/Dhaka — About production release
 
 - Published [e68bc0f](https://github.com/biswasitofficial-svg/Asikon/commit/e68bc0f) to main. Production checks surfaced a misplaced rewrite inside the [Vercel response headers](docs/vercel.json). Restricted the rewrite to the top-level route list and verified all header entries contain only source and headers. Both the clean-checkout production build and asset verification passed. The [Cloudflare Actions job](https://github.com/biswasitofficial-svg/Asikon/actions/runs/48976538454) reached deployment but lacked the Wrangler API token. Live-domain verification follows the corrected push.
