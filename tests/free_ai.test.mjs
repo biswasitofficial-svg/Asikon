@@ -15,6 +15,20 @@ test("Wrangler enables the free Workers AI tutor model without provider API keys
  assert.equal(config.vars.AI_DAILY_CHAT_LIMIT,"40");
  assert.equal(config.vars.AI_DAILY_VOICE_MINUTES,"15");
 });
+test("Worker only reports AI ready when both provider and quota credentials exist",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async url=>String(url).includes("/auth/v1/user")
+  ? new Response(JSON.stringify({id:"00000000-0000-4000-8000-000000000001",email_confirmed_at:"2026-01-01"}),{status:200})
+  : new Response("{}",{status:200});
+ const request=()=>new Request("https://asikon.test/api/ai-chat",{headers:{Authorization:"Bearer test"}});
+ const base={SUPABASE_URL:"https://supabase.test",SUPABASE_PUBLISHABLE_KEY:"public",AI:{run:async()=>({response:"ok"})},WORKERS_AI_MODEL:"@cf/zai-org/glm-4.7-flash",LLM_PROVIDERS:"workers-ai"};
+ try{
+  const notReady=await worker.fetch(request(),base);const a=await notReady.json();
+  assert.equal(a.provider_configured,true);assert.equal(a.quota_configured,false);assert.equal(a.configured,false);
+  const ready=await worker.fetch(request(),{...base,SUPABASE_SERVICE_ROLE_KEY:"service"});const b=await ready.json();
+  assert.equal(b.provider_configured,true);assert.equal(b.quota_configured,true);assert.equal(b.configured,true);
+ }finally{globalThis.fetch=original;}
+});
 test("provider fallback moves from Gemini 429 to Groq once",async()=>{
  const original=globalThis.fetch;let gemini=0,groq=0;
  globalThis.fetch=async(url)=>{if(String(url).includes("generativelanguage")){gemini++;return new Response("{}",{status:429});}groq++;return new Response(JSON.stringify({choices:[{message:{content:"Hello"}}]}),{status:200,headers:{"Content-Type":"application/json"}});};
