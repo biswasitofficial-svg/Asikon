@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, "dist");
+const isLanding = process.argv.includes("--landing");
 
 // Start clean so deleted/renamed source files cannot survive in a stale bundle.
 await rm(output, { recursive: true, force: true });
@@ -16,9 +17,9 @@ await mkdir(path.join(output, "assets"), { recursive: true });
 const runtimeFiles = [
   "index.html",
   "recover.html",
-  "bootstrap.js",
   "research.html",
   "about.html",
+  "bootstrap.js",
   "style.css",
   "phase1.css",
   "research.css",
@@ -44,6 +45,19 @@ for (const file of runtimeAssets) {
   );
 }
 
+// The Vercel root is the public landing page; keep the student app on its own URL.
+if (isLanding) {
+  const manifestPath = path.join(output, "manifest.webmanifest");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  manifest.start_url = "/student.html#home";
+  manifest.scope = "/";
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+  const researchPath = path.join(output, "research.html");
+  const research = await readFile(researchPath, "utf8");
+  await writeFile(researchPath, research.replaceAll("./index.html#", "./student.html#"));
+}
+
 await build({
   entryPoints: [path.join(root, "src/main.js")],
   outfile: path.join(output, "phase1.js"),
@@ -53,10 +67,28 @@ await build({
   minify: true,
 });
 
-// Derive the static app and service-worker cache keys from the actual bundle.
-const bundle = await readFile(path.join(output, "phase1.js"));
-const styles = await readFile(path.join(output, "phase1.css"));
-const buildId = createHash("sha256").update(bundle).update(styles).digest("hex").slice(0, 12);
+// Derive one cache version from every deployed file, including the landing page,
+// its runtime dependencies, the manifest and the service-worker strategy itself.
+async function listFiles(directory, prefix = "") {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const relative = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await listFiles(path.join(directory, entry.name), relative));
+    } else {
+      files.push(relative);
+    }
+  }
+  return files;
+}
+
+const hash = createHash("sha256");
+for (const file of (await listFiles(output)).sort()) {
+  hash.update(file).update("\0").update(await readFile(path.join(output, file))).update("\0");
+}
+const buildId = hash.digest("hex").slice(0, 12);
+
 for (const file of ["index.html", "sw.js"]) {
   const fullPath = path.join(output, file);
   const source = await readFile(fullPath, "utf8");
@@ -69,14 +101,14 @@ for (const file of ["index.html", "sw.js"]) {
 await writeFile(
   path.join(output, "release.json"),
   JSON.stringify({
-    version: "phase2-11",
+    version: "phase2-12",
     build: buildId,
     commit: process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local",
   }),
 );
 
 // Vercel serves index.html before evaluating a root rewrite.
-if (process.argv.includes("--landing")) {
+if (isLanding) {
   await cp(path.join(output, "index.html"), path.join(output, "student.html"));
   await cp(path.join(output, "about.html"), path.join(output, "index.html"));
 }
