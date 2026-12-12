@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const page = readFileSync(new URL("../docs/about.html", import.meta.url), "utf8");
-const componentScript = page.match(/<script type="text\/x-dc"[^>]*>([\\s\\S]*?)<\\/script>/)?.[1];
+const componentScript = page.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)?.[1];
 
 assert.ok(componentScript, "landing page must contain its DC component");
 
@@ -23,7 +23,7 @@ function createLandingComponent() {
     DCLogic,
     window: { scrollY: 0 },
   };
-  vm.runInNewContext(componentScript + "\\nglobalThis.Component = Component;", sandbox);
+  vm.runInNewContext(componentScript + "\nglobalThis.Component = Component;", sandbox);
   return { component: new sandbox.Component({}), window: sandbox.window };
 }
 
