@@ -11,7 +11,7 @@ test("dark landing theme uses a solid dark charcoal page background", () => {
   assert.match(darkTheme, /--bg:#202428/);
   assert.match(darkTheme, /--bg2:#202428/);
   assert.match(darkTheme, /--card-solid:#2B3036/);
-  assert.match(darkTheme, /--glass:rgba\\(32,36,40,0\\.94\\)/);
+  assert.ok(darkTheme.includes("--glass:rgba(32,36,40,0.94)"));
   assert.match(darkTheme, /--glow:0/);
   assert.match(style, /body\{margin:0;background:#202428\}/);
   assert.equal((page.match(/<section id="problem"[^>]*background: var\(--bg\)/g) || []).length, 2,
