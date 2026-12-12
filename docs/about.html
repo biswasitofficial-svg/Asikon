@@ -332,7 +332,7 @@ class Component extends DCLogic {
       const b = y > 520;
       let headerHidden = this.state.headerHidden;
       if (y <= 1 || Math.abs(y - this.lastHeaderY) >= 6) {
-        headerHidden = y > 1 && y < this.lastHeaderY;
+        headerHidden = y > 1 && y > this.lastHeaderY;
         this.lastHeaderY = y;
       }
       if (b !== this.state.bar || headerHidden !== this.state.headerHidden) {
