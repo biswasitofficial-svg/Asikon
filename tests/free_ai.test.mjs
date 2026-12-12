@@ -51,6 +51,8 @@ test("research withdrawal SQL deletes reviews before participant logs",async()=>
  assert.match(fn,/consented=false,withdrawn_at=now\(\)/);
  assert.doesNotMatch(sql,/create policy "Teachers (?:insert|read) own reviews"/);
  assert.match(sql,/grant all on public\.asikon_research_consent to service_role/);
+ assert.match(sql,/revoke all on function public\.asikon_reserve_ai_usage\(uuid,text,integer,integer,integer\) from public, anon, authenticated/);
+ assert.match(sql,/revoke all on function public\.asikon_fill_teacher_review_ai_provenance\(\) from public, anon, authenticated/);
 });
 
 test("Supabase migration enforces quotas and withdrawal deletes linked research rows",async()=>{
