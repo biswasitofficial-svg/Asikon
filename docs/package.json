@@ -13,7 +13,7 @@
     "test:cloudflare": "node --test ../tests/cloudflare_worker.test.mjs",
     "test:app": "npm run test:database && npm run test:ui && npm run test:navigation",
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",
-    "test": "npm run test:app && npm run test:research && npm run test:cloudflare",
+    "test": "npm run test:app && npm run test:research && npm run test:cloudflare && node --test ../tests/ai_chat_gateway.test.mjs",
     "test:production-startup": "node --test ../tests/production_startup.test.mjs"
   },
   "dependencies": {

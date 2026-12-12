@@ -1,5 +1,28 @@
 # Asikon Cloudflare deployment
 
+## Vercel AI Tutor runtime configuration
+
+The student website currently uses the Vercel project at `https://asikon.vercel.app`. Its `/api/ai-chat` function runs in Vercel, so it cannot use the Cloudflare Workers AI `env.AI` binding directly. Configure at least one provider below in **Vercel → Project → Settings → Environment Variables**.
+
+| Variable | Type | Required | Purpose |
+|---|---|---|---|
+| `LLM_PROVIDERS` | Environment variable | Recommended: `gemini,groq` | Ordered provider fallback for Vercel. Do not include `workers-ai` here; that binding exists only in the Cloudflare Worker runtime. |
+| `GEMINI_API_KEY` | Secret | One provider required | Gemini API credential. |
+| `GEMINI_MODEL` | Environment variable | With Gemini | Operator-selected Gemini model ID; no model ID is hard-coded in the API. |
+| `GROQ_API_KEY` | Secret | One provider required | Groq API credential. |
+| `GROQ_MODEL` | Environment variable | With Groq | Operator-selected Groq model ID. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret | Required | Server-only credential for atomic daily quota reservation and reply finalization. |
+| `AI_DAILY_CHAT_LIMIT` | Environment variable | Optional | Per-user daily chat limit; defaults to 40. |
+| `AI_DAILY_VOICE_MINUTES` | Environment variable | Optional | Per-user daily browser voice allowance; defaults to 15 minutes. |
+| `OPENAI_API_KEY` | Secret | Optional | Paid final fallback only when configured. |
+| `OPENAI_MODEL` | Environment variable | Optional | Operator-selected OpenAI model ID. |
+
+The gateway tries the configured providers in order, sends at most the last eight messages, caps output at 400 tokens and moves to the next provider on rate limiting, server errors or a 15-second timeout. The server checks the user's daily quota before calling a provider. If no provider is configured or every provider fails, the API returns an error rather than storing a fallback message as a successful AI answer.
+
+**Important:** setting `WORKERS_AI_MODEL` in Wrangler does not configure the Vercel API. To use Cloudflare Workers AI instead, the app must call the separately deployed Worker endpoint; that is a different deployment route. Never place provider or Supabase service-role secrets in browser variables such as `VITE_*` or `NEXT_PUBLIC_*`.
+
+After changing Vercel environment variables, redeploy the Vercel project so the serverless function receives them. Then sign in with a confirmed test account and check `GET /api/ai-chat`: `configured` should be `true` only when both a provider/model and the quota service secret are present.
+
 ## Cloudflare Workers & Pages build settings
 
 The Cloudflare Worker project root is `docs/`.
