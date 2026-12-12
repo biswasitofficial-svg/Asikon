@@ -1,9 +1,8 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build -- --landing",
   "outputDirectory": "dist",
   "framework": null,
   "rewrites": [
-    {"source": "/", "destination": "/about.html"},
     {"source": "/about", "destination": "/about.html"}
   ],
   "headers": [

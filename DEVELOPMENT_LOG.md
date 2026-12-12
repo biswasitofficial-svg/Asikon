@@ -1,3 +1,8 @@
+## 2026-12-12 13:07 UTC / 2026-12-12 19:07 Asia/Dhaka — Route production landing traffic to the correct entry
+
+- After publishing [e0778b2](https://github.com/biswasitofficial-svg/Asikon/commit/e0778b2), the live Vercel root matched the student HTML despite the root rewrite. Cloudflare already served the correct app and temporary About redirect. Updated the [Vercel build command](docs/vercel.json) to select the landing output and preserve the student entry for legacy clients.
+- Verified `npm --prefix docs run build -- --landing` produces an index identical to about.html and a student.html with the app root. Standard `npm --prefix docs run build` and `npm --prefix docs run verify:build` passed for Cloudflare.
+
 ## 2026-12-12 13:05 UTC / 2026-12-12 19:05 Asia/Dhaka — Temporary landing and student app domain split
 
 - Prepared a [Vercel root rewrite](docs/vercel.json) to the bilingual landing page. Both language versions link to the Cloudflare app. The [Worker](docs/worker.mjs) serves the app at root and redirects About requests temporarily to Vercel. No expiration date was specified.

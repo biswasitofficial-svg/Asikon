@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <script>
   // Older Android installs and emailed sign-in links still return to the Vercel origin.
-  if (location.hostname === "asikon.vercel.app" && location.pathname === "/") {
+  if (location.hostname === "asikon.vercel.app" && ["/", "/index.html"].includes(location.pathname)) {
     const query = new URLSearchParams(location.search);
     const fragment = new URLSearchParams(location.hash.slice(1));
     if (window.AsikonAndroid || query.has("code") || fragment.has("access_token") ||
-        fragment.has("error") || location.hash === "#recovery") {
-      location.replace("/index.html" + location.search + location.hash);
+        fragment.has("error") || /^#(home|learn|chat|more|profile|dashboard|recovery)$/.test(location.hash)) {
+      location.replace("/student.html" + location.search + location.hash);
     }
   }
 </script>

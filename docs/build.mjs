@@ -74,3 +74,9 @@ await writeFile(
     commit: process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local",
   }),
 );
+
+// Vercel serves index.html before evaluating a root rewrite.
+if (process.argv.includes("--landing")) {
+  await cp(path.join(output, "index.html"), path.join(output, "student.html"));
+  await cp(path.join(output, "about.html"), path.join(output, "index.html"));
+}
