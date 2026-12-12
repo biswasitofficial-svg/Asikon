@@ -7608,3 +7608,269 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 
 .ai-chat-room .chat-service-status { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; line-height:1.5; }
 .chat-service-status button { min-height:34px; padding:6px 11px; border:1px solid #c9f36b50; border-radius:999px; color:#e9f5d9; background:#c9f36b12; font-size:.72rem; }
+
+
+/* Minimal Settings index and predictable, scrollable detail navigation. */
+#app-root .settings-page {
+  width:min(100%,760px)!important;
+  min-height:calc(100dvh - 24px)!important;
+  margin:0 auto!important;
+  padding:16px 16px max(30px,env(safe-area-inset-bottom))!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:14px!important;
+  color:#f4f4f4!important;
+  background:#000!important;
+}
+#app-root .settings-topbar {
+  position:sticky!important;
+  top:0!important;
+  z-index:5!important;
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr) 48px!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:54px!important;
+  margin:0 0 4px!important;
+  padding:0 0 8px!important;
+  background:#000!important;
+}
+#app-root .settings-topbar h1 {
+  margin:0!important;
+  color:#f5f5f5!important;
+  font-size:1.2rem!important;
+  line-height:1.2!important;
+  font-weight:720!important;
+  letter-spacing:-.035em!important;
+}
+#app-root .settings-round-button {
+  display:grid!important;
+  place-items:center!important;
+  width:48px!important;
+  height:48px!important;
+  min-width:48px!important;
+  min-height:48px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  color:#f5f5f5!important;
+  background:#292929!important;
+}
+#app-root .settings-round-button .chat-svg-icon { width:23px!important;height:23px!important; }
+#app-root .settings-account-card {
+  display:flex!important;
+  align-items:center!important;
+  gap:13px!important;
+  width:100%!important;
+  min-height:78px!important;
+  padding:14px 16px!important;
+  border:1px solid rgba(255,255,255,.045)!important;
+  border-radius:20px!important;
+  color:#f4f4f4!important;
+  text-align:left!important;
+  background:#202020!important;
+  box-shadow:none!important;
+}
+#app-root .settings-account-avatar {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 46px!important;
+  width:46px!important;
+  height:46px!important;
+  border:0!important;
+  border-radius:50%!important;
+  color:#f4f4f4!important;
+  background:#353535!important;
+  font-size:1rem!important;
+  font-weight:650!important;
+}
+#app-root .settings-account-copy {
+  display:grid!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  gap:4px!important;
+}
+#app-root .settings-account-copy strong {
+  overflow:hidden!important;
+  color:#f4f4f4!important;
+  font-size:.98rem!important;
+  font-weight:620!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#app-root .settings-account-copy small {
+  overflow:hidden!important;
+  color:#a9a9a9!important;
+  font-size:.8rem!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#app-root .settings-row-arrow {
+  color:#b9b9b9!important;
+  font-size:1.55rem!important;
+  font-weight:350!important;
+}
+#app-root .settings-index-page .settings-group,
+#app-root .settings-detail-page .settings-group {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  margin:0!important;
+}
+#app-root .settings-index-page .settings-group h2,
+#app-root .settings-detail-page .settings-group h2 {
+  margin:0 0 2px 4px!important;
+  color:#929292!important;
+  font-size:.68rem!important;
+  line-height:1.3!important;
+  font-weight:750!important;
+  letter-spacing:.105em!important;
+  text-transform:uppercase!important;
+}
+#app-root .settings-index-page .settings-list,
+#app-root .settings-detail-page .settings-list {
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:17px!important;
+  background:#202020!important;
+  box-shadow:none!important;
+}
+#app-root .settings-index-page .settings-row,
+#app-root .settings-detail-page .settings-row {
+  display:flex!important;
+  align-items:center!important;
+  gap:13px!important;
+  width:100%!important;
+  min-height:64px!important;
+  padding:11px 15px!important;
+  border:0!important;
+  border-bottom:1px solid rgba(255,255,255,.055)!important;
+  border-radius:0!important;
+  color:#f2f2f2!important;
+  background:transparent!important;
+  text-align:left!important;
+  transition:background .16s ease!important;
+}
+#app-root .settings-index-page .settings-row:last-child,
+#app-root .settings-detail-page .settings-row:last-child { border-bottom:0!important; }
+#app-root .settings-index-page .settings-row:active,
+#app-root .settings-detail-page .settings-row:active { background:#2b2b2b!important; }
+#app-root .settings-index-page .settings-row-icon,
+#app-root .settings-detail-page .settings-row-icon {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  border:0!important;
+  border-radius:12px!important;
+  color:#e5e5e5!important;
+  background:#2b2b2b!important;
+}
+#app-root .settings-index-page .settings-row-icon .icon,
+#app-root .settings-detail-page .settings-row-icon .icon { width:21px!important;height:21px!important; }
+#app-root .settings-index-page .settings-row-copy,
+#app-root .settings-detail-page .settings-row-copy {
+  display:grid!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  gap:3px!important;
+}
+#app-root .settings-index-page .settings-row-copy strong,
+#app-root .settings-detail-page .settings-row-copy strong {
+  color:#f1f1f1!important;
+  font-size:.91rem!important;
+  line-height:1.35!important;
+  font-weight:590!important;
+}
+#app-root .settings-index-page .settings-row-copy small,
+#app-root .settings-detail-page .settings-row-copy small {
+  color:#a6a6a6!important;
+  font-size:.72rem!important;
+  line-height:1.4!important;
+}
+#app-root .settings-detail-heading { min-width:0!important; }
+#app-root .settings-detail-heading h1 {
+  overflow:hidden!important;
+  margin:0!important;
+  color:#f5f5f5!important;
+  font-size:1.1rem!important;
+  font-weight:720!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#app-root .settings-detail-heading p {
+  margin:4px 0 0!important;
+  color:#a5a5a5!important;
+  font-size:.7rem!important;
+  line-height:1.4!important;
+}
+#app-root .settings-header-spacer { width:48px!important;height:48px!important; }
+#app-root .settings-account-detail-card {
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  padding:15px!important;
+  border:1px solid rgba(255,255,255,.055)!important;
+  border-radius:18px!important;
+  background:#202020!important;
+}
+#app-root .settings-account-detail-card > div {
+  display:grid!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  gap:4px!important;
+}
+#app-root .settings-account-detail-card strong {
+  overflow-wrap:anywhere!important;
+  color:#f5f5f5!important;
+  font-size:.9rem!important;
+}
+#app-root .settings-account-detail-card small {
+  overflow-wrap:anywhere!important;
+  color:#a5a5a5!important;
+  font-size:.72rem!important;
+}
+#app-root .settings-account-badge {
+  flex:none!important;
+  padding:5px 8px!important;
+  border-radius:999px!important;
+  color:#c9e8d2!important;
+  background:#ffffff12!important;
+  font-size:.65rem!important;
+}
+#app-root .settings-detail-page .settings-topbar { margin-bottom:5px!important; }
+#app-root .settings-detail-page .settings-personal-content { display:grid!important;gap:12px!important; }
+#app-root .settings-detail-page .settings-personal-content > .card,
+#app-root .settings-detail-page > .card,
+#app-root .settings-preferences-page > .card {
+  border:1px solid rgba(255,255,255,.055)!important;
+  border-radius:17px!important;
+  background:#202020!important;
+  box-shadow:none!important;
+}
+#app-root .settings-detail-page .settings-personal-content :is(input,select,textarea) { min-height:44px!important; }
+#app-root .settings-detail-page .settings-preference-row {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  min-height:66px!important;
+  padding:13px 15px!important;
+  border-radius:15px!important;
+  color:#f4f4f4!important;
+  background:#202020!important;
+}
+#app-root .settings-detail-page .settings-preference-copy { display:grid!important;gap:4px!important; }
+#app-root .settings-detail-page .settings-preference-copy strong { font-size:.9rem!important; }
+#app-root .settings-detail-page .settings-preference-copy small { color:#aaa!important;font-size:.74rem!important; }
+#app-root .settings-detail-page .settings-preference-row input { width:22px!important;height:22px!important;accent-color:#77d799!important; }
+#app-root .settings-index-page .settings-search-footer,
+#app-root .settings-index-page .settings-search-empty { display:none!important; }
+@media (max-width:420px) {
+  #app-root .settings-page { padding:12px 12px max(28px,env(safe-area-inset-bottom))!important;gap:12px!important; }
+  #app-root .settings-topbar { grid-template-columns:46px minmax(0,1fr) 46px!important; }
+  #app-root .settings-round-button { width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important; }
+  #app-root .settings-index-page .settings-row,
+  #app-root .settings-detail-page .settings-row { min-height:62px!important;padding:10px 12px!important; }
+}
