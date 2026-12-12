@@ -26,19 +26,27 @@ The Cloudflare Worker project root is `docs/`.
 
 ## Required Worker runtime variables
 
-The two public Supabase connection values are source-controlled in `wrangler.jsonc` under `vars`:
+The public Supabase connection values, provider order and default quotas are source-controlled in `wrangler.jsonc` under `vars`:
 
 | Name | Configuration | Purpose |
 |---|---|---|
 | `SUPABASE_URL` | `wrangler.jsonc` → `vars` | Existing Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.jsonc` → `vars` | Browser-safe Asikon publishable key |
+| `LLM_PROVIDERS` | `wrangler.jsonc` → `vars` | Ordered free-provider fallback: `gemini,groq,workers-ai` |
+| `AI_DAILY_CHAT_LIMIT` | `wrangler.jsonc` → `vars` | Daily per-user chat limit; default 40 |
+| `AI_DAILY_VOICE_MINUTES` | `wrangler.jsonc` → `vars` | Daily browser voice reservation in minutes; default 15 |
+| `GEMINI_MODEL` | Worker Variable | Operator-selected Gemini model ID; required with `GEMINI_API_KEY` |
+| `GROQ_MODEL` | Worker Variable | Operator-selected Groq model ID; required with `GROQ_API_KEY` |
+| `WORKERS_AI_MODEL` | Worker Variable | Operator-selected Cloudflare Workers AI model ID; required with the existing `AI` binding |
+| `GEMINI_API_KEY` | Worker Secret | Gemini provider credential |
+| `GROQ_API_KEY` | Worker Secret | Groq provider credential |
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
-| `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
-| `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
+| `OPENAI_API_KEY` | Worker Secret, optional | Paid final fallback and optional Realtime provider key |
+| `OPENAI_MODEL` | Worker Variable, optional | Operator-selected model ID for the optional paid fallback |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
-Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+Add `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**, or set them interactively with `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`, `npx wrangler secret put GEMINI_API_KEY`, and `npx wrangler secret put GROQ_API_KEY` from `docs/`. Add the selected `GEMINI_MODEL`, `GROQ_MODEL`, and/or `WORKERS_AI_MODEL` identifiers as Worker **Variables** in the same environment. Model identifiers are deliberately not guessed or hard-coded in this repository: choose IDs currently available to your Gemini, Groq and Cloudflare accounts. The existing `AI` binding is already declared in `wrangler.jsonc`. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
 
 ## API behavior
 
