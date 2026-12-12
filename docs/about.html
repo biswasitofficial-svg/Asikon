@@ -5,7 +5,7 @@
 <script>
   // Older Android installs and emailed sign-in links return to the landing origin.
   const isAsikonLandingHost = location.hostname.endsWith(".vercel.app") ||
-    (location.hostname.startsWith("asikon-landing.") && location.hostname.endsWith(".workers.dev"));
+    (location.hostname === "app.asikon.workers.dev");
   if (isAsikonLandingHost && ["/", "/index.html"].includes(location.pathname)) {
     const query = new URLSearchParams(location.search);
     const fragment = new URLSearchParams(location.hash.slice(1));
