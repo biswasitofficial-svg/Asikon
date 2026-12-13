@@ -45,6 +45,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
         working-directory: docs
+      - name: Full npm test suite (database, LLM, UI, navigation, research and Worker)
+        run: npm test
+        working-directory: docs
       - name: Build clean production bundle
         run: npm run build
         working-directory: docs
@@ -53,30 +56,6 @@ jobs:
         working-directory: docs
       - name: Production bundle startup smoke tests
         run: npm run test:production-startup
-        working-directory: docs
-      - name: Cloudflare Worker runtime configuration regression tests
-        run: npm run test:cloudflare
-        working-directory: docs
-      - name: Free LLM provider fallback and privacy regression tests
-        run: npm run test:llm
-        working-directory: docs
-      - name: PostgreSQL policies, transactions and account isolation
-        run: npm run test:database
-        working-directory: docs
-      - name: Student UI interaction regression tests
-        run: npm run test:ui
-        working-directory: docs
-      - name: More hub navigation and unified Chat regression tests
-        run: npm run test:navigation
-        working-directory: docs
-      - name: Browser research model regression tests
-        run: npm run test:models
-        working-directory: docs
-      - name: Legacy browser demo regression tests
-        run: npm run test:legacy-demo
-        working-directory: docs
-      - name: Research workspace regression tests
-        run: npm run test:research-workspace
         working-directory: docs
       - name: Check browser source syntax
         run: node --check src/main.js && node --check research.mjs && node --check sw.js && node --check worker.mjs && node --check src/server/llm.mjs
