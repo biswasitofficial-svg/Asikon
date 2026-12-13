@@ -2,7 +2,7 @@ import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flus
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
-import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail, resolveCatalogCourse } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -341,8 +341,20 @@ function flushPendingDiagnostics() {
   window.__ASIKON_PENDING_ERRORS = [];
   pending.forEach(record => reportAdminDiagnostic(record, record.context || "Browser startup"));
 }
+function clearCatalogDeepLink() {
+  if (routeName(location.hash) === "learn" && location.hash !== "#learn") {
+    history.replaceState(history.state, "", "#learn");
+  }
+}
 function navigate(route) {
-  if (routeName(location.hash) === route) { render(); return; }
+  if (routeName(location.hash) === route) {
+    if (route === "learn") {
+      clearCatalogDeepLink();
+      catalogCourse = "";
+    }
+    render();
+    return;
+  }
   location.hash = route;
 }
 function dateLabel(value) {
@@ -522,6 +534,24 @@ function courseExperience() {
     level: catalogLevel,
     language: catalogLanguage,
   }, esc);
+}
+
+function syncCatalogDeepLink() {
+  const path = String(location.hash || "").replace(/^#/, "").split("?")[0];
+  const parts = path.split("/");
+  if (!["learn", "learning"].includes(parts[0])) return;
+  const requestedSlug = parts[1] === "course" ? parts[2] : parts[1];
+  if (!requestedSlug) return;
+  let slug = requestedSlug;
+  try { slug = decodeURIComponent(requestedSlug); } catch {}
+  const course = resolveCatalogCourse(data, slug);
+  if (!course) return;
+  catalogCourse = course.id;
+  catalogCategory = course.category_id;
+  learnTab = "courses";
+  if (slug !== course.slug) {
+    history.replaceState(history.state, "", "#learn/course/" + encodeURIComponent(course.slug));
+  }
 }
 function learn(){
  const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["ebooks","eBooks"],["videos","Videos"]];
@@ -1416,6 +1446,7 @@ function render() {
     return;
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
+  syncCatalogDeepLink();
   const route = routeName(location.hash);
   if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
@@ -1720,7 +1751,7 @@ function handleFastNavigationAction(node) {
   if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
   if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
   if (action === "library-back") { libraryCourse = ""; render(); return true; }
-  if (action === "catalog-back") { if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; render(); return true; }
+  if (action === "catalog-back") { clearCatalogDeepLink(); if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; render(); return true; }
   return false;
 }
 
@@ -1980,6 +2011,7 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "catalog-back") {
+      clearCatalogDeepLink();
       if (catalogCourse) catalogCourse = "";
       else catalogCategory = "";
       render(); return;
