@@ -170,7 +170,7 @@ export async function server(path, body, method = "POST") {
   if (!response.ok)
     throw Object.assign(
       new Error(result.error || "The request could not be saved."),
-      { status: response.status },
+      { status: response.status, code: result.code },
     );
   return result;
 }
