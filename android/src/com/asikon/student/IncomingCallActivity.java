@@ -5,6 +5,7 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -17,6 +18,7 @@ import android.os.Vibrator;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -84,13 +86,14 @@ public final class IncomingCallActivity extends Activity {
         brand.setGravity(Gravity.CENTER);
         root.addView(brand, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView avatar = new TextView(this);
-        avatar.setText("A");
-        avatar.setTextColor(Color.rgb(7, 35, 65));
-        avatar.setTextSize(46);
-        avatar.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setBackgroundColor(Color.WHITE);
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(R.mipmap.asikon);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        avatar.setPadding(24, 24, 24, 24);
+        GradientDrawable avatarBackground = new GradientDrawable();
+        avatarBackground.setColor(Color.WHITE);
+        avatarBackground.setShape(GradientDrawable.OVAL);
+        avatar.setBackground(avatarBackground);
         LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(150, 150);
         avatarParams.gravity = Gravity.CENTER;
         avatarParams.topMargin = 54;
