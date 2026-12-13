@@ -115,7 +115,8 @@ assert.match(android,/setVoiceSystemBars\(true\)/);
 assert.match(android,/setVoiceSystemBars\(false\)/);
 assert.match(android,/Color\.rgb\(8,105,157\)/);
 assert.match(api,/authenticate\(req\)/);
-assert.match(api,/process\.env\.OPENAI_API_KEY/);
+assert.match(api,/process\.env\.ASIKON_AI_WORKER_URL/);
+assert.doesNotMatch(api,/process\.env\.OPENAI_API_KEY|process\.env\.GEMINI_API_KEY|process\.env\.GROQ_API_KEY/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
 console.log("Asikon original four-icon navigation, More drawer, Search/Settings, voice call, learning routes and authenticated AI endpoint checks passed.");
 
