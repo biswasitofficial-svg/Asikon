@@ -455,7 +455,7 @@ function shell(content, ready = true) {
       : '<header class="topbar"><h1 class="route-title">' + pageTitle + '</h1><div class="topbar-actions">' + libraryButton + profileButton + '</div></header>'
     : "";
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' asikon-reduced-motion' : '') + '">' +
-    header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
+    header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile ? pilotSetupDialog() : "") + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
@@ -691,7 +691,7 @@ function chat() {
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
-    pilotDialog() + pilotSetupDialog() +
+    pilotDialog() +
     content +
     '</section>';
 }
