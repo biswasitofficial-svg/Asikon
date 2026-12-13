@@ -38,3 +38,9 @@ test("prototype, consent, app links and branded footers are present in both lang
  assert.ok(page.includes("Download latest APK"));assert.ok(page.includes("সর্বশেষ APK"));
  assert.ok(page.includes('href="/student"'));assert.ok(page.includes('href="/download/android"'));
 });
+
+test("the video placeholder is removed in both languages and hero navigation still works",()=>{
+ assert.equal((page.match(/id="video"/g)||[]).length,0);
+ assert.doesNotMatch(page,/Video coming soon|ভিডিও শিগগিরই আসছে|href="#video"/i);
+ assert.equal((page.match(/href="#problem"/g)||[]).length,2);
+});
