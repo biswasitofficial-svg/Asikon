@@ -31,6 +31,10 @@ const engagementMigration = await readFile(
   new URL("../supabase/migrations/20261210132530_asikon_course_catalog_engagement_stats.sql", import.meta.url),
   "utf8",
 );
+const engagementInsertPolicy = await readFile(
+  new URL("../supabase/migrations/20261210132630_asikon_course_engagement_insert_policy.sql", import.meta.url),
+  "utf8",
+);
 const courseCatalogV2Migration = await readFile(
   new URL("../supabase/migrations/20261213174500_asikon_course_catalog_v2.sql", import.meta.url),
   "utf8",
@@ -73,6 +77,7 @@ async function fixture() {
   await db.exec(plannedStatus);
   await db.exec(enrollmentMigration);
   await db.exec(engagementMigration);
+  await db.exec(engagementInsertPolicy);
   return db;
 }
 
@@ -354,7 +359,7 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
     "('" + ids.otherInstructor + "','" + oldCourse.id + "','active',60)," +
     "('" + ids.otherInstructor + "','" + htmlAliasA.id + "','active',40)," +
     "('" + ids.otherInstructor + "','" + htmlAliasB.id + "','active',70);" +
-    "insert into private.asikon_course_engagement(user_id,course_id,event_type) values " +
+    "insert into public.asikon_course_engagement(user_id,course_id,event_type) values " +
     "('" + ids.student + "','" + oldCourse.id + "','course_open')," +
     "('" + ids.student + "','" + canonicalCourse.id + "','course_open')," +
     "('" + ids.otherInstructor + "','" + oldCourse.id + "','course_open')," +
@@ -423,8 +428,9 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   );
   assert.equal(unresolved.rows[0].total, 0);
 
-  const legacySlugs = [...plannedCourseSeed.matchAll(/^\('([^']+)',\s*\d+,\s*'([^']+)'/gm)]
-    .map((match) => match[2]);
+  const legacySlugs = [...new Set(
+    [...plannedCourseSeed.matchAll(/^\('([^']+)',\s*\d+,\s*'([^']+)'/gm)].map((match) => match[2])
+  )];
   assert.equal(legacySlugs.length, 123);
   const redirectRows = await db.query(
     "select old_slug,new_slug from public.asikon_course_slug_redirects"
@@ -469,7 +475,7 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   ).length, 1, "Additional duplicate legacy enrollments remain preserved on the archived course.");
 
   const engagementRows = await db.query(
-    "select user_id,course_id from private.asikon_course_engagement order by user_id,course_id"
+    "select user_id,course_id from public.asikon_course_engagement order by user_id,course_id"
   );
   assert.equal(engagementRows.rows.length, 5, "No engagement row may be deleted.");
   assert.ok(engagementRows.rows.some((row) =>
