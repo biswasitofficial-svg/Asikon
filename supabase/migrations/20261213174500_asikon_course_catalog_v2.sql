@@ -287,4 +287,115 @@ INSERT INTO public.asikon_platform_courses
 SELECT
   r.slug, c.id, s.id, o.user_id, r.level, 'both', 'planned', 'public', r.sort_order, 0, 0
 FROM requested r
-JOIN public.asikon_cour
+JOIN public.asikon_course_categories c ON c.slug = r.category_slug
+JOIN public.asikon_course_subcategories s
+  ON s.category_id = c.id AND s.slug = r.subcategory_slug
+CROSS JOIN admin_owner o
+ON CONFLICT (slug) DO UPDATE
+SET category_id = excluded.category_id,
+    subcategory_id = excluded.subcategory_id,
+    level = excluded.level,
+    sort_order = excluded.sort_order,
+    updated_at = now();
+
+WITH requested(slug, title_en, title_bn) AS (
+VALUES
+  ('programming-fundamentals', 'Programming Fundamentals', 'প্রোগ্রামিংয়ের মৌলিক বিষয়'),
+  ('c-programming', 'C Programming', 'C প্রোগ্রামিং'),
+  ('c-plus-plus-programming', 'C++ Programming', 'C++ প্রোগ্রামিং'),
+  ('python-programming', 'Python Programming & Problem Solving', 'Python প্রোগ্রামিং ও সমস্যা সমাধান'),
+  ('java-programming', 'Java Programming', 'Java প্রোগ্রামিং'),
+  ('javascript-programming', 'JavaScript Programming (Core & Browser)', 'JavaScript প্রোগ্রামিং (কোর ও ব্রাউজার)'),
+  ('object-oriented-programming', 'Object-Oriented Programming', 'অবজেক্ট-ওরিয়েন্টেড প্রোগ্রামিং'),
+  ('data-structures-and-algorithms', 'Data Structures & Algorithms', 'ডেটা স্ট্রাকচার ও অ্যালগরিদম'),
+  ('competitive-programming', 'Competitive Programming', 'কম্পিটিটিভ প্রোগ্রামিং'),
+  ('html-css-responsive-design', 'HTML, CSS & Responsive Web Design', 'HTML, CSS ও রেসপনসিভ ওয়েব ডিজাইন'),
+  ('react-js', 'React.js', 'React.js'),
+  ('next-js', 'Next.js', 'Next.js'),
+  ('node-js-and-express', 'Node.js & Express', 'Node.js ও Express'),
+  ('php-and-laravel', 'PHP & Laravel', 'PHP ও Laravel'),
+  ('python-and-django', 'Python & Django', 'Python ও Django'),
+  ('rest-api-development', 'REST API Development', 'REST API ডেভেলপমেন্ট'),
+  ('full-stack-web-development-mern', 'Full Stack Web Development (MERN)', 'ফুল-স্ট্যাক ওয়েব ডেভেলপমেন্ট (MERN)'),
+  ('android-development', 'Android Development (Kotlin & Java)', 'Android অ্যাপ ডেভেলপমেন্ট (Kotlin ও Java)'),
+  ('ios-development-with-swift', 'iOS Development with Swift', 'Swift দিয়ে iOS অ্যাপ ডেভেলপমেন্ট'),
+  ('flutter-development', 'Flutter Development', 'Flutter ডেভেলপমেন্ট'),
+  ('react-native-development', 'React Native Development', 'React Native ডেভেলপমেন্ট'),
+  ('introduction-to-artificial-intelligence', 'Introduction to Artificial Intelligence', 'কৃত্রিম বুদ্ধিমত্তার পরিচিতি'),
+  ('mathematics-for-machine-learning', 'Mathematics for Machine Learning (Linear Algebra, Calculus, Probability)', 'মেশিন লার্নিংয়ের গণিত (লিনিয়ার অ্যালজেব্রা, ক্যালকুলাস, সম্ভাব্যতা)'),
+  ('machine-learning-fundamentals', 'Machine Learning Fundamentals', 'মেশিন লার্নিংয়ের মৌলিক বিষয়'),
+  ('neural-networks-and-deep-learning', 'Neural Networks & Deep Learning', 'নিউরাল নেটওয়ার্ক ও ডিপ লার্নিং'),
+  ('natural-language-processing', 'Natural Language Processing', 'ন্যাচারাল ল্যাঙ্গুয়েজ প্রসেসিং (NLP)'),
+  ('computer-vision', 'Computer Vision', 'কম্পিউটার ভিশন'),
+  ('generative-ai-and-llms', 'Generative AI, LLMs & Prompt Engineering', 'জেনারেটিভ AI, LLM ও প্রম্পট ইঞ্জিনিয়ারিং'),
+  ('llm-applications-rag-and-agents', 'LLM Applications: RAG & AI Agents', 'LLM অ্যাপ্লিকেশন: RAG ও AI এজেন্ট'),
+  ('tensorflow', 'TensorFlow', 'TensorFlow'),
+  ('pytorch', 'PyTorch', 'PyTorch'),
+  ('introduction-to-data-science', 'Introduction to Data Science', 'ডেটা সায়েন্সের পরিচিতি'),
+  ('python-for-data-science-and-ai', 'Python for Data Science & AI', 'ডেটা সায়েন্স ও AI-এর জন্য Python'),
+  ('statistics-for-data-science', 'Statistics for Data Science', 'ডেটা সায়েন্সের পরিসংখ্যান'),
+  ('data-analysis-with-numpy-pandas', 'Data Analysis with NumPy & Pandas (EDA)', 'NumPy ও Pandas দিয়ে ডেটা অ্যানালাইসিস (EDA)'),
+  ('data-visualization', 'Data Visualization', 'ডেটা ভিজ্যুয়ালাইজেশন'),
+  ('power-bi', 'Power BI', 'Power BI'),
+  ('tableau', 'Tableau', 'Tableau'),
+  ('data-mining-and-predictive-analytics', 'Data Mining & Predictive Analytics', 'ডেটা মাইনিং ও প্রেডিক্টিভ অ্যানালিটিক্স'),
+  ('data-engineering-and-big-data', 'Data Engineering & Big Data', 'ডেটা ইঞ্জিনিয়ারিং ও বিগ ডেটা'),
+  ('database-fundamentals-and-design', 'Database Fundamentals & Design', 'ডেটাবেজের মৌলিক বিষয় ও ডিজাইন'),
+  ('sql', 'SQL (incl. SQL for Data Analysis)', 'SQL (ডেটা বিশ্লেষণসহ)'),
+  ('mysql-and-postgresql', 'Relational Databases: MySQL & PostgreSQL', 'রিলেশনাল ডেটাবেজ: MySQL ও PostgreSQL'),
+  ('mongodb', 'MongoDB', 'MongoDB'),
+  ('supabase-firebase-mobile-backend', 'Supabase & Firebase (App Backend)', 'Supabase ও Firebase (অ্যাপ ব্যাকএন্ড)'),
+  ('database-administration-and-performance', 'Database Administration & Query Optimization', 'ডেটাবেজ অ্যাডমিনিস্ট্রেশন ও কুয়েরি অপটিমাইজেশন'),
+  ('networking-fundamentals-tcp-ip', 'Networking Fundamentals & TCP/IP', 'নেটওয়ার্কিংয়ের মৌলিক বিষয় ও TCP/IP'),
+  ('routing-switching-ccna', 'Routing & Switching (CCNA Preparation)', 'রাউটিং ও সুইচিং (CCNA প্রস্তুতি)'),
+  ('linux-server-administration', 'Linux Server Administration', 'Linux সার্ভার অ্যাডমিনিস্ট্রেশন'),
+  ('windows-server-administration', 'Windows Server Administration', 'Windows সার্ভার অ্যাডমিনিস্ট্রেশন'),
+  ('aws-fundamentals', 'AWS Fundamentals & Cloud Practitioner', 'AWS-এর মৌলিক বিষয় ও Cloud Practitioner'),
+  ('azure-fundamentals', 'Azure Fundamentals', 'Azure-এর মৌলিক বিষয়'),
+  ('google-cloud-fundamentals', 'Google Cloud Fundamentals', 'Google Cloud-এর মৌলিক বিষয়'),
+  ('serverless-and-edge-computing', 'Serverless & Edge Computing (Cloudflare)', 'সার্ভারলেস ও এজ কম্পিউটিং (Cloudflare)'),
+  ('cybersecurity-fundamentals', 'Cybersecurity Fundamentals', 'সাইবার সিকিউরিটির মৌলিক বিষয়'),
+  ('network-security', 'Network Security', 'নেটওয়ার্ক সিকিউরিটি'),
+  ('soc-analyst', 'SOC Analyst', 'SOC অ্যানালিস্ট'),
+  ('cloud-security', 'Cloud Security', 'ক্লাউড সিকিউরিটি'),
+  ('ethical-hacking-and-penetration-testing', 'Ethical Hacking & Penetration Testing', 'এথিক্যাল হ্যাকিং ও পেনিট্রেশন টেস্টিং'),
+  ('web-application-security', 'Web Application Security', 'ওয়েব অ্যাপ্লিকেশন সিকিউরিটি'),
+  ('cryptography', 'Cryptography', 'ক্রিপ্টোগ্রাফি'),
+  ('digital-forensics', 'Digital Forensics', 'ডিজিটাল ফরেনসিকস'),
+  ('malware-analysis', 'Malware Analysis', 'ম্যালওয়্যার অ্যানালাইসিস'),
+  ('software-engineering-fundamentals', 'Software Engineering Fundamentals', 'সফটওয়্যার ইঞ্জিনিয়ারিংয়ের মৌলিক বিষয়'),
+  ('software-architecture', 'Software Architecture', 'সফটওয়্যার আর্কিটেকচার'),
+  ('git-and-github', 'Git & GitHub', 'Git ও GitHub'),
+  ('linux-command-line-and-bash', 'Linux Command Line & Bash (incl. Linux for Security)', 'Linux কমান্ড লাইন ও Bash (সিকিউরিটিসহ)'),
+  ('docker', 'Docker', 'Docker'),
+  ('kubernetes', 'Kubernetes', 'Kubernetes'),
+  ('terraform', 'Terraform', 'Terraform'),
+  ('ci-cd-with-github-actions', 'CI/CD with GitHub Actions', 'GitHub Actions দিয়ে CI/CD'),
+  ('software-testing-and-automation', 'Software Testing & Test Automation (Selenium/Playwright)', 'সফটওয়্যার টেস্টিং ও টেস্ট অটোমেশন (Selenium/Playwright)'),
+  ('discrete-mathematics', 'Discrete Mathematics', 'ডিসক্রিট ম্যাথমেটিক্স'),
+  ('theory-of-computation-and-automata', 'Theory of Computation & Automata', 'থিওরি অব কম্পিউটেশন ও অটোমাটা'),
+  ('compiler-design', 'Compiler Design', 'কম্পাইলার ডিজাইন'),
+  ('operating-systems', 'Operating Systems', 'অপারেটিং সিস্টেম'),
+  ('digital-logic-and-computer-architecture', 'Digital Logic & Computer Architecture', 'ডিজিটাল লজিক ও কম্পিউটার আর্কিটেকচার'),
+  ('parallel-and-distributed-systems', 'Parallel & Distributed Systems', 'প্যারালাল ও ডিস্ট্রিবিউটেড সিস্টেম'),
+  ('computer-graphics', 'Computer Graphics', 'কম্পিউটার গ্রাফিক্স'),
+  ('ui-ux-design-with-figma', 'UI/UX Design with Figma', 'Figma দিয়ে UI/UX ডিজাইন'),
+  ('design-systems', 'Design Systems', 'ডিজাইন সিস্টেম'),
+  ('game-development-fundamentals', 'Game Development Fundamentals (2D & 3D)', 'গেম ডেভেলপমেন্টের মৌলিক বিষয় (2D ও 3D)'),
+  ('unity-game-development', 'Unity Game Development', 'Unity গেম ডেভেলপমেন্ট'),
+  ('unreal-engine', 'Unreal Engine', 'Unreal Engine'),
+  ('blockchain-and-smart-contracts', 'Blockchain & Smart Contracts (Solidity)', 'ব্লকচেইন ও স্মার্ট কন্ট্রাক্ট (Solidity)'),
+  ('embedded-systems-and-arduino', 'Embedded Systems & Arduino', 'এমবেডেড সিস্টেম ও Arduino'),
+  ('internet-of-things-iot', 'Internet of Things (IoT)', 'ইন্টারনেট অব থিংস (IoT)'),
+  ('robotics', 'Robotics', 'রোবোটিক্স'),
+  ('quantum-computing', 'Quantum Computing', 'কোয়ান্টাম কম্পিউটিং')
+)
+INSERT INTO public.asikon_course_localizations (course_id, locale, title)
+SELECT p.id, v.locale, v.title
+FROM requested r
+JOIN public.asikon_platform_courses p ON p.slug = r.slug
+CROSS JOIN LATERAL (
+  VALUES ('en'::text, r.title_en), ('bn'::text, r.title_bn)
+) AS v(locale, title)
+ON CONFLICT (course_id, locale) DO UPDATE
+SET title = excluded.title;
