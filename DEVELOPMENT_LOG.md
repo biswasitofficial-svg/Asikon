@@ -1,3 +1,8 @@
+## 2026-12-13 11:22 UTC / 2026-12-13 17:22 Asia/Dhaka — Center research flow cards
+
+- Centered the two research-track headings, badges and step descriptions in the [landing page](docs/about.html). Local Chromium checked child and parent horizontal centers at 390 and 1280 px in both languages and themes.
+- Ran `npm --prefix docs run test:vercel` and `node --test tests/landing_background.test.mjs tests/landing_header.test.mjs`: 19 checks passed. Awaiting publication.
+
 ## 2026-12-13 11:03 UTC / 2026-12-13 17:03 Asia/Dhaka — Restore light-theme section visibility and reorder the landing footer
 
 - Fixed white-on-white headings, descriptions, icons and controls in the problem and early-user download sections of the [bilingual landing page](docs/about.html). Both footers now center the theme-specific logo, Asikon wordmark, links and research disclaimer above the install bar.
