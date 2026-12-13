@@ -71,7 +71,7 @@ let learnTab = "courses",
   authBootstrapPending = false,
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
-let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null, webCallTimer = null;
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -102,20 +102,52 @@ const voice = new VoiceCheckin({request:server,
    const panel=document.getElementById("call-summary-panel"); if(panel) panel.hidden=false;
  }
 });
+function webCallInvitation() {
+ if(window.AsikonAndroid) return;
+ if(!user || !data?.profile) { if(webCallTimer!==null) clearInterval(webCallTimer);webCallTimer=null;return; }
+ const enabled=data.call_preferences?.find(p=>p.user_id===user.id)?.enabled;
+ if(!enabled) { if(webCallTimer!==null) clearInterval(webCallTimer);webCallTimer=null;return; }
+ const check=()=>{
+  if(!user || !data?.profile || routeName(location.hash)==="auth") return;
+  const zone=data.profile.timezone||"Asia/Dhaka";
+  let parts={};
+  try { parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(p=>[p.type,p.value])); } catch { return; }
+  const now=parts.hour+":"+parts.minute, due=String(data.profile.checkin_time||"").slice(0,5);
+  const testDue=consumeTest(user.id);
+  if(!testDue && (!due || now<due)) return;
+  const today=localDate(zone), key="asikon:web-call-invitation:"+user.id;
+  if(localStorage.getItem(key)===today && !testDue) return;
+  localStorage.setItem(key,today);
+  if(testDue) notify("Your test study-call invitation is ready.");
+  window.showIncomingCheckIn();
+ };
+ check();
+ if(webCallTimer===null) webCallTimer=setInterval(check,15000);
+}
 function syncNativeSchedule() {
  const bridge=window.AsikonAndroid;
- if(!bridge) return;
- if(!user || !data?.profile) {bridge.pause();return;}
- if(data._route==="home") return;
+ if(!user || !data?.profile) {bridge?.pause?.();if(webCallTimer!==null)clearInterval(webCallTimer);webCallTimer=null;return;}
  const enabled=data.call_preferences?.find(p=>p.user_id===user.id)?.enabled;
- if(enabled) bridge.schedule(data.profile.checkin_time.slice(0,5), data.profile.timezone, user.id);
- else bridge.pause();
+ if(bridge) { if(enabled) bridge.schedule(data.profile.checkin_time.slice(0,5),data.profile.timezone,user.id); else bridge.pause(); }
+ webCallInvitation();
 }
-window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("chat");};
+window.showIncomingCheckIn=()=>{
+ voiceModalOpen=true;chatMode="tutor";navigate("chat");
+ setTimeout(()=>{openPilotDialog();},80);
+};
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
- if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",practice:data.practice_questions?.find(q=>q.practice_key===currentTopic()?.practice_key),notes:data.notes,client,onClose:()=>{voiceModalOpen=false;}});
+ if (!dialog || !user || !data?.profile || dialog.open) return;
+ const topic=currentTopic();
+ bindPilot(dialog,{
+  id:user.id,zone:data.profile.timezone,topic:topic?.title || data.courses?.[0]?.title || "today’s topic",
+  topicId:topic?.id || null,
+  practice:data.practice_questions?.find(q=>q.practice_key===topic?.practice_key),
+  notes:data.notes,client,request:server,
+  createSession:title=>insert("conversation_sessions",{user_id:user.id,mode:"tutor",topic_id:topic?.id || null,title}),
+  onSession:sessionId=>{selectedSession=sessionId;chatMode="tutor";sessionMessages().then(()=>{if(routeName(location.hash)==="chat"&&!dialog.open)render();}).catch(()=>{});},
+  onClose:()=>{voiceModalOpen=false;syncThemeColor();if(selectedSession)sessionMessages().then(()=>render()).catch(()=>{});}
+ });
  dialog.showModal();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
@@ -1716,6 +1748,7 @@ function handleFastNavigationAction(node) {
 
 root.addEventListener("click", (event) => {
   if (event.target.matches("dialog[open]")) {
+    if (event.target.id === "voice-checkin-dialog") return;
     const panel = event.target.querySelector(".chat-drawer") || event.target;
     const bounds = panel.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
@@ -1755,7 +1788,7 @@ root.addEventListener("click", (event) => {
       const target = node.dataset.target;
       if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
-      else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
+      else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); setTimeout(openPilotDialog,80); }
       else if (target === "about") { window.location.assign("/about"); }
       else if (target === "support") { window.open("https://github.com/biswasitofficial-svg/Asikon/issues/new", "_blank", "noopener,noreferrer"); }
       else if (target.startsWith("route:")) {

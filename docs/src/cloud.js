@@ -49,7 +49,7 @@ export async function allRows(table) {
     if (page.length < 500) return rows;
   }
 }
-const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","announcements","call_preferences","resources","saved_resources"];
+const recordNames = ["courses","topics","tasks","attempts","checkins","notes","activity_events","focus_sessions","conversation_sessions","practice_questions","teacher_reviews","teachers","teacher_links","shared_reports","voice_sessions","voice_evidence","announcements","call_preferences","resources","saved_resources"];
 const courseCatalogTables = [
   ["course_categories", "sort_order"],
   ["course_category_localizations", null],
@@ -114,7 +114,7 @@ async function loadCourseCatalog(limit = 200) {
 const routeRecords = {
   learn: ["courses","topics","attempts","notes","practice_questions","call_preferences","resources","saved_resources","course_enrollments"],
   library: ["courses","topics","attempts","resources","saved_resources","course_enrollments"],
-  chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
+  chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences","voice_sessions","voice_evidence"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
   profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
   more: [],
@@ -125,7 +125,10 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   const summary = checked(await client.rpc("asikon_home_summary"));
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
-  if (route === "home") return { ...base, ...summary, tasks: summary.home_summary.next_tasks, _route: route };
+  if (route === "home") {
+    const callPreferences = checked(await client.from("asikon_call_preferences").select("*"));
+    return { ...base, ...summary, call_preferences: callPreferences || [], tasks: summary.home_summary.next_tasks, _route: route };
+  }
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");
