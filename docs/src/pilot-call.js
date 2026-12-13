@@ -23,8 +23,22 @@ export function pilotSettings(id) {
     options([["bn","বাংলা"],["en","English"]],current.lang) +
     '</select></label><label>Teacher style<select data-pilot-pref="tone">' +
     options([["Teacher","Teacher"],["Friend","Friendly"]],current.tone) +
-    '</select></label><p class="small">The daily invitation follows your profile time and timezone. Browser invitations work only while Asikon is open.</p>' +
+    '</select></label><p class="small">Your daily invitation follows your profile time and timezone. Android can show a lock-screen call when the required permissions are enabled; browser reminders work only while Asikon is open.</p>' +
+    '<button type="button" data-pilot-open-setup>Call setup</button> '+
     '<button type="button" data-pilot-test>Test invitation in 2 minutes</button>';
+}
+
+export function pilotSetupDialog() {
+  return '<dialog id="pilot-setup-dialog" class="pilot-setup" aria-labelledby="pilot-setup-title">'+
+    '<h2 id="pilot-setup-title">Study-call setup</h2>'+
+    '<p class="small">Check the phone permissions needed for reliable daily invitations and Bengali/English speech.</p>'+
+    '<div data-pilot-setup-status role="status" aria-live="polite"></div>'+
+    '<div class="pilot-actions">'+
+    '<button type="button" data-pilot-setup-refresh>Refresh status</button>'+
+    '<button type="button" data-pilot-setup-enable class="primary">Enable missing settings</button>'+
+    '<button type="button" data-pilot-setup-test>Test call</button>'+
+    '<button type="button" data-pilot-setup-close>Close</button>'+
+    '</div></dialog>';
 }
 
 export function bindPrefs(root,id,notify) {
@@ -43,6 +57,48 @@ export function bindPrefs(root,id,notify) {
       notify("Test invitation scheduled. Keep Asikon open for two minutes.");
     };
   });
+  const setup=document.getElementById("pilot-setup-dialog");
+  const status=setup?.querySelector("[data-pilot-setup-status]");
+  const renderSetup=()=>{
+    if(!status) return;
+    const bridge=window.AsikonAndroid;
+    if(!bridge?.getSetupStatus) {
+      status.textContent="Install the Android app to check microphone, exact alarm, full-screen call and battery settings. Web reminders work only while Asikon remains open.";
+      return;
+    }
+    let value={};
+    try { value=JSON.parse(bridge.getSetupStatus()||"{}"); } catch {}
+    const checks=[
+      ["Notifications",value.notifications],
+      ["Microphone",value.microphone],
+      ["Exact alarm",value.exact_alarm],
+      ["Full-screen call",value.full_screen],
+      ["Battery optimization exemption",value.battery_optimization],
+      ["Speech recognition",value.speech_recognition],
+      ["Bangla voice output",value.bangla_tts],
+      ["English voice output",value.english_tts]
+    ];
+    status.innerHTML='<ul class="pilot-setup-list">'+checks.map(([label,ok])=>
+      '<li><span>'+label+'</span><strong class="'+(ok?'is-ready':'is-missing')+'">'+(ok?'Ready':'Needs setup')+'</strong></li>'
+    ).join("")+'</ul>';
+  };
+  root.querySelector("[data-pilot-open-setup]")?.addEventListener("click",()=>{
+    renderSetup();
+    if(setup&&!setup.open) setup.showModal();
+  });
+  setup?.querySelector("[data-pilot-setup-refresh]")?.addEventListener("click",renderSetup);
+  setup?.querySelector("[data-pilot-setup-enable]")?.addEventListener("click",()=>{
+    if(window.AsikonAndroid?.openSetupSettings) {
+      window.AsikonAndroid.openSetupSettings();
+      setTimeout(renderSetup,900);
+    } else renderSetup();
+  });
+  setup?.querySelector("[data-pilot-setup-test]")?.addEventListener("click",()=>{
+    setup.close();
+    window.showIncomingCheckIn?.();
+  });
+  setup?.querySelector("[data-pilot-setup-close]")?.addEventListener("click",()=>setup.close());
+  window.addEventListener("asikon:setup-changed",renderSetup);
 }
 
 export function consumeTest(id) {
@@ -549,10 +605,8 @@ export function bindPilot(dialog, {
     if(active) {event.preventDefault();endAndReview();}
   };
   const pageHideHandler=()=>{if(active) endAndReview();};
-  const visibilityHandler=()=>{if(document.hidden && active) endAndReview();};
   dialog.addEventListener("cancel",cancelHandler);
   window.addEventListener("pagehide",pageHideHandler);
-  document.addEventListener("visibilitychange",visibilityHandler);
   closeButton.onclick=()=>{
     if(active) endAndReview();
     else dialog.close();
@@ -568,7 +622,6 @@ export function bindPilot(dialog, {
     stopListening();stopSpeech();
     window.AsikonAndroid?.voiceEnded?.();
     window.removeEventListener("pagehide",pageHideHandler);
-    document.removeEventListener("visibilitychange",visibilityHandler);
     dialog.removeEventListener("cancel",cancelHandler);
     if(window.asikonEndStudyCall===nativeEndHandler) delete window.asikonEndStudyCall;
     if(voiceSessionId && !summarySaved) {

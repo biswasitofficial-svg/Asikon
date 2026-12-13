@@ -1,4 +1,4 @@
-import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
+import {pilotDialog,pilotSetupDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
@@ -125,6 +125,20 @@ function webCallInvitation() {
  check();
  if(webCallTimer===null) webCallTimer=setInterval(check,15000);
 }
+async function syncNativeEvents() {
+ const bridge=window.AsikonAndroid;
+ if(!bridge || !user || typeof bridge.pendingEvents!=="function") return;
+ let events=[];
+ try { events=JSON.parse(bridge.pendingEvents()||"[]"); } catch { return; }
+ if(!Array.isArray(events)) return;
+ for(const event of events) {
+  if(!event || event.owner!==user.id || !event.id) continue;
+  try {
+   await server("voice-session",{action:"event",status:event.status,attempt:event.attempt,scheduled_at:event.scheduled_at});
+   bridge.acknowledgeEvent(event.id);
+  } catch {}
+ }
+}
 function syncNativeSchedule() {
  const bridge=window.AsikonAndroid;
  if(!user || !data?.profile) {bridge?.pause?.();if(webCallTimer!==null)clearInterval(webCallTimer);webCallTimer=null;return;}
@@ -149,7 +163,7 @@ function openPilotDialog() {
  });
  dialog.showModal();
 }
-window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
+window.addEventListener("online",()=>{if(user){flushPilot(client,user.id).catch(()=>{});syncNativeEvents().catch(()=>{});}});
 let questionId = "",
   practiceResult = null,
   busy = false,
