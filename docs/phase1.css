@@ -7549,7 +7549,7 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 
 
 /* Free speech-based study call */
-#app-root .pilot-call { width:min(100% - 28px, 620px); max-height:88dvh; overflow:auto; }
+#app-root .pilot-call { width:min(calc(100% - 28px), 620px); max-height:88dvh; overflow:auto; }
 #app-root .pilot-call .pilot-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
 #app-root .pilot-call .pilot-actions button { flex:1 1 130px; min-height:44px; }
 #app-root .pilot-call label { display:block; margin:14px 0; }

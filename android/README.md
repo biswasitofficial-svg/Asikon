@@ -38,4 +38,4 @@ This URL does **not** compile a new APK automatically. For each Android release,
 The web app is served from the single canonical landing site at `https://asikon.vercel.app/`; `/student` opens the current deployed web app.
 
 ## Validation remaining
-The APK has built and passed signature verification. Real microphone/provider connectivity, background/lock-screen behavior, actual notification delivery, 15-minute device timing and next-day memory require physical-phone testing. This artifact is not a production release.
+The earlier baseline APK built and passed signature verification. The updated native speech bridge in this branch has not yet been rebuilt or signed. Real microphone/device speech, background/lock-screen behavior, actual notification delivery, 15-minute timing and next-day continuity require physical-phone testing. This artifact is not a production release.

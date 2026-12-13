@@ -282,6 +282,10 @@ export function bindPilot(dialog, {
       '<div class="pilot-actions"><button type="button" data-test-audio>'+esc(say("Test mic & speaker","মাইক ও স্পিকার পরীক্ষা"))+'</button>'+
       '<button type="button" class="primary" data-start-call>'+esc(say("Start study call","স্টাডি কল শুরু"))+'</button></div>'+
       '<output data-call-status role="status"></output>';
+    request("voice-session",undefined,"GET").then(result=>{
+      const remaining=(Number(result.usage?.voice_remaining_seconds)||0)>=900?1:0;
+      status(say("Daily study calls remaining: "+remaining,"আজকের বাকি স্টাডি কল: "+remaining));
+    }).catch(()=>{});
     body.querySelector("[data-test-audio]").onclick=async()=>{
       const field=body.querySelector("[data-test-answer]");
       status(say("Testing the speaker…","স্পিকার পরীক্ষা হচ্ছে…"));
@@ -456,7 +460,7 @@ export function bindPilot(dialog, {
       active=true;window.AsikonAndroid?.voiceStarted?.();
       renderActive();
       timer=setInterval(updateTimer,1000);
-      const firstPrompt="Start today's 15-minute study call. Ask first about the learner's most recent unfinished task or difficulty from prior work. If none exists, ask one short question about the selected topic: "+topic+". Do not give the answer.";
+      const firstPrompt="Please begin my study call. First ask about my most recent unfinished task or difficulty from prior work. If none exists, ask one short question about "+topic+". Do not give the answer."
       try {
         const result=await request("ai-chat",{
           session_id:conversationId,request_id:crypto.randomUUID(),content:firstPrompt,
