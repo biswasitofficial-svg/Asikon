@@ -722,6 +722,11 @@ function renderChatMessage(message) {
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const approvedCall = (data.voice_sessions || []).filter(item => item.summary_approved_at && item.summary).sort((a,b) => new Date(b.created_at)-new Date(a.created_at))[0];
+  const callTask = approvedCall ? (data.tasks || []).find(item => item.source_key === "voice-call:" + approvedCall.id) : null;
+  const callSummaryLine = approvedCall
+    ? '<section class="chat-call-summary"><strong>Last study call</strong><p>' + esc(approvedCall.summary) + '</p>' + (callTask ? '<p><strong>Tomorrow:</strong> ' + esc(callTask.title) + '</p>' : '') + '</section>'
+    : "";
   const consentLine = aiStatus === "ready" && aiUsage?.provider_consent !== true
     ? '<form class="ai-provider-consent stack" data-form="ai-consent"><strong>Review AI provider data use</strong><p class="small">When configured, Google Gemini is tried first and Groq is the fallback; if only one provider key is configured, only that provider is used. Google says Gemini Free-tier content may be used to improve its products. Asikon redacts obvious email, Bangladesh mobile and UUID patterns; do not include identifying or sensitive details. Raw audio is handled by your device speech service, not recorded by Asikon.</p><label class="check-label"><input type="checkbox" name="accepted" required> I have read this notice and agree to this AI processing.</label><button class="primary">Accept and enable AI tutor</button></form>'
     : "";
@@ -731,7 +736,7 @@ function aiChatPanel() {
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    consentLine + quotaLine + (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. Configure GEMINI_API_KEY or GROQ_API_KEY on the Cloudflare Worker to enable the tutor.') + '</p>') + '</article>' +
+    callSummaryLine + consentLine + quotaLine + (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. Configure GEMINI_API_KEY or GROQ_API_KEY on the Cloudflare Worker to enable the tutor.') + '</p>') + '</article>' +
     '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
