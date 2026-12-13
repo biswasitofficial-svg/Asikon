@@ -1,3 +1,11 @@
+## 2026-12-13 16:49 UTC / 2026-12-13 22:49 Asia/Dhaka — Make Gemini/Groq provider failures degrade to guided practice
+
+- Updated [`docs/worker.mjs`](docs/worker.mjs) so a failed Gemini → Groq → Workers AI cascade in the regular free tutor chat leaves the reply empty and uses the existing guided-practice fallback. It records provider name and error message only through `console.warn`; it does not log learner prompt content.
+- The free `call-turn` follow-up path now returns `{question:null}` on provider failure, matching the existing Workers AI behavior instead of returning an error response.
+- Added two regression tests in [`tests/cloudflare_worker.test.mjs`](tests/cloudflare_worker.test.mjs): all three providers failing still gives the chat HTTP 200 guided-practice reply and provider-only warning; all three failing on a follow-up gives HTTP 200 with `{question:null}`.
+- Verification: pending GitHub Actions run for `npm test`, `npm run build` and `npm run verify:build` (executed from `docs`).
+- Scope: only `docs/worker.mjs`, `tests/cloudflare_worker.test.mjs`, and this log entry changed. PR #49 remains unmerged.
+
 ## 2026-12-13 16:47 UTC / 2026-12-13 22:47 Asia/Dhaka — Use Groq's current completion-token parameter
 
 - Updated the Groq Chat Completions request in [`docs/src/server/llm.mjs`](docs/src/server/llm.mjs) from deprecated `max_tokens` to `max_completion_tokens`, matching the current [Groq API reference](https://console.groq.com/docs/api-reference). Added a test assertion for the exact request field in [`tests/llm.test.mjs`](tests/llm.test.mjs).

@@ -302,3 +302,122 @@ test("default provider selection keeps the existing Workers AI call-turn path", 
   assert.equal(paths.length, 2);
   assert.ok(paths.every((path) => !path.includes("generativelanguage") && !path.includes("groq")));
 });
+
+
+test("gemini-groq chat returns guided-practice fallback and logs provider failures only", async (t) => {
+  const warnings = [];
+  t.mock.method(console, "warn", (...args) => warnings.push(args));
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const target = new URL(String(url));
+    if (target.hostname === "generativelanguage.googleapis.com") {
+      return new Response("Gemini unavailable", {status: 503});
+    }
+    if (target.hostname === "api.groq.com") {
+      return new Response("Groq unavailable", {status: 503});
+    }
+    if (target.pathname === "/auth/v1/user") {
+      return Response.json({
+        id: "11111111-1111-4111-8111-111111111111",
+        email: "learner@example.com",
+        user_metadata: {full_name: "Amina Rahman"},
+        email_confirmed_at: "2026-01-01",
+      });
+    }
+    if (target.pathname.endsWith("/rpc/asikon_begin_ai_request")) {
+      return Response.json({status: "new"});
+    }
+    if (target.pathname.includes("/asikon_conversation_sessions")) {
+      return Response.json([{topic_id: "topic-id"}]);
+    }
+    if (target.pathname.includes("/asikon_messages")) {
+      return Response.json([{
+        role: "user",
+        content: "My private learning note is never-log-this-learner-content. Please explain fractions.",
+      }]);
+    }
+    if (target.pathname.includes("/asikon_topics")) {
+      return Response.json([{id: "topic-id", title: "Fractions"}]);
+    }
+    if (target.pathname.includes("/asikon_tasks")) {
+      return Response.json([]);
+    }
+    if (target.pathname.endsWith("/rpc/asikon_finish_ai_request")) {
+      return Response.json(true);
+    }
+    assert.fail("Unexpected request: " + target.href);
+  });
+
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    method: "POST",
+    headers: {authorization: "Bearer test"},
+    body: JSON.stringify({
+      session_id: "22222222-2222-4222-8222-222222222222",
+      request_id: "33333333-3333-4333-8333-333333333333",
+      content: "Please explain fractions.",
+    }),
+  }), {
+    ...publicEnv,
+    FREE_LLM_PROVIDER: "gemini-groq",
+    GEMINI_API_KEY: "gemini-test-key",
+    GROQ_API_KEY: "groq-test-key",
+    ASIKON_FREE_AI_VERIFIED: "true",
+    AI: {run: async () => {throw new Error("Workers AI quota unavailable");}},
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    reply: "Guided practice · Fractions. Explain one example and identify the step you found difficult. Open Guided practice for a scored question and hint.",
+  });
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0][0], "[Asikon] Free tutor providers failed:");
+  assert.deepEqual(warnings[0][1], [
+    {provider: "gemini", message: "Gemini returned HTTP 503."},
+    {provider: "groq", message: "Groq returned HTTP 503."},
+    {provider: "workers-ai", message: "Workers AI quota unavailable"},
+  ]);
+  assert.equal(JSON.stringify(warnings).includes("never-log-this-learner-content"), false);
+  assert.equal(JSON.stringify(warnings).includes("learner@example.com"), false);
+});
+
+test("gemini-groq follow-up returns a null question when all providers fail", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const target = new URL(String(url));
+    if (target.hostname === "generativelanguage.googleapis.com") {
+      return new Response("Gemini unavailable", {status: 503});
+    }
+    if (target.hostname === "api.groq.com") {
+      return new Response("Groq unavailable", {status: 503});
+    }
+    if (target.pathname === "/auth/v1/user") {
+      return Response.json({id: "student", email_confirmed_at: "2026-01-01"});
+    }
+    if (target.pathname.endsWith("/rpc/asikon_reserve_call_turn")) {
+      return Response.json(true);
+    }
+    assert.fail("Unexpected request: " + target.href);
+  });
+
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    method: "POST",
+    headers: {authorization: "Bearer test"},
+    body: JSON.stringify({
+      action: "call-turn",
+      call_id: "44444444-4444-4444-8444-444444444444",
+      request_id: "55555555-5555-4555-8555-555555555555",
+      topic: "Fractions",
+      question: "Explain halves",
+      answer: "One of two equal parts",
+      language: "en",
+    }),
+  }), {
+    ...publicEnv,
+    FREE_LLM_PROVIDER: "gemini-groq",
+    GEMINI_API_KEY: "gemini-test-key",
+    GROQ_API_KEY: "groq-test-key",
+    ASIKON_FREE_AI_VERIFIED: "true",
+    AI: {run: async () => {throw new Error("Workers AI quota unavailable");}},
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {question: null});
+});
