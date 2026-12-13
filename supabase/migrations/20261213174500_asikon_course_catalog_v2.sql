@@ -398,19 +398,6 @@ CROSS JOIN LATERAL (
   VALUES ('en'::text, r.title_en), ('bn'::text, r.title_bn)
 ) AS v(locale, title)
 ON CONFLICT (course_id, locale) DO UPDATE
-SET title = excluded.title;uino', 'Embedded Systems & Arduino', 'এমবেডেড সিস্টেম ও Arduino'),
-  ('internet-of-things-iot', 'Internet of Things (IoT)', 'ইন্টারনেট অব থিংস (IoT)'),
-  ('robotics', 'Robotics', 'রোবোটিক্স'),
-  ('quantum-computing', 'Quantum Computing', 'কোয়ান্টাম কম্পিউটিং')
-)
-INSERT INTO public.asikon_course_localizations (course_id, locale, title)
-SELECT p.id, v.locale, v.title
-FROM requested r
-JOIN public.asikon_platform_courses p ON p.slug = r.slug
-CROSS JOIN LATERAL (
-  VALUES ('en'::text, r.title_en), ('bn'::text, r.title_bn)
-) AS v(locale, title)
-ON CONFLICT (course_id, locale) DO UPDATE
 SET title = excluded.title;
 
 -- 4) Preserve old slugs as permanent redirects and archive their old course rows.
