@@ -57,6 +57,9 @@ jobs:
       - name: Cloudflare Worker runtime configuration regression tests
         run: npm run test:cloudflare
         working-directory: docs
+      - name: Free LLM provider fallback and privacy regression tests
+        run: npm run test:llm
+        working-directory: docs
       - name: PostgreSQL policies, transactions and account isolation
         run: npm run test:database
         working-directory: docs
@@ -76,7 +79,7 @@ jobs:
         run: npm run test:research-workspace
         working-directory: docs
       - name: Check browser source syntax
-        run: node --check src/main.js && node --check research.mjs && node --check sw.js
+        run: node --check src/main.js && node --check research.mjs && node --check sw.js && node --check worker.mjs && node --check src/server/llm.mjs
         working-directory: docs
       - name: Check serverless API syntax
         run: node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
