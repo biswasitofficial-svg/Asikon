@@ -261,7 +261,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     "a student cannot fail another student's tutor request");
   await asUser(first);
   await query("select public.asikon_fail_ai_request($1)",[request]);
+  await db.exec("reset role");
   assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  await asUser(first);
   assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,20,
     "failed requests do not consume the daily chat allowance");
   assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new",
@@ -272,7 +274,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(first);
   assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,20,
     "pending requests older than ten minutes are lazily failed and excluded from quota");
+  await db.exec("reset role");
   assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  await asUser(first);
   assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new");
   assert.equal((await query("select * from public.asikon_messages")).rows.length,1);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
