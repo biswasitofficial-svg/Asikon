@@ -626,59 +626,22 @@ ALTER TABLE public.asikon_learning_resources
   ADD COLUMN IF NOT EXISTS quality_score smallint,
   ADD COLUMN IF NOT EXISTS external_key text;
 
-DO $
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'asikon_learning_resources_role_check'
-      AND conrelid = 'public.asikon_learning_resources'::regclass
-  ) THEN
-    ALTER TABLE public.asikon_learning_resources
-      ADD CONSTRAINT asikon_learning_resources_role_check
-      CHECK (role IN ('core','supplementary','practice','reference'));
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'asikon_learning_resources_quality_score_check'
-      AND conrelid = 'public.asikon_learning_resources'::regclass
-  ) THEN
-    ALTER TABLE public.asikon_learning_resources
-      ADD CONSTRAINT asikon_learning_resources_quality_score_check
-      CHECK (quality_score IS NULL OR quality_score BETWEEN 1 AND 5);
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'asikon_learning_resources_price_amount_check'
-      AND conrelid = 'public.asikon_learning_resources'::regclass
-  ) THEN
-    ALTER TABLE public.asikon_learning_resources
-      ADD CONSTRAINT asikon_learning_resources_price_amount_check
-      CHECK (price_amount IS NULL OR price_amount >= 0);
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'asikon_learning_resources_free_no_price_check'
-      AND conrelid = 'public.asikon_learning_resources'::regclass
-  ) THEN
-    ALTER TABLE public.asikon_learning_resources
-      ADD CONSTRAINT asikon_learning_resources_free_no_price_check
-      CHECK (access_model <> 'free' OR (price_amount IS NULL AND price_currency IS NULL));
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'asikon_learning_resources_paid_price_currency_check'
-      AND conrelid = 'public.asikon_learning_resources'::regclass
-  ) THEN
-    ALTER TABLE public.asikon_learning_resources
-      ADD CONSTRAINT asikon_learning_resources_paid_price_currency_check
-      CHECK (price_amount IS NULL OR (access_model = 'paid' AND price_currency IS NOT NULL));
-  END IF;
-END
-$;
+ALTER TABLE public.asikon_learning_resources
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_role_check,
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_quality_score_check,
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_price_amount_check,
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_free_no_price_check,
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_paid_price_currency_check,
+  ADD CONSTRAINT asikon_learning_resources_role_check
+    CHECK (role IN ('core','supplementary','practice','reference')),
+  ADD CONSTRAINT asikon_learning_resources_quality_score_check
+    CHECK (quality_score IS NULL OR quality_score BETWEEN 1 AND 5),
+  ADD CONSTRAINT asikon_learning_resources_price_amount_check
+    CHECK (price_amount IS NULL OR price_amount >= 0),
+  ADD CONSTRAINT asikon_learning_resources_free_no_price_check
+    CHECK (access_model <> 'free' OR (price_amount IS NULL AND price_currency IS NULL)),
+  ADD CONSTRAINT asikon_learning_resources_paid_price_currency_check
+    CHECK (price_amount IS NULL OR (access_model = 'paid' AND price_currency IS NOT NULL));
 
 CREATE UNIQUE INDEX IF NOT EXISTS asikon_learning_resources_external_key_uidx
   ON public.asikon_learning_resources (external_key);
