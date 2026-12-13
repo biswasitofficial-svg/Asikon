@@ -145,9 +145,7 @@ function openPilotDialog() {
   topicId:topic?.id || null,
   practice:data.practice_questions?.find(q=>q.practice_key===topic?.practice_key),
   notes:data.notes,client,request:server,
-  createSession:title=>insert("conversation_sessions",{user_id:user.id,mode:"tutor",topic_id:topic?.id || null,title}),
-  onSession:sessionId=>{selectedSession=sessionId;chatMode="tutor";sessionMessages().then(()=>{if(routeName(location.hash)==="chat"&&!dialog.open)render();}).catch(()=>{});},
-  onClose:()=>{voiceModalOpen=false;syncThemeColor();refreshAiStatus(true).then(()=>render()).catch(()=>{});if(selectedSession)sessionMessages().then(()=>render()).catch(()=>{});}
+  onClose:()=>{voiceModalOpen=false;syncThemeColor();refreshAiStatus(true).then(()=>render()).catch(()=>{});reload().then(()=>render()).catch(()=>{});}
  });
  dialog.showModal();
 }

@@ -1,6 +1,6 @@
 // Free study call: device/browser speech + authenticated Workers AI text turns.
 // Audio is never uploaded or recorded by Asikon; only chat text and approved summaries sync.
-import { escapeText as esc, localDate } from "./core.js";
+import { escapeText as esc } from "./core.js";
 
 const prefix = "asikon-guided:";
 const read = key => {
@@ -113,8 +113,8 @@ export function stopPilot() {
 }
 
 export function bindPilot(dialog, {
-  id,zone,topic,topicId=null,practice=null,notes=[],client,request,
-  createSession,onClose=()=>{},onSession=()=>{}
+  id,topic,topicId=null,practice=null,notes=[],client,request,
+  onClose=()=>{}
 }) {
   stopPilot();
   const body=dialog.querySelector("[data-pilot-body]");
@@ -125,7 +125,7 @@ export function bindPilot(dialog, {
   const say=(en,bn)=>language==="en"?en:bn;
   let recognition=null,timer=null,deadline=0,startedAt=0;
   let active=false,disposed=false,guided=false,muted=false,summaryRequested=false,summaryBusy=false,summarySaved=false;
-  let conversationId="",voiceSessionId="",turn=0;
+  let voiceSessionId="",turn=0;
   let draft={learned:"",difficulty:"",next_task:""};
   let transcript=[];
   let evidence=[];
@@ -355,8 +355,8 @@ export function bindPilot(dialog, {
     summaryBusy=true;
     try {
       const result=await request("voice-session",{
-        action:"summary",voice_session_id:voiceSessionId,
-        conversation_session_id:conversationId,topic,language
+        action:"summary",voice_session_id:voiceSessionId,topic,language,
+        transcript:transcript.slice(-30).map(item=>({role:item.role,content:item.text}))
       });
       if(result?.ai_summary) {
         draft.learned=result.learned||draft.learned;
@@ -404,8 +404,8 @@ export function bindPilot(dialog, {
     if(!guided) {
       try {
         const result=await request("voice-turn",{
-          session_id:conversationId,request_id:requestId,content:answer,
-          voice_mode:true,voice_session_id:voiceSessionId,language
+          request_id:requestId,content:answer,history:transcript.slice(0,-1).map(item=>({role:item.role,content:item.text})),
+          voice_session_id:voiceSessionId,language
         });
         reply=result.reply;assessment=result.assessment||null;
         if(assessment && ["correct","incorrect","unclear"].includes(assessment.status)) {
@@ -425,15 +425,6 @@ export function bindPilot(dialog, {
       }
     } else {
       reply=guidedTutorReply({answer,topic,practice,turn,language});
-      try {
-        await request("voice-session",{
-          action:"guided-turn",voice_session_id:voiceSessionId,session_id:conversationId,
-          request_id:requestId,content:answer,reply
-        });
-      } catch {
-        status(say("Guided practice continues. This turn may sync when the connection returns.",
-          "গাইডেড অনুশীলন চলবে। সংযোগ ফিরলে এই উত্তর সিঙ্ক করার চেষ্টা হবে।"));
-      }
     }
     if(!reply) reply=guidedTutorReply({answer,topic,practice,turn,language});
     append("assistant",reply,assessment);
@@ -449,14 +440,8 @@ export function bindPilot(dialog, {
     if(start) start.disabled=true;
     status(say("Preparing your study call…","স্টাডি কল প্রস্তুত হচ্ছে…"));
     try {
-      if(typeof createSession!=="function") throw new Error("Study conversation could not be created.");
-      const day=localDate(zone);
-      const conversation=await createSession("Study call · "+day);
-      conversationId=conversation.id;
-      onSession(conversationId);
       const reservation=await request("voice-session",{
-        action:"start",consent:true,request_id:crypto.randomUUID(),
-        conversation_session_id:conversationId
+        action:"start",consent:true,request_id:crypto.randomUUID(),topic_id:topicId
       });
       voiceSessionId=reservation.voice_session_id;
       startedAt=Date.now();
@@ -467,8 +452,8 @@ export function bindPilot(dialog, {
       const firstPrompt="Please begin my study call. First ask about my most recent unfinished task or difficulty from prior work. If none exists, ask one short question about "+topic+". Do not give the answer."
       try {
         const result=await request("voice-turn",{
-          session_id:conversationId,request_id:crypto.randomUUID(),content:firstPrompt,
-          voice_mode:true,voice_session_id:voiceSessionId,language
+          request_id:crypto.randomUUID(),content:firstPrompt,history:[],
+          voice_session_id:voiceSessionId,language
         });
         append("assistant",result.reply);
         await speak(result.reply);
@@ -536,16 +521,14 @@ export function bindPilot(dialog, {
       if(!draft.learned || !draft.difficulty || !draft.next_task) throw new Error("Complete all three summary fields.");
       const summary="Understood: "+draft.learned+"\nNeeds practice: "+draft.difficulty+"\nTomorrow: "+draft.next_task;
       await request("voice-session",{
-        action:"complete",voice_session_id:voiceSessionId,conversation_session_id:conversationId,
-        topic_id:topicId,summary:summary.slice(0,1200),next_task:draft.next_task,approved:true
+        action:"complete",voice_session_id:voiceSessionId,topic_id:topicId,summary:summary.slice(0,1200),next_task:draft.next_task,approved:true
       },"PATCH");
       summarySaved=true;localStorage.removeItem(draftKey);
       body.innerHTML='<p><strong>'+esc(say("Your study summary and tomorrow’s task are saved.","তোমার সারাংশ ও আগামীকালের কাজ সেভ হয়েছে।"))+'</strong></p>'+
         '<p>'+esc(say("Your next call will begin from this task.","পরের কলটি এই কাজ থেকেই শুরু হবে।"))+'</p>'+
         '<button type="button" data-done-call>'+esc(say("Done","সম্পন্ন"))+'</button>';
       body.querySelector("[data-done-call]").onclick=()=>dialog.close();
-      onSession(conversationId);
-    } catch(error) {
+} catch(error) {
       status(error.message||"Could not save the summary. Please retry.");
       if(button) button.disabled=false;
     }
