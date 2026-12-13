@@ -219,4 +219,72 @@ VALUES
   ('data-science-analytics', 10, 'introduction-to-data-science', 'foundations', 'beginner', 'Introduction to Data Science', 'ডেটা সায়েন্সের পরিচিতি'),
   ('data-science-analytics', 20, 'python-for-data-science-and-ai', 'foundations', 'beginner', 'Python for Data Science & AI', 'ডেটা সায়েন্স ও AI-এর জন্য Python'),
   ('data-science-analytics', 30, 'statistics-for-data-science', 'foundations', 'beginner', 'Statistics for Data Science', 'ডেটা সায়েন্সের পরিসংখ্যান'),
-  ('data-science-analytics', 40, 'data-analysis-with-numpy-pandas', 'analysis', 'intermediate', 'Data Analysis with NumPy & Pandas (EDA)', 'NumPy ও Pandas দিয়ে ডেটা অ্যানালাইসিস (EDA)')
+  ('data-science-analytics', 40, 'data-analysis-with-numpy-pandas', 'analysis', 'intermediate', 'Data Analysis with NumPy & Pandas (EDA)', 'NumPy ও Pandas দিয়ে ডেটা অ্যানালাইসিস (EDA)'),
+  ('data-science-analytics', 50, 'data-visualization', 'analysis', 'intermediate', 'Data Visualization', 'ডেটা ভিজ্যুয়ালাইজেশন'),
+  ('data-science-analytics', 60, 'power-bi', 'bi-tools', 'intermediate', 'Power BI', 'Power BI'),
+  ('data-science-analytics', 70, 'tableau', 'bi-tools', 'intermediate', 'Tableau', 'Tableau'),
+  ('data-science-analytics', 80, 'data-mining-and-predictive-analytics', 'advanced', 'advanced', 'Data Mining & Predictive Analytics', 'ডেটা মাইনিং ও প্রেডিক্টিভ অ্যানালিটিক্স'),
+  ('data-science-analytics', 90, 'data-engineering-and-big-data', 'advanced', 'advanced', 'Data Engineering & Big Data', 'ডেটা ইঞ্জিনিয়ারিং ও বিগ ডেটা'),
+  ('database', 10, 'database-fundamentals-and-design', 'foundations', 'beginner', 'Database Fundamentals & Design', 'ডেটাবেজের মৌলিক বিষয় ও ডিজাইন'),
+  ('database', 20, 'sql', 'foundations', 'beginner', 'SQL (incl. SQL for Data Analysis)', 'SQL (ডেটা বিশ্লেষণসহ)'),
+  ('database', 30, 'mysql-and-postgresql', 'systems', 'intermediate', 'Relational Databases: MySQL & PostgreSQL', 'রিলেশনাল ডেটাবেজ: MySQL ও PostgreSQL'),
+  ('database', 40, 'mongodb', 'systems', 'intermediate', 'MongoDB', 'MongoDB'),
+  ('database', 50, 'supabase-firebase-mobile-backend', 'backend-as-a-service', 'intermediate', 'Supabase & Firebase (App Backend)', 'Supabase ও Firebase (অ্যাপ ব্যাকএন্ড)'),
+  ('database', 60, 'database-administration-and-performance', 'operations', 'advanced', 'Database Administration & Query Optimization', 'ডেটাবেজ অ্যাডমিনিস্ট্রেশন ও কুয়েরি অপটিমাইজেশন'),
+  ('networking-cloud', 10, 'networking-fundamentals-tcp-ip', 'networking', 'beginner', 'Networking Fundamentals & TCP/IP', 'নেটওয়ার্কিংয়ের মৌলিক বিষয় ও TCP/IP'),
+  ('networking-cloud', 20, 'routing-switching-ccna', 'networking', 'advanced', 'Routing & Switching (CCNA Preparation)', 'রাউটিং ও সুইচিং (CCNA প্রস্তুতি)'),
+  ('networking-cloud', 30, 'linux-server-administration', 'servers', 'intermediate', 'Linux Server Administration', 'Linux সার্ভার অ্যাডমিনিস্ট্রেশন'),
+  ('networking-cloud', 40, 'windows-server-administration', 'servers', 'intermediate', 'Windows Server Administration', 'Windows সার্ভার অ্যাডমিনিস্ট্রেশন'),
+  ('networking-cloud', 50, 'aws-fundamentals', 'cloud', 'beginner', 'AWS Fundamentals & Cloud Practitioner', 'AWS-এর মৌলিক বিষয় ও Cloud Practitioner'),
+  ('networking-cloud', 60, 'azure-fundamentals', 'cloud', 'beginner', 'Azure Fundamentals', 'Azure-এর মৌলিক বিষয়'),
+  ('networking-cloud', 70, 'google-cloud-fundamentals', 'cloud', 'beginner', 'Google Cloud Fundamentals', 'Google Cloud-এর মৌলিক বিষয়'),
+  ('networking-cloud', 80, 'serverless-and-edge-computing', 'cloud', 'intermediate', 'Serverless & Edge Computing (Cloudflare)', 'সার্ভারলেস ও এজ কম্পিউটিং (Cloudflare)'),
+  ('cybersecurity', 10, 'cybersecurity-fundamentals', 'foundations', 'beginner', 'Cybersecurity Fundamentals', 'সাইবার সিকিউরিটির মৌলিক বিষয়'),
+  ('cybersecurity', 20, 'network-security', 'defensive', 'intermediate', 'Network Security', 'নেটওয়ার্ক সিকিউরিটি'),
+  ('cybersecurity', 30, 'soc-analyst', 'defensive', 'advanced', 'SOC Analyst', 'SOC অ্যানালিস্ট'),
+  ('cybersecurity', 40, 'cloud-security', 'defensive', 'advanced', 'Cloud Security', 'ক্লাউড সিকিউরিটি'),
+  ('cybersecurity', 50, 'ethical-hacking-and-penetration-testing', 'offensive-ethical', 'advanced', 'Ethical Hacking & Penetration Testing', 'এথিক্যাল হ্যাকিং ও পেনিট্রেশন টেস্টিং'),
+  ('cybersecurity', 60, 'web-application-security', 'offensive-ethical', 'intermediate', 'Web Application Security', 'ওয়েব অ্যাপ্লিকেশন সিকিউরিটি'),
+  ('cybersecurity', 70, 'cryptography', 'foundations', 'intermediate', 'Cryptography', 'ক্রিপ্টোগ্রাফি'),
+  ('cybersecurity', 80, 'digital-forensics', 'forensics', 'advanced', 'Digital Forensics', 'ডিজিটাল ফরেনসিকস'),
+  ('cybersecurity', 90, 'malware-analysis', 'forensics', 'advanced', 'Malware Analysis', 'ম্যালওয়্যার অ্যানালাইসিস'),
+  ('devops-software-engineering', 10, 'software-engineering-fundamentals', 'engineering', 'beginner', 'Software Engineering Fundamentals', 'সফটওয়্যার ইঞ্জিনিয়ারিংয়ের মৌলিক বিষয়'),
+  ('devops-software-engineering', 20, 'software-architecture', 'engineering', 'advanced', 'Software Architecture', 'সফটওয়্যার আর্কিটেকচার'),
+  ('devops-software-engineering', 30, 'git-and-github', 'tools', 'beginner', 'Git & GitHub', 'Git ও GitHub'),
+  ('devops-software-engineering', 40, 'linux-command-line-and-bash', 'tools', 'beginner', 'Linux Command Line & Bash (incl. Linux for Security)', 'Linux কমান্ড লাইন ও Bash (সিকিউরিটিসহ)'),
+  ('devops-software-engineering', 50, 'docker', 'containers-and-iac', 'intermediate', 'Docker', 'Docker'),
+  ('devops-software-engineering', 60, 'kubernetes', 'containers-and-iac', 'advanced', 'Kubernetes', 'Kubernetes'),
+  ('devops-software-engineering', 70, 'terraform', 'containers-and-iac', 'advanced', 'Terraform', 'Terraform'),
+  ('devops-software-engineering', 80, 'ci-cd-with-github-actions', 'delivery', 'intermediate', 'CI/CD with GitHub Actions', 'GitHub Actions দিয়ে CI/CD'),
+  ('devops-software-engineering', 90, 'software-testing-and-automation', 'quality', 'intermediate', 'Software Testing & Test Automation (Selenium/Playwright)', 'সফটওয়্যার টেস্টিং ও টেস্ট অটোমেশন (Selenium/Playwright)'),
+  ('academic-computer-science', 10, 'discrete-mathematics', 'mathematics', 'beginner', 'Discrete Mathematics', 'ডিসক্রিট ম্যাথমেটিক্স'),
+  ('academic-computer-science', 20, 'theory-of-computation-and-automata', 'theory', 'advanced', 'Theory of Computation & Automata', 'থিওরি অব কম্পিউটেশন ও অটোমাটা'),
+  ('academic-computer-science', 30, 'compiler-design', 'theory', 'advanced', 'Compiler Design', 'কম্পাইলার ডিজাইন'),
+  ('academic-computer-science', 40, 'operating-systems', 'systems', 'intermediate', 'Operating Systems', 'অপারেটিং সিস্টেম'),
+  ('academic-computer-science', 50, 'digital-logic-and-computer-architecture', 'systems', 'intermediate', 'Digital Logic & Computer Architecture', 'ডিজিটাল লজিক ও কম্পিউটার আর্কিটেকচার'),
+  ('academic-computer-science', 60, 'parallel-and-distributed-systems', 'systems', 'advanced', 'Parallel & Distributed Systems', 'প্যারালাল ও ডিস্ট্রিবিউটেড সিস্টেম'),
+  ('academic-computer-science', 70, 'computer-graphics', 'applied', 'intermediate', 'Computer Graphics', 'কম্পিউটার গ্রাফিক্স'),
+  ('ui-ux-design', 10, 'ui-ux-design-with-figma', 'design', 'beginner', 'UI/UX Design with Figma', 'Figma দিয়ে UI/UX ডিজাইন'),
+  ('ui-ux-design', 20, 'design-systems', 'design', 'advanced', 'Design Systems', 'ডিজাইন সিস্টেম'),
+  ('game-development', 10, 'game-development-fundamentals', 'foundations', 'beginner', 'Game Development Fundamentals (2D & 3D)', 'গেম ডেভেলপমেন্টের মৌলিক বিষয় (2D ও 3D)'),
+  ('game-development', 20, 'unity-game-development', 'engines', 'intermediate', 'Unity Game Development', 'Unity গেম ডেভেলপমেন্ট'),
+  ('game-development', 30, 'unreal-engine', 'engines', 'advanced', 'Unreal Engine', 'Unreal Engine'),
+  ('emerging-technology', 10, 'blockchain-and-smart-contracts', 'blockchain', 'intermediate', 'Blockchain & Smart Contracts (Solidity)', 'ব্লকচেইন ও স্মার্ট কন্ট্রাক্ট (Solidity)'),
+  ('emerging-technology', 20, 'embedded-systems-and-arduino', 'hardware', 'beginner', 'Embedded Systems & Arduino', 'এমবেডেড সিস্টেম ও Arduino'),
+  ('emerging-technology', 30, 'internet-of-things-iot', 'hardware', 'intermediate', 'Internet of Things (IoT)', 'ইন্টারনেট অব থিংস (IoT)'),
+  ('emerging-technology', 40, 'robotics', 'hardware', 'advanced', 'Robotics', 'রোবোটিক্স'),
+  ('emerging-technology', 50, 'quantum-computing', 'frontier', 'advanced', 'Quantum Computing', 'কোয়ান্টাম কম্পিউটিং')
+),
+admin_owner AS (
+  SELECT user_id
+  FROM public.asikon_platform_roles
+  WHERE role = 'admin'
+  ORDER BY created_at ASC
+  LIMIT 1
+)
+INSERT INTO public.asikon_platform_courses
+  (slug, category_id, subcategory_id, owner_id, level, language_mode, status, visibility, sort_order, estimated_minutes, regular_price_paisa)
+SELECT
+  r.slug, c.id, s.id, o.user_id, r.level, 'both', 'planned', 'public', r.sort_order, 0, 0
+FROM requested r
+JOIN public.asikon_cour
