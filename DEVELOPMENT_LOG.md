@@ -1,3 +1,9 @@
+## 2026-12-13 16:47 UTC / 2026-12-13 22:47 Asia/Dhaka — Use Groq's current completion-token parameter
+
+- Updated the Groq Chat Completions request in [`docs/src/server/llm.mjs`](docs/src/server/llm.mjs) from deprecated `max_tokens` to `max_completion_tokens`, matching the current [Groq API reference](https://console.groq.com/docs/api-reference). Added a test assertion for the exact request field in [`tests/llm.test.mjs`](tests/llm.test.mjs).
+- Verification: GitHub Actions [run 49136226648](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49136226648) passed `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, production-startup, syntax and Vercel routing checks.
+- This is a provider-request compatibility correction only; no deployment, UI, Android, database, or paid Realtime changes.
+
 ## 2026-12-13 16:44 UTC / 2026-12-13 22:44 Asia/Dhaka — Correct the free tutor provider path for Cloudflare Worker production
 
 - **Architecture correction:** production AI requests run through [`docs/worker.mjs`](docs/worker.mjs); legacy `docs/api/*` and `docs/lib/*` Vercel adapters are not the production runtime. No `docs/api/voice-turn.js` was created.
