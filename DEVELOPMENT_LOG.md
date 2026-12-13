@@ -1,3 +1,12 @@
+## 2026-12-13 17:33:40 UTC / 13/12/2026, 23:33:40 Asia/Dhaka — Deploy the separated student app to Cloudflare production
+
+- Merged [PR #50](https://github.com/biswasitofficial-svg/Asikon/pull/50) as `6fc55b7714d8cd488c41dbc8e25b41888dc666da`.
+- GitHub Actions [Cloudflare deployment run 49141063003](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49141063003) completed successfully. It built and verified the student-app-only output, then deployed Worker `asikon` to `https://asikon.asikon.workers.dev`.
+- Cloudflare reported production Version ID `752e5296-bac6-415e-81cb-c6f5f97da8ff` at deployment completion. The workflow no longer builds or deploys the landing page to a second Cloudflare Worker.
+- GitHub Actions [main-branch checks 49141063007](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49141063007) also passed: `npm ci`, `npm test`, default build and verification, production-startup smoke tests, browser/Worker/API syntax checks, and the Vercel landing/routing regression build.
+- The independent landing source remains in `docs/landing-page/`; its Vercel build path is preserved and tested. This deployment record does not claim a separate Vercel production publish or a physical browser/mobile test.
+- Remaining release checks: real-account sign-in and password recovery, live Supabase read/write and account isolation, AI tutor provider availability, mobile rendering, and the physical 15-minute voice session.
+
 ## 2026-12-13 17:31:58 UTC / 13/12/2026, 23:31:58 Asia/Dhaka — Verify the Vercel compatibility shims and separated app build
 
 - GitHub Actions [run 49140883615](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140883615) passed on the updated folder-separation PR head.
