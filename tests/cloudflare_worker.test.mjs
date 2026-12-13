@@ -584,12 +584,18 @@ test("failed tutor reply finalization marks the request failed and returns an ac
     error:"The tutor could not save its reply — Retry",
     code:"reply-save-failed",
   });
-  const finish = calls.find(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
+  const finishes = calls.filter(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
   const fail = calls.find(call=>call.path.endsWith("/rpc/asikon_fail_ai_request"));
-  assert.ok(finish);
-  assert.ok(fail);
-  assert.equal(finish.headers.apikey,"sb_secret_test_key");
-  assert.equal(finish.headers.Authorization,undefined);
+  assert.equal(finishes.length,2,"the Worker retries finalization with p_success=false");
+  assert.ok(fail,"the user-scoped fallback is attempted if admin finalization also fails");
+  assert.equal(finishes[0].headers.apikey,"sb_secret_test_key");
+  assert.equal(finishes[0].headers.Authorization,undefined);
+  assert.deepEqual(JSON.parse(finishes[1].body),{
+    p_user:userId,
+    p_request:requestId,
+    p_reply:"The tutor could not save its reply.",
+    p_success:false,
+  });
   assert.equal(fail.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
   assert.equal(fail.headers.Authorization,"Bearer student-session-token");
   assert.deepEqual(JSON.parse(fail.body),{p_request:requestId});
