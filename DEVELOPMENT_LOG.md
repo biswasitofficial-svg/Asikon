@@ -1,3 +1,10 @@
+## 2026-12-13 17:31:58 UTC / 13/12/2026, 23:31:58 Asia/Dhaka — Verify the Vercel compatibility shims and separated app build
+
+- GitHub Actions [run 49140883615](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140883615) passed on the updated folder-separation PR head.
+- The run passed `npm ci`, the complete `npm test` suite, `npm run build`, `npm run verify:build`, production-startup smoke tests, browser/Worker/API syntax checks, and `npm run test:vercel`.
+- The Vercel routing test confirms all four project-root `api/` entrypoints delegate to the implementation in `student-app/api/`; the Vercel landing build and its `/student.html` app route also pass.
+- No local test result is claimed. Real-account sign-in, live Supabase writes, physical mobile rendering, AI provider connectivity and the voice session remain outside automated CI and still need production smoke testing.
+
 ## 2026-12-13 17:30:11 UTC / 13/12/2026, 23:30:11 Asia/Dhaka — Preserve Vercel API compatibility after source separation
 
 - Kept Vercel's required project-root `api/` entrypoints as thin CommonJS shims that delegate to the real handlers in `student-app/api/`. This preserves the optional Vercel-hosted student route and its authenticated API behavior while the production app remains on Cloudflare.
