@@ -33,14 +33,23 @@ async function cloud(path, env, { token, method = "GET", body, admin = false } =
     throw fail("Account service is not configured.", 503);
   }
 
+  const headers = {
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  };
+  if (admin && credential.startsWith("sb_secret_")) {
+    // Supabase secret API keys are opaque application keys, not JWTs.
+    // Send them only as apikey; Supabase supplies the privileged role upstream.
+    headers.apikey = credential;
+  } else {
+    // Keep legacy service_role JWTs and all user-token calls unchanged.
+    headers.apikey = admin ? credential : key;
+    headers.Authorization = `Bearer ${credential || key}`;
+  }
+
   const response = await fetch(url + path, {
     method,
-    headers: {
-      apikey: admin ? credential : key,
-      Authorization: `Bearer ${credential || key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=representation",
-    },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
@@ -159,6 +168,7 @@ async function handleStudent(request, env) {
 async function handleAiChat(request, env) {
   let reserved = false;
   let userId;
+  let userToken;
   let requestId;
 
   try {
@@ -166,6 +176,7 @@ async function handleAiChat(request, env) {
       return json({ error: "Method not allowed." }, 405);
     }
     const { token, user } = await authenticate(request, env);
+    userToken = token;
     userId = user.id;
 
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
@@ -336,17 +347,25 @@ async function handleAiChat(request, env) {
     });
     return json({ reply });
   } catch (error) {
-    if (reserved) {
-      await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
-        admin: true,
-        method: "POST",
-        body: {
-          p_user: userId,
-          p_request: requestId,
-          p_reply: "The AI service could not complete this request.",
-          p_success: false,
-        },
-      }).catch(() => {});
+    if (reserved && userToken && UUID.test(requestId || "")) {
+      try {
+        // Use the authenticated student's own scoped RPC as a fallback if the
+        // privileged finalization call itself failed.
+        await cloud("/rest/v1/rpc/asikon_fail_ai_request", env, {
+          token: userToken,
+          method: "POST",
+          body: { p_request: requestId },
+        });
+      } catch (markError) {
+        // The lazy 10-minute cleanup in the allowance RPC is the final safety net.
+        console.warn("[Asikon] Could not mark a tutor request failed; stale cleanup will expire it.", {
+          status: Number.isInteger(markError?.status) ? markError.status : 503,
+        });
+      }
+      return json({
+        error: "The tutor could not save its reply — Retry",
+        code: "reply-save-failed",
+      }, 503);
     }
     if (request.method === "GET") {
       const status = Number.isInteger(error?.status) ? error.status : 500;
