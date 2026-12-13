@@ -1,3 +1,12 @@
+## 2026-12-13 13:41 UTC / 19:41 Asia/Dhaka — PR #46 free AI tutor and study-call pilot
+- Replaced the temporary Workers AI approach with Gemini Developer API as the primary provider and Groq as fallback. Provider model IDs are configurable; keys are not committed and must be added as Cloudflare Worker secrets.
+- Added authenticated /api/voice-turn and /api/ai-chat routes, Vercel proxies, explicit versioned provider consent, 20-chat-message daily quota, and one 900-second study-call reservation per local day.
+- Added Android Bangla/English SpeechRecognizer and TextToSpeech bridge, browser speech fallback, typed answers, captions, speaker routing, and a native 15-minute hard-stop callback.
+- Corrected voice-call retention to match the implementation plan: the live transcript remains in browser memory and is not persisted to asikon_messages or another Asikon table. The AI provider receives the consented text for replies and summary. Asikon stores only checked-answer evidence (concept/result/attempt/local date) and, after student approval, the summary and next-day task.
+- Added voice-session topic/status/duration metadata, attendance event API/schema, deletion coverage for new records, and a Chat-view panel for the latest approved call summary and next-day task.
+- Verification: GitHub PR database/UI/Worker/build/routing checks passed; Android development build passed; Vercel Preview is ready and Cloudflare branch Preview is deployed.
+- Not yet done: no production deploy or database migration; no Gemini/Groq secrets configured; no signed release APK or physical Android test. Native full-screen lock-screen incoming-call UI, microphone foreground service, retry/missed-call synchronization and the consolidated setup page remain the next Phase 1 steps.
+
 ## 2026-12-13 12:44 UTC / 2026-12-13 18:44 Asia/Dhaka — Free AI and 15-minute study-call pilot (feature branch; not deployed)
 
 - Prepared feat/asikon-free-ai-voice-pilot-20261213 from the current main. The Worker now tries Gemini first and Groq as fallback through server-only secrets; it no longer depends on a Workers AI binding. Vercel AI/voice routes proxy authenticated requests to the Cloudflare Worker.

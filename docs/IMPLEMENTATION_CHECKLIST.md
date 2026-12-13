@@ -32,13 +32,14 @@ Updated: 2026-12-13. A checked implementation item is prepared code, not evidenc
 - [x] Server-side per-account quotas prepared: 20 daily chat messages and one 900-second daily study call, with separate counters and idempotent request/call reservation.
 - [x] Android native SpeechRecognizer/TextToSpeech bridge and browser speech fallback prepared for Bangla and English; typed answers remain available when a device voice is missing.
 - [x] Guided Practice fallback prepared when both configured providers are unavailable; saved conversation history and practice remain available.
-- [x] Voice turns can record checked-answer evidence; only student-approved summary and next-day task are saved at call completion. Raw audio is not recorded or uploaded by Asikon.
+- [x] Voice-call transcript stays in browser memory and is not written to asikon_messages or another Asikon table. It is sent to the consented AI provider for replies/summary; only compact checked-answer evidence and the student-approved summary/next-day task are stored. Raw audio is not recorded or uploaded by Asikon.
 - [x] Additive schema prepared for provider consent, usage quotas, answer evidence, approved summaries and call attendance. Learning-data deletion also removes these new records.
 - [ ] Add GEMINI_API_KEY and, preferably, GROQ_API_KEY as Cloudflare Worker secrets. No key is committed or embedded in the app. Without at least one key the chat status correctly remains “AI service is not connected.”
 - [ ] Run the new additive Supabase migration on an approved development project. No production database migration has been applied.
-- [ ] Pass the GitHub PR database, UI, Worker, build, routing and Android build checks.
-- [ ] Deploy the Cloudflare Worker after secrets and migration are configured; test the authenticated routes using a disposable student account.
-- [ ] Rebuild and sign the Android APK with the preserved release keystore; the updated native bridge is not yet in a released APK.
+- [x] GitHub PR database, UI, Worker, build, routing and Android development-build checks pass.
+- [x] Cloudflare branch Preview deployed; Vercel Preview is ready. These are preview environments only.
+- [ ] Add the Worker provider secrets and apply the migration to an approved development database; then test authenticated routes using a disposable student account.
+- [ ] Rebuild and sign the release Android APK with the preserved release keystore; CI has produced a successful development build, not a signed release APK.
 - [ ] Physical Android test: locked-screen invitation, permission denial, Bengali/English speech, typed fallback, 14-minute summary, 15-minute stop, network interruption and next-day continuity.
 - [ ] Verify that chat quota exhaustion does not consume the separate daily call allowance, and that two devices cannot reserve two calls on the same local day.
 
