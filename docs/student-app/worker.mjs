@@ -167,7 +167,6 @@ async function handleStudent(request, env) {
 
 async function handleAiChat(request, env) {
   let reserved = false;
-  let userId;
   let userToken;
   let requestId;
 
@@ -177,7 +176,6 @@ async function handleAiChat(request, env) {
     }
     const { token, user } = await authenticate(request, env);
     userToken = token;
-    userId = user.id;
 
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
