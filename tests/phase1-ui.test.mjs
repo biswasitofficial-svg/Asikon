@@ -122,7 +122,10 @@ test('student can navigate, practise, resume check-in and sign out without priva
           unenroll:async({factorId})=>{const index=mfaFactors.findIndex(f=>f.id===factorId);if(index>=0)mfaFactors.splice(index,1);authAal2=false;return {data:{},error:null};}
         }
       },
-      from:table=>({update:values=>({eq:async(column,id)=>{assert.equal(table,'asikon_profiles');assert.equal(column,'id');assert.equal(id,uid);Object.assign(state.profile,values);return {data:state.profile,error:null};}})}),
+      from:table=>{
+        const query={select:()=>query,eq:()=>query,order:()=>query,limit:async()=>({data:[]}),update:values=>({eq:async(column,id)=>{assert.equal(table,'asikon_profiles');assert.equal(column,'id');assert.equal(id,uid);Object.assign(state.profile,values);return {data:state.profile,error:null};}})};
+        return query;
+      },
       storage:{from:bucket=>({upload:async(path,file,options)=>{assert.equal(bucket,'asikon-private-library');avatarUploads.push({path,file,options});return {data:{path},error:null};},remove:async paths=>{avatarRemovals.push(...paths);return {data:paths,error:null};}})}
     },
     rpc:async(name,args)=>{
@@ -144,11 +147,25 @@ test('student can navigate, practise, resume check-in and sign out without priva
         state.checkins=[row];return structuredClone(row);
       }
     },
-    insert: async (table, row) => {assert.equal(table,'notes');state.notes.push({...row,id:'note-a',created_at:now});},
-    server:async(path,body)=>{
+    insert: async (table, row) => {
+      if(table==='notes'){state.notes.push({...row,id:'note-a',created_at:now});return {id:'note-a'};}
+      if(table==='conversation_sessions'){const created={...row,id:'voice-conversation-a',created_at:now};state.conversation_sessions.unshift(created);return created;}
+      throw new Error('Unexpected insert table '+table);
+    },
+    server:async(path,body,method)=>{
       if(body.action==='complete-checkin'){
         const row={...state.checkins[0],status:'completed',summary:body.summary,next_task:body.next_task,completed_at:now};state.checkins=[row];return {checkin:row};
       }
+      if(path==='voice-session' && body.action==='start')return {voice_session_id:'voice-session-a',ends_at:new Date(Date.now()+900000).toISOString(),max_seconds:900};
+      if(path==='voice-session' && body.action==='summary')return {ai_summary:true,learned:'I can add fractions',difficulty:'Review common denominators',next_task:'Solve three fraction examples.',progress:{checked:1,correct:1,revisit:0}};
+      if(path==='voice-session' && body.action==='guided-turn')return {reply:body.reply,guided_practice:true};
+      if(path==='voice-session' && body.action==='complete'){
+        state.tasks.push({id:'voice-task-a',title:body.next_task,status:'planned',source_key:'voice-call:voice-session-a'});
+        window.testVoiceComplete=body;return {saved:true};
+      }
+      if(path==='voice-session' && body.action==='end')return {ended:true};
+      if(path==='voice-turn')throw Object.assign(new Error('AI provider not configured'),{status:503});
+      throw new Error('Unexpected server request '+path+':'+body.action+':'+method);
     }
   };
   window.eval(bundle.outputFiles[0].text);
