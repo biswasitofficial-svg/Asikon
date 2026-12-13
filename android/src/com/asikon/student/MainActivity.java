@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
    @Override public void onPageFinished(WebView view,String url){
     if(incoming&&sameOrigin(Uri.parse(url))) {
      incoming=false;DailyAlarm.clearIncoming(MainActivity.this);
-     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
      if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
      browser.evaluateJavascript("if(window.showIncomingCheckIn){window.showIncomingCheckIn()}else{document.addEventListener('asikon:ready',function once(){document.removeEventListener('asikon:ready',once);window.showIncomingCheckIn&&window.showIncomingCheckIn()})}",null);
     }
