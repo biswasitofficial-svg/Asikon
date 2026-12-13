@@ -523,15 +523,26 @@ FROM public.asikon_course_slug_redirects redirect
 WHERE old_course.slug = redirect.old_slug
   AND old_course.status <> 'archived';
 
--- Move learner enrollments when the target course does not already have an
--- enrollment for the same learner. Conflicting legacy rows are retained.
+-- Move learner rows when the target course has no row for that learner.
+-- If multiple legacy courses merge into one target, move only the strongest
+-- enrollment / earliest unique engagement row; retain every other legacy row.
 DO $$
 DECLARE
   v_moved integer := 0;
-  v_conflicts integer := 0;
+  v_retained integer := 0;
 BEGIN
-  WITH movable AS (
-    SELECT e.id, target_course.id AS target_course_id
+  WITH candidates AS (
+    SELECT
+      e.id,
+      target_course.id AS target_course_id,
+      row_number() OVER (
+        PARTITION BY e.user_id, target_course.id
+        ORDER BY (e.status = 'completed') DESC,
+                 e.progress_percent DESC,
+                 e.updated_at DESC,
+                 e.created_at ASC,
+                 e.id
+      ) AS merge_rank
     FROM public.asikon_course_enrollments e
     JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
     JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
@@ -542,6 +553,9 @@ BEGIN
       WHERE existing.user_id = e.user_id
         AND existing.course_id = target_course.id
     )
+  ),
+  movable AS (
+    SELECT id, target_course_id FROM candidates WHERE merge_rank = 1
   )
   UPDATE public.asikon_course_enrollments e
   SET course_id = movable.target_course_id,
@@ -550,29 +564,30 @@ BEGIN
   WHERE e.id = movable.id;
   GET DIAGNOSTICS v_moved = ROW_COUNT;
 
-  SELECT count(*)::integer INTO v_conflicts
+  SELECT count(*)::integer INTO v_retained
   FROM public.asikon_course_enrollments e
   JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
-  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
-  JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
-  WHERE EXISTS (
-    SELECT 1 FROM public.asikon_course_enrollments existing
-    WHERE existing.user_id = e.user_id AND existing.course_id = target_course.id
-  );
-  RAISE NOTICE 'Course Catalog v2 enrollments moved: %, retained due to target uniqueness conflicts: %',
-    v_moved, v_conflicts;
+  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug;
+  RAISE NOTICE 'Course Catalog v2 enrollments moved: %, legacy rows retained to preserve uniqueness/data: %',
+    v_moved, v_retained;
 END
 $$;
 
--- Move unique course-open engagement rows; conflicting legacy rows remain.
 DO $$
 DECLARE
   v_moved integer := 0;
-  v_conflicts integer := 0;
+  v_retained integer := 0;
 BEGIN
-  WITH movable AS (
-    SELECT e.user_id, e.course_id AS old_course_id, e.event_type,
-           target_course.id AS target_course_id
+  WITH candidates AS (
+    SELECT
+      e.user_id,
+      e.course_id AS old_course_id,
+      e.event_type,
+      target_course.id AS target_course_id,
+      row_number() OVER (
+        PARTITION BY e.user_id, target_course.id, e.event_type
+        ORDER BY e.created_at ASC, e.course_id
+      ) AS merge_rank
     FROM private.asikon_course_engagement e
     JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
     JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
@@ -584,6 +599,11 @@ BEGIN
         AND existing.course_id = target_course.id
         AND existing.event_type = e.event_type
     )
+  ),
+  movable AS (
+    SELECT user_id, old_course_id, event_type, target_course_id
+    FROM candidates
+    WHERE merge_rank = 1
   )
   UPDATE private.asikon_course_engagement e
   SET course_id = movable.target_course_id
@@ -593,19 +613,12 @@ BEGIN
     AND e.event_type = movable.event_type;
   GET DIAGNOSTICS v_moved = ROW_COUNT;
 
-  SELECT count(*)::integer INTO v_conflicts
+  SELECT count(*)::integer INTO v_retained
   FROM private.asikon_course_engagement e
   JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
-  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
-  JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
-  WHERE EXISTS (
-    SELECT 1 FROM private.asikon_course_engagement existing
-    WHERE existing.user_id = e.user_id
-      AND existing.course_id = target_course.id
-      AND existing.event_type = e.event_type
-  );
-  RAISE NOTICE 'Course Catalog v2 engagement rows moved: %, retained due to target uniqueness conflicts: %',
-    v_moved, v_conflicts;
+  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug;
+  RAISE NOTICE 'Course Catalog v2 engagement rows moved: %, legacy rows retained to preserve uniqueness/data: %',
+    v_moved, v_retained;
 END
 $$;
 
