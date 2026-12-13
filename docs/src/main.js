@@ -1534,7 +1534,7 @@ async function refreshAiStatus(force = false) {
       cache: "no-store",
     });
     const result = await response.json().catch(() => ({}));
-    aiUsage = result.usage || null;
+    aiUsage = { ...(result.usage || {}), provider_consent: result.provider_consent === true };
     aiStatus = response.ok && result.configured ? "ready" : "unavailable";
   } catch (error) {
     aiStatus = "unavailable";

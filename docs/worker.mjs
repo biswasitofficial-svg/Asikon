@@ -416,7 +416,7 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
         const rows=await cloud("/rest/v1/asikon_voice_evidence?request_id=eq."+requestId+"&select=concept,assessment,feedback&limit=1",env,{token}).catch(()=>[]);
         if (rows?.[0]) assessment=rows[0];
       }
-      return json({reply:reservation.reply,assessment,provider:"workers-ai",model:env.WORKERS_AI_MODEL || "@cf/zai-org/glm-4.7-flash"});
+      return json({reply:reservation.reply,assessment,provider:"cached"});
     }
     if (reservation.status!=="new") {
       return json({error:reservation.status==="failed"?"That request failed. Send it again.":"That request is already being processed. Reopen this conversation shortly."},409);
@@ -476,7 +476,7 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
     });
     const parsed=parseTutorOutput(result.text,voiceMode);
     const reply=parsed.reply;
-    if (!reply) throw fail("Workers AI did not return a usable study response.",503);
+    if (!reply) throw fail("The configured AI provider did not return a usable study response.",503);
     await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{
       admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:reply.slice(0,8000),p_success:true}
     });
