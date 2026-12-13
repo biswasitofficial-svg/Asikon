@@ -87,6 +87,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     ),
   );
   await db.exec(await readFile(new URL('../supabase/migrations/202612070002_asikon_access_refinements.sql',import.meta.url),'utf8'));
+  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review"]) {
+    await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
+  }
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
@@ -252,6 +255,23 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     "pending",
   );
   assert.equal((await query("select * from public.asikon_messages")).rows.length, 1);
+  const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
+  assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
+  await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/already used/);
+  const callTurn=()=>query("select public.asikon_reserve_call_turn($1,$1) as ok",[request]);
+  assert.equal((await callTurn()).rows[0].ok,true);
+  assert.equal((await callTurn()).rows[0].ok,false);
+  const saveReview=()=>query("select public.asikon_save_guided_review($1,$2,'Review adding fractions','Practise sixths')",[request,topic]);
+  await saveReview(); await saveReview();
+  assert.equal((await query("select count(*)::int as n from public.asikon_tasks where title='Practise sixths'")).rows[0].n,1);
+  await asUser(second);await assert.rejects(saveReview(),/Call unavailable/);await asUser(first);
+  const guided = await query("select public.asikon_guided_chat(gen_random_uuid(),$1,'hi') as r",[session]);
+  assert.equal(guided.rows[0].r.status,"completed");
+  await db.exec("reset role");
+  await query("insert into asikon_private.ai_requests(user_id,request_id,session_id,created_at) select $1,gen_random_uuid(),$2,date_trunc('day',now(),'UTC') from generate_series(1,18)",[first,session]);
+  await asUser(first);
+  assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,0);
+  assert.equal((await query("select public.asikon_guided_chat(gen_random_uuid(),$1,'hello') as r",[session])).rows[0].r.status,"limited");
   await db.exec("reset role; create table public.other_app_fixture(user_id uuid, value text);");
   await query("insert into public.other_app_fixture values($1,'preserve')",[first]);
   await asUser(first);

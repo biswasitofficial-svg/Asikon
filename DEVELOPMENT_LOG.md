@@ -1,3 +1,10 @@
+## 2026-12-13 14:17 UTC / 2026-12-13 20:17 Asia/Dhaka — Free chat and the daily tutor call
+
+- Built the [student call](docs/src/pilot-call.js) around device speech, a server-timed 15-minute session, a 14-minute wrap-up, scored practice, learner-approved notes and next-day tasks. Web and Android use the same account and topic attempts. The [Worker](docs/worker.mjs) supplies the verified-free Workers AI path and a server-authored guided mode; the Vercel endpoint uses the same handler.
+- Applied the four Asikon free-tutor migrations to the existing Supabase project. They enforce independent UTC allowances, reserve call turns, and persist approved reviews and tasks transactionally. The [Android development APK](docs/about-static/Asikon.apk) is version 0.3.0, signed with the same certificate as the prior download; Android v2 and v3 signature checks passed.
+- Passed `npm --prefix docs run test:database` (9), `test:ui` (28), `test:navigation` (navigation script and 9 landing checks), `test:cloudflare` (15), `test:vercel` (10), `build` and `verify:build`. Tests exercise time boundaries, duplicate requests, the 21st message, provider-quota fallback, ownership and duplicate task prevention.
+- Local release candidate; database migrations applied. Free-tier billing entitlement and live model replies are unverified, so model inference defaults off. Lock-screen delivery, actual bilingual audio and a physical next-day follow-up await device testing.
+
 ## 2026-12-13 11:22 UTC / 2026-12-13 17:22 Asia/Dhaka — Center research flow cards
 
 - Centered the two research-track headings, badges and step descriptions in the [landing page](docs/about.html). Local Chromium checked child and parent horizontal centers at 390 and 1280 px in both languages and themes.

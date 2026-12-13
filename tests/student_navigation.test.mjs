@@ -114,8 +114,11 @@ assert.match(readFileSync(new URL("../android/AndroidManifest.xml",import.meta.u
 assert.match(android,/setVoiceSystemBars\(true\)/);
 assert.match(android,/setVoiceSystemBars\(false\)/);
 assert.match(android,/Color\.rgb\(8,105,157\)/);
-assert.match(api,/authenticate\(req\)/);
-assert.match(api,/process\.env\.OPENAI_API_KEY/);
+assert.match(api,/worker.fetch/);
+const worker = readFileSync(new URL("../docs/worker.mjs",import.meta.url),"utf8");
+const chatEndpoint = worker.slice(worker.indexOf("async function handleAiChat"),worker.indexOf("async function handleVoice"));
+assert.match(chatEndpoint,/await authenticate\(request, env\)/);
+assert.doesNotMatch(chatEndpoint,/api\.openai\.com/);
 assert.doesNotMatch(api,/sk-[A-Za-z0-9]{20,}/);
 console.log("Asikon original four-icon navigation, More drawer, Search/Settings, voice call, learning routes and authenticated AI endpoint checks passed.");
 

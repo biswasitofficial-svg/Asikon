@@ -54,6 +54,8 @@ let learnTab = "courses",
   profileTab = "overview",
   chatMode = "tutor",
   aiStatus = "checking",
+  chatRemaining = null,
+  callModelAvailable = false,
   aiStatusUser = "",
   selectedTopic = "",
   selectedSession = "",
@@ -115,7 +117,7 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",practice:data.practice_questions?.find(q=>q.practice_key===currentTopic()?.practice_key),notes:data.notes,client,onClose:()=>{voiceModalOpen=false;}});
+ bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:callModelAvailable ? body=>server("ai-chat",body) : null,onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
  dialog.showModal();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
@@ -694,10 +696,12 @@ function aiChatPanel() {
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+  const practiceLink = aiStatus === "unavailable" || chatRemaining === 0
+    ? button("Open guided practice","chat-mode",'data-value="guided"') : "";
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
-    '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    (aiStatus === "ready" ? '<p class="small">'+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>' : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
+    practiceLink + '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -1275,6 +1279,8 @@ function profileOverview() {
   const accuracy = attempts.length ? Math.round(100 * attempts.filter((attempt) => attempt.correct === true).length / attempts.length) : null;
   const progress = totalTasks ? Math.round(100 * completed / totalTasks) : 0;
   const recent = profileActivityEntries().slice(0, 4);
+  const today = localDate(p.timezone);
+  const daily = attempts.filter(a=>typeof a.correct === 'boolean' && localDate(p.timezone,new Date(a.created_at))===today);
   const growth = knowledgeGrowth(attempts);
   const risk = earlyRiskSignal(p.support_checkin);
   const change = growth ? (growth.change > 0 ? "+" : "") + growth.change + " pp" : "—";
@@ -1287,6 +1293,7 @@ function profileOverview() {
       risk === null ? "Add a weekly check-in to see your support signal." : "Weekly self-report · Higher means more support may help."],
   ];
   return '<div class="profile-content">' +
+    '<p class="small">Today’s checked answers · '+daily.filter(a=>a.correct).length+' correct of '+daily.length+'</p>' +
     '<div class="profile-study-rings profile-learning-rings">' + scores.map(([value, label, percent, note]) =>
       '<div class="profile-ring-item"><div class="profile-ring" style="--percent:' + percent +
       '%"><strong>' + value + '</strong></div><strong>' + label + '</strong><small>' + note + '</small></div>'
@@ -1497,6 +1504,9 @@ async function refreshAiStatus() {
       cache: "no-store",
     });
     const result = await response.json().catch(() => ({}));
+    if (user?.id !== requestedUser) return;
+    callModelAvailable = response.ok && result.call_model===true;
+    chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
     aiStatus = response.ok && result.configured ? "ready" : "unavailable";
   } catch (error) {
     aiStatus = "unavailable";
@@ -2720,7 +2730,7 @@ root.addEventListener("submit", (event) => {
         p_request: request,
         p_topic: currentTopic().id,
         p_question: q.id,
-        p_answer: values.answer,
+        p_answer: values.answer.replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)),
       });
       await reload();
       render();
@@ -2839,6 +2849,8 @@ root.addEventListener("submit", (event) => {
       await reload();
       await sessionMessages();
       render();
+      aiStatusUser = "";
+      await refreshAiStatus();
       if (failure) {
         const retry = document.querySelector('[data-form="ai"]');
         retry.elements.content.value = values.content;

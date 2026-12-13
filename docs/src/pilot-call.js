@@ -30,19 +30,30 @@ export async function flushPilot(client,id) {
   for(const key of Object.keys(localStorage).filter(k=>k.startsWith(start))) {
     const note=read(key);
     if(!note) continue;
-    const result=await client.from('asikon_notes').upsert({user_id:id,source_key:key.slice(start.length),content:note},{onConflict:'user_id,source_key'});
-    if(result.error) throw result.error;
-    if(read(key)===note) localStorage.removeItem(key);
+    const result = typeof note === 'string'
+      ? await client.from('asikon_notes').upsert({user_id:id,source_key:key.slice(start.length),content:note},{onConflict:'user_id,source_key'})
+      : await client.rpc('asikon_save_guided_review',{p_call:note.call,p_topic:note.topicId,p_content:note.content,p_task:note.task});
+    if(result.error)throw result.error;
+    if(JSON.stringify(read(key))===JSON.stringify(note)) localStorage.removeItem(key);
   }
 }
 let dispose=()=>{};
 export function stopPilot(){dispose();dispose=()=>{};}
-export function bindPilot(dialog,{id,zone,topic,practice,notes,client,onClose}) {
+export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose}) {
   stopPilot();
-  let timer,recognition, deadline,day;
+  let timer,recognition,deadline,day,closed=false;
+  const ticketKey=prefix+id+':call-ticket';
+  const ticket=read(ticketKey);
+  const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
+  const lastAttempt=attempts.filter(a=>a.topic_id===topicId).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0];
+  const startIndex=Math.max(0,questions.findIndex(q=>q.id===lastAttempt?.question_id));
+  let questionIndex=lastAttempt?.correct ? startIndex+1 : startIndex;
+  const practice=()=>questions[questionIndex%questions.length];
   const body=dialog.querySelector('[data-pilot-body]');
-  const stopSpeech=()=>{if(recognition){recognition.onresult=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
-  dispose=()=>{clearInterval(timer);stopSpeech();};
+  const stopSpeech=()=>{if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
+  const hidden=()=>{if(document.hidden){stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();}};
+  document.addEventListener('visibilitychange',hidden);
+  dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
   dialog.onclose=()=>{stopPilot();onClose();};
   dialog.querySelector('[data-pilot-close]').onclick=()=>dialog.close();
   const {lang,tone}=prefs(id), bn=lang==='bn', say=(en,b)=>bn?b:en;
@@ -50,15 +61,21 @@ export function bindPilot(dialog,{id,zone,topic,practice,notes,client,onClose}) 
   const cloudNote=notes?.find(n=>n.source_key?.startsWith('guided-'));
   const previous=cloudNote && cloudNote.source_key.slice(7)>=(read(prefix+id+':lastDay')||'') ? cloudNote.content : read(prefix+id+':last');
   const draftKey=prefix+id+':draft';
-  let draft=read(draftKey)||{learned:'',difficulty:'',next:'',rating:''};
+  let draft=(ticket && ticket.until>Date.now() && read(draftKey))||{learned:'',difficulty:'',next:'',rating:''};
   const fields=[['learned','What I learned'],['difficulty','Still difficult'],['next','Next practice task']];
   function speak(message){
+    window.onTutorSpeech=value=>{if(!value&&!closed&&body.querySelector('output'))body.querySelector('output').textContent=say('Voice unavailable. Read the question and type your answer.','এই ভাষায় ভয়েস নেই। প্রশ্ন পড়ে উত্তর লিখুন।');};
+    if(window.AsikonAndroid?.speakTutor?.(message,langTag))return;
     const engine=window.speechSynthesis;
     const voice=engine?.getVoices().find(v=>v.lang.split('-')[0]===lang);
     if(!voice){body.querySelector('output').textContent='This language has no available device voice. Continue with text.';return;}
     stopSpeech();const utterance=new SpeechSynthesisUtterance(message);utterance.lang=langTag;utterance.voice=voice;engine.speak(utterance);
   }
   function listen(field){
+    if(window.AsikonAndroid?.listenTutor){
+      window.onTutorSpeech=(value)=>{if(!field.isConnected||closed)return;if(!value){body.querySelector('output').textContent=say('Speech unavailable. Type your answer.','কথা শোনা যায়নি। উত্তর লিখুন।');return;}field.value=value.slice(0,field.maxLength);field.dispatchEvent(new Event('input'));};
+      if(window.AsikonAndroid.listenTutor(langTag))return;
+    }
     const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Engine){body.querySelector('output').textContent='Speech input unavailable. Type your answer.';return;}
     stopSpeech();const mic=recognition=new Engine();mic.lang=langTag;
@@ -67,35 +84,94 @@ export function bindPilot(dialog,{id,zone,topic,practice,notes,client,onClose}) 
     try{mic.start();}catch{mic.onerror();}
   }
   function review(){
-    clearInterval(timer);stopSpeech();
+    clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();
     body.innerHTML='<h3>Review your summary</h3>'+fields.map(([key,label])=>'<label>'+label+'<textarea maxlength="900" data-field="'+key+'">'+esc(draft[key])+'</textarea></label>').join('')+'<button data-save>Approve and save</button><output role="status"></output>';
     body.querySelectorAll('[data-field]').forEach(f=>f.oninput=()=>{draft[f.dataset.field]=f.value;write(draftKey,draft);});
     body.querySelector('[data-save]').onclick=async()=>{
       if(!fields.some(([k])=>draft[k].trim())){body.querySelector('output').textContent='Add a summary first.';return;}
+      localStorage.removeItem(ticketKey);
       const note=fields.map(([k,l])=>l+': '+draft[k]).join('\n');
-      write(prefix+id+':pending:guided-'+day,note);write(prefix+id+':last',note);write(prefix+id+':lastDay',day);localStorage.removeItem(draftKey);
+      const task=draft.next.trim().slice(0,240);
+      write(prefix+id+':pending:guided-'+day,{content:note,call:callId,topicId:topicId||null,task});write(prefix+id+':last',note);write(prefix+id+':lastDay',day);localStorage.removeItem(draftKey);
       body.textContent='Summary saved on this device.';
       try{await flushPilot(client,id);body.textContent='Approved summary saved.';}catch{body.textContent='Saved on this device. Sync will retry when connected.';}
     };
   }
-  function session(){
-    day=localDate(zone);deadline=Date.now()+900000;
+  async function session(){
+    const start=body.querySelector('[data-start]');start.disabled=true;
+    write(ticketKey,{id:callId,until:Date.now()+900000});
+    let reserved;
+    try {
+      reserved=await client.rpc('asikon_start_guided_call',{p_request:callId});
+      if(reserved.error) throw reserved.error;
+    } catch(error) {
+      if(!closed){start.disabled=false;body.querySelector('output').textContent=error.message;}return;
+    }
+    if(closed)return;
+    day=localDate(zone,new Date(reserved.data));deadline=Date.parse(reserved.data)+900000;write(ticketKey,{id:callId,until:deadline});
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
-    body.innerHTML='<time></time><p data-question></p><label>Your answer<textarea maxlength="900"></textarea></label><button data-read>Listen</button><button data-talk>Speak</button><label>How did it go?<select><option value="">Choose</option><option value="understood">Understood</option><option value="partial">Partly understood</option><option value="help">Need help</option></select></label><button data-end>End and review</button><output role="status"></output>';
-    const q=body.querySelector('[data-question]'),field=body.querySelector('textarea'),rating=body.querySelector('select');
-    function stage(){q.textContent={understood:practice?.prompt || say('Where could you apply it next?','এরপর কোথায় এটি প্রয়োগ করবে?'),partial:say('Which step needs more practice?','কোন ধাপটি আরও অনুশীলন করতে হবে?'),help:practice?.hint || say('Which part would you like help with?','কোন অংশে সাহায্য দরকার?')}[draft.rating]||prompt;field.value=draft[target()];}
-    const target=()=>draft.rating==='understood'?'next':draft.rating?'difficulty':'learned';
-    rating.value=draft.rating;stage();rating.onchange=()=>{stopSpeech();draft.rating=rating.value;write(draftKey,draft);stage();};
-    field.oninput=()=>{draft[target()]=field.value;write(draftKey,draft);};
+    const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
+    body.innerHTML='<time></time><p data-question></p><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button data-read>'+say('Listen','শুনুন')+'</button><button data-talk>'+say('Speak','বলুন')+'</button><button data-answer>'+say('Submit answer','উত্তর দিন')+'</button><button data-end>'+say('End and review','শেষ করে সারাংশ দেখুন')+'</button><output role="status"></output>';
+    const field=body.querySelector('textarea'), q=body.querySelector('[data-question]'), output=body.querySelector('output');
+    let scored=false, requestId, pendingAnswer, wrap=false,turn=0;
+    const reflections=[
+      say('Give an example from '+topic+'.','একটি উদাহরণ দিন: '+topic),
+      say('Which step was most difficult, and why?','কোন ধাপটি সবচেয়ে কঠিন লেগেছে, আর কেন?'),
+      say('How could you check your solution?','সমাধানটি ঠিক হয়েছে কীভাবে যাচাই করবেন?'),
+      say('What example would you use to teach this to a classmate?','সহপাঠীকে বোঝাতে কোন উদাহরণটি দেবেন?')
+    ];
+    const ask=text=>{q.textContent=text;field.value='';speak(text);};
+    const questionText=()=>bn && questionBn[practice()?.id] || practice()?.prompt;
+    if(Date.now()>=deadline){review();return;}
+    ask(prompt);
     body.querySelector('[data-read]').onclick=()=>speak(q.textContent);
     body.querySelector('[data-talk]').onclick=()=>listen(field);
-    body.querySelector('[data-end]').onclick=review;
-    function tick(){const left=Math.ceil((deadline-Date.now())/1000);if(left<=0)return review();body.querySelector('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');}
-    tick();timer=setInterval(tick,1000);
+    const submit=body.querySelector('[data-answer]');
+    submit.onclick=async()=>{
+      const answer=field.value.trim();if(!answer||Date.now()>=deadline)return;
+      let next;
+      if(scored && practice()){
+        if(pendingAnswer!==answer){requestId=crypto.randomUUID();pendingAnswer=answer;}
+        submit.disabled=true;
+        try{
+          const result=await client.rpc('asikon_submit_practice',{p_request:requestId,p_topic:topicId,p_question:practice().id,p_answer:answer.replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534))});
+          if(result.error)throw result.error;
+          if(!submit.isConnected||closed||wrap||Date.now()>=deadline)return;
+          if(result.data.correct){
+            draft.learned=questionText();questionIndex++;next=say('Correct. Try this: ','সঠিক। এবার বলুন: ')+questionText();
+          }else{
+            draft.difficulty=questionText();next=say('Try again. ','আবার চেষ্টা করুন। ')+practice().hint+' '+questionText();
+          }
+          draft.next=questionText();requestId=null;pendingAnswer=null;
+        }catch(error){output.textContent=error.message;return;}finally{submit.disabled=wrap;}
+      }else{
+        if(turn%4===2)draft.difficulty=answer;else draft.learned=answer;
+        next=questionText() || reflections[turn%reflections.length];turn++;
+        scored=Boolean(practice());draft.next=next;
+        if(askTutor && (turn===1 || !scored)){
+          submit.disabled=true;
+          try {
+            const response=await askTutor({action:'call-turn',call_id:callId,request_id:crypto.randomUUID(),language:lang,topic,question:q.textContent,answer});
+            if(!submit.isConnected||closed||wrap||Date.now()>=deadline)return;
+            if(response.question){next=response.question;scored=false;}
+          }catch{/* Keep the prepared topic question when the free provider is offline. */}
+          finally{submit.disabled=wrap;}
+        }
+      }
+      write(draftKey,draft);ask(next);
+    };
+    body.querySelector('[data-end]').onclick=()=>{if(!scored&&!wrap&&field.value.trim())draft.learned=field.value.trim();review();};
+    function tick(){
+      const left=Math.ceil((deadline-Date.now())/1000);
+      if(left<=0){review();return;}
+      body.querySelector('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+      if(left<=60 && !wrap){wrap=true;scored=false;submit.disabled=true;ask(say('One minute left. What will you practise tomorrow?','আর এক মিনিট। আগামীকাল কী অনুশীলন করবেন?'));field.oninput=()=>{draft.next=field.value;write(draftKey,draft);};}
+    }
+    timer=setInterval(tick,1000);tick();
   }
-  body.innerHTML='<p>Guided practice · up to 15 minutes</p>'+(previous?'<p>Last approved check-in</p><pre>'+esc(previous)+'</pre>':'')+'<p>Your browser may use an online speech service. You can type every answer.</p><label>Try a sentence<input maxlength="120"></label><button data-try>Try voice</button><button data-play>Listen to sample</button><button data-start>Start check-in</button><output role="status"></output>';
+  body.innerHTML='<p>Guided practice · up to 15 minutes</p>'+(previous?'<p>Last approved check-in</p><pre>'+esc(previous)+'</pre>':'')+'<p>Your device may use an online speech service. When the free AI tutor is connected, it receives your topic and answer to choose a follow-up. Checked practice answers save to your learning history. You can type every answer.</p><label>Try a sentence<input maxlength="120"></label><button data-try>Try voice</button><button data-play>Listen to sample</button><button data-start>Start check-in</button><output role="status"></output>';
   body.querySelector('[data-try]').onclick=()=>listen(body.querySelector('input'));
   body.querySelector('[data-play]').onclick=()=>speak(body.querySelector('input').value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
-  body.querySelector('[data-start]').onclick=()=>{stopSpeech();session();};
+  body.querySelector('[data-start]').onclick=()=>{stopSpeech();return session();};
 }

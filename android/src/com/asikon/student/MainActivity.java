@@ -26,6 +26,11 @@ import java.time.ZoneId;
 public final class MainActivity extends Activity {
  private static final String ORIGIN="https://asikon.asikon.workers.dev";
  private WebView browser;
+ private TutorSpeech tutorSpeech;
+ private String pendingLanguage;
+ private void speechResult(String text) {
+  if(trusted && browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);
+ }
  private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
  private int previousStatusBarColor, previousNavigationBarColor;
@@ -37,6 +42,7 @@ public final class MainActivity extends Activity {
  };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
+  tutorSpeech=new TutorSpeech(this,this::speechResult);
   browser=new WebView(this);setContentView(browser);
   browser.getSettings().setJavaScriptEnabled(true);browser.getSettings().setDomStorageEnabled(true);
   browser.getSettings().setAllowFileAccess(false);browser.getSettings().setAllowContentAccess(false);
@@ -113,9 +119,15 @@ public final class MainActivity extends Activity {
  private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&Uri.parse(ORIGIN).getHost().equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
- @Override protected void onDestroy(){handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
+ @Override protected void onStop(){tutorSpeech.stop();super.onStop();}
+ @Override protected void onDestroy(){tutorSpeech.destroy();handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
   super.onRequestPermissionsResult(request,permissions,results);
+  if(request==3 && pendingLanguage!=null){
+   String language=pendingLanguage;pendingLanguage=null;
+   if(trusted && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)tutorSpeech.listen(language);
+   else speechResult("");
+  }
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();
  }
@@ -125,6 +137,20 @@ public final class MainActivity extends Activity {
   }).setNegativeButton("Approximate time",null).show();
  }
  final class Controls {
+  @JavascriptInterface public boolean speakTutor(String text,String language){
+   if(!trusted||text==null||language==null||text.length()>2000)return false;
+   runOnUiThread(()->{if(trusted)tutorSpeech.speak(text,language);});return true;
+  }
+  @JavascriptInterface public boolean listenTutor(String language){
+   if(!trusted||language==null||!android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this))return false;
+   runOnUiThread(()->{
+    if(!trusted)return;
+    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)tutorSpeech.listen(language);
+    else {pendingLanguage=language;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},3);}
+   });return true;
+  }
+  @JavascriptInterface public void stopTutorSpeech(){runOnUiThread(()->{pendingLanguage=null;tutorSpeech.stop();});}
+
   @JavascriptInterface public String schedule(String time,String timezone,String owner){
    if(!trusted||time==null||!time.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")||owner==null||!owner.matches("[a-fA-F0-9-]{36}"))return "Invalid schedule.";
    try{ZoneId.of(timezone);}catch(Exception error){return "Invalid timezone.";}

@@ -23,7 +23,7 @@ bash android/build.sh
 
 Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
 
-Vercel requires server-only `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and optionally `OPENAI_REALTIME_MODEL=gpt-realtime`, plus the existing Supabase URL/publishable key. Missing credentials show an unavailable state without simulated AI audio.
+The free tutor uses device speech and the authenticated Supabase practice bank. Free-form model replies require the student Worker’s AI binding, service-role secret and server setting `ASIKON_FREE_AI_VERIFIED=true` after confirming a Workers Free account. Guided chat works with the publishable key and signed-in session. The UTC limits are 20 chat messages and one 15-minute call per student per day. Reopening an interrupted call on its original device resumes the remaining time.
 
 ## Public download URL
 

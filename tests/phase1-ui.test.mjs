@@ -105,6 +105,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
     checked:result=>{if(result.error)throw result.error;return result.data;},
     connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;const copy=structuredClone(state);if(copy.profile?.avatar_path)copy.profile.avatar_url='https://signed.test/'+copy.profile.avatar_path;return {...copy,_route:options?.route};},allRows:async name=>state[name],
     client:{
+      rpc:async(name,args)=>{
+        if(name==='asikon_start_guided_call')return {data:new Date().toISOString()};
+        if(name==='asikon_submit_practice')return {data:{correct:args.p_answer==='5/6'}};
+        throw new Error(name);
+      },
       auth:{
         getSession:async()=>({data:{session:{user:{id:uid,email:'student@example.test'}}}}),
         onAuthStateChange:cb=>{authCallback=cb;},
@@ -371,10 +376,14 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-start]');
   const answer=window.document.querySelector('[data-pilot-body] textarea');
   answer.value='I can add fractions';answer.dispatchEvent(new window.Event('input'));
+  await click('[data-answer]');
+  assert.match(window.document.querySelector('[data-question]').textContent,/1\/2/);
+  answer.value='5/6';await click('[data-answer]');
+  assert.match(window.document.querySelector('[data-question]').textContent,/Correct/);
   await click('[data-end]');
-  assert.equal(window.document.querySelector('[data-field="learned"]').value,'I can add fractions');
+  assert.match(window.document.querySelector('[data-field="learned"]').value,/What is/);
   await click('[data-save]');
-  assert.match(window.localStorage.getItem('asikon-guided:'+uid+':last'),/add fractions/);
+  assert.match(window.localStorage.getItem('asikon-guided:'+uid+':last'),/What is/);
   await click('[data-pilot-close]');
   window.document.querySelector('#voice-checkin-dialog').dispatchEvent(new window.Event('close'));
   const aiBottomBar=window.document.querySelector('.bottom-nav');
@@ -463,4 +472,25 @@ test('pilot test reminder becomes due after two minutes, belongs to its owner an
  now+=119999;assert.equal(consumeTest('student-a'),false);
  now++;assert.equal(consumeTest('student-b'),false);assert.equal(consumeTest('student-a'),true);
  assert.equal(consumeTest('student-a'),false);
+});
+
+test('guided call uses the server start time, reviews at fourteen minutes, stops at fifteen and recalls the approved task',async t=>{
+  const pilot=await build({entryPoints:[new URL('../docs/src/pilot-call.js',import.meta.url).pathname],bundle:true,format:'iife',globalName:'pilot',write:false});
+  const {window}=new JSDOM('<body></body>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  t.after(()=>window.close());
+  window.eval(pilot.outputFiles[0].text);
+  window.document.body.innerHTML=window.pilot.pilotDialog();
+  const dialog=window.document.querySelector('dialog');
+  let tick,now=Date.parse('2026-12-12T12:00:00Z'),start=now,stops=0;
+  window.Date.now=()=>now;window.setInterval=fn=>{tick=fn;return 1;};
+  window.AsikonAndroid={stopTutorSpeech(){stops++;},speakTutor(){return true;}};
+  const client={rpc:async()=>({data:new Date(start).toISOString()})};
+  const bind=notes=>window.pilot.bindPilot(dialog,{id:'student',zone:'UTC',topic:'Fractions',topicId:'topic',questions:[],attempts:[],notes,client,onClose(){}});
+  bind([{source_key:'guided-2026-12-11',content:'Next practice task: Try two fraction sums'}]);
+  await dialog.querySelector('[data-start]').onclick();
+  assert.match(dialog.querySelector('[data-question]').textContent,/Try two fraction sums/);
+  now=start+840000;tick();assert.match(dialog.querySelector('[data-question]').textContent,/One minute left/);
+  now=start+900000;tick();assert.equal(dialog.querySelector('time'),null);
+  assert.ok(dialog.querySelector('[data-save]'));assert.ok(stops>0);
+  window.pilot.stopPilot();
 });
