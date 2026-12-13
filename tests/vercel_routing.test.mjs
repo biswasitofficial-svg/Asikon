@@ -23,7 +23,7 @@ const vercel = JSON.parse(vercelText);
 const cloudflareLandingConfig = JSON.parse(cloudflareLandingConfigText);
 
 test("Vercel keeps the public landing page and student app on separate entry URLs", () => {
-  assert.match(landing, /Asikon · Student learning and research/);
+  assert.match(landing, /<h1 lang="en">Early Academic Risk Prediction and Personalized Proactive Feedback through Conversational Knowledge Tracing/);
   assert.match(student, /id="app-root"/);
   assert.match(student, /type="module" src="\/phase1\.js\?v=[a-f0-9]{12}"/);
   assert.equal(manifest.start_url, "/student.html#home");

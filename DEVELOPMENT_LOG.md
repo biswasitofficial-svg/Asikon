@@ -1,3 +1,8 @@
+## 2026-12-13 04:54 UTC / 2026-12-13 10:54 Asia/Dhaka — Restore research identity on the banner landing page
+
+- Restored the full conference abstract title and author order on the centered [bilingual landing page](docs/about.html). Added top navigation for methods, progress, next studies and sources. Study progress refers to the [thesis draft](thesis/Thesis_Draft.md), [evaluation status](evaluation/Run_Status.md) and [teacher review protocol](research_protocol/teacher_review_protocol.md).
+- Checked both languages at 320, 390, 820 and 1440 pixels, tab destinations, page overflow and centered byline. Production build verification, navigation checks and nine Vercel routing checks passed locally.
+
 ## 2026-12-13 04:39 UTC / 2026-12-13 10:39 Asia/Dhaka — Integrate and release research landing page
 
 - Merged the approved [redesign](https://github.com/biswasitofficial-svg/Asikon/commit/a5a7257) with the newer [main revision](https://github.com/biswasitofficial-svg/Asikon/commit/57a49b4). Preserved current service-worker, host and sign-in handling and latest smart header behavior. Reused the Bangladesh study photo in the hero. Updated the existing layout and runtime checks for the static page.

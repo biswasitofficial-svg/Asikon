@@ -32,3 +32,26 @@ window.addEventListener("scroll", () => {
   header.classList.toggle("is-hidden", y > 1 && y > lastY);
   lastY = y;
 }, {passive:true});
+
+const sectionLinks = [...document.querySelectorAll(".tab-strip a")];
+const sections = sectionLinks.map(link => document.querySelector(link.hash));
+function highlightSection() {
+  const edge = parseFloat(getComputedStyle(root).scrollPaddingTop) + 4;
+  let current = 0;
+  for (let i = 1; i < sections.length; i++) {
+    if (sections[i].getBoundingClientRect().top <= edge) current = i;
+  }
+  if (window.scrollY > 0 && window.innerHeight + window.scrollY >= root.scrollHeight - 2) current = sections.length - 1;
+  const target = sectionLinks[current];
+  if (target.hasAttribute("aria-current")) return;
+  sectionLinks.forEach(link => link.removeAttribute("aria-current"));
+  target.setAttribute("aria-current", "location");
+  const strip = target.parentElement;
+  const offset = target.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+  if (offset < 0 || offset + target.offsetWidth > strip.clientWidth) {
+    strip.scrollLeft += offset - (strip.clientWidth - target.offsetWidth) / 2;
+  }
+}
+window.addEventListener("scroll", highlightSection, {passive:true});
+window.addEventListener("resize", highlightSection);
+window.addEventListener("load", highlightSection);

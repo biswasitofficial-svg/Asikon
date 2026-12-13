@@ -84,3 +84,30 @@ footer div {gap:16px;font-size:14px}
 
 .out-arrow { width:10px;height:10px;border-top:2px solid;border-right:2px solid;position:relative }
 .out-arrow::after { content:"";position:absolute;right:-1px;top:3px;width:12px;border-top:2px solid;transform:rotate(-45deg) }
+
+/* The banner opens onto a centered thesis masthead in both languages. */
+main {text-align:center}
+.hero {display:block}
+.intro {max-width:940px;margin-inline:auto}
+.hero h1 {font-size:clamp(29px,4.2vw,58px);letter-spacing:-.035em;line-height:1.13}
+main :is(h2,p) {margin-inline:auto}
+.intro .byline {max-width:none;color:var(--text);font-weight:600;margin-top:22px}
+.affiliation {font-size:14px;max-width:72ch}
+.intro .lead {margin:24px auto;max-width:64ch}
+.actions,.sources,.access {justify-content:center}
+.access {flex-direction:column}
+#progress {margin:48px auto 0;scroll-margin-top:80px}
+
+.research-nav {display:block;position:sticky;top:68px;z-index:2;margin:0;background:var(--page);border-bottom:1px solid var(--line);transition:top .18s ease-out}
+.landing-header.is-hidden:not(:has(:focus-visible)) + .research-nav {top:0}
+.tab-strip {display:flex;width:max-content;max-width:100%;margin-inline:auto;gap:5px;overflow-x:auto;padding:4px 12px;overscroll-behavior-x:contain}
+.tab-strip a {flex:none;white-space:nowrap;justify-content:center;padding:0 13px;border-radius:12px;line-height:1.2}
+.tab-strip a[aria-current] {background:var(--card);color:var(--accent);font-weight:600}
+:root {scroll-padding-top:130px}
+#progress {scroll-margin-top:0}
+.status {grid-template-columns:1fr}
+.future-study,.source-heading {margin-top:32px}
+.hero .actions a,.sources a,.access a {white-space:nowrap}
+@media(max-width:767px) {.research-nav {top:60px}.hero {padding-block:32px}}
+@media(prefers-reduced-motion:reduce) {.research-nav {transition:none}}
+.byline bdi {white-space:nowrap}
