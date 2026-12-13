@@ -6,10 +6,10 @@ This application opens `https://asikon.asikon.workers.dev/` and uses the same Su
 1. Install the development APK on a controlled test device, sign in, and open Profile.
 2. Select check-in time/timezone and enable **Android daily voice invitations**. Save preferences.
 3. Allow notifications. Exact-alarm permission improves timing; approximate alarms are used otherwise.
-4. Answer the daily invitation, review voice-processing information, and explicitly start the conversation. Decline dismisses today's invitation.
-5. Keep Asikon visible during the session. End at any time or after the 15-minute limit. Review/edit and explicitly approve the summary before saving it.
+4. Answer the daily invitation, review voice-processing information, test the microphone/speaker, and explicitly start the study call. Decline dismisses today's invitation.
+5. Keep Asikon visible during the session. Android SpeechRecognizer and TextToSpeech provide device speech; if Bengali speech is unavailable, type the answer. End at any time or after 15 minutes. Review/edit and explicitly approve the summary before saving it.
 
-Only approved summaries persist. Audio goes directly to the configured voice provider and is not recorded by Asikon. Do not enroll real research participants without the approved study/provider/retention disclosures. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
+Asikon does not record or upload raw audio. Device/browser speech services may process audio under their own provider terms. Only text conversation, checked-answer evidence, and the approved summary/task sync to the shared Asikon account. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
 
 Saving updated preferences reschedules local alarms. Sign-out/pause cancels local invitations. Schedules are device-local and restored after reboot; enable invitations on the one device intended to receive them.
 
@@ -23,7 +23,7 @@ bash android/build.sh
 
 Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
 
-Vercel requires server-only `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and optionally `OPENAI_REALTIME_MODEL=gpt-realtime`, plus the existing Supabase URL/publishable key. Missing credentials show an unavailable state without simulated AI audio.
+Cloudflare requires the Workers AI `AI` binding, `WORKERS_AI_MODEL=@cf/zai-org/glm-4.7-flash`, and the existing server-only `SUPABASE_SERVICE_ROLE_KEY` plus Supabase URL/publishable key. The Vercel web API proxies authenticated AI requests to the Cloudflare Worker; set `ASIKON_AI_WORKER_URL` only if the Worker hostname changes. No OpenAI Realtime key or paid voice provider is used.
 
 ## Public download URL
 

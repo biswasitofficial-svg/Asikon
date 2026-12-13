@@ -13,30 +13,46 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import org.json.JSONObject;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Locale;
 import java.time.ZoneId;
 
-/** Uses the same Supabase login as the web application. No pilot database. */
+/** Same Asikon account as the web app; Android provides local speech and reminders. */
 public final class MainActivity extends Activity {
  private static final String ORIGIN="https://asikon.asikon.workers.dev";
  private WebView browser;
- private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved;
+ private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved, ttsReady;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
  private int previousStatusBarColor, previousNavigationBarColor;
  private boolean previousSpeakerphoneOn;
  private PermissionRequest microphone;
+ private SpeechRecognizer speechRecognizer;
+ private TextToSpeech textToSpeech;
+ private String pendingSpeechLanguage="bn-BD";
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final Runnable hardStop=()->{
-  if(browser!=null) {browser.loadUrl("about:blank");browser.loadUrl(ORIGIN+"/#chat");}
+  stopNativeListening();
+  if(textToSpeech!=null) textToSpeech.stop();
+  if(browser!=null) browser.evaluateJavascript("window.asikonEndStudyCall&&window.asikonEndStudyCall()",null);
+  restoreVoiceAudioRoute();
+  setVoiceSystemBars(false);
  };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
+  textToSpeech=new TextToSpeech(this,status->ttsReady=status==TextToSpeech.SUCCESS);
   browser=new WebView(this);setContentView(browser);
   browser.getSettings().setJavaScriptEnabled(true);browser.getSettings().setDomStorageEnabled(true);
   browser.getSettings().setAllowFileAccess(false);browser.getSettings().setAllowContentAccess(false);
@@ -110,14 +126,76 @@ public final class MainActivity extends Activity {
   }
   voiceAudioRouteSaved=false;
  }
+ private void callPage(String script){
+  if(browser!=null) browser.post(()->browser.evaluateJavascript(script,null));
+ }
+ private void startNativeListening(String language){
+  if(!trusted)return;
+  stopNativeListening();
+  if(!SpeechRecognizer.isRecognitionAvailable(this)){
+   callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('unavailable')");
+   return;
+  }
+  try{
+   speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this);
+   speechRecognizer.setRecognitionListener(new RecognitionListener(){
+    @Override public void onReadyForSpeech(Bundle params){}
+    @Override public void onBeginningOfSpeech(){}
+    @Override public void onRmsChanged(float rmsdB){}
+    @Override public void onBufferReceived(byte[] buffer){}
+    @Override public void onEndOfSpeech(){}
+    @Override public void onError(int error){
+     stopNativeListening();
+     callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError("+JSONObject.quote("error-"+error)+")");
+    }
+    @Override public void onResults(Bundle results){
+     ArrayList<String> matches=results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+     stopNativeListening();
+     if(matches!=null&&!matches.isEmpty()){
+      callPage("window.asikonNativeSpeechResult&&window.asikonNativeSpeechResult("+JSONObject.quote(matches.get(0))+")");
+     }else{
+      callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('no-result')");
+     }
+    }
+    @Override public void onPartialResults(Bundle partialResults){}
+    @Override public void onEvent(int eventType,Bundle params){}
+   });
+   Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+   intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+   intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,language);
+   intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,language);
+   intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);
+   speechRecognizer.startListening(intent);
+  }catch(Exception error){
+   stopNativeListening();
+   callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('unavailable')");
+  }
+ }
+ private void stopNativeListening(){
+  if(speechRecognizer!=null){
+   try{speechRecognizer.cancel();}catch(Exception ignored){}
+   try{speechRecognizer.destroy();}catch(Exception ignored){}
+   speechRecognizer=null;
+  }
+ }
  private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&Uri.parse(ORIGIN).getHost().equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
- @Override protected void onDestroy(){handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
+ @Override protected void onDestroy(){
+  handler.removeCallbacks(hardStop);stopNativeListening();
+  if(textToSpeech!=null){textToSpeech.stop();textToSpeech.shutdown();textToSpeech=null;}
+  restoreVoiceAudioRoute();setVoiceSystemBars(false);
+  if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}
+  super.onDestroy();
+ }
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
   super.onRequestPermissionsResult(request,permissions,results);
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();
+  if(request==3){
+   if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startNativeListening(pendingSpeechLanguage);
+   else callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('microphone-permission-denied')");
+  }
  }
  private void requestExactAlarm(){
   if(Build.VERSION.SDK_INT>=31&&!DailyAlarm.exactAvailable(this))new AlertDialog.Builder(this).setMessage("Allow exact alarms for your selected daily study time, or use approximate reminders.").setPositiveButton("Settings",(d,w)->{
@@ -142,8 +220,42 @@ public final class MainActivity extends Activity {
    return trusted && owner!=null && owner.equals(DailyAlarm.preferences(MainActivity.this).getString("owner","")) && DailyAlarm.testReminder(MainActivity.this);
   }
   @JavascriptInterface public void pause(){if(trusted)DailyAlarm.pause(MainActivity.this);}
+  @JavascriptInterface public void startListening(String language){
+   if(!trusted)return;
+   pendingSpeechLanguage=("en-US".equals(language)||"bn-BD".equals(language))?language:"bn-BD";
+   runOnUiThread(()->{
+    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},3);
+    }else startNativeListening(pendingSpeechLanguage);
+   });
+  }
+  @JavascriptInterface public void stopListening(){runOnUiThread(()->stopNativeListening());}
+  @JavascriptInterface public boolean speak(String text,String language){
+   if(!trusted||text==null||text.length()>1200||textToSpeech==null||!ttsReady)return false;
+   String speechLanguage=("en-US".equals(language)||"bn-BD".equals(language))?language:"bn-BD";
+   runOnUiThread(()->{
+    try{
+     int availability=textToSpeech.setLanguage(Locale.forLanguageTag(speechLanguage));
+     if(availability==TextToSpeech.LANG_MISSING_DATA||availability==TextToSpeech.LANG_NOT_SUPPORTED){
+      callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('tts-language-unavailable')");
+      return;
+     }
+     textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+      @Override public void onStart(String utteranceId){}
+      @Override public void onDone(String utteranceId){callPage("window.asikonNativeSpeechDone&&window.asikonNativeSpeechDone()");}
+      @Override public void onError(String utteranceId){callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('tts-error')");}
+     });
+     int result=textToSpeech.speak(text,TextToSpeech.QUEUE_FLUSH,null,"asikon-study-call");
+     if(result==TextToSpeech.ERROR)callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('tts-error')");
+    }catch(Exception error){
+     callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('tts-error')");
+    }
+   });
+   return true;
+  }
+  @JavascriptInterface public void stopSpeaking(){if(trusted)runOnUiThread(()->{if(textToSpeech!=null)textToSpeech.stop();});}
   @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
   @JavascriptInterface public void setSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
-  @JavascriptInterface public void voiceEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);});}
+  @JavascriptInterface public void voiceEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);stopNativeListening();if(textToSpeech!=null)textToSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);});}
  }
 }
