@@ -1,3 +1,13 @@
+## 2026-12-13 19:05:24 UTC / 14/12/2026 01:05:24 Asia/Dhaka — Isolate Android study-call integration on current main
+
+- **Scope:** create `feature/android-study-call-v2` from main commit [`7d5a1bb`](https://github.com/biswasitofficial-svg/Asikon/commit/7d5a1bb39e5a9962bf02d6f35b4f864922c01981) and carry only the requested Android manifest, alarm, incoming-call activity, MainActivity integration, foreground service, build script, Android workflow and Android regression test.
+- **Product boundary:** the Gemini/Groq free tutor is already merged through [PR #49](https://github.com/biswasitofficial-svg/Asikon/pull/49) at [`97a8053`](https://github.com/biswasitofficial-svg/Asikon/commit/97a8053e902aa22f9d2de57cc188ee6e478e8a6f). This change does not merge PR #46 or #47 and does not modify `docs/worker.mjs`, Supabase migrations, or web/API implementation files.
+- **Guided-call integration:** Android Answer launches the existing student WebView and invokes `window.showIncomingCheckIn()`; the current app routes to Chat and opens the existing `bindPilot` flow in `docs/student-app/src/pilot-call.js`. No new server endpoint is added. The Android bridge retains the current `TutorSpeech` interface.
+- **Build correction:** `android/build.sh` asks `aapt2 link` to generate `R.java` under the temporary build directory and includes that generated source in the Java compilation step.
+- **Affected paths:** `android/AndroidManifest.xml`, `android/build.sh`, `android/src/com/asikon/student/DailyAlarm.java`, `IncomingCallActivity.java`, `MainActivity.java`, `StudyCallService.java`, `.github/workflows/android-build.yml`, `tests/android_call_service.test.mjs`, and this log.
+- **Verification:** pending GitHub Actions on the new PR. Required commands are `bash android/build.sh` (Android CI) and `npm --prefix docs test` (repository regression suite). No local execution or passing result is claimed in this entry.
+- **Remaining limitations:** physical Android testing is still required for lock-screen display, exact-alarm permissions, OEM battery restrictions, microphone permissions and the full 15-minute session. The existing guided web flow controls its own visibility/speech lifecycle; this Android-only change does not claim background speech continuity.
+
 ## 2026-12-13 17:33:40 UTC / 13/12/2026, 23:33:40 Asia/Dhaka — Deploy the separated student app to Cloudflare production
 
 - Merged [PR #50](https://github.com/biswasitofficial-svg/Asikon/pull/50) as `6fc55b7714d8cd488c41dbc8e25b41888dc666da`.
