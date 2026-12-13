@@ -81,5 +81,13 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
    db.query("select public.asikon_reserve_voice($1,$2,$3)",[student,"66666666-6666-4666-8666-666666666666",conversation]),
    /Daily voice session limit/
   );
+  await asUser(student);
+  await db.query("select public.asikon_delete_learning_data()");
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_usage")).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_consents")).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_call_events")).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_voice_evidence")).rows[0].n,0);
+  await db.exec("reset role");
+  assert.equal((await db.query("select count(*)::int as n from auth.users")).rows[0].n,2);
  } finally { await db.close(); }
 });

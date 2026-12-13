@@ -26,15 +26,18 @@ Updated: 2026-12-13. A checked implementation item is prepared code, not evidenc
 - [ ] Verify hosted email confirmation/reset and two real accounts across devices.
 
 ## Free AI and 15-minute study-call pilot
-- [x] Feature-branch implementation prepared: Workers AI binding uses @cf/zai-org/glm-4.7-flash; no OpenAI/Gemini/Groq paid-provider fallback is used.
+- [x] Feature-branch implementation prepared: Gemini Developer API is the primary text model; Groq Chat Completions is the fallback when Gemini is unavailable or rate-limited. Models are configurable (gemini-3.8-flash, openai/gpt-oss-20b); keys remain server-only Worker secrets.
+- [x] Dedicated authenticated /api/voice-turn route and separate /api/ai-chat route; Vercel proxies both to the same Cloudflare Worker and Supabase account.
+- [x] Explicit, versioned AI-provider consent is required before chat or voice turns. The disclosure explains Gemini Free-tier data use, Groq fallback, device speech processing and identifier redaction.
 - [x] Server-side per-account quotas prepared: 20 daily chat messages and one 900-second daily study call, with separate counters and idempotent request/call reservation.
-- [x] Vercel web API routes proxy authenticated chat and study-call requests to the Cloudflare Worker; Android uses the same Worker origin and Supabase account.
 - [x] Android native SpeechRecognizer/TextToSpeech bridge and browser speech fallback prepared for Bangla and English; typed answers remain available when a device voice is missing.
-- [x] Guided Practice fallback prepared for Workers AI quota/capacity errors; saved conversation history and practice remain available.
-- [x] Voice turns can record checked-answer evidence; only student-approved summary and next-day task are saved at call completion. Raw audio is not recorded by Asikon.
+- [x] Guided Practice fallback prepared when both configured providers are unavailable; saved conversation history and practice remain available.
+- [x] Voice turns can record checked-answer evidence; only student-approved summary and next-day task are saved at call completion. Raw audio is not recorded or uploaded by Asikon.
+- [x] Additive schema prepared for provider consent, usage quotas, answer evidence, approved summaries and call attendance. Learning-data deletion also removes these new records.
+- [ ] Add GEMINI_API_KEY and, preferably, GROQ_API_KEY as Cloudflare Worker secrets. No key is committed or embedded in the app. Without at least one key the chat status correctly remains “AI service is not connected.”
 - [ ] Run the new additive Supabase migration on an approved development project. No production database migration has been applied.
-- [ ] Pass the GitHub Draft PR database, UI, Worker, build and routing checks.
-- [ ] Deploy a Cloudflare branch Preview and test Vercel-to-Worker proxy using a disposable student account.
+- [ ] Pass the GitHub PR database, UI, Worker, build, routing and Android build checks.
+- [ ] Deploy the Cloudflare Worker after secrets and migration are configured; test the authenticated routes using a disposable student account.
 - [ ] Rebuild and sign the Android APK with the preserved release keystore; the updated native bridge is not yet in a released APK.
 - [ ] Physical Android test: locked-screen invitation, permission denial, Bengali/English speech, typed fallback, 14-minute summary, 15-minute stop, network interruption and next-day continuity.
 - [ ] Verify that chat quota exhaustion does not consume the separate daily call allowance, and that two devices cannot reserve two calls on the same local day.
@@ -43,9 +46,12 @@ Updated: 2026-12-13. A checked implementation item is prepared code, not evidenc
 - [x] Dedicated Android application uses the same Asikon Supabase account as the web app.
 - [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancels local invitations.
 - [x] Open-web-app invitation prepared. Closed-browser delivery is outside this pilot.
+- [ ] Full-screen lock-screen call experience and ongoing microphone foreground service are not implemented yet.
+- [ ] Missed/declined call records, five-minute retries (maximum two) and server-side attendance synchronization are not implemented yet.
+- [ ] Native call setup page for microphone, Bengali speech, exact alarm, full-screen intent and battery optimization remains to be implemented.
 - [ ] Confirm exact/inexact alarm behavior, Android notification permissions, reboot, timezone/DST, force-stop and battery restrictions on physical devices.
 - [ ] Confirm native microphone permission, TextToSpeech language availability and SpeechRecognizer behavior on representative Android devices.
-- [ ] This is an in-app audio study session, not a PSTN/telephone-number call. It requires the app in the foreground and does not promise background audio after leaving Asikon.
+- [ ] This is an in-app audio study session, not a PSTN/telephone-number call. Lock-screen/background audio behavior is not yet physically verified.
 
 ## Personalized learning and teacher support
 - [x] Revision list derives unresolved questions from latest correctness evidence; correct retries clear them.

@@ -79,7 +79,7 @@ jobs:
         run: node --check src/main.js && node --check research.mjs && node --check sw.js
         working-directory: docs
       - name: Check serverless API syntax
-        run: node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
+        run: node --check api/voice-session.js && node --check api/voice-turn.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
         working-directory: docs
       - name: Vercel landing, routing and cache regression tests
         run: npm run test:vercel
