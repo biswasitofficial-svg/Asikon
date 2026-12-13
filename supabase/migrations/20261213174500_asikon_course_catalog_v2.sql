@@ -556,4 +556,153 @@ BEGIN
   JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
   JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
   WHERE EXISTS (
-    SELECT 1 FROM public.asikon_course_enrollments ex
+    SELECT 1 FROM public.asikon_course_enrollments existing
+    WHERE existing.user_id = e.user_id AND existing.course_id = target_course.id
+  );
+  RAISE NOTICE 'Course Catalog v2 enrollments moved: %, retained due to target uniqueness conflicts: %',
+    v_moved, v_conflicts;
+END
+$$;
+
+-- Move unique course-open engagement rows; conflicting legacy rows remain.
+DO $$
+DECLARE
+  v_moved integer := 0;
+  v_conflicts integer := 0;
+BEGIN
+  WITH movable AS (
+    SELECT e.user_id, e.course_id AS old_course_id, e.event_type,
+           target_course.id AS target_course_id
+    FROM public.asikon_course_engagement e
+    JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
+    JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
+    JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.asikon_course_engagement existing
+      WHERE existing.user_id = e.user_id
+        AND existing.course_id = target_course.id
+        AND existing.event_type = e.event_type
+    )
+  )
+  UPDATE public.asikon_course_engagement e
+  SET course_id = movable.target_course_id
+  FROM movable
+  WHERE e.user_id = movable.user_id
+    AND e.course_id = movable.old_course_id
+    AND e.event_type = movable.event_type;
+  GET DIAGNOSTICS v_moved = ROW_COUNT;
+
+  SELECT count(*)::integer INTO v_conflicts
+  FROM public.asikon_course_engagement e
+  JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
+  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
+  JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
+  WHERE EXISTS (
+    SELECT 1 FROM public.asikon_course_engagement existing
+    WHERE existing.user_id = e.user_id
+      AND existing.course_id = target_course.id
+      AND existing.event_type = e.event_type
+  );
+  RAISE NOTICE 'Course Catalog v2 engagement rows moved: %, retained due to target uniqueness conflicts: %',
+    v_moved, v_conflicts;
+END
+$$;
+
+-- Reconcile public counters after moving learner rows (the original triggers
+-- count inserts/status changes, not course_id-only moves).
+INSERT INTO public.asikon_course_catalog_stats (course_id, unique_clickers, learner_count)
+SELECT
+  c.id,
+  (SELECT count(*)::bigint FROM public.asikon_course_engagement e
+   WHERE e.course_id = c.id AND e.event_type = 'course_open'),
+  (SELECT count(*)::bigint FROM public.asikon_course_enrollments e
+   WHERE e.course_id = c.id AND e.status <> 'cancelled')
+FROM public.asikon_platform_courses c
+WHERE c.visibility = 'public' AND c.status IN ('planned','published')
+ON CONFLICT (course_id) DO UPDATE
+SET unique_clickers = excluded.unique_clickers,
+    learner_count = excluded.learner_count,
+    updated_at = now();
+
+-- 5) Add resource-sheet metadata without changing existing resource rows.
+ALTER TABLE public.asikon_learning_resources
+  ADD COLUMN IF NOT EXISTS price_amount numeric(12,2),
+  ADD COLUMN IF NOT EXISTS price_currency char(3),
+  ADD COLUMN IF NOT EXISTS price_note text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'core',
+  ADD COLUMN IF NOT EXISTS roadmap_order integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS quality_score smallint,
+  ADD COLUMN IF NOT EXISTS external_key text;
+
+DO $constraints$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'asikon_learning_resources_role_check'
+      AND conrelid = 'public.asikon_learning_resources'::regclass
+  ) THEN
+    ALTER TABLE public.asikon_learning_resources
+      ADD CONSTRAINT asikon_learning_resources_role_check
+      CHECK (role IN ('core','supplementary','practice','reference'));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'asikon_learning_resources_quality_score_check'
+      AND conrelid = 'public.asikon_learning_resources'::regclass
+  ) THEN
+    ALTER TABLE public.asikon_learning_resources
+      ADD CONSTRAINT asikon_learning_resources_quality_score_check
+      CHECK (quality_score IS NULL OR quality_score BETWEEN 1 AND 5);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'asikon_learning_resources_price_amount_check'
+      AND conrelid = 'public.asikon_learning_resources'::regclass
+  ) THEN
+    ALTER TABLE public.asikon_learning_resources
+      ADD CONSTRAINT asikon_learning_resources_price_amount_check
+      CHECK (price_amount IS NULL OR price_amount >= 0);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'asikon_learning_resources_free_no_price_check'
+      AND conrelid = 'public.asikon_learning_resources'::regclass
+  ) THEN
+    ALTER TABLE public.asikon_learning_resources
+      ADD CONSTRAINT asikon_learning_resources_free_no_price_check
+      CHECK (access_model <> 'free' OR (price_amount IS NULL AND price_currency IS NULL));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'asikon_learning_resources_paid_price_currency_check'
+      AND conrelid = 'public.asikon_learning_resources'::regclass
+  ) THEN
+    ALTER TABLE public.asikon_learning_resources
+      ADD CONSTRAINT asikon_learning_resources_paid_price_currency_check
+      CHECK (price_amount IS NULL OR (access_model = 'paid' AND price_currency IS NOT NULL));
+  END IF;
+END
+$constraints$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS asikon_learning_resources_external_key_uidx
+  ON public.asikon_learning_resources (external_key);
+
+COMMENT ON COLUMN public.asikon_learning_resources.price_amount IS
+  'Resource price in price_currency major units; null when no listed price is available.';
+COMMENT ON COLUMN public.asikon_learning_resources.price_currency IS
+  'ISO 4217 currency code for price_amount.';
+COMMENT ON COLUMN public.asikon_learning_resources.price_note IS
+  'Human-readable pricing details or price-not-listed note from the resource sheet.';
+COMMENT ON COLUMN public.asikon_learning_resources.role IS
+  'Learning path role: core, supplementary, practice or reference.';
+COMMENT ON COLUMN public.asikon_learning_resources.roadmap_order IS
+  'Order in the course learning path; lower numbers appear first.';
+COMMENT ON COLUMN public.asikon_learning_resources.quality_score IS
+  'Editorial resource quality score from 1 (lowest) to 5 (highest).';
+COMMENT ON COLUMN public.asikon_learning_resources.external_key IS
+  'Stable external identifier used for idempotent Google Sheet resource sync.';
