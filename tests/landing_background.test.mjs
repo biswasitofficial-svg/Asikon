@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const page=readFileSync(new URL("../docs/about.html",import.meta.url),"utf8"),style=page.match(/<style\b[^>]*>([\s\S]*?)<\/style>/i)?.[1]||"";
+const page=readFileSync(new URL("../docs/landing-page/index.html",import.meta.url),"utf8"),style=page.match(/<style\b[^>]*>([\s\S]*?)<\/style>/i)?.[1]||"";
 test("dark mode uses a deep matte palette with Asikon's original brand blue",()=>{
  assert.match(style,/\.th-dark\{color-scheme:dark;--bg:#0B1020;--bg2:#111A2B;--card:#172338;--card-solid:#172338/);
  assert.match(style,/--ink:#F8FAFC;--ink2:#E2E8F0;--body:#CBD5E1;--muted:#A8B3C4/);

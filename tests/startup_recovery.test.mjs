@@ -10,7 +10,7 @@ test('bootstrap queues diagnostics without rendering a startup landing screen',a
   const window=dom.window;let intervalCalls=0,registered=false,updated=false;
   window.setInterval=()=>{intervalCalls++;return 2;};
   Object.defineProperty(window.navigator,'serviceWorker',{value:{register:async()=>{registered=true;return {update:async()=>{updated=true;}};}}});
-  window.eval(await readFile(new URL('../docs/bootstrap.js',import.meta.url),'utf8'));
+  window.eval(await readFile(new URL('../docs/student-app/bootstrap.js',import.meta.url),'utf8'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(registered,true);assert.equal(updated,true);
   window.dispatchEvent(new window.ErrorEvent('error',{error:new Error('early boot failure')}));
@@ -23,7 +23,7 @@ test('bootstrap queues diagnostics without rendering a startup landing screen',a
 });
 
 test('recovery refreshes only Asikon caches and preserves account storage',async()=>{
-  const html=await readFile(new URL('../docs/recover.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../docs/student-app/recover.html',import.meta.url),'utf8');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const deleted=[],unregistered=[];
   let destination='';
@@ -41,7 +41,7 @@ test('recovery refreshes only Asikon caches and preserves account storage',async
 test('service worker activation completes without waiting on client navigation',async()=>{
   const handlers={};let completion,claimed=false,navigated=false;
   const context={self:{addEventListener:(name,handler)=>{handlers[name]=handler;},clients:{claim:async()=>{claimed=true;},matchAll:async()=>[{navigate:()=>{navigated=true;return new Promise(()=>{});}}]}},caches:{keys:async()=>['asikon-old-shell'],delete:async()=>true},URL};
-  vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(await readFile(new URL('../docs/student-app/sw.js',import.meta.url),'utf8'),context);
   handlers.activate({waitUntil:promise=>{completion=promise;}});
   let timer;
   try {
@@ -51,7 +51,7 @@ test('service worker activation completes without waiting on client navigation',
 });
 
 test('app entry is a blank shell without unnecessary loading or recovery UI',async(t)=>{
- const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../docs/student-app/index.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://asikon.test/',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
  const window=dom.window;
  assert.equal(window.document.getElementById('app-root').textContent,'');
@@ -64,7 +64,7 @@ test('app entry is a blank shell without unnecessary loading or recovery UI',asy
 test('service worker times out stalled navigation and returns visible HTML without a cached shell',async()=>{
  const handlers={},timers=[];let response;
  const context={self:{location:{origin:'https://asikon.test'},addEventListener:(n,h)=>handlers[n]=h},caches:{match:async()=>undefined},fetch:()=>new Promise(()=>{}),setTimeout:callback=>{timers.push(callback);return 1;},clearTimeout(){},URL,Response,AbortController};
- vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),context);
+ vm.runInNewContext(await readFile(new URL('../docs/student-app/sw.js',import.meta.url),'utf8'),context);
  handlers.fetch({request:{url:'https://asikon.test/',method:'GET',mode:'navigate',headers:{has:()=>false}},respondWith:p=>{response=p;}});
  timers[0]();const fallback=await response;assert.equal(fallback.status,503);assert.match(fallback.headers.get('content-type'),/text\/html/);assert.doesNotMatch(await fallback.text(),/Refresh Asikon|reopen Asikon/);
 });
@@ -73,7 +73,7 @@ test('stalled navigation uses a cached shell and a failed optional asset cannot 
  const handlers={},timers=[];let install,answer;
  const cached=new Response('<h1>Cached Asikon</h1>',{headers:{'content-type':'text/html'}});
  const context={self:{location:{origin:'https://asikon.test'},addEventListener:(n,h)=>handlers[n]=h,skipWaiting(){}},caches:{match:async()=>cached,open:async()=>({put:async()=>{}})},fetch:()=>new Promise(()=>{}),setTimeout:callback=>{timers.push(callback);return 1;},clearTimeout(){},URL,Response,AbortController};
- vm.runInNewContext(await readFile(new URL('../docs/sw.js',import.meta.url),'utf8'),context);
+ vm.runInNewContext(await readFile(new URL('../docs/student-app/sw.js',import.meta.url),'utf8'),context);
  handlers.install({waitUntil:p=>install=p});await new Promise(resolve=>setImmediate(resolve));timers.splice(0).forEach(f=>f());await install;
  handlers.fetch({request:{url:'https://asikon.test/',method:'GET',mode:'navigate',headers:{has:()=>false}},respondWith:p=>answer=p});timers.splice(0).forEach(f=>f());assert.equal(await (await answer).text(),'<h1>Cached Asikon</h1>');
 });
@@ -82,7 +82,7 @@ test('uncaught errors after readiness are emitted for admin-only diagnostics',as
  const dom=new JSDOM('<div id="app-root">Home</div>',{runScripts:'outside-only'});t.after(()=>dom.window.close());
  const w=dom.window;let diagnostic=null;
  w.addEventListener('asikon:diagnostic',event=>{diagnostic=event.detail;});
- w.eval(await readFile(new URL('../docs/bootstrap.js',import.meta.url),'utf8'));
+ w.eval(await readFile(new URL('../docs/student-app/bootstrap.js',import.meta.url),'utf8'));
  w.document.dispatchEvent(new w.Event('asikon:ready'));
  w.dispatchEvent(new w.ErrorEvent('error',{error:new Error('render failure')}));
  assert.equal(diagnostic.message,'render failure');
@@ -91,8 +91,8 @@ test('uncaught errors after readiness are emitted for admin-only diagnostics',as
 });
 
 test('service worker and app entry receive one automatic content-derived cache key',async()=>{
- const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
- const sw=await readFile(new URL('../docs/sw.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../docs/student-app/index.html',import.meta.url),'utf8');
+ const sw=await readFile(new URL('../docs/student-app/sw.js',import.meta.url),'utf8');
  const build=await readFile(new URL('../docs/build.mjs',import.meta.url),'utf8');
  assert.ok(html.includes('phase1.js?v=__BUILD_ID__'),'app entry must use a build-time content hash');
  assert.ok(sw.includes('asikon-shell-__BUILD_ID__'),'service-worker cache must use the same build-time hash');

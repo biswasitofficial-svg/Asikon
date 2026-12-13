@@ -6,7 +6,7 @@ You are the senior product architect, UX designer, Supabase/PostgreSQL engineer,
 
 - Repository: `biswasitofficial-svg/Asikon`, branch `main`.
 - Production app: Cloudflare Worker + static web app + Supabase.
-- Existing app source: `docs/src/main.js`, `docs/src/cloud.js`, `docs/src/core.js`; build output is generated and must not be edited directly.
+- Existing app source: `docs/student-app/src/main.js`, `docs/student-app/src/cloud.js`, `docs/student-app/src/core.js`; build output is generated and must not be edited directly.
 - Existing migrations are under `supabase/migrations/`.
 - Existing authenticated student workspace includes personal `asikon_courses` and `asikon_topics`, tasks, notes, practice, check-ins, AI/tutor conversations and progress records.
 - Preserve all existing functionality, user data, authentication, RLS policies, RPCs, routes, build process and Cloudflare deployment behavior.

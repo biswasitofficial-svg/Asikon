@@ -9,7 +9,7 @@ import {
   checkinSummary,
   reminderDue,
   escapeText,
-} from "../docs/src/core.js";
+} from "../docs/student-app/src/core.js";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
@@ -287,7 +287,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
 
 test("private server endpoints reject requests without a session", async () => {
   for (const path of ["student", "ai-chat"]) {
-    const handler = require(`../docs/api/${path}.js`);
+    const handler = require(`../docs/student-app/api/${path}.js`);
     let status, body;
     const res = {
       setHeader() {},

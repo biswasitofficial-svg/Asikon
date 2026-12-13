@@ -2,25 +2,27 @@
 
 ## Cloudflare Workers & Pages build settings
 
-The Cloudflare Worker project root is `docs/`.
+The Cloudflare Worker project root is `docs/`. The student application source is isolated in `docs/student-app/`; shared build/test tooling and the generated `dist/` directory remain at the project root.
 
 | Setting | Value |
 |---|---|
 | Production branch | `main` |
 | Root directory | `docs` |
 | Build command | `npm ci && npm run build` |
-| Deploy command (production only) | `npx --yes wrangler@4.171.1 deploy` |
-| Preview command (non-production branches) | `npx --yes wrangler@4.171.1 preview` |
+| Deploy command (production only) | `npx --yes wrangler@4.173.0 deploy --config wrangler.jsonc` |
+| Preview command (non-production branches) | `npx --yes wrangler@4.173.0 preview --config wrangler.jsonc` |
 
-`wrangler.jsonc` is the deployment source of truth. It points Wrangler at `worker.mjs` and binds the generated `dist/` directory as static assets. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `index.html`.
+`wrangler.jsonc` is the deployment source of truth. It points to `student-app/worker.mjs` and binds the generated `dist/` directory as static assets. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `student-app/index.html`.
+
+The Cloudflare production workflow deploys only the student application at `https://asikon.asikon.workers.dev`. The public landing page source is isolated in `landing-page/` and remains on Vercel; it is not deployed to a second Cloudflare Worker.
 
 ## Safe branch Preview update
 
 - Keep `main` as the production branch. Do not change the production branch or run `wrangler deploy` for a feature branch.
 - Enable Preview Builds under **Workers & Pages → asikon → Settings → Build → Branch control**.
-- Root directory: `docs`; build command: `npm ci && npm run build`; Preview command: `npx --yes wrangler@4.171.1 preview`.
+- Root directory: `docs`; build command: `npm ci && npm run build`; Preview command: `npx --yes wrangler@4.173.0 preview --config wrangler.jsonc`.
 - A push to a non-production branch updates that branch's Cloudflare Worker Preview; it does not promote the production Worker.
-- Wrangler 4.171.1 satisfies the Worker Previews minimum version (4.135.0). The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
+- Wrangler 4.173.0 supports the current Worker Preview workflow. The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
 - Configure Preview runtime variables and secrets separately from Production. Do not copy production secrets into a Preview unless that is explicitly intended; use a test Supabase project for isolated testing where possible.
 - The current Asikon Preview needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as runtime variables, plus `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as secrets if the corresponding API routes are to be exercised. These values must be configured in Cloudflare Preview settings, never committed to Git.
 
@@ -58,7 +60,7 @@ Before enabling `FREE_LLM_PROVIDER=gemini-groq`, add a clear, affirmative disclo
 
 ## API behavior
 
-The Cloudflare Worker implements the same application API contract as the legacy Vercel handlers:
+The Cloudflare Worker implements the same application API contract as the Vercel compatibility shims in root `api/`, which delegate to the implementation in `student-app/api/`:
 
 - `GET /api/config` — returns the Supabase URL and publishable key only.
 - `POST|DELETE /api/student` — authenticated daily-plan, check-in and Asikon-only data deletion operations.

@@ -1,6 +1,7 @@
 # Asikon
 
-**Student web app:** https://asikon.vercel.app/  
+**Student web app:** https://asikon.asikon.workers.dev  
+**Landing page:** https://asikon.vercel.app/  
 **GitHub:** https://github.com/biswasitofficial-svg/Asikon
 
 Asikon is a web-first student learning application with a separate research workspace and preserved academic research assets. The Man Pro project is only a visual reference; it is not part of Asikon.
@@ -9,7 +10,7 @@ Asikon is a web-first student learning application with a separate research work
 
 ### Student application
 
-The active web app is served from [`docs/`](docs/), which is also the Vercel project root.
+The production student app is served by the Cloudflare Worker. Its source is isolated in `docs/student-app/`; the active browser entry is `docs/student-app/index.html` and the bundle entry is `docs/student-app/src/main.js`.
 
 The student app has exactly five navigation destinations:
 
@@ -21,9 +22,13 @@ The student app has exactly five navigation destinations:
 
 The primary navigation has Home, Learning, Chat and Dashboard. Profile opens from the header or chat sidebar. Chat uses the same bottom bar frame for its composer. Do not add a second Chat/AI Chat destination.
 
+### Landing page
+
+The public landing page source is separate in `docs/landing-page/` and remains on Vercel. The Cloudflare production workflow deploys only the student app. Vercel's project root remains `docs/`; `docs/vercel.json` selects the optional landing build.
+
 ### Research workspace
 
-The separate [Research Workspace](https://asikon.vercel.app/research.html) presents benchmark evidence and research demonstrations. It is not the student's authenticated learning record and must not be joined to a real student identity without an approved, documented study design.
+The separate [Research Workspace](https://asikon.asikon.workers.dev/research.html) presents benchmark evidence and research demonstrations. It is not the student's authenticated learning record and must not be joined to a real student identity without an approved, documented study design.
 
 ### Research and pilot assets
 
@@ -33,9 +38,9 @@ The Python research pipeline, model artifacts, evaluation evidence, figures, the
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Active student web app, research web workspace, Vercel config and serverless API functions |
-| `docs/src/` | Source modules bundled into the student app |
-| `docs/api/` and `docs/lib/` | Authenticated Vercel API functions and shared server helpers |
+| `docs/student-app/` | Production student app source, Cloudflare Worker, API adapters and browser assets |
+| `docs/landing-page/` | Separate Vercel landing page source and media |
+| `docs/` | Shared npm tooling, build scripts, tests configuration and deployment configs |
 | `supabase/migrations/` | Asikon-prefixed database schema, policies and RPCs |
 | `src/` | Python research and model pipeline |
 | `data/` | Dataset license and local dataset location; raw data is not committed |
@@ -64,14 +69,14 @@ npm run build
 npm run verify:build
 ```
 
-The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To run the complete cloud-backed app locally, use Vercel's local development server with the required environment variables:
+The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To build the separate Vercel landing page and its student-app route:
 
 ```bash
-cd docs
-vercel dev
+npm run build -- --landing
+npm run verify:build
 ```
 
-For a static shell preview only, run `python -m http.server 8000 --directory dist` after building. A static file server does not execute the Vercel API functions.
+For a static shell preview only, run `python -m http.server 8000 --directory dist` after building. A static file server does not execute the authenticated Cloudflare API routes.
 
 ## Run the Python research pipeline
 
@@ -95,10 +100,10 @@ The OULAD experiments use first-14-day and first-28-day features, student-disjoi
 
 ## Deployment and release safety
 
-- Vercel's project root is `docs/`; build command: `npm run build`; output directory: `dist`.
-- The student API functions live in `docs/api/` and use shared helpers in `docs/lib/`.
+- Cloudflare's project root is `docs/`; Worker entry point: `docs/student-app/worker.mjs`; build command: `npm ci && npm run build`; output directory: `dist`.
+- Vercel's project root remains `docs/`; the landing page source is in `docs/landing-page/`.
 - Supabase objects are Asikon-prefixed. Do not modify shared authentication or another application's records.
-- Keep Supabase service-role and OpenAI credentials in Vercel's encrypted server environment only. Never commit secrets.
+- Keep Supabase service-role and AI provider credentials in Cloudflare's encrypted Worker secrets only. Never commit secrets.
 - A successful preview build is not production approval. Verify email confirmation/reset, a real test-account journey, account isolation, deletion boundaries and AI configuration before production rollout.
 - Do not collect real learner records in a public demonstration or research workspace without the required consent, privacy, retention and institutional approvals.
 
@@ -117,5 +122,3 @@ The paper/thesis is still a draft. See the [submission checklist](research_proto
 ## Timestamped development history
 
 See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for dated engineering changes, code/commit citations, verification results and remaining limitations. [AGENTS.md](AGENTS.md) requires this record to be updated with future changes.
-
-The student UI uses a pure-black canvas and compact Profile sections. Navigation retains the current screen while loading and reuses recent route data in memory; account changes and successful mutations invalidate that cache.

@@ -4,7 +4,7 @@
 
 ## Existing architecture and integration points
 
-- The authenticated student app is a vanilla-JavaScript application bundled from docs/src/main.js into phase1.js; shared Supabase access and route snapshots live in docs/src/cloud.js.
+- The authenticated student app is a vanilla-JavaScript application bundled from docs/student-app/src/main.js into phase1.js; shared Supabase access and route snapshots live in docs/student-app/src/cloud.js.
 - The current Learning route already supports personal asikon_courses and asikon_topics, practice, notes, open-resource bookmarks and a private document library.
 - The existing asikon_resources table and asikon-private-library storage bucket are for student-owned private files. They are not repurposed as the public catalog.
 - Verified instructors are already represented by asikon_teachers; verification is administrator-managed.

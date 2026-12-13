@@ -4,7 +4,7 @@ import {JSDOM} from '../docs/node_modules/jsdom/lib/api.js';
 import {build} from '../docs/node_modules/esbuild/lib/main.js';
 import {readFile} from 'node:fs/promises';
 
-const bundle=await build({entryPoints:[new URL('../docs/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
+const bundle=await build({entryPoints:[new URL('../docs/student-app/src/main.js',import.meta.url).pathname],bundle:true,format:'iife',write:false,plugins:[{
   name:'cloud-fixture',setup(build){
     build.onResolve({filter:/\.\/cloud\.js$/},()=>({path:'fixture',namespace:'fixture'}));
     build.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`const fixture=globalThis.testCloud; export const client=fixture.client; export const connect=fixture.connect; export const checked=fixture.checked; export const snapshot=fixture.snapshot; export const rpc=fixture.rpc; export const server=fixture.server; export const insert=fixture.insert; export const allRows=fixture.allRows; export const legacyNotes=()=>[];`}));
@@ -302,7 +302,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('#chat-drawer-scroll'),'Navigation and history should live inside the scrollable drawer region');
   assert.equal(window.document.querySelectorAll('.app-menu-history-list .chat-history-item').length,65,'Every loaded conversation should remain available in the menu');
   assert.equal(window.document.querySelector('.chat-drawer-footer').parentElement.classList.contains('chat-drawer-scroll'),false,'New, Search and Settings must remain outside the scrolling area');
-  const menuCss=await readFile(new URL('../docs/phase1.css',import.meta.url),'utf8');
+  const menuCss=await readFile(new URL('../docs/student-app/phase1.css',import.meta.url),'utf8');
   assert.ok(menuCss.includes('.chat-drawer-scroll'),'A dedicated scroll area should be styled');
   assert.ok(menuCss.includes('overflow-y:auto !important'),'The menu must allow vertical scrolling');
   await click('[data-action="menu-search"]');
@@ -460,7 +460,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
 });
 
 test('pilot test reminder becomes due after two minutes, belongs to its owner and fires once', async t=>{
- const {consumeTest,bindPrefs}=await import('../docs/src/pilot-call.js');
+ const {consumeTest,bindPrefs}=await import('../docs/student-app/src/pilot-call.js');
  const dom=new JSDOM('<button data-pilot-test>Test</button>',{url:'https://example.test'});
  const beforeWindow=globalThis.window,beforeStore=globalThis.localStorage;
  Object.defineProperty(globalThis,'window',{value:dom.window,configurable:true});
@@ -475,7 +475,7 @@ test('pilot test reminder becomes due after two minutes, belongs to its owner an
 });
 
 test('guided call uses the server start time, reviews at fourteen minutes, stops at fifteen and recalls the approved task',async t=>{
-  const pilot=await build({entryPoints:[new URL('../docs/src/pilot-call.js',import.meta.url).pathname],bundle:true,format:'iife',globalName:'pilot',write:false});
+  const pilot=await build({entryPoints:[new URL('../docs/student-app/src/pilot-call.js',import.meta.url).pathname],bundle:true,format:'iife',globalName:'pilot',write:false});
   const {window}=new JSDOM('<body></body>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(()=>window.close());
   window.eval(pilot.outputFiles[0].text);

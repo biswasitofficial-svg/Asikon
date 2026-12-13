@@ -1,15 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../docs/worker.mjs";
+import worker from "../docs/student-app/worker.mjs";
 import { readFile } from "node:fs/promises";
 
 const wranglerConfig = JSON.parse(
   await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8"),
 );
-const landingWranglerConfig = JSON.parse(
-  await readFile(new URL("../docs/wrangler.landing.jsonc", import.meta.url), "utf8"),
-);
-
 const publicEnv = {
   SUPABASE_URL: "https://asikon-test.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
@@ -19,6 +15,13 @@ const publicEnv = {
     fetch: async () => new Response("static app shell", { status: 200 }),
   },
 };
+
+test("keeps the production Cloudflare Worker pointed at the isolated student app", () => {
+  assert.equal(wranglerConfig.name, "asikon");
+  assert.equal(wranglerConfig.main, "./student-app/worker.mjs");
+  assert.equal(wranglerConfig.assets?.directory, "./dist");
+  assert.equal("ASIKON_LANDING" in (wranglerConfig.vars || {}), false);
+});
 
 test("declares Supabase connection values as Cloudflare Worker runtime variables", () => {
   assert.match(wranglerConfig.vars?.SUPABASE_URL || "", /^https:\/\/[a-z0-9-]+\.supabase\.co$/);
@@ -102,25 +105,6 @@ test("pilot rejects a paid voice offer even with provider credentials", async t 
   }),publicEnv);
   assert.equal(response.status,503);
   assert.ok(urls.every(url=>url.endsWith("/auth/v1/user")));
-});
-
-test("defines a public app.asikon.workers.dev landing worker without replacing the student worker", () => {
-  assert.equal(wranglerConfig.name, "asikon");
-  assert.equal(landingWranglerConfig.name, "app");
-  assert.equal(landingWranglerConfig.workers_dev, true);
-  assert.equal(landingWranglerConfig.assets?.directory, "./dist");
-  assert.equal(landingWranglerConfig.vars?.ASIKON_LANDING, "true");
-  assert.equal(landingWranglerConfig.vars?.SUPABASE_URL, wranglerConfig.vars?.SUPABASE_URL);
-  assert.equal(landingWranglerConfig.vars?.SUPABASE_PUBLISHABLE_KEY, wranglerConfig.vars?.SUPABASE_PUBLISHABLE_KEY);
-});
-
-test("app.asikon.workers.dev sends /about aliases back to its own charcoal landing page", async () => {
-  const response = await worker.fetch(
-    new Request("https://app.asikon.workers.dev/about"),
-    { ...publicEnv, ASIKON_LANDING: "true" },
-  );
-  assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), "https://app.asikon.workers.dev/");
 });
 
 test("existing student worker keeps its current /about redirect", async () => {

@@ -3,7 +3,7 @@ import {
   TOPICS, createDefaultState, normalizeState, checkAnswer, questionFor,
   addAttempt, addTask, setTaskDone, addSession, addReflection,
   topicStats, getOverallStats, getTotalStudySeconds
-} from '../docs/student-core.mjs';
+} from '../docs/student-app/student-core.mjs';
 
 let state=createDefaultState();
 assert.equal(TOPICS.length,5);

@@ -1,3 +1,37 @@
+## 2026-12-13 17:31:58 UTC / 13/12/2026, 23:31:58 Asia/Dhaka — Verify the Vercel compatibility shims and separated app build
+
+- GitHub Actions [run 49140883615](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140883615) passed on the updated folder-separation PR head.
+- The run passed `npm ci`, the complete `npm test` suite, `npm run build`, `npm run verify:build`, production-startup smoke tests, browser/Worker/API syntax checks, and `npm run test:vercel`.
+- The Vercel routing test confirms all four project-root `api/` entrypoints delegate to the implementation in `student-app/api/`; the Vercel landing build and its `/student.html` app route also pass.
+- No local test result is claimed. Real-account sign-in, live Supabase writes, physical mobile rendering, AI provider connectivity and the voice session remain outside automated CI and still need production smoke testing.
+
+## 2026-12-13 17:30:11 UTC / 13/12/2026, 23:30:11 Asia/Dhaka — Preserve Vercel API compatibility after source separation
+
+- Kept Vercel's required project-root `api/` entrypoints as thin CommonJS shims that delegate to the real handlers in `student-app/api/`. This preserves the optional Vercel-hosted student route and its authenticated API behavior while the production app remains on Cloudflare.
+- Added a regression assertion for all four root API shims and extended CI syntax checks to cover both the Vercel shims and isolated handler implementations.
+- Updated the project and deployment guides to distinguish the root Vercel route shims from the source implementations.
+- Verification for this correction is pending the next PR CI run; no local test result is claimed.
+
+## 2026-12-13 17:28:40 UTC / 13/12/2026, 23:28:40 Asia/Dhaka — Pass the separated app and landing-page regression suite
+
+- GitHub Actions [run 49140549410](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140549410) completed successfully on the folder-separation PR branch.
+- From `docs/`, the runner passed `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, and `npm run test:production-startup`.
+- Browser, research, service-worker and Worker syntax checks passed: `node --check student-app/src/main.js`, `node --check student-app/research.mjs`, `node --check student-app/sw.js`, `node --check student-app/worker.mjs`, and `node --check student-app/src/server/llm.mjs`.
+- Serverless adapter syntax checks passed for `student-app/api/voice-session.js`, `config.js`, `student.js`, `ai-chat.js` and `student-app/lib/cloud.cjs`.
+- `npm run test:vercel` also passed, confirming the optional Vercel landing build still packages the app at `/student.html` while the default build stays student-app-only.
+- No local execution is claimed. This validates repository tests/builds, not real-account authentication, live Supabase writes, mobile rendering, AI provider connectivity or physical voice-call behavior.
+
+## 2026-12-13 17:22:22 UTC / 13/12/2026, 23:22:22 Asia/Dhaka — Separate the student app from the Vercel landing page
+
+- **User request:** keep the production student application and the public landing page in separate source folders; keep the student app on its Cloudflare URL and do not spend this change on landing-page redesign or content.
+- **Source layout:** moved the active app shell, browser modules, Cloudflare Worker, app assets, API adapters and shared server helpers into `docs/student-app/`. Moved the landing HTML and its static assets into `docs/landing-page/`. Retained shared npm/build/test tooling and deployment configuration in `docs/`; retained the older local-preview student files in the app folder.
+- **Build boundary:** changed `docs/build.mjs` and `docs/verify-build.mjs` so the default Cloudflare build packages only the student app (plus the APK file needed by its stable download route). The optional `--landing` build is still available for the existing Vercel project and packages the landing source with the student app at `/student.html`.
+- **Production routing:** updated `docs/wrangler.jsonc` to use `student-app/worker.mjs`. Changed the Cloudflare deploy workflow to publish only the student app Worker; it no longer deploys the separate landing Worker. The Vercel landing source remains isolated and its existing `docs/vercel.json` build path is preserved.
+- **Compatibility:** updated the regression-test imports and source paths, Cloudflare config assertions, project documentation and repository architecture notes. No database schema, Supabase records, auth logic, student UI behavior or research pipeline was intentionally changed.
+- **Affected paths:** `docs/student-app/**`, `docs/landing-page/**`, `docs/build.mjs`, `docs/verify-build.mjs`, `docs/wrangler.jsonc`, `.github/workflows/cloudflare-deploy.yml`, `.github/workflows/phase1-checks.yml`, `tests/**`, `README.md`, `AGENTS.md`, `docs/README.md`, `docs/DEPLOYMENT.md`, `docs/STUDENT_APP.md`.
+- **Verification commands scheduled in GitHub Actions:** from `docs/`, `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, `npm run test:production-startup`, browser/Worker/API `node --check` commands, and `npm run test:vercel`. At the time of this entry, these checks have **not yet run on the refactor branch**; no local test result is claimed.
+- **Remaining limitations:** production auth, Supabase data writes, AI tutor connectivity, physical mobile rendering and the 15-minute voice call still require real-account/device verification. This refactor is on a separate branch and is not yet merged or deployed to production.
+
 ## 2026-12-13 16:49 UTC / 2026-12-13 22:49 Asia/Dhaka — Make Gemini/Groq provider failures degrade to guided practice
 
 - Updated [`docs/worker.mjs`](docs/worker.mjs) so a failed Gemini → Groq → Workers AI cascade in the regular free tutor chat leaves the reply empty and uses the existing guided-practice fallback. It records provider name and error message only through `console.warn`; it does not log learner prompt content.

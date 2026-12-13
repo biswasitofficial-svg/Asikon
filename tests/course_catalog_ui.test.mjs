@@ -4,7 +4,7 @@ import { JSDOM } from "../docs/node_modules/jsdom/lib/api.js";
 import { build } from "../docs/node_modules/esbuild/lib/main.js";
 
 const bundle = await build({
-  entryPoints: [new URL("../docs/src/main.js", import.meta.url).pathname],
+  entryPoints: [new URL("../docs/student-app/src/main.js", import.meta.url).pathname],
   bundle: true,
   format: "iife",
   write: false,

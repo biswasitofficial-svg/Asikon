@@ -7,7 +7,7 @@ import vm from "node:vm";
 const root=path.dirname(fileURLToPath(import.meta.url)),docs=path.join(root,"../docs"),dist=path.join(docs,"dist");
 const [landing,student,workerSource,manifestText,research,vercelText,cloudflareConfigText,cloudflareWorker]=await Promise.all([
  readFile(path.join(dist,"index.html"),"utf8"),readFile(path.join(dist,"student.html"),"utf8"),readFile(path.join(dist,"sw.js"),"utf8"),readFile(path.join(dist,"manifest.webmanifest"),"utf8"),
- readFile(path.join(dist,"research.html"),"utf8"),readFile(path.join(docs,"vercel.json"),"utf8"),readFile(path.join(docs,"wrangler.landing.jsonc"),"utf8"),readFile(path.join(docs,"worker.mjs"),"utf8")
+ readFile(path.join(dist,"research.html"),"utf8"),readFile(path.join(docs,"vercel.json"),"utf8"),readFile(path.join(docs,"wrangler.jsonc"),"utf8"),readFile(path.join(docs,"student-app/worker.mjs"),"utf8")
 ]);
 const manifest=JSON.parse(manifestText),vercel=JSON.parse(vercelText),cloudflareConfig=JSON.parse(cloudflareConfigText);
 test("the original interactive landing page is served at root, with the app on its own route",()=>{
@@ -52,13 +52,18 @@ test("Cloudflare student app keeps its root app shell",async()=>{
  const sw=loadWorker("asikon.asikon.workers.dev"),req=nav("https://asikon.asikon.workers.dev/");sw.handler(req.event);assert.ok(req.responsePromise);
  const response=await req.responsePromise;assert.equal(await response.text(),"cached:./index.html");assert.deepEqual(sw.matched,["./index.html"]);
 });
-test("Cloudflare landing service worker preserves the landing page and student entry",async()=>{
- const sw=loadWorker("app.asikon.workers.dev"),root=nav("https://app.asikon.workers.dev/"),about=nav("https://app.asikon.workers.dev/about"),app=nav("https://app.asikon.workers.dev/student.html");
- sw.handler(root.event);assert.equal(root.responsePromise,undefined);sw.handler(about.event);assert.equal(about.responsePromise,undefined);sw.handler(app.event);assert.ok(app.responsePromise);
- const response=await app.responsePromise;assert.equal(await response.text(),"cached:/student.html");assert.deepEqual(sw.matched,["/student.html"]);
+test("Cloudflare production config deploys only the isolated student app", () => {
+ assert.equal(cloudflareConfig.name, "asikon");
+ assert.equal(cloudflareConfig.main, "./student-app/worker.mjs");
+ assert.equal(cloudflareConfig.assets.directory, "./dist");
+ assert.equal("ASIKON_LANDING" in (cloudflareConfig.vars || {}), false);
+ assert.match(cloudflareWorker, /async function handleAiChat/);
+ assert.ok(cloudflareWorker.includes("/about-static/Asikon.apk"));
 });
-test("Cloudflare Worker routes the canonical landing, latest app and no-cache APK download",()=>{
- assert.match(cloudflareWorker,/new URL\("\/",request\.url\)/);assert.match(cloudflareWorker,/new URL\("\/student\.html",request\.url\)/);assert.match(cloudflareWorker,/new URL\("\/about-static\/Asikon\.apk",request\.url\)/);
- assert.match(cloudflareWorker,/Cache-Control.*no-store, max-age=0/);assert.match(cloudflareWorker,/https:\/\/asikon\.vercel\.app\//);
- assert.equal(cloudflareConfig.name,"app");assert.equal(cloudflareConfig.workers_dev,true);assert.equal(cloudflareConfig.assets.directory,"./dist");assert.equal(cloudflareConfig.vars.ASIKON_LANDING,"true");
+
+test("Vercel API routes remain at the project root and delegate to the isolated app implementation", async () => {
+ for (const file of ["config.js", "student.js", "ai-chat.js", "voice-session.js"]) {
+  const shim = await readFile(path.join(docs, "api", file), "utf8");
+  assert.ok(shim.includes(`../student-app/api/${file}`), file);
+ }
 });

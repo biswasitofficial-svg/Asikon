@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {evaluateRisk,validateRisk,features} from '../docs/risk.mjs';
-import {correctAnswer,mastery,weakTopics} from '../docs/learning.mjs';
+import {evaluateRisk,validateRisk,features} from '../docs/student-app/risk.mjs';
+import {correctAnswer,mastery,weakTopics} from '../docs/student-app/learning.mjs';
 const models={};
-for(const w of [14,28])models[w]=JSON.parse(gunzipSync(fs.readFileSync(new URL('../docs/assets/risk-'+w+'.json.gz',import.meta.url))));
+for(const w of [14,28])models[w]=JSON.parse(gunzipSync(fs.readFileSync(new URL('../docs/student-app/assets/risk-'+w+'.json.gz',import.meta.url))));
 const fixtures=JSON.parse(fs.readFileSync(new URL('./web_model_fixtures.json',import.meta.url)));
 let error=0;
 for(const {window,input,expected} of fixtures){
