@@ -1,3 +1,11 @@
+## 2026-12-13 — Restore the original interactive landing page and apply the approved matte palette
+
+- Rebased the landing-page HTML on the exact historical `docs/about.html` version (`57a49b4`) rather than the later responsive redesign. This preserves the original five-step journey, clickable BKT demo, animated reveal/motion and research carousel.
+- Applied the newer charcoal/white palette tokens, with restrained matte card depth, clearer section dividers and a more readable mobile title/one-line author row.
+- Added box-and-arrow diagrams for the independent CoMTA and OULAD experiments; updated the existing deliverables cards to show completed offline work, the prototype check and pending teacher review without implying live student prediction.
+- Added the current student-prototype screenshots and consent information in the original page's card/section language. Restored the footer logo and verified links.
+- Kept `/` as the only canonical landing URL, redirected `/about` and `/about.html`, routed `/student` to the current app, and retained the no-store stable APK route. The stable APK URL serves the latest committed binary; publishing a new Android binary still requires a rebuild signed with the preserved release keystore.
+
 ## 2026-12-13 04:54 UTC / 2026-12-13 10:54 Asia/Dhaka — Restore research identity on the banner landing page
 
 - Restored the full conference abstract title and author order on the centered [bilingual landing page](docs/about.html). Added top navigation for methods, progress, next studies and sources. Study progress refers to the [thesis draft](thesis/Thesis_Draft.md), [evaluation status](evaluation/Run_Status.md) and [teacher review protocol](research_protocol/teacher_review_protocol.md).

@@ -113,8 +113,10 @@ if (hasStudentEntry) {
   assert.ok(landingHtml.includes('src="/about-static/vendor/react-dom.js"'));
   assert.ok(landingHtml.includes('src="/about-static/support.js"'));
   assert.ok(landingHtml.includes("data-dc-script"));
+  assert.ok(landingHtml.includes('id="how"'));
   assert.ok(landingHtml.includes('id="demo"'));
   assert.ok(landingHtml.includes('id="next-study"'));
+  assert.ok(landingHtml.includes('class="hero-authors strip"'));
   assert.ok(landingHtml.includes('class="research-flow-stack rv"'));
   assert.ok(landingHtml.includes('href="/student"'));
   assert.ok(landingHtml.includes('href="/download/android"'));
