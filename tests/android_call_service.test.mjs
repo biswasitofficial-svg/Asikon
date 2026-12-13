@@ -52,6 +52,7 @@ test("Android build generates and compiles the manifest R.java source", async ()
   const build = await read("android/build.sh");
   assert.match(build, /aapt2" link -I "\$platform" --manifest AndroidManifest\.xml --java "\$build\/gen"/);
   assert.match(build, /find src "\$build\/gen" -name '\*\.java'/);
+  assert.match(build, /javac --release 8 -classpath "\$platform"/);
 });
 
 test("Android CI builds and verifies the development APK on pull requests", async () => {

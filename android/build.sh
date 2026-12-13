@@ -16,7 +16,7 @@ mapfile -t sources < <(find src "$build/gen" -name '*.java' | sort)
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -source 8 -target 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 else
-    javac -source 8 -target 8 -bootclasspath "$platform" -d "$build/classes" "${sources[@]}"
+    javac --release 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 fi
 mapfile -t classes < <(find "$build/classes" -name '*.class' | sort)
 "$tools/d8" --min-api 26 --lib "$platform" --output "$build/dex" "${classes[@]}"
