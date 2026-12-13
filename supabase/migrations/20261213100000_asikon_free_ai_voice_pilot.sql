@@ -40,7 +40,7 @@ create or replace function public.asikon_save_ai_consent(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 begin
@@ -68,7 +68,7 @@ create or replace function public.asikon_reserve_ai_usage(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -142,7 +142,7 @@ create or replace function public.asikon_release_ai_usage(
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -208,7 +208,7 @@ create or replace function public.asikon_record_call_event(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -261,7 +261,7 @@ create or replace function public.asikon_reserve_voice(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -373,7 +373,7 @@ create function public.asikon_complete_voice_session(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -479,7 +479,7 @@ grant execute on function public.asikon_cancel_ai_request(uuid,uuid) to service_
 -- The Worker service role invokes the quota/summary routines and writes approved results.
 grant select on public.asikon_profiles, public.asikon_conversation_sessions, public.asikon_topics to service_role;
 grant select, insert, update on public.asikon_voice_sessions to service_role;
-grant insert on public.asikon_tasks, public.asikon_activity_events to service_role;
+grant select, insert on public.asikon_tasks, public.asikon_activity_events to service_role;
 
 
 -- Include new AI, call-attendance and evidence records in the existing
