@@ -172,17 +172,8 @@ ON CONFLICT (subcategory_id, locale) DO UPDATE
 SET title = excluded.title;
 
 -- 3) Upsert the 89 canonical courses. Existing status, price, cover, rating,
--- owner, curriculum and publication metadata are preserved.
-DO $
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM public.asikon_platform_roles WHERE role = 'admin'
-  ) THEN
-    RAISE NOTICE 'Course Catalog v2 will insert canonical course rows when an existing platform admin owner is available.';
-  END IF;
-END
-$;
-
+-- owner, curriculum and publication metadata are preserved. As in the original
+-- planned-course seed, the admin_owner CTE inserts no new rows when no admin exists.
 WITH requested(category_slug, sort_order, slug, subcategory_slug, level, title_en, title_bn) AS (
 VALUES
   ('programming', 10, 'programming-fundamentals', 'foundations', 'beginner', 'Programming Fundamentals', 'প্রোগ্রামিংয়ের মৌলিক বিষয়'),
