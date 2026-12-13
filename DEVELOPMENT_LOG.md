@@ -1,3 +1,8 @@
+## 2026-12-13 10:17 UTC / 2026-12-13 16:17 Asia/Dhaka — Explain the daily proactive call
+
+- Updated the bilingual introduction and three prototype cards in [the landing page](docs/about.html) to explain who the app helps, the planned tutor-led call, next-day practice and follow-up. Larger crops show details of existing prototype screens.
+- Ran `npm --prefix docs run test:vercel` (10 passed), `node --test tests/landing_background.test.mjs tests/landing_header.test.mjs` (9 passed) and `python /tmp/test-asikon-copy.py` (Chromium, English/Bengali and dark/light at 360, 820 and 1440 px). Checked image decoding, crop, planned-feature label and page overflow. Local verification only.
+
 ## 2026-12-13 07:11 UTC / 2026-12-13 13:11 Asia/Dhaka — Dark landing-page text contrast
 
 - Extended the [dark-theme preview](https://github.com/biswasitofficial-svg/Asikon/pull/45) in [about.html](docs/about.html). Chromium showed brand-blue text on dark surfaces for journey steps, demo values and research labels. Applied light ink to those labels and download links, retaining solid brand-blue action surfaces.
