@@ -398,4 +398,162 @@ CROSS JOIN LATERAL (
   VALUES ('en'::text, r.title_en), ('bn'::text, r.title_bn)
 ) AS v(locale, title)
 ON CONFLICT (course_id, locale) DO UPDATE
+SET title = excluded.title;uino', 'Embedded Systems & Arduino', 'এমবেডেড সিস্টেম ও Arduino'),
+  ('internet-of-things-iot', 'Internet of Things (IoT)', 'ইন্টারনেট অব থিংস (IoT)'),
+  ('robotics', 'Robotics', 'রোবোটিক্স'),
+  ('quantum-computing', 'Quantum Computing', 'কোয়ান্টাম কম্পিউটিং')
+)
+INSERT INTO public.asikon_course_localizations (course_id, locale, title)
+SELECT p.id, v.locale, v.title
+FROM requested r
+JOIN public.asikon_platform_courses p ON p.slug = r.slug
+CROSS JOIN LATERAL (
+  VALUES ('en'::text, r.title_en), ('bn'::text, r.title_bn)
+) AS v(locale, title)
+ON CONFLICT (course_id, locale) DO UPDATE
 SET title = excluded.title;
+
+-- 4) Preserve old slugs as permanent redirects and archive their old course rows.
+CREATE TABLE IF NOT EXISTS public.asikon_course_slug_redirects (
+  old_slug text PRIMARY KEY
+    REFERENCES public.asikon_platform_courses(slug) ON UPDATE CASCADE ON DELETE RESTRICT,
+  new_slug text NOT NULL
+    REFERENCES public.asikon_platform_courses(slug) ON UPDATE CASCADE ON DELETE RESTRICT,
+  old_course_id uuid NOT NULL UNIQUE
+    REFERENCES public.asikon_platform_courses(id) ON DELETE RESTRICT,
+  new_course_id uuid NOT NULL
+    REFERENCES public.asikon_platform_courses(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT asikon_course_slug_redirects_distinct_check CHECK (old_slug <> new_slug)
+);
+
+ALTER TABLE public.asikon_course_slug_redirects ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.asikon_course_slug_redirects FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.asikon_course_slug_redirects TO authenticated;
+DROP POLICY IF EXISTS asikon_course_slug_redirects_read_authenticated
+  ON public.asikon_course_slug_redirects;
+CREATE POLICY asikon_course_slug_redirects_read_authenticated
+  ON public.asikon_course_slug_redirects
+  FOR SELECT TO authenticated
+  USING (true);
+
+CREATE INDEX IF NOT EXISTS asikon_course_slug_redirects_old_course_id_idx
+  ON public.asikon_course_slug_redirects (old_course_id);
+
+COMMENT ON TABLE public.asikon_course_slug_redirects IS
+  'Legacy course slug and course ID to canonical Course Catalog v2 slug and course ID. Read-only to authenticated app users.';
+
+INSERT INTO public.asikon_course_slug_redirects
+  (old_slug, new_slug, old_course_id, new_course_id)
+SELECT old_course.slug, mapping.new_slug, old_course.id, new_course.id
+FROM (VALUES
+  ('problem-solving-with-python', 'python-programming'),
+  ('javascript-for-web', 'javascript-programming'),
+  ('html-and-css', 'html-css-responsive-design'),
+  ('responsive-web-design', 'html-css-responsive-design'),
+  ('full-stack-web-development', 'full-stack-web-development-mern'),
+  ('mern-stack-development', 'full-stack-web-development-mern'),
+  ('android-development-with-kotlin', 'android-development'),
+  ('android-development-with-java', 'android-development'),
+  ('linear-algebra-and-probability', 'mathematics-for-machine-learning'),
+  ('calculus-for-computing', 'mathematics-for-machine-learning'),
+  ('deep-learning', 'neural-networks-and-deep-learning'),
+  ('neural-networks', 'neural-networks-and-deep-learning'),
+  ('generative-ai', 'generative-ai-and-llms'),
+  ('large-language-models-llm', 'generative-ai-and-llms'),
+  ('prompt-engineering', 'generative-ai-and-llms'),
+  ('retrieval-augmented-generation-rag', 'llm-applications-rag-and-agents'),
+  ('ai-agent-development', 'llm-applications-rag-and-agents'),
+  ('python-for-data-science', 'python-for-data-science-and-ai'),
+  ('python-for-ai', 'python-for-data-science-and-ai'),
+  ('numpy-and-pandas', 'data-analysis-with-numpy-pandas'),
+  ('exploratory-data-analysis', 'data-analysis-with-numpy-pandas'),
+  ('data-mining', 'data-mining-and-predictive-analytics'),
+  ('predictive-analytics', 'data-mining-and-predictive-analytics'),
+  ('data-engineering', 'data-engineering-and-big-data'),
+  ('big-data', 'data-engineering-and-big-data'),
+  ('database-fundamentals', 'database-fundamentals-and-design'),
+  ('database-design', 'database-fundamentals-and-design'),
+  ('sql-for-data-analysis', 'sql'),
+  ('mysql', 'mysql-and-postgresql'),
+  ('postgresql', 'mysql-and-postgresql'),
+  ('supabase-and-firebase', 'supabase-firebase-mobile-backend'),
+  ('mobile-app-backend-development', 'supabase-firebase-mobile-backend'),
+  ('database-administration', 'database-administration-and-performance'),
+  ('query-optimization', 'database-administration-and-performance'),
+  ('networking-fundamentals', 'networking-fundamentals-tcp-ip'),
+  ('tcp-ip', 'networking-fundamentals-tcp-ip'),
+  ('ccna-preparation', 'routing-switching-ccna'),
+  ('routing-and-switching', 'routing-switching-ccna'),
+  ('aws-cloud-practitioner-preparation', 'aws-fundamentals'),
+  ('serverless-computing', 'serverless-and-edge-computing'),
+  ('cloudflare', 'serverless-and-edge-computing'),
+  ('ethical-hacking-fundamentals', 'ethical-hacking-and-penetration-testing'),
+  ('penetration-testing', 'ethical-hacking-and-penetration-testing'),
+  ('linux-for-cybersecurity', 'linux-command-line-and-bash'),
+  ('ci-cd', 'ci-cd-with-github-actions'),
+  ('github-actions', 'ci-cd-with-github-actions'),
+  ('software-testing', 'software-testing-and-automation'),
+  ('test-automation-with-selenium-playwright', 'software-testing-and-automation'),
+  ('digital-logic-and-computer-organization', 'digital-logic-and-computer-architecture'),
+  ('computer-architecture', 'digital-logic-and-computer-architecture'),
+  ('distributed-systems', 'parallel-and-distributed-systems'),
+  ('parallel-computing', 'parallel-and-distributed-systems'),
+  ('ui-ux-fundamentals', 'ui-ux-design-with-figma'),
+  ('figma', 'ui-ux-design-with-figma'),
+  ('2d-game-development', 'game-development-fundamentals'),
+  ('3d-game-development', 'game-development-fundamentals'),
+  ('blockchain-fundamentals', 'blockchain-and-smart-contracts'),
+  ('solidity', 'blockchain-and-smart-contracts'),
+  ('embedded-systems', 'embedded-systems-and-arduino'),
+  ('arduino', 'embedded-systems-and-arduino')
+) AS mapping(old_slug, new_slug)
+JOIN public.asikon_platform_courses old_course ON old_course.slug = mapping.old_slug
+JOIN public.asikon_platform_courses new_course ON new_course.slug = mapping.new_slug
+ON CONFLICT (old_slug) DO UPDATE
+SET new_slug = excluded.new_slug,
+    old_course_id = excluded.old_course_id,
+    new_course_id = excluded.new_course_id;
+
+UPDATE public.asikon_platform_courses old_course
+SET status = 'archived',
+    archived_at = COALESCE(old_course.archived_at, now()),
+    updated_at = now()
+FROM public.asikon_course_slug_redirects redirect
+WHERE old_course.slug = redirect.old_slug
+  AND old_course.status <> 'archived';
+
+-- Move learner enrollments when the target course does not already have an
+-- enrollment for the same learner. Conflicting legacy rows are retained.
+DO $$
+DECLARE
+  v_moved integer := 0;
+  v_conflicts integer := 0;
+BEGIN
+  WITH movable AS (
+    SELECT e.id, target_course.id AS target_course_id
+    FROM public.asikon_course_enrollments e
+    JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
+    JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
+    JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.asikon_course_enrollments existing
+      WHERE existing.user_id = e.user_id
+        AND existing.course_id = target_course.id
+    )
+  )
+  UPDATE public.asikon_course_enrollments e
+  SET course_id = movable.target_course_id,
+      updated_at = now()
+  FROM movable
+  WHERE e.id = movable.id;
+  GET DIAGNOSTICS v_moved = ROW_COUNT;
+
+  SELECT count(*)::integer INTO v_conflicts
+  FROM public.asikon_course_enrollments e
+  JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
+  JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
+  JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
+  WHERE EXISTS (
+    SELECT 1 FROM public.asikon_course_enrollments ex
