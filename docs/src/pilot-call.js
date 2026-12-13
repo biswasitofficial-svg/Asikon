@@ -126,7 +126,6 @@ export function bindPilot(dialog, {
   let transcript=[];
   let evidence=[];
   let statusNode=null;
-  let testRecognition=false;
   const draftKey=prefix+id+":call-draft";
 
   function status(message) {
@@ -166,7 +165,7 @@ export function bindPilot(dialog, {
   }
   async function speak(text) {
     stopSpeech();
-    if(!text || muted) return false;
+    if(!text) return false;
     if(await speakNative(text)) return true;
     const engine=window.speechSynthesis;
     if(!engine || typeof SpeechSynthesisUtterance==="undefined") {

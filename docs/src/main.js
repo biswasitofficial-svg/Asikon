@@ -55,6 +55,7 @@ let learnTab = "courses",
   chatMode = "tutor",
   aiStatus = "checking",
   aiStatusUser = "",
+  aiUsage = null,
   selectedTopic = "",
   selectedSession = "",
   messages = [],
@@ -117,7 +118,7 @@ function webCallInvitation() {
   if(!testDue && (!due || now<due)) return;
   const today=localDate(zone), key="asikon:web-call-invitation:"+user.id;
   if(localStorage.getItem(key)===today && !testDue) return;
-  localStorage.setItem(key,today);
+  if(!testDue) localStorage.setItem(key,today);
   if(testDue) notify("Your test study-call invitation is ready.");
   window.showIncomingCheckIn();
  };
@@ -723,12 +724,13 @@ function renderChatMessage(message) {
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const quotaLine = aiUsage ? '<p class="small ai-quota">Free AI messages today · ' + aiUsage.chat_remaining + '/' + aiUsage.chat_limit + ' remaining · resets at ' + esc(aiUsage.reset || "local midnight") + '. Your daily study call has a separate limit.</p>' : "";
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
+    quotaLine + (aiStatus === "ready" ? "" : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
     '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
@@ -1515,8 +1517,8 @@ async function sessionMessages() {
       )
     : [];
 }
-async function refreshAiStatus() {
-  if (!user || aiStatusUser === user.id) return;
+async function refreshAiStatus(force = false) {
+  if (!user || (!force && aiStatusUser === user.id)) return;
   const requestedUser = user.id;
   aiStatusUser = requestedUser;
   aiStatus = "checking";
@@ -1529,6 +1531,7 @@ async function refreshAiStatus() {
       cache: "no-store",
     });
     const result = await response.json().catch(() => ({}));
+    aiUsage = result.usage || null;
     aiStatus = response.ok && result.configured ? "ready" : "unavailable";
   } catch (error) {
     aiStatus = "unavailable";
@@ -1562,6 +1565,7 @@ async function changeUser(session) {
   }
   aiStatusUser = "";
   aiStatus = "checking";
+  aiUsage = null;
   data = null;
   detailLimit = 200;
   cloudError = false;
@@ -2871,6 +2875,7 @@ root.addEventListener("submit", (event) => {
       }
       await reload();
       await sessionMessages();
+      await refreshAiStatus(true);
       render();
       if (failure) {
         const retry = document.querySelector('[data-form="ai"]');
