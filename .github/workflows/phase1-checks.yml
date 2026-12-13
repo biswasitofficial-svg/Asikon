@@ -84,3 +84,11 @@ jobs:
       - name: Vercel landing, routing and cache regression tests
         run: npm run test:vercel
         working-directory: docs
+
+      - name: Run the requested package verification command sequence
+        run: |
+          npm --prefix docs ci
+          npm --prefix docs test
+          npm --prefix docs run build
+          npm --prefix docs run verify:build
+          npm --prefix docs run test:vercel
