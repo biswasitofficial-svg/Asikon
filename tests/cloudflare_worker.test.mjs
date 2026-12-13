@@ -127,5 +127,34 @@ test("existing student worker keeps its current /about redirect", async () => {
     publicEnv,
   );
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), "https://asikon.vercel.app/about");
+  assert.equal(response.headers.get("location"), "https://asikon.vercel.app/");
+});
+
+
+test("stable Android download route redirects without caching and serves the current APK as an attachment", async () => {
+  const download = await worker.fetch(
+    new Request("https://asikon.asikon.workers.dev/download/android"),
+    publicEnv,
+  );
+  assert.equal(download.status, 302);
+  assert.equal(download.headers.get("location"), "https://asikon.asikon.workers.dev/about-static/Asikon.apk");
+  assert.match(download.headers.get("cache-control") || "", /no-store/);
+
+  const apk = await worker.fetch(
+    new Request("https://asikon.asikon.workers.dev/about-static/Asikon.apk"),
+    publicEnv,
+  );
+  assert.equal(apk.status, 200);
+  assert.equal(apk.headers.get("content-type"), "application/vnd.android.package-archive");
+  assert.match(apk.headers.get("content-disposition") || "", /attachment; filename="Asikon\.apk"/);
+  assert.match(apk.headers.get("cache-control") || "", /no-store/);
+});
+
+test("release metadata is never cached by the Cloudflare Worker", async () => {
+  const response = await worker.fetch(
+    new Request("https://asikon.asikon.workers.dev/release.json"),
+    publicEnv,
+  );
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control") || "", /no-store/);
 });

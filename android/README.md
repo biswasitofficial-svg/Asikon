@@ -25,5 +25,17 @@ Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `AND
 
 Vercel requires server-only `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and optionally `OPENAI_REALTIME_MODEL=gpt-realtime`, plus the existing Supabase URL/publishable key. Missing credentials show an unavailable state without simulated AI audio.
 
+## Public download URL
+
+The stable public APK link is:
+
+`https://asikon.vercel.app/download/android`
+
+The landing page routes this URL to the latest `docs/about-static/Asikon.apk` committed to the repository. The download response uses `no-store` caching and is bypassed by the service worker, so browsers should not keep serving a previously cached APK.
+
+This URL does **not** compile a new APK automatically. For each Android release, rebuild the app and replace `docs/about-static/Asikon.apk`. To allow an update to install over an existing installation, sign it with the same preserved private keystore and alias. Do not use a newly generated local debug key for a release upgrade. The currently committed APK remains a development artifact, not a production release.
+
+The web app is served from the single canonical landing site at `https://asikon.vercel.app/`; `/student` opens the current deployed web app.
+
 ## Validation remaining
 The APK has built and passed signature verification. Real microphone/provider connectivity, background/lock-screen behavior, actual notification delivery, 15-minute device timing and next-day memory require physical-phone testing. This artifact is not a production release.

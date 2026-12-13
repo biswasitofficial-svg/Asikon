@@ -365,11 +365,23 @@ export default {
     if (pathname === "/api" || pathname.startsWith("/api/")) {
       return handleApi(request, env);
     }
-    if (["/about", "/about/", "/about.html"].includes(pathname)) {
-      if (env.ASIKON_LANDING === "true") {
-        return Response.redirect(new URL("/", request.url).toString(), 302);
-      }
-      return Response.redirect("https://asikon.vercel.app/about", 302);
+    const url = new URL(request.url);
+    if (pathname === "/download/android") return new Response(null,{status:302,headers:{Location:new URL("/about-static/Asikon.apk",request.url).toString(),"Cache-Control":"no-store, max-age=0"}});
+    if (pathname === "/about-static/Asikon.apk") {
+      const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
+      headers.set("Content-Type","application/vnd.android.package-archive");headers.set("Content-Disposition",'attachment; filename="Asikon.apk"');headers.set("Cache-Control","no-store, max-age=0");
+      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+    }
+    if (pathname === "/release.json") {
+      const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);headers.set("Cache-Control","no-store, max-age=0");
+      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+    }
+    if (["/student","/student/"].includes(pathname) && env.ASIKON_LANDING === "true") {
+      const appUrl=new URL("/student.html",request.url);appUrl.search=url.search;return env.ASSETS.fetch(new Request(appUrl.toString(),request));
+    }
+    if (["/about","/about/","/about.html"].includes(pathname)) {
+      if (env.ASIKON_LANDING === "true") return Response.redirect(new URL("/",request.url).toString(),302);
+      return Response.redirect("https://asikon.vercel.app/",302);
     }
     return env.ASSETS.fetch(request);
   },
