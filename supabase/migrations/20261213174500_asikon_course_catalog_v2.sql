@@ -566,13 +566,13 @@ BEGIN
         PARTITION BY e.user_id, target_course.id, e.event_type
         ORDER BY e.created_at ASC, e.course_id
       ) AS merge_rank
-    FROM private.asikon_course_engagement e
+    FROM public.asikon_course_engagement e
     JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
     JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
     JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
     WHERE NOT EXISTS (
       SELECT 1
-      FROM private.asikon_course_engagement existing
+      FROM public.asikon_course_engagement existing
       WHERE existing.user_id = e.user_id
         AND existing.course_id = target_course.id
         AND existing.event_type = e.event_type
@@ -583,7 +583,7 @@ BEGIN
     FROM candidates
     WHERE merge_rank = 1
   )
-  UPDATE private.asikon_course_engagement e
+  UPDATE public.asikon_course_engagement e
   SET course_id = movable.target_course_id
   FROM movable
   WHERE e.user_id = movable.user_id
@@ -592,7 +592,7 @@ BEGIN
   GET DIAGNOSTICS v_moved = ROW_COUNT;
 
   SELECT count(*)::integer INTO v_retained
-  FROM private.asikon_course_engagement e
+  FROM public.asikon_course_engagement e
   JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
   JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug;
   RAISE NOTICE 'Course Catalog v2 engagement rows moved: %, legacy rows retained to preserve uniqueness/data: %',
@@ -605,7 +605,7 @@ $$;
 INSERT INTO public.asikon_course_catalog_stats (course_id, unique_clickers, learner_count)
 SELECT
   c.id,
-  (SELECT count(*)::bigint FROM private.asikon_course_engagement e
+  (SELECT count(*)::bigint FROM public.asikon_course_engagement e
    WHERE e.course_id = c.id AND e.event_type = 'course_open'),
   (SELECT count(*)::bigint FROM public.asikon_course_enrollments e
    WHERE e.course_id = c.id AND e.status <> 'cancelled')
