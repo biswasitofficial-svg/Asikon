@@ -28,7 +28,7 @@ Complete these steps yourself before enabling the custom-domain rollout:
    - `https://asikon.com/#recovery`
    Keep the existing `workers.dev` and Vercel redirect URLs; do not remove old entries during this migration.
 5. In GitHub → repository Settings → Secrets and variables → Actions, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never put their values in the repository or development log.
-6. After `https://asikon.com/`, `/api/config`, authentication and the recovery flow have been verified, set the Cloudflare Worker runtime variable `APP_DOMAIN_VERIFIED=true`. This enables browser redirects from the old `asikon.asikon.workers.dev` hostname. Android WebView traffic and API requests remain on that hostname so already-installed APKs keep their original same-origin bridge.
+6. After `https://asikon.com/`, `/api/config`, authentication and the recovery flow have been verified, change `APP_DOMAIN_VERIFIED` from `false` to `true` in `wrangler.jsonc` and deploy the Worker. This enables browser redirects from the old `asikon.asikon.workers.dev` hostname. Android WebView traffic and API requests remain on that hostname so already-installed APKs keep their original same-origin bridge.
 
 Do not change the shared Supabase project's Site URL as part of this step. Keep old redirect destinations until the custom domain and account journey have been physically verified.
 
@@ -53,7 +53,7 @@ The two public Supabase connection values are source-controlled in `wrangler.jso
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
 | `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
 | `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
-| `APP_DOMAIN_VERIFIED` | Worker Variable, optional | Set to `true` only after the apex domain and auth journey are verified; enables browser-only legacy-host redirects |
+| `APP_DOMAIN_VERIFIED` | Worker Variable, optional | Set to `false` initially; change to `true` in `wrangler.jsonc` only after the apex domain and auth journey are verified to enable browser-only legacy-host redirects |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 

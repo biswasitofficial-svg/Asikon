@@ -75,7 +75,7 @@ npm run build -- --landing
 vercel dev
 ```
 
-For a static shell preview only, run `python -m http.server 8000 --directory dist` after building. A static file server does not execute the Vercel API functions.
+For a static shell preview only, run `python -m http.server 8000 --directory dist` after building. A static file server does not execute the Cloudflare Worker API routes.
 
 ## Run the Python research pipeline
 
@@ -100,7 +100,7 @@ The OULAD experiments use first-14-day and first-28-day features, student-disjoi
 ## Deployment and release safety
 
 - Cloudflare Workers serves the student app from `docs/` at `https://asikon.com/`; Vercel's project root is also `docs/` but its build command is `npm run build -- --landing` and publishes only the temporary landing page and research workspace.
-- The student API functions live in `docs/api/` and use shared helpers in `docs/lib/`.
+- `docs/api/` and `docs/lib/` contain deprecated Vercel API handlers; the production student app uses `docs/worker.mjs`.
 - Supabase objects are Asikon-prefixed. Do not modify shared authentication or another application's records.
 - Keep Supabase service-role and OpenAI credentials in Cloudflare Worker Secrets only. Never commit secrets.
 - A successful preview build is not production approval. Verify email confirmation/reset, a real test-account journey, account isolation, deletion boundaries and AI configuration before production rollout.

@@ -13,7 +13,7 @@
 
 - **`https://asikon.com/` and `https://www.asikon.com/`** — the student app and all `/api/*` routes are served by the single `asikon` Cloudflare Worker configured in `docs/wrangler.jsonc`. The `www` hostname redirects to the apex.
 - **`https://asikon.vercel.app/`** — the temporary landing page only. The Vercel build publishes the landing page and research workspace, not a second student-app bundle. Legacy Vercel `/student` paths redirect to the canonical app origin.
-- **`https://asikon.asikon.workers.dev/`** — retained as a compatibility origin. Once the owner verifies the custom domain and sets the Worker variable `APP_DOMAIN_VERIFIED=true`, browser HTML navigation redirects to `https://asikon.com/`. Android WebView traffic and API requests remain served on workers.dev so already-installed APKs keep their original same-origin JavaScript bridge and API calls.
+- **`https://asikon.asikon.workers.dev/`** — retained as a compatibility origin. Once the owner verifies the custom domain and changes `APP_DOMAIN_VERIFIED` to `true` in `wrangler.jsonc`, browser HTML navigation redirects to `https://asikon.com/`. Android WebView traffic and API requests remain served on workers.dev so already-installed APKs keep their original same-origin JavaScript bridge and API calls.
 
 The app origin is defined once in `docs/app-config.mjs` as `APP_ORIGIN`. The Worker and web build import it; the Android build script reads it to generate the Java constant used by the WebView. The landing page uses a build-time placeholder replaced from the same config. Change the origin there rather than scattering new domain literals across the codebase.
 

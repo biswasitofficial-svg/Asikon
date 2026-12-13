@@ -4,7 +4,7 @@ import worker from "../docs/worker.mjs";
 import { readFile } from "node:fs/promises";
 
 const wranglerConfig = JSON.parse(
-  (await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8")).replace(/^\\s*\\/\\/.*$/gm, ""),
+  (await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8")).replace(/^\s*\/\/.*$/gm, ""),
 );
 const landingWranglerConfig = JSON.parse(
   await readFile(new URL("../docs/wrangler.landing.jsonc", import.meta.url), "utf8"),
@@ -107,6 +107,7 @@ test("pilot rejects a paid voice offer even with provider credentials", async t 
 test("the student Worker owns both custom domains while workers.dev remains enabled", () => {
   assert.equal(wranglerConfig.name, "asikon");
   assert.equal(wranglerConfig.workers_dev, true);
+  assert.equal(wranglerConfig.vars.APP_DOMAIN_VERIFIED, "false");
   assert.ok(wranglerConfig.routes.some(route => route.pattern === "asikon.com" && route.custom_domain === true));
   assert.ok(wranglerConfig.routes.some(route => route.pattern === "www.asikon.com" && route.custom_domain === true));
   assert.equal(landingWranglerConfig.name, "app");
