@@ -28,5 +28,5 @@ test("progress, sources, prototype, consent and footer are present in both langu
  for(const id of ["next-study","references","prototype","consent"])assert.equal((page.match(new RegExp('id="'+id+'"','g'))||[]).length,2,id);
  assert.ok(page.includes("Thesis draft"));assert.ok(page.includes("Experiment records"));assert.ok(page.includes("Review protocol"));
  assert.ok(page.includes('src="/about-static/assets/check-in.webp"'));assert.ok(page.includes('src="/about-static/assets/learning.webp"'));assert.ok(page.includes('src="/about-static/assets/study-plan.webp"'));
- assert.equal((page.match(/<footer class="landing-footer"/g)||[]).length,2);assert.ok(page.includes("Facebook · @theasikon"));assert.ok(page.includes("ফেসবুক · @theasikon"));assert.ok(page.includes('class="only-dark"'));
+ assert.equal((page.match(/<footer class="landing-footer"/g)||[]).length,2);assert.ok(page.includes(">Website</a>"));assert.ok(page.includes(">Open app</a>"));assert.ok(page.includes(">ওয়েবসাইট</a>"));assert.ok(page.includes(">অ্যাপ খুলুন</a>"));assert.ok(page.includes('class="only-dark"'));
 });
