@@ -1,4 +1,4 @@
-## 2026-12-13 — Free AI and 15-minute study-call pilot (feature branch; not deployed)
+## 2026-12-13 12:44 UTC / 2026-12-13 18:44 Asia/Dhaka — Free AI and 15-minute study-call pilot (feature branch; not deployed)
 
 - Prepared feat/asikon-free-ai-voice-pilot-20261213 from the current main. Added the Cloudflare Workers AI binding and GLM-4.7-Flash model; the Worker has no paid-provider fallback. Vercel AI/voice routes proxy authenticated requests to the Cloudflare Worker.
 - Added server-side daily quota/evidence schema, separate 20-message chat and 900-second call reservations, idempotent call reservation, checked-answer evidence, approved summary and next-day task. Added Android SpeechRecognizer/TextToSpeech bridge and browser speech fallback; guided practice is used when Workers AI is unavailable.
