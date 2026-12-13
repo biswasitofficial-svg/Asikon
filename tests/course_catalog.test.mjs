@@ -339,17 +339,30 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   const canonicalCourse = (await db.query(
     "select id from public.asikon_platform_courses where slug='python-programming'"
   )).rows[0];
-  assert.ok(oldCourse && canonicalCourse);
+  const htmlAliasA = (await db.query(
+    "select id from public.asikon_platform_courses where slug='html-and-css'"
+  )).rows[0];
+  const htmlAliasB = (await db.query(
+    "select id from public.asikon_platform_courses where slug='responsive-web-design'"
+  )).rows[0];
+  const htmlCanonical = (await db.query(
+    "select id from public.asikon_platform_courses where slug='html-css-responsive-design'"
+  )).rows[0];
+  assert.ok(oldCourse && canonicalCourse && htmlAliasA && htmlAliasB && htmlCanonical);
 
   await db.exec(
     "insert into public.asikon_course_enrollments(user_id,course_id,status,progress_percent) values " +
     "('" + ids.student + "','" + oldCourse.id + "','active',35)," +
     "('" + ids.student + "','" + canonicalCourse.id + "','active',20)," +
-    "('" + ids.otherInstructor + "','" + oldCourse.id + "','active',60);" +
+    "('" + ids.otherInstructor + "','" + oldCourse.id + "','active',60)," +
+    "('" + ids.otherInstructor + "','" + htmlAliasA.id + "','active',40)," +
+    "('" + ids.otherInstructor + "','" + htmlAliasB.id + "','active',70);" +
     "insert into private.asikon_course_engagement(user_id,course_id,event_type) values " +
     "('" + ids.student + "','" + oldCourse.id + "','course_open')," +
     "('" + ids.student + "','" + canonicalCourse.id + "','course_open')," +
-    "('" + ids.otherInstructor + "','" + oldCourse.id + "','course_open');"
+    "('" + ids.otherInstructor + "','" + oldCourse.id + "','course_open')," +
+    "('" + ids.otherInstructor + "','" + htmlAliasA.id + "','course_open')," +
+    "('" + ids.otherInstructor + "','" + htmlAliasB.id + "','course_open');"
   );
 
   await db.exec(courseCatalogV2Migration);
@@ -436,24 +449,35 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   const enrollmentRows = await db.query(
     "select user_id,course_id,progress_percent from public.asikon_course_enrollments order by user_id,progress_percent"
   );
-  assert.equal(enrollmentRows.rows.length, 3, "No learner enrollment may be deleted.");
+  assert.equal(enrollmentRows.rows.length, 5, "No learner enrollment may be deleted.");
   assert.ok(enrollmentRows.rows.some((row) =>
     row.user_id === ids.otherInstructor && row.course_id === canonicalCourse.id && row.progress_percent === 60
   ));
   assert.ok(enrollmentRows.rows.some((row) =>
     row.user_id === ids.student && row.course_id === oldCourse.id && row.progress_percent === 35
   ), "An enrollment is retained when the target already has a row for that learner.");
+  assert.ok(enrollmentRows.rows.some((row) =>
+    row.user_id === ids.otherInstructor && row.course_id === htmlCanonical.id && row.progress_percent === 70
+  ), "The strongest duplicate legacy enrollment is moved to the canonical course.");
+  assert.equal(enrollmentRows.rows.filter((row) =>
+    row.user_id === ids.otherInstructor && [htmlAliasA.id, htmlAliasB.id].includes(row.course_id)
+  ).length, 1, "Additional duplicate legacy enrollments remain preserved on the archived course.");
 
   const engagementRows = await db.query(
     "select user_id,course_id from private.asikon_course_engagement order by user_id,course_id"
   );
-  assert.equal(engagementRows.rows.length, 3, "No engagement row may be deleted.");
+  assert.equal(engagementRows.rows.length, 5, "No engagement row may be deleted.");
   assert.ok(engagementRows.rows.some((row) =>
     row.user_id === ids.otherInstructor && row.course_id === canonicalCourse.id
   ));
   assert.ok(engagementRows.rows.some((row) =>
     row.user_id === ids.student && row.course_id === oldCourse.id
   ), "An engagement row is retained when the target already has a unique row.");
+  const mergedEngagement = engagementRows.rows.filter((row) =>
+    row.user_id === ids.otherInstructor && [htmlAliasA.id, htmlAliasB.id, htmlCanonical.id].includes(row.course_id)
+  );
+  assert.equal(mergedEngagement.length, 2);
+  assert.equal(mergedEngagement.filter((row) => row.course_id === htmlCanonical.id).length, 1);
 
   const stats = await db.query(
     "select unique_clickers,learner_count from public.asikon_course_catalog_stats where course_id=$1",
