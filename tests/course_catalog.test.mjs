@@ -345,10 +345,7 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   const htmlAliasB = (await db.query(
     "select id from public.asikon_platform_courses where slug='responsive-web-design'"
   )).rows[0];
-  const htmlCanonical = (await db.query(
-    "select id from public.asikon_platform_courses where slug='html-css-responsive-design'"
-  )).rows[0];
-  assert.ok(oldCourse && canonicalCourse && htmlAliasA && htmlAliasB && htmlCanonical);
+  assert.ok(oldCourse && canonicalCourse && htmlAliasA && htmlAliasB);
 
   await db.exec(
     "insert into public.asikon_course_enrollments(user_id,course_id,status,progress_percent) values " +
@@ -367,6 +364,11 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
 
   await db.exec(courseCatalogV2Migration);
   await db.exec(courseCatalogV2Migration);
+
+  const htmlCanonical = (await db.query(
+    "select id from public.asikon_platform_courses where slug='html-css-responsive-design'"
+  )).rows[0];
+  assert.ok(htmlCanonical, "The new canonical HTML/CSS course is inserted.");
 
   const activeCategories = await db.query(
     "select count(*)::integer as total from public.asikon_course_categories where is_active"
