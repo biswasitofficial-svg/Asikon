@@ -168,6 +168,8 @@ function modelText(result) {
   const content = result?.choices?.[0]?.message?.content;
   if (typeof content === "string") return content;
   if (Array.isArray(content)) return content.map(part => part.text || "").join("");
+  const parts = result?.candidates?.[0]?.content?.parts;
+  if (Array.isArray(parts)) return parts.map(part => part.text || "").join("");
   return result?.response || result?.output_text || "";
 }
 
@@ -210,10 +212,144 @@ async function getAiUsage(token, env, userId) {
 }
 
 function quotaError(error) {
-  return /neuron|daily.{0,20}limit|quota|rate.?limit|too many requests/i.test(String(error?.message || ""));
+  return /neuron|daily.{0,20}limit|quota|rate.?limit|too many requests|providers are at capacity/i.test(String(error?.message || ""));
 }
 
-async function handleAiChat(request, env) {
+const VOICE_RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    reply: { type: "STRING" },
+    assessment: {
+      type: "OBJECT",
+      properties: {
+        concept: { type: "STRING" },
+        status: { type: "STRING", enum: ["correct", "incorrect", "unclear", "not_assessed"] },
+        feedback: { type: "STRING" }
+      },
+      required: ["concept", "status", "feedback"]
+    }
+  },
+  required: ["reply", "assessment"]
+};
+
+const SUMMARY_RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    learned: { type: "STRING" },
+    difficulty: { type: "STRING" },
+    next_task: { type: "STRING" }
+  },
+  required: ["learned", "difficulty", "next_task"]
+};
+
+function hasAiProvider(env) {
+  return Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
+}
+
+function redactStudentIdentifiers(value) {
+  return String(value || "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email removed]")
+    .replace(/(?:\+?88)?01[3-9]\d{8}/g, "[phone removed]")
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[identifier removed]")
+    .replace(/\b(?:name|email|phone|mobile|student\s*id|roll)\s*[:=]\s*[^\n,;]+/gi, "[personal detail removed]");
+}
+
+function cleanMessages(messages) {
+  return messages.map(message => ({
+    role: message.role,
+    content: redactStudentIdentifiers(message.content).slice(0, 4000)
+  }));
+}
+
+async function callGemini(env, messages, options) {
+  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const system = messages.find(message => message.role === "system")?.content || "";
+  const contents = messages.filter(message => message.role !== "system").map(message => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: redactStudentIdentifiers(message.content) }]
+  }));
+  const generationConfig = {
+    temperature: options.temperature ?? 0.3,
+    maxOutputTokens: options.maxTokens ?? 400
+  };
+  if (options.jsonMode) {
+    generationConfig.responseMimeType = "application/json";
+    if (options.responseSchema) generationConfig.responseSchema = options.responseSchema;
+  }
+  let response;
+  try {
+    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: redactStudentIdentifiers(system) }] },
+        contents,
+        generationConfig
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+  } catch {
+    throw Object.assign(new Error("Gemini provider unavailable."), { status: 503, provider: "gemini" });
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw Object.assign(new Error("Gemini provider returned HTTP " + response.status + "."), {
+      status: response.status, provider: "gemini"
+    });
+  }
+  const text = modelText(data).trim();
+  if (!text) throw Object.assign(new Error("Gemini returned an empty response."), { status: 503, provider: "gemini" });
+  return { text, provider: "gemini", model };
+}
+
+async function callGroq(env, messages, options) {
+  const model = env.GROQ_MODEL || "openai/gpt-oss-20b";
+  const body = {
+    model,
+    messages: cleanMessages(messages),
+    temperature: options.temperature ?? 0.3,
+    max_completion_tokens: options.maxTokens ?? 400
+  };
+  if (options.jsonMode) body.response_format = { type: "json_object" };
+  let response;
+  try {
+    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.GROQ_API_KEY },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000)
+    });
+  } catch {
+    throw Object.assign(new Error("Groq provider unavailable."), { status: 503, provider: "groq" });
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw Object.assign(new Error("Groq provider returned HTTP " + response.status + "."), {
+      status: response.status, provider: "groq"
+    });
+  }
+  const text = modelText(data).trim();
+  if (!text) throw Object.assign(new Error("Groq returned an empty response."), { status: 503, provider: "groq" });
+  return { text, provider: "groq", model };
+}
+
+async function runAi(env, messages, options = {}) {
+  const providers = [];
+  if (env.GEMINI_API_KEY) providers.push(() => callGemini(env, messages, options));
+  if (env.GROQ_API_KEY) providers.push(() => callGroq(env, messages, options));
+  if (!providers.length) throw fail("AI provider keys are not configured.", 503);
+  let lastError;
+  for (const invoke of providers) {
+    try { return await invoke(); }
+    catch (error) { lastError = error; }
+  }
+  const status = lastError?.status === 429 ? 429 : 503;
+  throw fail(status === 429
+    ? "All configured free AI providers are at capacity."
+    : "The configured AI providers are temporarily unavailable.", status);
+}
+
+async function handleAiChat(request, env, forceVoiceMode = false) {
   let requestReserved = false;
   let chatReserved = false;
   let userId;
@@ -222,23 +358,23 @@ async function handleAiChat(request, env) {
     if (!["GET", "POST"].includes(request.method)) return json({error:"Method not allowed."},405);
     const {token,user}=await authenticate(request,env);
     userId=user.id;
-    const configured=Boolean(env.AI && env.SUPABASE_SERVICE_ROLE_KEY);
+    const configured=Boolean(hasAiProvider(env) && env.SUPABASE_SERVICE_ROLE_KEY);
     if (request.method==="GET") {
       let usage=null;
       try { usage=await getAiUsage(token,env,user.id); } catch {}
       return json({
         configured,
-        ai_available:Boolean(env.AI),
-        model:env.WORKERS_AI_MODEL || "@cf/zai-org/glm-4.7-flash",
+        ai_available:hasAiProvider(env),
+        providers:[...(env.GEMINI_API_KEY?["gemini"]:[]),...(env.GROQ_API_KEY?["groq"]:[])],
         usage:usage || {chat_used:0,chat_limit:20,chat_remaining:20,voice_used_seconds:0,voice_limit_seconds:900,voice_remaining_seconds:900,reset:nextMidnightLabel()},
       });
     }
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({error:"The study service is not configured. Saved practice remains available."},503);
-    if (!env.AI) return json({error:"Workers AI is not connected. Saved practice remains available.",guided_practice:true},503);
+    if (!hasAiProvider(env)) return json({error:"AI is not configured. Add GEMINI_API_KEY or GROQ_API_KEY to the Cloudflare Worker secrets. Saved practice remains available.",guided_practice:true},503);
 
     const body=await payload(request);
     requestId=body.request_id;
-    const voiceMode=body.voice_mode===true;
+    const voiceMode=forceVoiceMode || body.voice_mode===true;
     if (!UUID.test(requestId||"") || !UUID.test(body.session_id||"") ||
         typeof body.content!=="string" || !body.content.trim() || body.content.length>1500)
       return json({error:"Send a study question of up to 1,500 characters."},400);
@@ -315,16 +451,14 @@ async function handleAiChat(request, env) {
       (voiceMode
         ? " Voice session: speak in no more than three short sentences, no markdown, then ask one question. Return only a JSON object with keys reply and assessment. assessment must contain concept, status (correct, incorrect, unclear, or not_assessed), and feedback. Assess only the student's latest answer against the immediately preceding tutor question. If there is no previous tutor question or the answer cannot be checked, use not_assessed or unclear. Do not claim the answer is correct without a reason."
         : " Use clear, focused explanations and examples. Ask a brief question to check understanding when useful.");
-    const model=env.WORKERS_AI_MODEL || "@cf/zai-org/glm-4.7-flash";
-    const aiMessages=[{role:"system",content:system},...ordered];
-    const result=await env.AI.run(model,{
-      messages:aiMessages,
-      max_completion_tokens:voiceMode?180:400,
-      temperature:0.35,
-      chat_template_kwargs:{enable_thinking:false},
-      ...(voiceMode?{response_format:{type:"json_object"}}:{})
+    const aiMessages=cleanMessages([{role:"system",content:system},...ordered]);
+    const result=await runAi(env,aiMessages,{
+      maxTokens:voiceMode?260:450,
+      temperature:0.25,
+      jsonMode:voiceMode,
+      responseSchema:voiceMode?VOICE_RESPONSE_SCHEMA:null
     });
-    const parsed=parseTutorOutput(modelText(result),voiceMode);
+    const parsed=parseTutorOutput(result.text,voiceMode);
     const reply=parsed.reply;
     if (!reply) throw fail("Workers AI did not return a usable study response.",503);
     await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{
@@ -351,7 +485,7 @@ async function handleAiChat(request, env) {
         }).catch(()=>{});
       }
     }
-    return json({reply,assessment:parsed.assessment,provider:"workers-ai",model});
+    return json({reply,assessment:parsed.assessment,provider:result.provider,model:result.model});
   } catch(error) {
     if (chatReserved) {
       await cloud("/rest/v1/rpc/asikon_release_ai_usage",env,{admin:true,method:"POST",body:{p_user:userId,p_kind:"chat",p_chat_count:1}}).catch(()=>{});
@@ -360,7 +494,7 @@ async function handleAiChat(request, env) {
       await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:userId,p_request:requestId,p_reply:"The free AI tutor could not complete this request.",p_success:false}}).catch(()=>{});
     }
     if (/Please wait/i.test(String(error?.message||""))) return json({error:"Too many rapid requests. Please wait a moment."},429);
-    if (quotaError(error)) return json({error:"আজ Cloudflare Workers AI-এর ফ্রি কোটা শেষ হয়েছে। অনুশীলন চালিয়ে যান; কোটা রিসেট হলে AI আবার চালু হবে।",code:"workers_ai_quota",guided_practice:true},429);
+    if (quotaError(error)) return json({error:"আজকের ফ্রি AI provider-গুলোর সীমা পূর্ণ হয়েছে। অনুশীলন চালিয়ে যান; কোটা রিসেট হলে AI আবার চালু হবে।",code:"ai_provider_quota",guided_practice:true},429);
     return errorResponse(error);
   }
 }
@@ -381,7 +515,7 @@ async function handleVoice(request, env) {
     if (request.method==="GET") {
       let usage=null;
       try { usage=await getAiUsage(token,env,user.id); } catch {}
-      return json({configured:Boolean(env.SUPABASE_SERVICE_ROLE_KEY),ai_available:Boolean(env.AI),max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,usage});
+      return json({configured:Boolean(env.SUPABASE_SERVICE_ROLE_KEY && hasAiProvider(env)),ai_available:hasAiProvider(env),providers:[...(env.GEMINI_API_KEY?["gemini"]:[]),...(env.GROQ_API_KEY?["groq"]:[])],max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,usage});
     }
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({error:"The study-call service is not configured."},503);
     const body=await payload(request);
@@ -409,7 +543,7 @@ async function handleVoice(request, env) {
       if (!["connecting","active"].includes(session.status) || Date.parse(session.ends_at)<=Date.now())
         return json({error:"This study call has already ended."},409);
       await cloud("/rest/v1/asikon_voice_sessions?id=eq."+session.id+"&user_id=eq."+user.id,env,{admin:true,method:"PATCH",body:{status:"active"}});
-      return json({voice_session_id:session.id,ends_at:session.ends_at,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,ai_available:Boolean(env.AI)});
+      return json({voice_session_id:session.id,ends_at:session.ends_at,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,ai_available:hasAiProvider(env)});
     }
     if (request.method==="POST" && body.action==="guided-turn") {
       const session=await ownedVoiceSession(body.voice_session_id,user.id,token,env);
@@ -441,20 +575,14 @@ async function handleVoice(request, env) {
         correct:(evidence||[]).filter(row=>row.assessment==="correct").length,
         revisit:(evidence||[]).filter(row=>row.assessment!=="correct").length
       };
-      if (!env.AI) return json({ai_summary:false,guided_practice:true,progress});
+      if (!hasAiProvider(env)) return json({ai_summary:false,guided_practice:true,progress});
       try {
-        const model=env.WORKERS_AI_MODEL || "@cf/zai-org/glm-4.7-flash";
-        const result=await env.AI.run(model,{
-          messages:[
-            {role:"system",content:"You are Asikon. Produce a truthful student-facing study summary in the student's language. Return only JSON with learned, difficulty, next_task. learned and difficulty must reflect the conversation and checked evidence; if evidence is thin, say so. next_task must be one concrete action that takes 5–15 minutes and is due tomorrow. Do not predict grades, mastery or risk."},
-            {role:"user",content:JSON.stringify({messages:(messages||[]).slice(-24),evidence,topic:body.topic||"",language:body.language||"bn"})}
-          ],
-          max_completion_tokens:260,temperature:0.2,
-          chat_template_kwargs:{enable_thinking:false},
-          response_format:{type:"json_object"}
-        });
+        const result=await runAi(env,[
+          {role:"system",content:"You are Asikon. Produce a truthful student-facing study summary in the student's language. Return only JSON with learned, difficulty, next_task. learned and difficulty must reflect the conversation and checked evidence; if evidence is thin, say so. next_task must be one concrete action that takes 5–15 minutes and is due tomorrow. Do not predict grades, mastery or risk."},
+          {role:"user",content:JSON.stringify({messages:(messages||[]).slice(-24),evidence,topic:body.topic||"",language:body.language||"bn"})}
+        ],{maxTokens:320,temperature:0.2,jsonMode:true,responseSchema:SUMMARY_RESPONSE_SCHEMA});
         let parsed={};
-        try { parsed=JSON.parse(modelText(result)); } catch {}
+        try { parsed=JSON.parse(result.text); } catch {}
         const learned=String(parsed.learned||"").slice(0,700);
         const difficulty=String(parsed.difficulty||"").slice(0,700);
         const next_task=String(parsed.next_task||"").slice(0,240);
@@ -498,6 +626,7 @@ async function handleApi(request, env) {
   if (pathname === "/api/config") return handleConfig(request, env);
   if (pathname === "/api/student") return handleStudent(request, env);
   if (pathname === "/api/ai-chat") return handleAiChat(request, env);
+  if (pathname === "/api/voice-turn") return handleAiChat(request, env, true);
   return json({ error: "API route not found." }, 404);
 }
 
