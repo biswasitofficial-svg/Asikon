@@ -196,13 +196,15 @@ async function getAiUsage(token, env, userId) {
   const row = rows?.[0] || {};
   const chatUsed = Math.max(0, Number(row.chat_count) || 0);
   const voiceSeconds = Math.max(0, Number(row.voice_seconds) || 0);
+  const chatLimit = Math.max(1, Number(env.AI_DAILY_CHAT_LIMIT || 20));
+  const voiceLimitSeconds = Math.max(60, Number(env.AI_DAILY_VOICE_MINUTES || 15) * 60);
   return {
     chat_used: chatUsed,
-    chat_limit: 20,
-    chat_remaining: Math.max(0, 20 - chatUsed),
+    chat_limit: chatLimit,
+    chat_remaining: Math.max(0, chatLimit - chatUsed),
     voice_used_seconds: voiceSeconds,
-    voice_limit_seconds: 900,
-    voice_remaining_seconds: Math.max(0, 900 - voiceSeconds),
+    voice_limit_seconds: voiceLimitSeconds,
+    voice_remaining_seconds: Math.max(0, voiceLimitSeconds - voiceSeconds),
     reset: nextMidnightLabel(),
   };
 }
@@ -272,7 +274,7 @@ async function handleAiChat(request, env) {
     if (!voiceMode) {
       const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{
         admin:true,method:"POST",
-        body:{p_user:user.id,p_kind:"chat",p_chat_limit:20,p_voice_limit_seconds:900,p_voice_seconds:0}
+        body:{p_user:user.id,p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||20),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:0}
       });
       if (!quota?.allowed) {
         await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily free AI chat allowance reached.",p_success:false}});
@@ -379,7 +381,7 @@ async function handleVoice(request, env) {
     if (request.method==="GET") {
       let usage=null;
       try { usage=await getAiUsage(token,env,user.id); } catch {}
-      return json({configured:Boolean(env.SUPABASE_SERVICE_ROLE_KEY),ai_available:Boolean(env.AI),max_seconds:900,usage});
+      return json({configured:Boolean(env.SUPABASE_SERVICE_ROLE_KEY),ai_available:Boolean(env.AI),max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,usage});
     }
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return json({error:"The study-call service is not configured."},503);
     const body=await payload(request);
@@ -397,7 +399,7 @@ async function handleVoice(request, env) {
       if (reserved.created===true) {
         const quota=await cloud("/rest/v1/rpc/asikon_reserve_ai_usage",env,{
           admin:true,method:"POST",
-          body:{p_user:user.id,p_kind:"voice",p_chat_limit:20,p_voice_limit_seconds:900,p_voice_seconds:900}
+          body:{p_user:user.id,p_kind:"voice",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||20),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60}
         });
         if (!quota?.allowed) {
           await cloud("/rest/v1/asikon_voice_sessions?id=eq."+session.id+"&user_id=eq."+user.id,env,{admin:true,method:"PATCH",body:{status:"failed",ended_at:new Date().toISOString()}}).catch(()=>{});
@@ -407,7 +409,7 @@ async function handleVoice(request, env) {
       if (!["connecting","active"].includes(session.status) || Date.parse(session.ends_at)<=Date.now())
         return json({error:"This study call has already ended."},409);
       await cloud("/rest/v1/asikon_voice_sessions?id=eq."+session.id+"&user_id=eq."+user.id,env,{admin:true,method:"PATCH",body:{status:"active"}});
-      return json({voice_session_id:session.id,ends_at:session.ends_at,max_seconds:900,ai_available:Boolean(env.AI)});
+      return json({voice_session_id:session.id,ends_at:session.ends_at,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,ai_available:Boolean(env.AI)});
     }
     if (request.method==="POST" && body.action==="guided-turn") {
       const session=await ownedVoiceSession(body.voice_session_id,user.id,token,env);
