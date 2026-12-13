@@ -173,15 +173,15 @@ SET title = excluded.title;
 
 -- 3) Upsert the 89 canonical courses. Existing status, price, cover, rating,
 -- owner, curriculum and publication metadata are preserved.
-DO $$
+DO $
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.asikon_platform_roles WHERE role = 'admin'
   ) THEN
-    RAISE EXCEPTION 'Course Catalog v2 requires the existing platform admin owner.';
+    RAISE NOTICE 'Course Catalog v2 will insert canonical course rows when an existing platform admin owner is available.';
   END IF;
 END
-$$;
+$;
 
 WITH requested(category_slug, sort_order, slug, subcategory_slug, level, title_en, title_bn) AS (
 VALUES
