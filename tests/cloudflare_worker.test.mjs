@@ -25,6 +25,8 @@ test("declares Supabase connection values as Cloudflare Worker runtime variables
   assert.match(wranglerConfig.vars?.SUPABASE_PUBLISHABLE_KEY || "", /^sb_publishable_/);
   assert.equal("SUPABASE_SERVICE_ROLE_KEY" in (wranglerConfig.vars || {}), false);
   assert.equal("OPENAI_API_KEY" in (wranglerConfig.vars || {}), false);
+  assert.equal("GEMINI_API_KEY" in (wranglerConfig.vars || {}), false);
+  assert.equal("GROQ_API_KEY" in (wranglerConfig.vars || {}), false);
 });
 
 test("serves the generated static app through the ASSETS binding", async () => {
@@ -182,4 +184,121 @@ test("call turns fall back to the prepared question when the free provider is un
   const result=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{method:"POST",headers:{authorization:"Bearer test"},body:JSON.stringify({action:"call-turn",call_id:crypto.randomUUID(),request_id:crypto.randomUUID(),topic:"Fractions",question:"Explain halves",answer:"One of two equal parts"})}),env);
   assert.deepEqual(await result.json(),{question:null});
   assert.deepEqual(paths,["/auth/v1/user","/rest/v1/rpc/asikon_reserve_call_turn"]);
+});
+
+
+test("gemini-groq mode sends sanitized learning content only to the Gemini provider", async (t) => {
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  const requestId = "33333333-3333-4333-8333-333333333333";
+  let providerBody;
+  t.mock.method(globalThis, "fetch", async (url, options = {}) => {
+    const target = new URL(String(url));
+    if (target.hostname === "generativelanguage.googleapis.com") {
+      providerBody = JSON.parse(options.body);
+      return Response.json({
+        candidates: [{content: {parts: [{text: "Let's compare the numerator and denominator."}]}}],
+      });
+    }
+    if (target.pathname === "/auth/v1/user") {
+      return Response.json({
+        id: userId,
+        email: "amina@example.com",
+        user_metadata: {full_name: "Amina Rahman"},
+        email_confirmed_at: "2026-01-01",
+      });
+    }
+    if (target.pathname.endsWith("/rpc/asikon_begin_ai_request")) {
+      return Response.json({status: "new"});
+    }
+    if (target.pathname.includes("/asikon_conversation_sessions")) {
+      return Response.json([{topic_id: "topic-id"}]);
+    }
+    if (target.pathname.includes("/asikon_messages")) {
+      return Response.json([{
+        role: "user",
+        content: "My name is Amina Rahman. Email amina@example.com. Student ID: 7654321. Auth UUID 44444444-4444-4444-8444-444444444444. Please explain fractions.",
+      }]);
+    }
+    if (target.pathname.includes("/asikon_topics")) {
+      return Response.json([{id: "topic-id", title: "Fractions"}]);
+    }
+    if (target.pathname.includes("/asikon_tasks")) {
+      return Response.json([{title: "Practice fractions", reason: "Compare numerator and denominator."}]);
+    }
+    if (target.pathname.endsWith("/rpc/asikon_finish_ai_request")) {
+      return Response.json(true);
+    }
+    assert.fail("Unexpected request: " + target.href);
+  });
+
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    method: "POST",
+    headers: {authorization: "Bearer test"},
+    body: JSON.stringify({
+      session_id: sessionId,
+      request_id: requestId,
+      content: "Please explain fractions.",
+    }),
+  }), {
+    ...publicEnv,
+    FREE_LLM_PROVIDER: "gemini-groq",
+    GEMINI_API_KEY: "gemini-test-key",
+    ASIKON_FREE_AI_VERIFIED: "false",
+  });
+
+  assert.equal(response.status, 200);
+  assert.match((await response.json()).reply, /numerator and denominator/);
+  assert.ok(providerBody);
+  const serialized = JSON.stringify(providerBody);
+  for (const privateValue of [
+    "Amina",
+    "Rahman",
+    "amina@example.com",
+    userId,
+    "44444444-4444-4444-8444-444444444444",
+    "7654321",
+  ]) {
+    assert.equal(serialized.includes(privateValue), false, privateValue);
+  }
+  const sentLearningContent = JSON.parse(providerBody.contents[0].parts[0].text);
+  assert.equal(sentLearningContent.topic, "Fractions");
+  assert.match(sentLearningContent.recentMessages[0].content, /fractions/i);
+  assert.match(sentLearningContent.openTasks[0].reason, /numerator/);
+});
+
+test("default provider selection keeps the existing Workers AI call-turn path", async (t) => {
+  let aiCalls = 0;
+  const paths = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    paths.push(String(url));
+    return Response.json(paths.length === 1
+      ? {id: "student", email_confirmed_at: "2026-01-01"}
+      : true);
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    method: "POST",
+    headers: {authorization: "Bearer test"},
+    body: JSON.stringify({
+      action: "call-turn",
+      call_id: crypto.randomUUID(),
+      request_id: crypto.randomUUID(),
+      topic: "Fractions",
+      question: "Explain halves",
+      answer: "One of two equal parts",
+    }),
+  }), {
+    ...publicEnv,
+    ASIKON_FREE_AI_VERIFIED: "true",
+    AI: {run: async (model) => {
+      aiCalls += 1;
+      assert.equal(model, "@cf/meta/llama-3.1-8b-instruct");
+      return {response: "What makes the two parts equal?"};
+    }},
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {question: "What makes the two parts equal?"});
+  assert.equal(aiCalls, 1);
+  assert.equal(paths.length, 2);
+  assert.ok(paths.every((path) => !path.includes("generativelanguage") && !path.includes("groq")));
 });

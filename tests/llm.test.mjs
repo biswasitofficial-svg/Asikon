@@ -1,166 +1,215 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const {
+import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GROQ_MODEL,
   REQUEST_TIMEOUT_MS,
+  WORKERS_AI_MODEL,
   generateTutorReply,
-} = require("../docs/lib/llm.cjs");
+  sanitizeLearningInput,
+} from "../docs/src/server/llm.mjs";
 
-const prompt = "You are Asikon's AI study tutor. Return JSON.";
-const input = { language: "en", current_text: "I studied fractions." };
-const json = (say) => JSON.stringify({ say, assessments: [], wrap_up: false });
+const prompt = "You are Asikon's AI study tutor. Return a concise answer.";
+const input = {language: "English", topic: "Fractions", current_text: "I studied fractions."};
+const gemini = (text = "Hello from Gemini.") => Response.json({
+  candidates: [{content: {parts: [{text}]}}],
+});
+const groq = (text = "Hello from Groq.") => Response.json({
+  choices: [{message: {content: text}}],
+});
 
-function withEnv(t, values = {}) {
-  const keys = ["GEMINI_API_KEY", "GEMINI_MODEL", "GROQ_API_KEY", "GROQ_MODEL"];
-  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-  for (const key of keys) {
-    if (Object.hasOwn(values, key)) process.env[key] = values[key];
-    else delete process.env[key];
-  }
-  t.after(() => {
-    for (const key of keys) {
-      if (previous[key] === undefined) delete process.env[key];
-      else process.env[key] = previous[key];
-    }
-  });
-}
-
-function gemini(raw = json("Hello from Gemini.")) {
-  return Response.json({ candidates: [{ content: { parts: [{ text: raw }] } }] });
-}
-
-function groq(raw = json("Hello from Groq.")) {
-  return Response.json({ choices: [{ message: { content: raw } }] });
-}
-
-test("Gemini succeeds using the current default Flash model and JSON mode", async (t) => {
-  withEnv(t, { GEMINI_API_KEY: "gemini-test-key" });
+test("Gemini is first and uses the default Flash model", async (t) => {
   let captured;
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    captured = { url: String(url), options, body: JSON.parse(options.body) };
+    captured = {url: String(url), options, body: JSON.parse(options.body)};
     return gemini();
   });
-
-  const result = await generateTutorReply({ systemPrompt: prompt, input });
+  const result = await generateTutorReply({
+    env: {GEMINI_API_KEY: "gemini-test-key"},
+    systemPrompt: prompt,
+    input,
+  });
   assert.equal(result.provider, "gemini");
   assert.equal(result.model, DEFAULT_GEMINI_MODEL);
   assert.equal(DEFAULT_GEMINI_MODEL, "gemini-3.8-flash");
-  assert.equal(result.raw, json("Hello from Gemini."));
+  assert.equal(result.response, "Hello from Gemini.");
   assert.match(captured.url, /models\/gemini-3\.8-flash:generateContent$/);
   assert.equal(captured.options.headers["x-goog-api-key"], "gemini-test-key");
-  assert.equal(captured.body.generationConfig.responseMimeType, "application/json");
   assert.equal(REQUEST_TIMEOUT_MS, 12_000);
   assert.equal(captured.options.signal.aborted, false);
 });
 
-test("Gemini 429 falls back to Groq with the current default model", async (t) => {
-  withEnv(t, {
-    GEMINI_API_KEY: "gemini-test-key",
-    GROQ_API_KEY: "groq-test-key",
-  });
+test("Gemini failure falls back to Groq", async (t) => {
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    calls.push({ url: String(url), options, body: JSON.parse(options.body) });
+    calls.push({url: String(url), options});
     if (String(url).includes("generativelanguage.googleapis.com")) {
-      return new Response("rate limited", { status: 429 });
+      return new Response("rate limited", {status: 429});
     }
     return groq();
   });
-
-  const result = await generateTutorReply({ systemPrompt: prompt, input });
+  const result = await generateTutorReply({
+    env: {GEMINI_API_KEY: "gemini-test-key", GROQ_API_KEY: "groq-test-key"},
+    systemPrompt: prompt,
+    input,
+  });
   assert.equal(result.provider, "groq");
   assert.equal(result.model, DEFAULT_GROQ_MODEL);
-  assertEqual(DEFAULT_GROQ_MODEL, "openai/gpt-oss-20b");
-  assert.deepEqual(calls[1].body.response_format, { type: "json_object" });
+  assert.equal(DEFAULT_GROQ_MODEL, "openai/gpt-oss-20b");
+  assert.equal(calls.length, 2);
   assert.equal(calls[1].options.headers.Authorization, "Bearer groq-test-key");
 });
 
-test("missing Gemini key goes directly to Groq", async (t) => {
-  withEnv(t, { GROQ_API_KEY: "groq-test-key" });
+test("a non-retryable Gemini 401 still falls back to Groq", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls.push(String(url));
+    return calls.length === 1
+      ? new Response("unauthorized", {status: 401})
+      : groq("Groq fallback.");
+  });
+  const result = await generateTutorReply({
+    env: {GEMINI_API_KEY: "bad-key", GROQ_API_KEY: "groq-test-key"},
+    systemPrompt: prompt,
+    input,
+  });
+  assert.equal(result.provider, "groq");
+  assert.equal(result.response, "Groq fallback.");
+});
+
+test("missing Gemini credentials starts with Groq", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
     calls += 1;
     assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");
     return groq();
   });
-
-  const result = await generateTutorReply({ systemPrompt: prompt, input });
+  const result = await generateTutorReply({
+    env: {GROQ_API_KEY: "groq-test-key"},
+    systemPrompt: prompt,
+    input,
+  });
   assert.equal(result.provider, "groq");
   assert.equal(calls, 1);
 });
 
 test("Gemini timeout falls back to Groq", async (t) => {
-  withEnv(t, {
-    GEMINI_API_KEY: "gemini-test-key",
-    GROQ_API_KEY: "groq-test-key",
-  });
-  const calls = [];
-  t.mock.method(globalThis, "fetch", async (url) => {
-    calls.push(String(url));
-    if (calls.length === 1) throw new DOMException("Timed out", "TimeoutError");
-    return groq();
-  });
-
-  const result = await generateTutorReply({ systemPrompt: prompt, input });
-  assert.equal(result.provider, "groq");
-  assert.equal(calls.length, 2);
-});
-
-test("both providers failing returns a clear 503 without fabricating a reply", async (t) => {
-  withEnv(t, {
-    GEMINI_API_KEY: "gemini-test-key",
-    GROQ_API_KEY: "groq-test-key",
-  });
   let calls = 0;
   t.mock.method(globalThis, "fetch", async () => {
     calls += 1;
-    return new Response("provider unavailable", { status: 503 });
+    if (calls === 1) throw new DOMException("Timed out", "TimeoutError");
+    return groq();
   });
+  const result = await generateTutorReply({
+    env: {GEMINI_API_KEY: "gemini-test-key", GROQ_API_KEY: "groq-test-key"},
+    systemPrompt: prompt,
+    input,
+  });
+  assert.equal(result.provider, "groq");
+  assert.equal(calls, 2);
+});
 
+test("Groq failure falls back to the existing verified Workers AI model", async (t) => {
+  const calls = [];
+  const env = {
+    GEMINI_API_KEY: "gemini-test-key",
+    GROQ_API_KEY: "groq-test-key",
+    ASIKON_FREE_AI_VERIFIED: "true",
+    AI: {
+      run: async (model, options) => {
+        calls.push({model, options});
+        return {response: "Workers AI fallback."};
+      },
+    },
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return new Response("Gemini unavailable", {status: 503});
+    }
+    return new Response("Groq unavailable", {status: 503});
+  });
+  const result = await generateTutorReply({env, systemPrompt: prompt, input});
+  assert.equal(result.provider, "workers-ai");
+  assert.equal(result.model, WORKERS_AI_MODEL);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].model, "@cf/meta/llama-3.1-8b-instruct");
+  assert.equal(calls[0].options.max_tokens, 300);
+});
+
+test("all three providers failing returns 503", async (t) => {
+  const env = {
+    GEMINI_API_KEY: "gemini-test-key",
+    GROQ_API_KEY: "groq-test-key",
+    ASIKON_FREE_AI_VERIFIED: "true",
+    AI: {run: async () => {throw new Error("Workers AI unavailable");}},
+  };
+  t.mock.method(globalThis, "fetch", async () => new Response("unavailable", {status: 503}));
   await assert.rejects(
-    generateTutorReply({ systemPrompt: prompt, input }),
+    generateTutorReply({env, systemPrompt: prompt, input}),
     (error) => {
       assert.equal(error.status, 503);
       assert.equal(error.code, "LLM_UNAVAILABLE");
-      assert.match(error.message, /temporarily unavailable/i);
-      assert.equal(calls, 2);
+      assert.equal(error.causes.length, 3);
       return true;
     },
   );
 });
 
-test("a non-retryable Gemini 4xx does not silently switch providers", async (t) => {
-  withEnv(t, {
-    GEMINI_API_KEY: "invalid-gemini-key",
-    GROQ_API_KEY: "groq-test-key",
+test("Workers AI is the final fallback and remains gated by free-account verification", async () => {
+  const calls = [];
+  const result = await generateTutorReply({
+    env: {
+      ASIKON_FREE_AI_VERIFIED: "true",
+      AI: {run: async (model, options) => {
+        calls.push({model, options});
+        return {response: "Existing Workers AI reply."};
+      }},
+    },
+    systemPrompt: prompt,
+    input,
   });
-  let calls = 0;
-  t.mock.method(globalThis, "fetch", async () => {
-    calls += 1;
-    return new Response("unauthorized", { status: 401 });
-  });
-
-  await assert.rejects(
-    generateTutorReply({ systemPrompt: prompt, input }),
-    (error) => error.status === 503 && calls === 1,
-  );
+  assert.equal(result.provider, "workers-ai");
+  assert.equal(result.response, "Existing Workers AI reply.");
+  assert.equal(calls.length, 1);
 });
 
-test("model environment overrides are respected", async (t) => {
-  withEnv(t, {
-    GEMINI_API_KEY: "gemini-test-key",
-    GEMINI_MODEL: "gemini-custom-flash",
-  });
+test("student name, email, UUIDs and labelled IDs are removed from prompt input", () => {
+  const identity = {
+    id: "11111111-1111-4111-8111-111111111111",
+    email: "amina@example.com",
+    user_metadata: {full_name: "Amina Rahman"},
+  };
+  const safe = sanitizeLearningInput({
+    language: "English",
+    topic: "Fractions",
+    student_name: "Amina Rahman",
+    email: "amina@example.com",
+    user_id: "11111111-1111-4111-8111-111111111111",
+    recentMessages: [{
+      role: "user",
+      content: "I am Amina Rahman. My email is amina@example.com. Student ID: 7654321. I need help with fractions.",
+    }],
+    openTasks: [{title: "Practice fractions", reason: "Compare numerator and denominator."}],
+  }, identity);
+  const serialized = JSON.stringify(safe);
+  for (const privateValue of ["Amina", "Rahman", "amina@example.com", "11111111-1111-4111-8111-111111111111", "7654321", "student_name", "user_id"]) {
+    assert.equal(serialized.includes(privateValue), false, privateValue);
+  }
+  assert.match(serialized, /Fractions/);
+  assert.match(serialized, /numerator/);
+});
+
+test("model overrides are read from the passed Worker env object", async (t) => {
   let requestedUrl;
   t.mock.method(globalThis, "fetch", async (url) => {
     requestedUrl = String(url);
     return gemini();
   });
-  const result = await generateTutorReply({ systemPrompt: prompt, input });
+  const result = await generateTutorReply({
+    env: {GEMINI_API_KEY: "gemini-test-key", GEMINI_MODEL: "gemini-custom-flash"},
+    systemPrompt: prompt,
+    input,
+  });
   assert.equal(result.model, "gemini-custom-flash");
   assert.match(requestedUrl, /gemini-custom-flash:generateContent$/);
 });
