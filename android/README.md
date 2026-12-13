@@ -23,7 +23,7 @@ bash android/build.sh
 
 Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
 
-Cloudflare requires the Workers AI `AI` binding, `WORKERS_AI_MODEL=@cf/zai-org/glm-4.7-flash`, and the existing server-only `SUPABASE_SERVICE_ROLE_KEY` plus Supabase URL/publishable key. The Vercel web API proxies authenticated AI requests to the Cloudflare Worker; set `ASIKON_AI_WORKER_URL` only if the Worker hostname changes. No OpenAI Realtime key or paid voice provider is used.
+Cloudflare requires server-only `GEMINI_API_KEY` and/or `GROQ_API_KEY` secrets, plus the existing `SUPABASE_SERVICE_ROLE_KEY`, Supabase URL and publishable key. Set them with `wrangler secret put GEMINI_API_KEY` and `wrangler secret put GROQ_API_KEY`; never put them in Git, `wrangler.jsonc`, the browser, or chat. Gemini is tried first (`GEMINI_MODEL=gemini-3.8-flash`); Groq is the fallback (`GROQ_MODEL=openai/gpt-oss-20b`). The Vercel web API proxies authenticated AI requests to the Cloudflare Worker; set `ASIKON_AI_WORKER_URL` only if the Worker hostname changes. Raw audio is handled by Android/browser speech services and is not recorded or uploaded by Asikon. Transcribed text and limited study context go to the selected AI provider only after explicit consent.
 
 ## Public download URL
 

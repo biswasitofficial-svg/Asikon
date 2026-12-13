@@ -270,12 +270,16 @@ export function bindPilot(dialog, {
   }
   function renderIntro() {
     body.innerHTML=
-      '<p class="small">15 minutes · Bengali / English · audio stays on your device</p>'+
+      '<p class="small">15 minutes · Bengali / English · no Asikon audio recording</p>'+
       '<p>'+esc(say("Your teacher will revisit unfinished work first, then ask one question at a time.",
         "শিক্ষক প্রথমে আগের অসম্পূর্ণ কাজ দেখবেন, এরপর একবারে একটি করে প্রশ্ন করবেন।"))+'</p>'+
+      '<p class="small">'+esc(say(
+        "AI data notice: your transcribed answers and limited study context may be sent to Google Gemini first and Groq if Gemini is unavailable. Google states that Gemini Free-tier content may be used to improve its products. Asikon does not intentionally send your profile name, email or account ID; obvious email, Bangladesh mobile and UUID patterns are removed. Do not include identifying or sensitive details. Android/browser speech services may process audio under their own provider settings.",
+        "AI ডেটা ব্যবহারের তথ্য: তোমার কথার টেক্সট ও সীমিত পড়াশোনার তথ্য প্রথমে Google Gemini-তে এবং Gemini কাজ না করলে Groq-তে পাঠানো হতে পারে। Google জানিয়েছে, Gemini Free-tier-এর কনটেন্ট তাদের পণ্য উন্নত করতে ব্যবহার হতে পারে। Asikon ইচ্ছাকৃতভাবে তোমার প্রোফাইলের নাম, ইমেইল বা অ্যাকাউন্ট আইডি পাঠায় না; পরিচিত ইমেইল, বাংলাদেশের মোবাইল নম্বর ও UUID প্যাটার্ন মুছে দেওয়া হয়। উত্তরে পরিচয় প্রকাশ করে এমন বা সংবেদনশীল তথ্য দিও না। Android/ব্রাউজারের speech service তাদের নিজস্ব সেটিংস অনুযায়ী অডিও প্রক্রিয়া করতে পারে।"
+      ))+'</p>'+
       '<label class="check-label"><input type="checkbox" data-call-consent> '+
-      esc(say("I agree to use my microphone and device speech services for this study call. Text answers are always available.",
-        "এই স্টাডি কলে মাইক্রোফোন ও ডিভাইসের ভয়েস সুবিধা ব্যবহারে সম্মতি দিচ্ছি। চাইলে লিখেও উত্তর দিতে পারব।"))+
+      esc(say("I have read the AI provider notice and agree to send my transcribed answers and limited study context to these providers for this study call. I also agree to use microphone and device speech services. Text answers are always available.",
+        "আমি AI provider-এর তথ্য পড়েছি এবং এই স্টাডি কলের জন্য আমার কথার টেক্সট ও সীমিত পড়াশোনার তথ্য এসব provider-কে পাঠাতে সম্মতি দিচ্ছি। মাইক্রোফোন ও ডিভাইসের speech service ব্যবহারেরও সম্মতি দিচ্ছি। চাইলে লিখেও উত্তর দিতে পারব।"))+
       '</label>'+
       '<label>'+esc(say("Test answer","পরীক্ষামূলক উত্তর"))+
       '<input maxlength="200" data-test-answer placeholder="'+esc(say("Say a short sentence","একটি ছোট বাক্য বলো"))+'"></label>'+
@@ -399,7 +403,7 @@ export function bindPilot(dialog, {
     let reply="",assessment=null;
     if(!guided) {
       try {
-        const result=await request("ai-chat",{
+        const result=await request("voice-turn",{
           session_id:conversationId,request_id:requestId,content:answer,
           voice_mode:true,voice_session_id:voiceSessionId,language
         });
@@ -462,7 +466,7 @@ export function bindPilot(dialog, {
       timer=setInterval(updateTimer,1000);
       const firstPrompt="Please begin my study call. First ask about my most recent unfinished task or difficulty from prior work. If none exists, ask one short question about "+topic+". Do not give the answer."
       try {
-        const result=await request("ai-chat",{
+        const result=await request("voice-turn",{
           session_id:conversationId,request_id:crypto.randomUUID(),content:firstPrompt,
           voice_mode:true,voice_session_id:voiceSessionId,language
         });
