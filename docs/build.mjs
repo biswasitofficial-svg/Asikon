@@ -59,7 +59,7 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
     return files;
   }
   const hash=createHash("sha256");
-  for(const file of (await listFiles(output)).sort()) hash.update(file).update("\0").update(await readFile(path.join(output,file))).update("\0");
+  for(const file of (await listFiles(output)).sort()) hash.update(file).update("\0").update(await readFile(path.join(output, file))).update("\0");
   const buildId=hash.digest("hex").slice(0,12);
   for(const file of ["index.html","sw.js"]) {
     const fullPath=path.join(output,file),source=await readFile(fullPath,"utf8");
