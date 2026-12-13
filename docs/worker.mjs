@@ -360,12 +360,17 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
     userId=user.id;
     const configured=Boolean(hasAiProvider(env) && env.SUPABASE_SERVICE_ROLE_KEY);
     if (request.method==="GET") {
-      let usage=null;
-      try { usage=await getAiUsage(token,env,user.id); } catch {}
+      let usage=null,providerConsent=false;
+      try {
+        usage=await getAiUsage(token,env,user.id);
+        const consent=await cloud("/rest/v1/asikon_ai_consents?user_id=eq."+user.id+"&select=consent_version&limit=1",env,{token});
+        providerConsent=consent?.[0]?.consent_version==="2026-12-13-v1";
+      } catch {}
       return json({
         configured,
         ai_available:hasAiProvider(env),
         providers:[...(env.GEMINI_API_KEY?["gemini"]:[]),...(env.GROQ_API_KEY?["groq"]:[])],
+        provider_consent:providerConsent,
         usage:usage || {chat_used:0,chat_limit:20,chat_remaining:20,voice_used_seconds:0,voice_limit_seconds:900,voice_remaining_seconds:900,reset:nextMidnightLabel()},
       });
     }
@@ -373,6 +378,17 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
     if (!hasAiProvider(env)) return json({error:"AI is not configured. Add GEMINI_API_KEY or GROQ_API_KEY to the Cloudflare Worker secrets. Saved practice remains available.",guided_practice:true},503);
 
     const body=await payload(request);
+    if (body.action==="consent") {
+      if (body.accepted!==true || body.version!=="2026-12-13-v1")
+        return json({error:"Review and accept the AI provider data-use notice first."},400);
+      await cloud("/rest/v1/rpc/asikon_save_ai_consent",env,{
+        admin:true,method:"POST",body:{p_user:user.id,p_version:"2026-12-13-v1"}
+      });
+      return json({consented:true,version:"2026-12-13-v1"});
+    }
+    const consent=await cloud("/rest/v1/asikon_ai_consents?user_id=eq."+user.id+"&select=consent_version&limit=1",env,{token});
+    if (consent?.[0]?.consent_version!=="2026-12-13-v1")
+      return json({error:"Please review and accept the AI provider data-use notice before using the tutor.",code:"ai_consent_required"},428);
     requestId=body.request_id;
     const voiceMode=forceVoiceMode || body.voice_mode===true;
     if (!UUID.test(requestId||"") || !UUID.test(body.session_id||"") ||
@@ -501,7 +517,7 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
 
 async function ownedVoiceSession(id,userId,token,env) {
   if (!UUID.test(id||"")) throw fail("Choose a valid study call.",400);
-  const rows=await cloud("/rest/v1/asikon_voice_sessions?id=eq."+id+"&user_id=eq."+userId+"&select=id,status,ends_at,conversation_session_id,summary_approved_at&limit=1",env,{token});
+  const rows=await cloud("/rest/v1/asikon_voice_sessions?id=eq."+id+"&user_id=eq."+userId+"&select=id,status,ends_at,conversation_session_id,summary_approved_at,created_at,duration_seconds&limit=1",env,{token});
   if (!rows?.length) throw fail("Study call not found.",404);
   return rows[0];
 }
@@ -522,6 +538,10 @@ async function handleVoice(request, env) {
     if (request.method==="POST" && body.action==="start") {
       if (body.consent!==true || !UUID.test(body.request_id||"") || !UUID.test(body.conversation_session_id||""))
         return json({error:"Review the voice information and accept before starting."},400);
+      if (!hasAiProvider(env)) return json({error:"AI service is not connected. Configure GEMINI_API_KEY or GROQ_API_KEY on the Cloudflare Worker first."},503);
+      await cloud("/rest/v1/rpc/asikon_save_ai_consent",env,{
+        admin:true,method:"POST",body:{p_user:user.id,p_version:"2026-12-13-v1"}
+      });
       const conversations=await cloud("/rest/v1/asikon_conversation_sessions?id=eq."+body.conversation_session_id+"&select=id,mode,topic_id&limit=1",env,{token});
       if (!conversations?.length || conversations[0].mode!=="tutor") return json({error:"Study conversation unavailable."},404);
       const reserved=await cloud("/rest/v1/rpc/asikon_reserve_voice",env,{
@@ -544,6 +564,19 @@ async function handleVoice(request, env) {
         return json({error:"This study call has already ended."},409);
       await cloud("/rest/v1/asikon_voice_sessions?id=eq."+session.id+"&user_id=eq."+user.id,env,{admin:true,method:"PATCH",body:{status:"active"}});
       return json({voice_session_id:session.id,ends_at:session.ends_at,max_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,ai_available:hasAiProvider(env)});
+    }
+    if (request.method==="POST" && body.action==="event") {
+      const status=body.status;
+      const attempt=Number(body.attempt);
+      const scheduledAt=body.scheduled_at;
+      if (!["missed","declined"].includes(status) || !Number.isInteger(attempt) || attempt<0 || attempt>2 ||
+          typeof scheduledAt!=="string" || !Number.isFinite(Date.parse(scheduledAt)))
+        return json({error:"Invalid study-call attendance event."},400);
+      await cloud("/rest/v1/rpc/asikon_record_call_event",env,{
+        admin:true,method:"POST",
+        body:{p_user:user.id,p_status:status,p_attempt:attempt,p_scheduled_at:scheduledAt}
+      });
+      return json({saved:true});
     }
     if (request.method==="POST" && body.action==="guided-turn") {
       const session=await ownedVoiceSession(body.voice_session_id,user.id,token,env);
@@ -607,10 +640,12 @@ async function handleVoice(request, env) {
       }
       if (body.action==="end") {
         const session=await ownedVoiceSession(body.voice_session_id,user.id,token,env);
+        const duration=Math.max(0,Math.min(900,Math.floor((Date.now()-Date.parse(session.created_at))/1000)));
+        const status=duration>=600?"completed":duration>0?"partial":"missed";
         await cloud("/rest/v1/asikon_voice_sessions?id=eq."+session.id+"&user_id=eq."+user.id,env,{
-          admin:true,method:"PATCH",body:{status:"ended",ended_at:new Date().toISOString()}
+          admin:true,method:"PATCH",body:{status,duration_seconds:duration,ended_at:new Date().toISOString()}
         });
-        return json({ended:true});
+        return json({ended:true,status,duration_seconds:duration});
       }
     }
     return json({error:"Unknown study-call action."},400);
