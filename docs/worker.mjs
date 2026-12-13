@@ -380,8 +380,8 @@ export default {
       const appUrl=new URL("/student.html",request.url);appUrl.search=url.search;return env.ASSETS.fetch(new Request(appUrl.toString(),request));
     }
     if (["/about","/about/","/about.html"].includes(pathname)) {
-      if (env.ASIKON_LANDING === "true") return Response.redirect(new URL("/",request.url).toString(),308);
-      return Response.redirect("https://asikon.vercel.app/",308);
+      if (env.ASIKON_LANDING === "true") return Response.redirect(new URL("/",request.url).toString(),302);
+      return Response.redirect("https://asikon.vercel.app/",302);
     }
     return env.ASSETS.fetch(request);
   },
