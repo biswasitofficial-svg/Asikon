@@ -77,6 +77,7 @@ self.addEventListener("fetch", (event) => {
     url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||
     url.pathname === "/sw.js" ||
+    ["/download/android", "/about-static/Asikon.apk", "/release.json"].includes(url.pathname) ||
     event.request.headers.has("Authorization")
   ) return;
 

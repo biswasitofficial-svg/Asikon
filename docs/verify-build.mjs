@@ -11,8 +11,11 @@ const required = [
   "bootstrap.js",
   "research.html",
   "about.html",
-  "about-static/landing.js",
-  "about-static/landing.css",
+  "about-static/support.js",
+  "about-static/vendor/react.js",
+  "about-static/vendor/react-dom.js",
+  "about-static/vendor/google-fonts/13.woff2",
+  "about-static/vendor/google-fonts/14.woff2",
   "about-static/assets/asikon-preview.jpg",
   "about-static/vendor/google-fonts/fonts.css",
   "about-static/Asikon.apk",
@@ -98,14 +101,23 @@ assert.ok(worker.includes('self.location.hostname.endsWith(".vercel.app")'), "se
 assert.ok(worker.includes('self.location.hostname === "app.asikon.workers.dev"'), "service worker must identify the Cloudflare landing worker");
 assert.ok(worker.includes('const IS_LANDING_DEPLOYMENT = IS_VERCEL_LANDING || IS_CLOUDFLARE_LANDING;'), "service worker must share landing navigation rules across hosts");
 assert.ok(worker.includes('const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.html" : "./index.html";'), "service worker must use the correct offline app entry");
+assert.ok(worker.includes('"/download/android", "/about-static/Asikon.apk", "/release.json"'), "service worker must bypass APK and release pointers");
 
 if (hasStudentEntry) {
   assert.equal(landingHtml, await readFile(path.join(dist, "about.html"), "utf8"));
-  for (const asset of ["landing.js", "landing.css", "assets/check-in.webp", "assets/study-plan.webp", "assets/learning.webp"]) {
+  for (const asset of ["assets/check-in.webp", "assets/study-plan.webp", "assets/learning.webp"]) {
     assert.ok(landingHtml.includes("/about-static/" + asset));
     await access(path.join(dist, "about-static", asset));
   }
-  assert.ok(landingHtml.includes('href="https://asikon.asikon.workers.dev/"'));
+  assert.ok(landingHtml.includes('src="/about-static/vendor/react.js"'));
+  assert.ok(landingHtml.includes('src="/about-static/vendor/react-dom.js"'));
+  assert.ok(landingHtml.includes('src="/about-static/support.js"'));
+  assert.ok(landingHtml.includes("data-dc-script"));
+  assert.ok(landingHtml.includes('id="demo"'));
+  assert.ok(landingHtml.includes('id="next-study"'));
+  assert.ok(landingHtml.includes('class="research-flow-stack rv"'));
+  assert.ok(landingHtml.includes('href="/student"'));
+  assert.ok(landingHtml.includes('href="/download/android"'));
   assert.equal(manifest.start_url, "/student.html#home");
   assert.match(research, /\.\/student\.html#home/);
   assert.doesNotMatch(research, /\.\/index\.html#/);

@@ -1,145 +1,60 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import {access,readFile} from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {fileURLToPath} from "node:url";
 import vm from "node:vm";
-
-const root = path.dirname(fileURLToPath(import.meta.url));
-const docs = path.join(root, "../docs");
-const dist = path.join(docs, "dist");
-const [landing, student, workerSource, manifestText, about, research, vercelText, cloudflareLandingConfigText] = await Promise.all([
-  readFile(path.join(dist, "index.html"), "utf8"),
-  readFile(path.join(dist, "student.html"), "utf8"),
-  readFile(path.join(dist, "sw.js"), "utf8"),
-  readFile(path.join(dist, "manifest.webmanifest"), "utf8"),
-  readFile(path.join(docs, "about.html"), "utf8"),
-  readFile(path.join(dist, "research.html"), "utf8"),
-  readFile(path.join(docs, "vercel.json"), "utf8"),
-  readFile(path.join(docs, "wrangler.landing.jsonc"), "utf8"),
+const root=path.dirname(fileURLToPath(import.meta.url)),docs=path.join(root,"../docs"),dist=path.join(docs,"dist");
+const [landing,student,workerSource,manifestText,research,vercelText,cloudflareConfigText,cloudflareWorker]=await Promise.all([
+ readFile(path.join(dist,"index.html"),"utf8"),readFile(path.join(dist,"student.html"),"utf8"),readFile(path.join(dist,"sw.js"),"utf8"),readFile(path.join(dist,"manifest.webmanifest"),"utf8"),
+ readFile(path.join(dist,"research.html"),"utf8"),readFile(path.join(docs,"vercel.json"),"utf8"),readFile(path.join(docs,"wrangler.landing.jsonc"),"utf8"),readFile(path.join(docs,"worker.mjs"),"utf8")
 ]);
-const manifest = JSON.parse(manifestText);
-const vercel = JSON.parse(vercelText);
-const cloudflareLandingConfig = JSON.parse(cloudflareLandingConfigText);
-
-test("Vercel keeps the public landing page and student app on separate entry URLs", () => {
-  assert.match(landing, /<h1 lang="en">Early Academic Risk Prediction and Personalized Proactive Feedback through Conversational Knowledge Tracing/);
-  assert.match(student, /id="app-root"/);
-  assert.match(student, /type="module" src="\/phase1\.js\?v=[a-f0-9]{12}"/);
-  assert.equal(manifest.start_url, "/student.html#home");
+const manifest=JSON.parse(manifestText),vercel=JSON.parse(vercelText),cloudflareConfig=JSON.parse(cloudflareConfigText);
+test("Vercel serves the restored landing page at root and student app separately",()=>{
+ assert.match(landing,/Early Academic Risk Prediction/);assert.match(landing,/A Responsible AI Framework for Higher Education/);assert.match(landing,/id="demo"/);assert.match(landing,/class="research-flow-stack rv"/);
+ assert.match(student,/id="app-root"/);assert.match(student,/type="module" src="\/phase1\.js\?v=[a-f0-9]{12}"/);assert.equal(manifest.start_url,"/student.html#home");
 });
-
-test("student app stylesheets load as normal stylesheets, not print-to-screen JavaScript swaps", () => {
-  assert.match(student, /rel="stylesheet" href="\/style\.css\?v=[a-f0-9]{12}"/);
-  assert.match(student, /rel="stylesheet" href="\/phase1\.css\?v=[a-f0-9]{12}"/);
-  assert.doesNotMatch(student, /media="print"|onload="this.media/);
+test("old interactive runtime and prototype screenshots ship",async()=>{
+ for(const file of ["about-static/support.js","about-static/vendor/react.js","about-static/vendor/react-dom.js","about-static/vendor/google-fonts/fonts.css","about-static/vendor/google-fonts/13.woff2","about-static/vendor/google-fonts/14.woff2","about-static/assets/check-in.webp","about-static/assets/learning.webp","about-static/assets/study-plan.webp"])await access(path.join(dist,file));
+ assert.ok(landing.includes('src="/about-static/vendor/react.js"'));assert.ok(landing.includes('src="/about-static/vendor/react-dom.js"'));assert.ok(landing.includes('src="/about-static/support.js"'));assert.ok(landing.includes('src="/about-static/assets/check-in.webp"'));
 });
-
-test("landing page runtime dependencies are shipped with the Vercel build", async () => {
-  for (const file of [
-    "about-static/landing.css",
-    "about-static/vendor/google-fonts/fonts.css",
-    "about-static/landing.js",
-  ]) {
-    await access(path.join(dist, file));
-  }
-  assert.ok(landing.includes('src="/about-static/landing.js"'));
-  assert.ok(landing.includes('href="/about-static/landing.css"'));
+test("one canonical landing URL and stable latest app/download routes",()=>{
+ assert.ok(vercel.redirects.some(r=>r.source==="/about"&&r.destination==="/"));assert.ok(vercel.redirects.some(r=>r.source==="/about.html"&&r.destination==="/"));
+ assert.ok(vercel.rewrites.some(r=>r.source==="/student"&&r.destination==="/student.html"));assert.ok(vercel.rewrites.some(r=>r.source==="/download/android"&&r.destination==="/about-static/Asikon.apk"));
+ assert.ok(landing.includes('href="/student"'));assert.ok(landing.includes('href="/download/android"'));
+ assert.ok(vercel.headers.some(r=>r.source==="/download/android"&&r.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("no-store"))));
+ assert.ok(vercel.headers.some(r=>r.source==="/about-static/Asikon.apk"&&r.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("no-store"))));
+ assert.match(landing,/rel="canonical" href="https:\/\/asikon\.vercel\.app\/"/);
 });
-
-test("landing CTA opens the Cloudflare app and research navigation preserves the same-origin student entry", () => {
-  assert.ok(about.includes('href="https://asikon.asikon.workers.dev/"'));
-  assert.match(research, /\.\/student\.html#home/);
-  assert.doesNotMatch(research, /\.\/index\.html#/);
-  assert.ok(vercel.rewrites.some(route => route.source === "/student" && route.destination === "/student.html"));
-  assert.ok(vercel.rewrites.some(route => route.source === "/student/:path*" && route.destination === "/student.html"));
+test("student app stylesheets use content-derived versions",()=>{
+ assert.match(student,/rel="stylesheet" href="\/style\.css\?v=[a-f0-9]{12}"/);assert.match(student,/rel="stylesheet" href="\/phase1\.css\?v=[a-f0-9]{12}"/);
+ assert.doesNotMatch(student,/media="print"|onload="this.media/);assert.match(research,/\.\/student\.html#home/);assert.doesNotMatch(research,/\.\/index\.html#/);
 });
-
-function loadWorker(hostname, fetchImpl = async () => { throw new Error("offline"); }) {
-  const listeners = {};
-  const matched = [];
-  const self = {
-    location: new URL("https://" + hostname + "/sw.js"),
-    addEventListener(type, handler) { listeners[type] = handler; },
-    skipWaiting: async () => {},
-    clients: { claim: async () => {} },
-  };
-  const caches = {
-    open: async () => ({ put: async () => {} }),
-    keys: async () => [],
-    delete: async () => true,
-    match: async key => {
-      matched.push(key);
-      return new Response("cached:" + key, { status: 200 });
-    },
-  };
-  vm.runInNewContext(workerSource, {
-    self, caches, fetch: fetchImpl, URL, Promise, AbortController,
-    clearTimeout, setTimeout, Response, Headers,
-  });
-  return { handler: listeners.fetch, matched };
+function loadWorker(hostname,fetchImpl=async()=>{throw new Error("offline");}){
+ const listeners={},matched=[],self={location:new URL("https://"+hostname+"/sw.js"),addEventListener(t,h){listeners[t]=h;},skipWaiting:async()=>{},clients:{claim:async()=>{}}};
+ const caches={open:async()=>({put:async()=>{}}),keys:async()=>[],delete:async()=>true,match:async k=>{matched.push(k);return new Response("cached:"+k,{status:200});}};
+ vm.runInNewContext(workerSource,{self,caches,fetch:fetchImpl,URL,Promise,AbortController,clearTimeout,setTimeout,Response,Headers});return {handler:listeners.fetch,matched};
 }
-
-function navigationEvent(url) {
-  let responsePromise;
-  return {
-    event: {
-      request: { method: "GET", url, mode: "navigate", headers: new Headers() },
-      respondWith(value) { responsePromise = value; },
-    },
-    get responsePromise() { return responsePromise; },
-  };
-}
-
-test("Vercel service worker never substitutes the cached student app for the public landing page", () => {
-  const worker = loadWorker("asikon.vercel.app");
-  const rootRequest = navigationEvent("https://asikon.vercel.app/");
-  worker.handler(rootRequest.event);
-  assert.equal(rootRequest.responsePromise, undefined);
-  const aboutRequest = navigationEvent("https://asikon.vercel.app/about");
-  worker.handler(aboutRequest.event);
-  assert.equal(aboutRequest.responsePromise, undefined);
+function nav(url){let responsePromise;return {event:{request:{method:"GET",url,mode:"navigate",headers:new Headers()},respondWith(v){responsePromise=v;}},get responsePromise(){return responsePromise;}};}
+test("landing service worker never substitutes student app for root or old about route",()=>{
+ const sw=loadWorker("asikon.vercel.app");for(const p of ["/","/about","/about.html"]){const req=nav("https://asikon.vercel.app"+p);sw.handler(req.event);assert.equal(req.responsePromise,undefined,p);}
 });
-
-test("Vercel offline navigation falls back to the student app, not the landing page", async () => {
-  const worker = loadWorker("asikon.vercel.app");
-  const request = navigationEvent("https://asikon.vercel.app/student.html");
-  worker.handler(request.event);
-  assert.ok(request.responsePromise);
-  const response = await request.responsePromise;
-  assert.equal(await response.text(), "cached:/student.html");
-  assert.deepEqual(worker.matched, ["/student.html"]);
+test("service worker bypasses APK downloads and release pointer",()=>{
+ const sw=loadWorker("asikon.vercel.app");for(const p of ["/download/android","/about-static/Asikon.apk","/release.json"]){const req=nav("https://asikon.vercel.app"+p);sw.handler(req.event);assert.equal(req.responsePromise,undefined,p);}
 });
-
-test("Cloudflare keeps the student app at its root URL", async () => {
-  const worker = loadWorker("asikon.asikon.workers.dev");
-  const request = navigationEvent("https://asikon.asikon.workers.dev/");
-  worker.handler(request.event);
-  assert.ok(request.responsePromise);
-  const response = await request.responsePromise;
-  assert.equal(await response.text(), "cached:./index.html");
-  assert.deepEqual(worker.matched, ["./index.html"]);
+test("student offline navigation falls back to current content-hashed app shell",async()=>{
+ const sw=loadWorker("asikon.vercel.app"),req=nav("https://asikon.vercel.app/student.html");sw.handler(req.event);assert.ok(req.responsePromise);const response=await req.responsePromise;assert.equal(await response.text(),"cached:/student.html");assert.deepEqual(sw.matched,["/student.html"]);
 });
-
-test("Cloudflare landing worker uses the short app.asikon.workers.dev URL", () => {
-  assert.equal(cloudflareLandingConfig.name, "app");
-  assert.equal(cloudflareLandingConfig.workers_dev, true);
-  assert.equal(cloudflareLandingConfig.assets.directory, "./dist");
-  assert.equal(cloudflareLandingConfig.vars.ASIKON_LANDING, "true");
+test("Cloudflare student app keeps its root app shell",async()=>{
+ const sw=loadWorker("asikon.asikon.workers.dev"),req=nav("https://asikon.asikon.workers.dev/");sw.handler(req.event);assert.ok(req.responsePromise);const response=await req.responsePromise;assert.equal(await response.text(),"cached:./index.html");assert.deepEqual(sw.matched,["./index.html"]);
 });
-
-test("Cloudflare landing service worker preserves the landing page and app entry separately", async () => {
-  const worker = loadWorker("app.asikon.workers.dev");
-  const rootRequest = navigationEvent("https://app.asikon.workers.dev/");
-  worker.handler(rootRequest.event);
-  assert.equal(rootRequest.responsePromise, undefined);
-  const aboutRequest = navigationEvent("https://app.asikon.workers.dev/about");
-  worker.handler(aboutRequest.event);
-  assert.equal(aboutRequest.responsePromise, undefined);
-  const appRequest = navigationEvent("https://app.asikon.workers.dev/student.html");
-  worker.handler(appRequest.event);
-  assert.ok(appRequest.responsePromise);
-  const response = await appRequest.responsePromise;
-  assert.equal(await response.text(), "cached:/student.html");
-  assert.deepEqual(worker.matched, ["/student.html"]);
+test("Cloudflare landing service worker preserves landing page and student entry",async()=>{
+ const sw=loadWorker("app.asikon.workers.dev"),root=nav("https://app.asikon.workers.dev/"),about=nav("https://app.asikon.workers.dev/about"),app=nav("https://app.asikon.workers.dev/student.html");
+ sw.handler(root.event);assert.equal(root.responsePromise,undefined);sw.handler(about.event);assert.equal(about.responsePromise,undefined);sw.handler(app.event);assert.ok(app.responsePromise);
+ const response=await app.responsePromise;assert.equal(await response.text(),"cached:/student.html");assert.deepEqual(sw.matched,["/student.html"]);
+});
+test("Cloudflare Worker routes canonical landing, latest app and no-cache APK download",()=>{
+ assert.match(cloudflareWorker,/new URL\("\/",request\.url\)/);assert.match(cloudflareWorker,/new URL\("\/student\.html",request\.url\)/);assert.match(cloudflareWorker,/new URL\("\/about-static\/Asikon\.apk",request\.url\)/);
+ assert.match(cloudflareWorker,/Cache-Control.*no-store, max-age=0/);assert.match(cloudflareWorker,/https:\/\/asikon\.vercel\.app\//);
+ assert.equal(cloudflareConfig.name,"app");assert.equal(cloudflareConfig.workers_dev,true);assert.equal(cloudflareConfig.assets.directory,"./dist");assert.equal(cloudflareConfig.vars.ASIKON_LANDING,"true");
 });
