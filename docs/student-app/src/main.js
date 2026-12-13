@@ -691,7 +691,7 @@ function renderChatContent(content) {
 function renderChatMessage(message) {
   const mine = message.role === "user";
   const failure = mine && chatFailure?.requestId === message.id
-    ? '<div class="chat-message-error" role="alert"><span>The tutor could not save its reply</span>' +
+    ? '<div class="chat-message-error" role="alert"><span>The tutor could not save its reply</span> — ' +
       button("Retry", "retry-ai-message", 'data-request-id="' + esc(message.id) + '"', "quiet") +
       '</div>'
     : "";
