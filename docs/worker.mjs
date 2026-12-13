@@ -1,5 +1,8 @@
 import { APP_ORIGIN, LANDING_ORIGIN, LEGACY_APP_HOST } from "./app-config.mjs";
 
+const APP_HOST = new URL(APP_ORIGIN).hostname;
+const WWW_APP_HOST = "www." + APP_HOST;
+
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -380,8 +383,8 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    if (url.hostname === "www.asikon.com") {
-      url.hostname = "asikon.com";
+    if (url.hostname === WWW_APP_HOST) {
+      url.hostname = APP_HOST;
       return Response.redirect(url.toString(), 308);
     }
 
