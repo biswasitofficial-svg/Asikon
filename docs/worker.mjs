@@ -583,8 +583,10 @@ async function handleVoice(request, env) {
     }
     if (request.method==="POST" && body.action==="summary") {
       const session=await ownedVoiceSession(body.voice_session_id,user.id,token,env);
-      const rawTranscript=Array.isArray(body.transcript)?body.transcript.slice(-30):[];
-      if (rawTranscript.length>30 || rawTranscript.some(item=>
+      const suppliedTranscript=Array.isArray(body.transcript)?body.transcript:[];
+      if (suppliedTranscript.length>60) return json({error:"The study-call summary is too long."},400);
+      const rawTranscript=suppliedTranscript.slice(-30);
+      if (rawTranscript.some(item=>
         !item || !["user","assistant"].includes(item.role) ||
         typeof item.content!=="string" || item.content.length>1500
       )) return json({error:"The study-call summary input is invalid."},400);

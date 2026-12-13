@@ -404,7 +404,7 @@ export function bindPilot(dialog, {
     if(!guided) {
       try {
         const result=await request("voice-turn",{
-          request_id:requestId,content:answer,history:transcript.slice(0,-1).map(item=>({role:item.role,content:item.text})),
+          request_id:requestId,content:answer,history:transcript.slice(-24,-1).map(item=>({role:item.role,content:item.text})),
           voice_session_id:voiceSessionId,language
         });
         reply=result.reply;assessment=result.assessment||null;

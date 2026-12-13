@@ -9,7 +9,7 @@ This application opens `https://asikon.asikon.workers.dev/` and uses the same Su
 4. Answer the daily invitation, review voice-processing information, test the microphone/speaker, and explicitly start the study call. Decline dismisses today's invitation.
 5. Keep Asikon visible during the session. Android SpeechRecognizer and TextToSpeech provide device speech; if Bengali speech is unavailable, type the answer. End at any time or after 15 minutes. Review/edit and explicitly approve the summary before saving it.
 
-Asikon does not record or upload raw audio. Device/browser speech services may process audio under their own provider terms. Only text conversation, checked-answer evidence, and the approved summary/task sync to the shared Asikon account. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
+Asikon does not record or upload raw audio. Device/browser speech services may process audio under their own provider terms. During a call, the live text transcript stays in browser memory and is sent to the consented AI provider for replies and summarization; Asikon does not save the full voice-call transcript. Only checked-answer evidence and the student-approved summary/next-day task sync to the shared Asikon account. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
 
 Saving updated preferences reschedules local alarms. Sign-out/pause cancels local invitations. Schedules are device-local and restored after reboot; enable invitations on the one device intended to receive them.
 
