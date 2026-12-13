@@ -241,7 +241,7 @@ test("Learning catalog reports pending setup without bringing back a My Courses 
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
   assert.match(window.document.body.textContent, /Course catalog is being connected/);
-  assert.ok(window.document.querySelectorAll(".course-category-chip").length >= 10);
+  assert.equal(window.document.querySelectorAll(".course-category-chip").length, 14);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
 });
 
