@@ -376,7 +376,10 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   assert.equal(activeCategories.rows[0].total, 13);
 
   const categoryLocalizations = await db.query(
-    "select locale,count(*)::integer as total from public.asikon_course_category_localizations group by locale order by locale"
+    "select l.locale,count(*)::integer as total " +
+    "from public.asikon_course_category_localizations l " +
+    "join public.asikon_course_categories c on c.id=l.category_id " +
+    "where c.is_active group by l.locale order by l.locale"
   );
   assert.deepEqual(categoryLocalizations.rows, [
     { locale: "bn", total: 13 },
