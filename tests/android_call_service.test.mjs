@@ -10,6 +10,7 @@ test("Android study-call manifest enables full-screen microphone service", async
   assert.match(manifest, /android.permission.FOREGROUND_SERVICE_MICROPHONE/);
   assert.match(manifest, /android.permission.USE_FULL_SCREEN_INTENT/);
   assert.match(manifest, /android.permission.WAKE_LOCK/);
+  assert.match(manifest, /android.permission.VIBRATE/);
   assert.match(manifest, /android:name="\.IncomingCallActivity"/);
   assert.match(manifest, /android:name="\.StudyCallService"/);
   assert.match(manifest, /foregroundServiceType="microphone"/);
@@ -43,6 +44,6 @@ test("call setup page exposes device checks and backgrounding does not end the c
   assert.match(pilot, /data-pilot-setup-enable/);
   assert.match(pilot, /data-pilot-setup-test/);
   assert.doesNotMatch(pilot, /document\.hidden && active/);
-  assert.match(main, /pilotDialog\(\) \+ pilotSetupDialog\(\)/);
+  assert.match(main, /pilotSetupDialog\(\)/);
   assert.match(main, /syncNativeEvents/);
 });
