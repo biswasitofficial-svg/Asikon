@@ -49,8 +49,9 @@ export function bindPrefs(root,id,notify) {
   });
   root.querySelectorAll("[data-pilot-test]").forEach(element => {
     element.onclick=()=>{
-      if(window.AsikonAndroid?.testReminder?.(id)) {
-        notify("Test invitation scheduled for two minutes from now.");
+      if(window.AsikonAndroid) {
+        if(window.AsikonAndroid.testReminder?.(id)) notify("Test invitation scheduled for two minutes from now.");
+        else notify("Enable notifications in Call setup before testing the Android reminder.");
         return;
       }
       write(prefix+id+":test",Date.now()+120000);
