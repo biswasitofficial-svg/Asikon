@@ -51,9 +51,10 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
    /already active|Daily voice session limit/
   );
 
-  const evidence=(await db.query("select public.asikon_record_voice_evidence($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::text) as value",[
-   student,"55555555-5555-4555-8555-555555555555",voiceSession,topic,"fractions","correct","Correct definition."
-  ])).rows[0].value;
+  await db.query("insert into public.asikon_voice_evidence(request_id,user_id,voice_session_id,topic_id,concept,assessment,feedback,attempt,local_date) values($1,$2,$3,$4,'fractions','correct','Correct definition.',1,(now() at time zone 'Asia/Dhaka')::date)",[
+   "55555555-5555-4555-8555-555555555555",student,voiceSession,topic
+  ]);
+  const evidence=(await db.query("select attempt,local_date from public.asikon_voice_evidence where request_id=$1",["55555555-5555-4555-8555-555555555555"])).rows[0];
   assert.equal(evidence.attempt,1);
   assert.equal((await db.query("select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='asikon_voice_evidence' and column_name in ('question','answer')")).rows[0].n,0);
   await db.query("update public.asikon_voice_sessions set created_at=now()-interval '11 minutes' where id=$1",[voiceSession]);

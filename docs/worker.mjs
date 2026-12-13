@@ -494,13 +494,23 @@ async function handleAiChat(request, env, forceVoiceMode = false) {
         : "";
       const latestAnswer=latestUserIndex>=0 ? ordered[latestUserIndex].content : "";
       if (previousQuestion && latestAnswer) {
-        await cloud("/rest/v1/rpc/asikon_record_voice_evidence",env,{
+        const concept=String(parsed.assessment.concept||"general").slice(0,120);
+        const profileRows=await cloud("/rest/v1/asikon_profiles?id=eq."+user.id+"&select=timezone&limit=1",env,{token}).catch(()=>[]);
+        const timezone=profileRows?.[0]?.timezone || "Asia/Dhaka";
+        const localDay=localDateForZone(timezone);
+        const topicFilter=topicId?"eq."+topicId:"is.null";
+        const previous=await cloud(
+          "/rest/v1/asikon_voice_evidence?user_id=eq."+user.id+"&topic_id="+topicFilter+
+          "&concept=eq."+encodeURIComponent(concept)+"&local_date=eq."+localDay+
+          "&select=attempt&order=attempt.desc&limit=1",env,{token}
+        ).catch(()=>[]);
+        await cloud("/rest/v1/asikon_voice_evidence",env,{
           admin:true,method:"POST",
           body:{
-            p_user:user.id,p_request:requestId,p_session:body.voice_session_id,p_topic:topicId,
-            p_concept:parsed.assessment.concept,
-            p_assessment:parsed.assessment.status==="correct"?"correct":parsed.assessment.status==="incorrect"?"incorrect":"unclear",
-            p_feedback:parsed.assessment.feedback
+            request_id:requestId,user_id:user.id,voice_session_id:body.voice_session_id,topic_id:topicId,
+            concept,assessment:parsed.assessment.status==="correct"?"correct":parsed.assessment.status==="incorrect"?"incorrect":"unclear",
+            feedback:String(parsed.assessment.feedback||"").slice(0,500),
+            attempt:(Number(previous?.[0]?.attempt)||0)+1,local_date:localDay
           }
         }).catch(()=>{});
       }

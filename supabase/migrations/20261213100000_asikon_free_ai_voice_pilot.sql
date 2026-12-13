@@ -231,8 +231,6 @@ end;
 $$;
 revoke all on function public.asikon_record_call_event(uuid,text,integer,timestamptz) from public, anon, authenticated;
 grant execute on function public.asikon_record_call_event(uuid,text,integer,timestamptz) to service_role;
-revoke all on function public.asikon_record_voice_evidence(uuid,uuid,uuid,uuid,text,text,text) from public, anon, authenticated;
-grant execute on function public.asikon_record_voice_evidence(uuid,uuid,uuid,uuid,text,text,text) to service_role;
 
 
 
@@ -348,66 +346,6 @@ create index if not exists asikon_voice_evidence_owner_topic_time
   on public.asikon_voice_evidence(user_id, topic_id, local_date desc, created_at desc);
 create index if not exists asikon_voice_evidence_session_time
   on public.asikon_voice_evidence(voice_session_id, created_at);
-
-create or replace function public.asikon_record_voice_evidence(
-  p_user uuid,
-  p_request uuid,
-  p_session uuid,
-  p_topic uuid,
-  p_concept text,
-  p_assessment text,
-  p_feedback text
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_timezone text;
-  v_day date;
-  v_concept text;
-  v_attempt integer;
-begin
-  if p_user is null or p_request is null or p_session is null
-     or p_assessment not in ('correct','incorrect','unclear') then
-    raise exception 'Invalid checked-answer evidence';
-  end if;
-  select timezone into v_timezone from public.asikon_profiles where id = p_user;
-  if v_timezone is null or not exists (
-    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
-  ) then v_timezone := 'Asia/Dhaka'; end if;
-  v_day := (now() at time zone v_timezone)::date;
-  v_concept := left(trim(coalesce(p_concept,'')),120);
-  if v_concept = '' then v_concept := 'general'; end if;
-
-  if not exists (
-    select 1 from public.asikon_voice_sessions
-    where id = p_session and user_id = p_user
-  ) then raise exception 'Study call unavailable'; end if;
-  if p_topic is not null and not exists (
-    select 1 from public.asikon_topics where id = p_topic and user_id = p_user
-  ) then raise exception 'Study topic unavailable'; end if;
-
-  select count(*)::integer + 1 into v_attempt
-  from public.asikon_voice_evidence
-  where user_id = p_user and topic_id is not distinct from p_topic
-    and concept = v_concept and local_date = v_day;
-
-  insert into public.asikon_voice_evidence(
-    request_id,user_id,voice_session_id,topic_id,concept,assessment,feedback,attempt,local_date
-  )
-  values (
-    p_request,p_user,p_session,p_topic,v_concept,p_assessment,
-    left(coalesce(p_feedback,''),500),v_attempt,v_day
-  )
-  on conflict (request_id) do nothing;
-
-  return jsonb_build_object('saved',true,'attempt',v_attempt,'local_date',v_day);
-end;
-$$;
-revoke all on function public.asikon_record_voice_evidence(uuid,uuid,uuid,uuid,text,text,text) from public, anon, authenticated;
-grant execute on function public.asikon_record_voice_evidence(uuid,uuid,uuid,uuid,text,text,text) to service_role;
 
 drop function if exists public.asikon_complete_voice_session(uuid,uuid,text,text,uuid);
 

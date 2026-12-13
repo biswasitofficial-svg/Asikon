@@ -105,7 +105,7 @@ test("voice turns use Gemini first, persist checked evidence, and do not consume
  assert.equal(body.assessment.status,"correct");
  assert.equal(providerHeaders["x-goog-api-key"],"gemini-test-secret");
  assert.equal(providerBody.generationConfig.responseMimeType,"application/json");
- assert.ok(urls.some(url=>url.includes("/rpc/asikon_record_voice_evidence")));
+ assert.ok(urls.some(url=>url.endsWith("/asikon_voice_evidence")));
  assert.ok(!urls.some(url=>url.includes("/asikon_messages")));
  assert.ok(!urls.some(url=>url.includes("/rpc/asikon_reserve_ai_usage")));
  assert.ok(!urls.some(url=>url.includes("api.groq.com")));
