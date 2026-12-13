@@ -528,6 +528,13 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
     ),
     /violates check constraint/i,
   );
+  await assert.rejects(
+    db.query(
+      "insert into public.asikon_learning_resources(course_id,resource_type,source_url,access_model,added_by,roadmap_order) " +
+      "values ('" + canonicalCourse.id + "','documentation','https://example.test/invalid-order','free','" + ids.admin + "',-1)"
+    ),
+    /violates check constraint/i,
+  );
 
   await db.close();
 });
