@@ -502,7 +502,7 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
     "('price_amount','price_currency','price_note','role','roadmap_order','quality_score','external_key') order by column_name"
   );
   assert.deepEqual(resourceColumns.rows.map((row) => row.column_name), [
-    "external_key", "price_amount", "price_currency", "price_note", "quality_score", "role", "roadmap_order",
+    "external_key", "price_amount", "price_currency", "price_note", "quality_score", "roadmap_order", "role",
   ]);
 
   await db.exec(
