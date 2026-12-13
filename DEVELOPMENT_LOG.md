@@ -1,3 +1,9 @@
+## 2026-12-14 — Wrangler provider variables synchronized
+
+- Created `chore/chat-ai-provider-vars` from merged C1 `main` commit `82df341`.
+- Added the two non-secret production Worker variables visible in the Cloudflare Dashboard to `docs/wrangler.jsonc`: `FREE_LLM_PROVIDER=gemini-groq` and `ASIKON_FREE_AI_VERIFIED=true`. This keeps future Wrangler deployments in sync with the dashboard.
+- Did not add API keys or `SUPABASE_SERVICE_ROLE_KEY` to source control; those remain Cloudflare secrets. No deployment or merge was performed by this change.
+
 ## 2026-12-14 — C1 final verification after reservation-secret guard
 
 - [Asikon checks run 49153664549](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49153664549) passed on commit [`5491164`](https://github.com/biswasitofficial-svg/Asikon/commit/5491164c999dfbf1c80bd1420d73c10faefeeb37), including the complete docs test suite, production build, `verify:build`, startup smoke tests, source syntax checks and Vercel routing/cache tests.
