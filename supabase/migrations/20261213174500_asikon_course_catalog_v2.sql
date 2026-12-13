@@ -629,6 +629,7 @@ ALTER TABLE public.asikon_learning_resources
 ALTER TABLE public.asikon_learning_resources
   DROP CONSTRAINT IF EXISTS asikon_learning_resources_role_check,
   DROP CONSTRAINT IF EXISTS asikon_learning_resources_quality_score_check,
+  DROP CONSTRAINT IF EXISTS asikon_learning_resources_roadmap_order_check,
   DROP CONSTRAINT IF EXISTS asikon_learning_resources_price_amount_check,
   DROP CONSTRAINT IF EXISTS asikon_learning_resources_free_no_price_check,
   DROP CONSTRAINT IF EXISTS asikon_learning_resources_paid_price_currency_check,
@@ -636,6 +637,8 @@ ALTER TABLE public.asikon_learning_resources
     CHECK (role IN ('core','supplementary','practice','reference')),
   ADD CONSTRAINT asikon_learning_resources_quality_score_check
     CHECK (quality_score IS NULL OR quality_score BETWEEN 1 AND 5),
+  ADD CONSTRAINT asikon_learning_resources_roadmap_order_check
+    CHECK (roadmap_order >= 0),
   ADD CONSTRAINT asikon_learning_resources_price_amount_check
     CHECK (price_amount IS NULL OR price_amount >= 0),
   ADD CONSTRAINT asikon_learning_resources_free_no_price_check
