@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createRouteCache} from '../docs/src/route-cache.js';
+import {createRouteCache} from '../docs/student-app/src/route-cache.js';
 test('visited routes reuse data, concurrent loads deduplicate and expiry refreshes',async()=>{
  let calls=0,now=0,resolve;const cache=createRouteCache(async({route})=>{++calls;return new Promise(r=>resolve=()=>r({_route:route}));},{now:()=>now,maxAge:60000});
  const a=cache.get('profile'),b=cache.get('profile');assert.equal(a,b);await Promise.resolve();assert.equal(calls,1);resolve();await a;

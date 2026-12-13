@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {evidence} from '../docs/research-data.mjs';
-import {feedback,knowledge,makeReview,rubric,taskRecord} from '../docs/research-core.mjs';
+import {evidence} from '../docs/student-app/research-data.mjs';
+import {feedback,knowledge,makeReview,rubric,taskRecord} from '../docs/student-app/research-core.mjs';
 import fs from 'node:fs';
 const base={topics:[],attemptLog:[],risks:{},summaries:[]};
 const risk=(p)=>({...base,researchRisk:{model:'logistic',window:14,probability:p}});
@@ -21,6 +21,6 @@ assert.throws(()=>makeReview(report,Object.fromEntries(rubric.map(r=>[r,3]))));
 assert.equal(taskRecord(report).stage,'Not started');
 assert.equal(evidence.risk.length,6);assert.equal(evidence.kt.find(x=>x.fold==='pooled').n,624);
 assert.equal(evidence.riskRun.test_enrollments,5457);
-const html=fs.readFileSync(new URL('../docs/research.html',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../docs/student-app/research.html',import.meta.url),'utf8');
 for(const id of ['overview','student','kt','risk','feedback','checkin','progress','teacher','evaluation']){assert(html.includes('id="'+id+'"'));assert(html.includes('href="#'+id+'"'));}
 console.log('Research workspace: all 9 views, 4 feedback decision cases, unknown risk, legacy history, rubric, task state and evidence checks passed.');

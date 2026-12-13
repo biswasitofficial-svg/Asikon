@@ -1,4 +1,4 @@
-name: Deploy Asikon to Cloudflare
+name: Deploy Asikon Student App to Cloudflare
 
 on:
   workflow_dispatch:
@@ -45,29 +45,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
         working-directory: docs
-      - name: Build production assets
+      - name: Build production student app
         run: npm run build
         working-directory: docs
-      - name: Verify production build
+      - name: Verify production student app
         run: npm run verify:build
         working-directory: docs
-      - name: Deploy Cloudflare Student App
+      - name: Deploy Asikon Student App
         run: npx --yes wrangler@4.173.0 deploy --config wrangler.jsonc
         working-directory: docs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Build Cloudflare Landing Page
-        run: npm run build -- --landing
-        working-directory: docs
-      - name: Verify Cloudflare Landing Page
-        run: npm run verify:build
-        working-directory: docs
-      - name: Deploy Cloudflare Landing Page
-        run: npx --yes wrangler@4.173.0 deploy --config wrangler.landing.jsonc
-        working-directory: docs
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Publish landing URL
-        run: echo "::notice title=Asikon Landing Page::https://app.asikon.workers.dev"

@@ -1,6 +1,6 @@
 {
   "name": "asikon",
-  "main": "worker.mjs",
+  "main": "./student-app/worker.mjs",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "ai": {"binding":"AI"},

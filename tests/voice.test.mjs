@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {VoiceCheckin} from '../docs/src/voice.js';
+import {VoiceCheckin} from '../docs/student-app/src/voice.js';
 const originalWindow=globalThis.window, originalDocument=globalThis.document;
 function fixture(request) {
  const track={enabled:true,stopped:false,stop(){this.stopped=true;}};

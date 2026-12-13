@@ -1,23 +1,28 @@
-# Asikon web application — Cloudflare Worker project root
+# Asikon web project
 
-This directory is the **Cloudflare Workers project root** for the production student app. The production Worker serves the built static app and runs the authenticated API endpoints; it does not depend on Vercel at runtime.
+This directory contains the build/test tooling and two deliberately separate web products.
 
-## Active student application
+## Folder boundaries
 
-The entry page is `index.html`. Its source is maintained in `src/` and bundled by `build.mjs` into `dist/phase1.js`.
+- `student-app/` — the production Asikon student application, its browser source, Cloudflare Worker, API adapters, shared server helpers and app assets.
+- `landing-page/` — the independent public landing-page source and its static assets. It remains a Vercel-only deployment.
+- `dist/` — generated build output; never edit or commit it.
+- `build.mjs`, `verify-build.mjs`, `package.json` and `package-lock.json` — shared build and test tooling kept at this project root.
+- `../supabase/migrations/` — Asikon-prefixed database schema, policies and RPCs.
 
-The five navigation destinations are Home, Learning, Chat, Dashboard and Profile. There is one Chat route: Daily Check-in and AI Tutor are modes within it. Dashboard contains Overview, Planning and Progress tabs.
+## Student application
 
-## Runtime architecture
+The Cloudflare production Worker is configured by `wrangler.jsonc`; its entry point is `student-app/worker.mjs`. The root `index.html` source is `student-app/index.html`, and its browser bundle is built from `student-app/src/main.js`.
 
-- `worker.mjs`: Cloudflare Worker entry point for `/api/config`, `/api/student` and `/api/ai-chat`.
-- `wrangler.jsonc`: binds `dist/` as static assets and sends `/api/*` requests through the Worker.
-- `src/main.js`, `src/core.js`, `src/cloud.js`: student app source and Supabase client.
-- `build.mjs`: creates the production browser bundle and static asset directory.
-- `../supabase/migrations/`: Asikon-prefixed tables, policies and RPCs.
-- `research.html`, `research.mjs`, `research-*.mjs`, `risk.mjs`, `learning.mjs`: separate research workspace.
+The five navigation destinations are Home, Learning, Chat, Dashboard and Profile. Daily Check-in and AI Tutor are modes inside Chat. Dashboard contains Overview, Planning and Progress tabs.
 
-The legacy `api/` and `lib/` files remain as Vercel-compatible adapters for fallback/reference; the Cloudflare production Worker does not invoke them. The Research Workspace uses a synthetic browser-local profile and aggregate benchmark evidence. It is not the authenticated student record store.
+The Worker serves the built static app and authenticated `/api/*` routes. It does not depend on Vercel at runtime. The legacy Vercel API adapters remain in `student-app/api/` with shared helpers in `student-app/lib/`; Cloudflare production does not invoke those adapters.
+
+## Landing page
+
+The separate source is `landing-page/index.html` and `landing-page/about-static/`. It is not part of the Cloudflare student-app build. Vercel's project root remains this `docs/` directory; `vercel.json` selects the optional landing build with `npm run build -- --landing`. That build includes the student app at `/student.html` so existing sign-in and recovery links continue to work.
+
+The Cloudflare GitHub Actions workflow deploys only the student app Worker. It does not publish or update a Cloudflare landing-page Worker.
 
 ## Build, test and deploy
 
@@ -28,42 +33,40 @@ npm ci
 npm test
 npm run build
 npm run verify:build
-npx --yes wrangler@4.17.1 deploy
+npx --yes wrangler@4.173.0 deploy --config wrangler.jsonc
 ```
 
-The build recreates `dist/` from a strict allow-list and bundles `src/main.js` into `dist/phase1.js`. Wrangler deploys that directory using the asset binding in `wrangler.jsonc`; the Worker handles API requests before static asset routing.
+For the independent Vercel landing deployment:
+
+```bash
+npm run build -- --landing
+npm run verify:build
+```
+
+The build recreates `dist/` from an explicit runtime allow-list. The default build excludes landing-page HTML and media (apart from the stable APK download asset). The `--landing` build combines the landing source with the student app under `/student.html`.
 
 ## Cloudflare runtime variables and secrets
 
-The two public Supabase connection values are already declared in `wrangler.jsonc` under `vars`, so a Wrangler deployment receives them automatically:
+The public Supabase connection values are declared in `wrangler.jsonc` under `vars`:
 
 - `SUPABASE_URL` — public project URL.
-- `SUPABASE_PUBLISHABLE_KEY` — browser-safe Asikon publishable key (or `SUPABASE_ANON_KEY` as a fallback).
+- `SUPABASE_PUBLISHABLE_KEY` — browser-safe Asikon publishable key.
 
-Only configure the following under **Workers & Pages → asikon → Settings → Variables and Secrets** as runtime values; do not put them only in the separate Build variables and secrets section:
+Only configure the following as Worker runtime values under **Workers & Pages → asikon → Settings → Variables and Secrets**:
 
-- `SUPABASE_SERVICE_ROLE_KEY` — secret; server-side only.
-- `OPENAI_API_KEY` — secret; server-side only.
+- `SUPABASE_SERVICE_ROLE_KEY` — Secret; server-side only.
+- `OPENAI_API_KEY` — Secret; server-side only.
 - `OPENAI_MODEL` — optional variable; defaults to `gpt-4.1-mini`.
+- `FREE_LLM_PROVIDER` — optional variable; defaults to the existing Workers AI mode.
+- `GEMINI_API_KEY` and `GROQ_API_KEY` — optional Worker Secrets for the Gemini → Groq → Workers AI mode.
 
-Never commit service-role or OpenAI secret values or expose them to browser code. The Worker config endpoint must return `configured: true` after deployment, without returning either secret.
+Never commit service-role, OpenAI, Gemini or Groq secrets or expose them to browser code. The Worker config endpoint must return `configured: true` without returning server secrets.
 
-## Supabase Auth setup
+## Supabase Auth setup and release safety
 
-Add the deployed Cloudflare URL and its password-recovery URL to Supabase Auth's allowed redirect destinations. Keep the existing project Site URL unchanged unless there is a separate, deliberate domain migration. Test confirmation and password-reset emails before inviting students.
+Add the deployed Cloudflare hostname and its password-recovery URL to Supabase Auth's allowed redirect destinations. Keep the existing project Site URL unchanged unless there is a separate, deliberate domain migration.
 
-All app tables and RPCs are Asikon-prefixed so the app remains isolated from other applications sharing the Supabase project.
-
-## Release safety
-
-- Confirm the Cloudflare deployment uses the latest production branch commit.
-- Check `/api/config` returns `configured: true` without exposing server secrets.
-- Test email confirmation, sign-in, password reset and sign-out with a test account.
-- Test Home, Learning, Chat, Dashboard and Profile on a phone and desktop browser.
-- Verify two-account data isolation, export/import and Asikon-only deletion.
-- Verify AI unavailable/timeout behavior and confirm provider credentials remain server-side.
-- Confirm service-worker updates replace the old cached shell and authenticated API traffic is not cached.
-- Keep the previous Vercel deployment available as a rollback option until the Cloudflare release has passed these checks. Vercel is not required by the Cloudflare runtime after the Worker secrets and variables are configured.
+Before real student rollout, verify email confirmation, sign-in, password reset, sign-out, two-account data isolation, export/import, Asikon-only deletion, AI unavailable/timeout behavior and service-worker updates on real mobile and desktop browsers. A successful build or HTTP 200 does not prove those physical/runtime checks.
 
 Do not enroll real students until account isolation, security, privacy, consent, retention and operational checks are complete.
 

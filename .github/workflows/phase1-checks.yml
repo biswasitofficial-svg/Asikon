@@ -58,10 +58,10 @@ jobs:
         run: npm run test:production-startup
         working-directory: docs
       - name: Check browser source syntax
-        run: node --check src/main.js && node --check research.mjs && node --check sw.js && node --check worker.mjs && node --check src/server/llm.mjs
+        run: node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs
         working-directory: docs
       - name: Check serverless API syntax
-        run: node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check lib/cloud.cjs
+        run: node --check student-app/api/voice-session.js && node --check student-app/api/config.js && node --check student-app/api/student.js && node --check student-app/api/ai-chat.js && node --check student-app/lib/cloud.cjs
         working-directory: docs
       - name: Vercel landing, routing and cache regression tests
         run: npm run test:vercel

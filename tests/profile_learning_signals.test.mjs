@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "../docs/src/profile-learning-signals.mjs";
+import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "../docs/student-app/src/profile-learning-signals.mjs";
 
 const now = Date.parse("2026-12-10T12:00:00Z");
 const day = 86400000;

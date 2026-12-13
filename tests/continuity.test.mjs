@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FOCUS_SECONDS, remainingSeconds, toggleFocus, finishFocus, studyState, saveStudyState, clearStudyState, readDemoBackup, demoNotes } from "../docs/src/continuity.js";
+import { FOCUS_SECONDS, remainingSeconds, toggleFocus, finishFocus, studyState, saveStudyState, clearStudyState, readDemoBackup, demoNotes } from "../docs/student-app/src/continuity.js";
 
 test("focus elapsed time excludes pauses and sessions are separated by account", () => {
   const store = new Map();

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const page=readFileSync(new URL("../docs/about.html",import.meta.url),"utf8");
+const page=readFileSync(new URL("../docs/landing-page/index.html",import.meta.url),"utf8");
 const style=page.match(/<style\b[^>]*>([\s\S]*?)<\/style>/i)?.[1]||"";
 const component=page.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/i)?.[1]||"";
 test("the original bilingual hero remains, with a compact title and one-line authors",()=>{

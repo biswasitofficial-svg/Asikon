@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url);const handler=require('../docs/api/voice-session.js');
+const require=createRequire(import.meta.url);const handler=require('../docs/student-app/api/voice-session.js');
 const uid='11111111-1111-4111-8111-111111111111',sid='22222222-2222-4222-8222-222222222222';
 const res=()=>({headers:{},setHeader(k,v){this.headers[k]=v;},status(s){this.code=s;return this;},json(b){this.body=b;return this;}});
 test('voice API validates identity and consent, hides keys, reserves quota and checks summary ownership',async(t)=>{

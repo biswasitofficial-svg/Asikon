@@ -7,7 +7,7 @@ import {
   WORKERS_AI_MODEL,
   generateTutorReply,
   sanitizeLearningInput,
-} from "../docs/src/server/llm.mjs";
+} from "../docs/student-app/src/server/llm.mjs";
 
 const prompt = "You are Asikon's AI study tutor. Return a concise answer.";
 const input = {language: "English", topic: "Fractions", current_text: "I studied fractions."};

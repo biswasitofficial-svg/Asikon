@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { profileLink } from "../docs/src/profile-links.mjs";
+import { profileLink } from "../docs/student-app/src/profile-links.mjs";
 
 test("profile contact links only open their intended providers", () => {
   assert.equal(profileLink("youtube", "https://youtu.be/example"), "https://youtu.be/example");
