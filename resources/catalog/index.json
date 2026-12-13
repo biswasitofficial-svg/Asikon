@@ -1,14 +1,17 @@
 {
-  "schema_version": "1.0.0",
-  "generated_at": "2026-12-10",
-  "source": "Supabase public.asikon_platform_courses",
-  "course_count": 123,
+  "schema_version": "2.0.0",
+  "generated_at": "2026-12-13",
+  "source": "Asikon Course Catalog v2 handoff — canonical courses mapped from all legacy course slugs",
+  "course_count": 89,
   "resource_policy": {
     "language_separated": true,
-    "free_only_supported": true,
+    "free_only_supported": false,
     "unverified_links_must_not_be_recommended": true,
     "external_video_and_website_links_are_referenced_not_copied": true,
-    "downloaded_files_require_redistribution_permission": true
+    "downloaded_files_require_redistribution_permission": true,
+    "free_and_paid_supported": true,
+    "free_resources_must_be_labelled": true,
+    "paid_resources_must_show_price_when_known": true
   },
   "shared_language_hubs": {
     "bn": [
@@ -74,295 +77,10 @@
   },
   "courses": [
     {
-      "slug": "android-development-with-kotlin",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-kotlin-stack",
-            "title": "Kotlin Basic Concepts Bangla — Stack Learner",
-            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Kotlin+Basic+Concepts+Bangla",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 3,
-            "topic": "Kotlin syntax and basics",
-            "roadmap_order": 1,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Search landing page; exact playlist URL not confirmed.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-android-anisul",
-            "title": "Android Bangla Tutorials — Anisul Islam",
-            "url": "https://www.youtube.com/@anisul-islam",
-            "type": "video-channel",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Android development video resources; confirm Kotlin-specific episodes before recommendation",
-            "roadmap_order": 2,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Channel contains an Android development series; not verified as Kotlin-only.",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-kotlin-tour",
-            "title": "Kotlin Tour",
-            "url": "https://kotlinlang.org/docs/kotlin-tour-welcome.html",
-            "type": "documentation-course",
-            "language": "en",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official Kotlin language introduction with practice",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-android-kotlin",
-            "title": "Android Developers — Develop Android apps with Kotlin",
-            "url": "https://developer.android.com/kotlin",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official Android Kotlin guidance, coroutines and platform APIs",
-            "roadmap_order": 2,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-android-compose",
-            "title": "Android Developers — Jetpack Compose",
-            "url": "https://developer.android.com/develop/ui/compose",
-            "type": "documentation-course",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Modern Android UI development with Compose",
-            "roadmap_order": 3,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/android-development-with-kotlin/বাংলা",
-        "en": "Courses/android-development-with-kotlin/English"
-      }
-    },
-    {
-      "slug": "blockchain-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/blockchain-fundamentals/বাংলা",
-        "en": "Courses/blockchain-fundamentals/English"
-      }
-    },
-    {
-      "slug": "cybersecurity-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/cybersecurity-fundamentals/বাংলা",
-        "en": "Courses/cybersecurity-fundamentals/English"
-      }
-    },
-    {
-      "slug": "database-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/database-fundamentals/বাংলা",
-        "en": "Courses/database-fundamentals/English"
-      }
-    },
-    {
-      "slug": "discrete-mathematics",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/discrete-mathematics/বাংলা",
-        "en": "Courses/discrete-mathematics/English"
-      }
-    },
-    {
-      "slug": "html-and-css",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-htmlcss-abcl",
-            "title": "ABCL TECH — HTML & CSS Bangla",
-            "url": "https://www.abcltech.com/",
-            "type": "website",
-            "language": "bn",
-            "level": "beginner-advanced",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "59-episode HTML/CSS course including Flexbox, Grid, responsive design and accessibility",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "Homepage lists the course; verify exact course landing page.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-html-anisul",
-            "title": "HTML Complete Course in Bangla — Anisul Islam",
-            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+HTML+Complete+Course+Bangla",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "HTML fundamentals and page structure",
-            "roadmap_order": 2,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Search landing page; direct playlist verification pending.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-css-anisul",
-            "title": "CSS Complete Course in Bangla — Anisul Islam",
-            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+CSS+Complete+Course+Bangla",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "CSS selectors, layout and responsive styling",
-            "roadmap_order": 3,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Search landing page; direct playlist verification pending.",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-html-mdn",
-            "title": "MDN Learn Web Development",
-            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "HTML, CSS and web fundamentals",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-html-freecodecamp",
-            "title": "freeCodeCamp Responsive Web Design",
-            "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
-            "type": "course",
-            "language": "en",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "HTML, CSS, accessibility and responsive projects",
-            "roadmap_order": 2,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-html-webdev",
-            "title": "web.dev Learn CSS",
-            "url": "https://web.dev/learn/css/",
-            "type": "course",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Modern CSS layout, styling and responsive design",
-            "roadmap_order": 3,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/html-and-css/বাংলা",
-        "en": "Courses/html-and-css/English"
-      }
-    },
-    {
-      "slug": "introduction-to-artificial-intelligence",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/introduction-to-artificial-intelligence/বাংলা",
-        "en": "Courses/introduction-to-artificial-intelligence/English"
-      }
-    },
-    {
-      "slug": "introduction-to-data-science",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/introduction-to-data-science/বাংলা",
-        "en": "Courses/introduction-to-data-science/English"
-      }
-    },
-    {
-      "slug": "networking-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/networking-fundamentals/বাংলা",
-        "en": "Courses/networking-fundamentals/English"
-      }
-    },
-    {
       "slug": "programming-fundamentals",
+      "merged_from": [
+        "programming-fundamentals"
+      ],
       "resources": {
         "bn": [],
         "en": []
@@ -374,125 +92,10 @@
       }
     },
     {
-      "slug": "software-engineering-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/software-engineering-fundamentals/বাংলা",
-        "en": "Courses/software-engineering-fundamentals/English"
-      }
-    },
-    {
-      "slug": "ui-ux-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ui-ux-fundamentals/বাংলা",
-        "en": "Courses/ui-ux-fundamentals/English"
-      }
-    },
-    {
-      "slug": "android-development-with-java",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-android-java-anisul",
-            "title": "Android Bangla Tutorials — Anisul Islam",
-            "url": "https://www.youtube.com/@anisul-islam",
-            "type": "video-channel",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Android development series; verify Java-specific lessons and Android Studio version",
-            "roadmap_order": 1,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Channel page references a dedicated Android development series.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-java-anisul-android",
-            "title": "Java Bangla Tutorials — Anisul Islam",
-            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3oAZUB2QXR-dZac0c9HNyRa",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Java language prerequisite for Java-based Android development",
-            "roadmap_order": 2,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-android-java",
-            "title": "Android Developers — Java language resources",
-            "url": "https://developer.android.com/",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official Android developer documentation; Java remains supported but Kotlin is preferred for new apps",
-            "roadmap_order": 1,
-            "role": "reference",
-            "status": "candidate",
-            "notes": "Use only Java-relevant guides; current Android docs primarily emphasize Kotlin.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-java-dev-android",
-            "title": "dev.java — Learn Java",
-            "url": "https://dev.java/learn/",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Java prerequisites and language fundamentals",
-            "roadmap_order": 2,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-android-studio",
-            "title": "Android Studio User Guide",
-            "url": "https://developer.android.com/studio/intro",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Android Studio setup and IDE workflow",
-            "roadmap_order": 3,
-            "role": "reference",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/android-development-with-java/বাংলা",
-        "en": "Courses/android-development-with-java/English"
-      }
-    },
-    {
       "slug": "c-programming",
+      "merged_from": [
+        "c-programming"
+      ],
       "resources": {
         "bn": [
           {
@@ -602,209 +205,10 @@
       }
     },
     {
-      "slug": "calculus-for-computing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/calculus-for-computing/বাংলা",
-        "en": "Courses/calculus-for-computing/English"
-      }
-    },
-    {
-      "slug": "figma",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/figma/বাংলা",
-        "en": "Courses/figma/English"
-      }
-    },
-    {
-      "slug": "git-and-github",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-git-sumit",
-            "title": "Git & GitHub Bangla — Learn with Sumit",
-            "url": "https://www.youtube.com/results?search_query=Learn+with+Sumit+Git+GitHub+Bangla",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Git basics, commits, branches and GitHub workflow",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "Search result pending direct playlist verification.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-git-stack",
-            "title": "Git Bangla Tutorial Complete — Stack Learner",
-            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Git+Bangla+Tutorial",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Git workflow and collaboration",
-            "roadmap_order": 2,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Search result pending direct playlist verification.",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-git-pro",
-            "title": "Pro Git Book",
-            "url": "https://git-scm.com/book/en/v2",
-            "type": "book",
-            "language": "en",
-            "level": "beginner-advanced",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Version control fundamentals and advanced Git",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-git-githubskills",
-            "title": "GitHub Skills",
-            "url": "https://skills.github.com/",
-            "type": "interactive",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Hands-on GitHub repositories, collaboration and workflows",
-            "roadmap_order": 2,
-            "role": "practice",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-git-docs",
-            "title": "Git Reference",
-            "url": "https://git-scm.com/docs",
-            "type": "documentation",
-            "language": "en",
-            "level": "intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official Git command reference",
-            "roadmap_order": 3,
-            "role": "reference",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/git-and-github/বাংলা",
-        "en": "Courses/git-and-github/English"
-      }
-    },
-    {
-      "slug": "linux-for-cybersecurity",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/linux-for-cybersecurity/বাংলা",
-        "en": "Courses/linux-for-cybersecurity/English"
-      }
-    },
-    {
-      "slug": "python-for-ai",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/python-for-ai/বাংলা",
-        "en": "Courses/python-for-ai/English"
-      }
-    },
-    {
-      "slug": "python-for-data-science",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/python-for-data-science/বাংলা",
-        "en": "Courses/python-for-data-science/English"
-      }
-    },
-    {
-      "slug": "responsive-web-design",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/responsive-web-design/বাংলা",
-        "en": "Courses/responsive-web-design/English"
-      }
-    },
-    {
-      "slug": "solidity",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/solidity/বাংলা",
-        "en": "Courses/solidity/English"
-      }
-    },
-    {
-      "slug": "sql",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/sql/বাংলা",
-        "en": "Courses/sql/English"
-      }
-    },
-    {
-      "slug": "tcp-ip",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/tcp-ip/বাংলা",
-        "en": "Courses/tcp-ip/English"
-      }
-    },
-    {
       "slug": "c-plus-plus-programming",
+      "merged_from": [
+        "c-plus-plus-programming"
+      ],
       "resources": {
         "bn": [
           {
@@ -882,293 +286,11 @@
       }
     },
     {
-      "slug": "ccna-preparation",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ccna-preparation/বাংলা",
-        "en": "Courses/ccna-preparation/English"
-      }
-    },
-    {
-      "slug": "design-systems",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/design-systems/বাংলা",
-        "en": "Courses/design-systems/English"
-      }
-    },
-    {
-      "slug": "flutter-development",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-flutter-search",
-            "title": "Flutter Bangla Tutorial Discovery",
-            "url": "https://www.youtube.com/results?search_query=Flutter+Bangla+Complete+Course",
-            "type": "video-search",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 2,
-            "topic": "Dart basics, widgets, layouts, navigation and app deployment",
-            "roadmap_order": 1,
-            "role": "discovery",
-            "status": "candidate",
-            "notes": "Search landing page; select direct playlist after reviewing current Flutter version.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-dart-search",
-            "title": "Dart Bangla Tutorial Discovery",
-            "url": "https://www.youtube.com/results?search_query=Dart+Programming+Bangla+Tutorial",
-            "type": "video-search",
-            "language": "bn",
-            "level": "beginner",
-            "access": "free",
-            "quality_score": 2,
-            "topic": "Dart language prerequisites for Flutter",
-            "roadmap_order": 2,
-            "role": "discovery",
-            "status": "candidate",
-            "notes": "Search landing page; exact playlist verification pending.",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-flutter-docs",
-            "title": "Flutter Official Learning Path",
-            "url": "https://docs.flutter.dev/learn",
-            "type": "documentation-course",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official Flutter learning pathway and codelabs",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-dart-tour",
-            "title": "Dart Language Tour",
-            "url": "https://dart.dev/language",
-            "type": "documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Dart language fundamentals",
-            "roadmap_order": 2,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-flutter-codelabs",
-            "title": "Flutter Codelabs",
-            "url": "https://docs.flutter.dev/codelabs",
-            "type": "interactive-practice",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Hands-on Flutter app-building exercises",
-            "roadmap_order": 3,
-            "role": "practice",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/flutter-development/বাংলা",
-        "en": "Courses/flutter-development/English"
-      }
-    },
-    {
-      "slug": "internet-of-things-iot",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/internet-of-things-iot/বাংলা",
-        "en": "Courses/internet-of-things-iot/English"
-      }
-    },
-    {
-      "slug": "javascript-for-web",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/javascript-for-web/বাংলা",
-        "en": "Courses/javascript-for-web/English"
-      }
-    },
-    {
-      "slug": "linear-algebra-and-probability",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/linear-algebra-and-probability/বাংলা",
-        "en": "Courses/linear-algebra-and-probability/English"
-      }
-    },
-    {
-      "slug": "linux-command-line-and-bash",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/linux-command-line-and-bash/বাংলা",
-        "en": "Courses/linux-command-line-and-bash/English"
-      }
-    },
-    {
-      "slug": "mathematics-for-machine-learning",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/mathematics-for-machine-learning/বাংলা",
-        "en": "Courses/mathematics-for-machine-learning/English"
-      }
-    },
-    {
-      "slug": "mysql",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/mysql/বাংলা",
-        "en": "Courses/mysql/English"
-      }
-    },
-    {
-      "slug": "network-security",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/network-security/বাংলা",
-        "en": "Courses/network-security/English"
-      }
-    },
-    {
-      "slug": "statistics-for-data-science",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/statistics-for-data-science/বাংলা",
-        "en": "Courses/statistics-for-data-science/English"
-      }
-    },
-    {
-      "slug": "docker",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/docker/বাংলা",
-        "en": "Courses/docker/English"
-      }
-    },
-    {
-      "slug": "embedded-systems",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/embedded-systems/বাংলা",
-        "en": "Courses/embedded-systems/English"
-      }
-    },
-    {
-      "slug": "ethical-hacking-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ethical-hacking-fundamentals/বাংলা",
-        "en": "Courses/ethical-hacking-fundamentals/English"
-      }
-    },
-    {
-      "slug": "machine-learning-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/machine-learning-fundamentals/বাংলা",
-        "en": "Courses/machine-learning-fundamentals/English"
-      }
-    },
-    {
-      "slug": "numpy-and-pandas",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/numpy-and-pandas/বাংলা",
-        "en": "Courses/numpy-and-pandas/English"
-      }
-    },
-    {
-      "slug": "postgresql",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/postgresql/বাংলা",
-        "en": "Courses/postgresql/English"
-      }
-    },
-    {
       "slug": "python-programming",
+      "merged_from": [
+        "python-programming",
+        "problem-solving-with-python"
+      ],
       "resources": {
         "bn": [
           {
@@ -1278,213 +400,10 @@
       }
     },
     {
-      "slug": "react-js",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-react-lws",
-            "title": "React JS Tutorial Bangla Series for Beginners — Learn with Sumit",
-            "url": "https://www.youtube.com/playlist?list=PLHiZ4m8vCp9M6HVQv7a36cp8LKzyHIePr",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "React components, props, state, hooks and project-based learning",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-react-stack",
-            "title": "React Core Features — Stack Learner",
-            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBANld2gDEE6_0G886zavUs",
-            "type": "video",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "React fundamentals and core features",
-            "roadmap_order": 2,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-react-advanced",
-            "title": "React Advanced Features — Stack Learner",
-            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBaeF3qUyvr2AxoXGwDd5cx",
-            "type": "video",
-            "language": "bn",
-            "level": "intermediate-advanced",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Advanced React features and patterns",
-            "roadmap_order": 3,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-react-learn",
-            "title": "React Official Learn",
-            "url": "https://react.dev/learn",
-            "type": "documentation-course",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official React concepts, components, state and hooks",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-react-freecodecamp",
-            "title": "freeCodeCamp React learning resources",
-            "url": "https://www.freecodecamp.org/news/tag/react/",
-            "type": "articles-projects",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "React tutorials and project-based articles",
-            "roadmap_order": 2,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-react-scrimba",
-            "title": "Scrimba Learn React",
-            "url": "https://scrimba.com/learn/learnreact",
-            "type": "interactive-course",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "freemium",
-            "quality_score": 4,
-            "topic": "Interactive React course; check free lesson boundaries",
-            "roadmap_order": 3,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/react-js/বাংলা",
-        "en": "Courses/react-js/English"
-      }
-    },
-    {
-      "slug": "react-native-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/react-native-development/বাংলা",
-        "en": "Courses/react-native-development/English"
-      }
-    },
-    {
-      "slug": "routing-and-switching",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/routing-and-switching/বাংলা",
-        "en": "Courses/routing-and-switching/English"
-      }
-    },
-    {
-      "slug": "theory-of-computation-and-automata",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/theory-of-computation-and-automata/বাংলা",
-        "en": "Courses/theory-of-computation-and-automata/English"
-      }
-    },
-    {
-      "slug": "unity-game-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/unity-game-development/বাংলা",
-        "en": "Courses/unity-game-development/English"
-      }
-    },
-    {
-      "slug": "arduino",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/arduino/বাংলা",
-        "en": "Courses/arduino/English"
-      }
-    },
-    {
-      "slug": "compiler-design",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/compiler-design/বাংলা",
-        "en": "Courses/compiler-design/English"
-      }
-    },
-    {
-      "slug": "deep-learning",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/deep-learning/বাংলা",
-        "en": "Courses/deep-learning/English"
-      }
-    },
-    {
-      "slug": "ios-development-with-swift",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ios-development-with-swift/বাংলা",
-        "en": "Courses/ios-development-with-swift/English"
-      }
-    },
-    {
       "slug": "java-programming",
+      "merged_from": [
+        "java-programming"
+      ],
       "resources": {
         "bn": [
           {
@@ -1594,205 +513,11 @@
       }
     },
     {
-      "slug": "kubernetes",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/kubernetes/বাংলা",
-        "en": "Courses/kubernetes/English"
-      }
-    },
-    {
-      "slug": "linux-server-administration",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/linux-server-administration/বাংলা",
-        "en": "Courses/linux-server-administration/English"
-      }
-    },
-    {
-      "slug": "mongodb",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/mongodb/বাংলা",
-        "en": "Courses/mongodb/English"
-      }
-    },
-    {
-      "slug": "next-js",
-      "resources": {
-        "bn": [
-          {
-            "id": "bn-next-lws",
-            "title": "Next.js Bangla Tutorials — Learn with Sumit / Bangla course discovery",
-            "url": "https://learnwithsumit.com/",
-            "type": "website-video",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 4,
-            "topic": "Next.js and modern React framework learning; verify current free playlist/course",
-            "roadmap_order": 1,
-            "role": "supplementary",
-            "status": "candidate",
-            "notes": "Site has Bangla programming tutorials; Next.js-specific free sequence needs exact URL validation.",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "bn-next-search",
-            "title": "Next.js Bangla Tutorial Playlist Discovery",
-            "url": "https://www.youtube.com/results?search_query=Next.js+Bangla+Full+Course",
-            "type": "video-search",
-            "language": "bn",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 2,
-            "topic": "Find topic-aligned Next.js tutorials; select only after reviewing instructor and playlist",
-            "roadmap_order": 2,
-            "role": "discovery",
-            "status": "candidate",
-            "notes": "Search results only, not a verified playlist.",
-            "verified_at": "2026-12-10"
-          }
-        ],
-        "en": [
-          {
-            "id": "en-next-docs",
-            "title": "Next.js Official Learn",
-            "url": "https://nextjs.org/learn",
-            "type": "course-documentation",
-            "language": "en",
-            "level": "beginner-intermediate",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "Official guided Next.js learning course",
-            "roadmap_order": 1,
-            "role": "core",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          },
-          {
-            "id": "en-next-docs-ref",
-            "title": "Next.js Documentation",
-            "url": "https://nextjs.org/docs",
-            "type": "documentation",
-            "language": "en",
-            "level": "intermediate-advanced",
-            "access": "free",
-            "quality_score": 5,
-            "topic": "App Router, routing, rendering and deployment reference",
-            "roadmap_order": 2,
-            "role": "reference",
-            "status": "candidate",
-            "notes": "",
-            "verified_at": "2026-12-10"
-          }
-        ]
-      },
-      "research_status": "initial_curated_links_pending_final_link_check",
-      "folder_structure": {
-        "bn": "Courses/next-js/বাংলা",
-        "en": "Courses/next-js/English"
-      }
-    },
-    {
-      "slug": "penetration-testing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/penetration-testing/বাংলা",
-        "en": "Courses/penetration-testing/English"
-      }
-    },
-    {
-      "slug": "sql-for-data-analysis",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/sql-for-data-analysis/বাংলা",
-        "en": "Courses/sql-for-data-analysis/English"
-      }
-    },
-    {
-      "slug": "unreal-engine",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/unreal-engine/বাংলা",
-        "en": "Courses/unreal-engine/English"
-      }
-    },
-    {
-      "slug": "2d-game-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/2d-game-development/বাংলা",
-        "en": "Courses/2d-game-development/English"
-      }
-    },
-    {
-      "slug": "ci-cd",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ci-cd/বাংলা",
-        "en": "Courses/ci-cd/English"
-      }
-    },
-    {
-      "slug": "data-visualization",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/data-visualization/বাংলা",
-        "en": "Courses/data-visualization/English"
-      }
-    },
-    {
-      "slug": "database-design",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/database-design/বাংলা",
-        "en": "Courses/database-design/English"
-      }
-    },
-    {
       "slug": "javascript-programming",
+      "merged_from": [
+        "javascript-for-web",
+        "javascript-programming"
+      ],
       "resources": {
         "bn": [
           {
@@ -1902,31 +627,363 @@
       }
     },
     {
-      "slug": "mobile-app-backend-development",
+      "slug": "object-oriented-programming",
+      "merged_from": [
+        "object-oriented-programming"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/mobile-app-backend-development/বাংলা",
-        "en": "Courses/mobile-app-backend-development/English"
+        "bn": "Courses/object-oriented-programming/বাংলা",
+        "en": "Courses/object-oriented-programming/English"
       }
     },
     {
-      "slug": "neural-networks",
+      "slug": "data-structures-and-algorithms",
+      "merged_from": [
+        "data-structures-and-algorithms"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/neural-networks/বাংলা",
-        "en": "Courses/neural-networks/English"
+        "bn": "Courses/data-structures-and-algorithms/বাংলা",
+        "en": "Courses/data-structures-and-algorithms/English"
+      }
+    },
+    {
+      "slug": "competitive-programming",
+      "merged_from": [
+        "competitive-programming"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/competitive-programming/বাংলা",
+        "en": "Courses/competitive-programming/English"
+      }
+    },
+    {
+      "slug": "html-css-responsive-design",
+      "merged_from": [
+        "html-and-css",
+        "responsive-web-design"
+      ],
+      "resources": {
+        "bn": [
+          {
+            "id": "bn-htmlcss-abcl",
+            "title": "ABCL TECH — HTML & CSS Bangla",
+            "url": "https://www.abcltech.com/",
+            "type": "website",
+            "language": "bn",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "59-episode HTML/CSS course including Flexbox, Grid, responsive design and accessibility",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Homepage lists the course; verify exact course landing page.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-html-anisul",
+            "title": "HTML Complete Course in Bangla — Anisul Islam",
+            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+HTML+Complete+Course+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "HTML fundamentals and page structure",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; direct playlist verification pending.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-css-anisul",
+            "title": "CSS Complete Course in Bangla — Anisul Islam",
+            "url": "https://www.youtube.com/results?search_query=Anisul+Islam+CSS+Complete+Course+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "CSS selectors, layout and responsive styling",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; direct playlist verification pending.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-html-mdn",
+            "title": "MDN Learn Web Development",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "HTML, CSS and web fundamentals",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-html-freecodecamp",
+            "title": "freeCodeCamp Responsive Web Design",
+            "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "HTML, CSS, accessibility and responsive projects",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-html-webdev",
+            "title": "web.dev Learn CSS",
+            "url": "https://web.dev/learn/css/",
+            "type": "course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Modern CSS layout, styling and responsive design",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
+      },
+      "research_status": "initial_curated_links_pending_final_link_check",
+      "folder_structure": {
+        "bn": "Courses/html-css-responsive-design/বাংলা",
+        "en": "Courses/html-css-responsive-design/English"
+      }
+    },
+    {
+      "slug": "react-js",
+      "merged_from": [
+        "react-js"
+      ],
+      "resources": {
+        "bn": [
+          {
+            "id": "bn-react-lws",
+            "title": "React JS Tutorial Bangla Series for Beginners — Learn with Sumit",
+            "url": "https://www.youtube.com/playlist?list=PLHiZ4m8vCp9M6HVQv7a36cp8LKzyHIePr",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "React components, props, state, hooks and project-based learning",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-react-stack",
+            "title": "React Core Features — Stack Learner",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBANld2gDEE6_0G886zavUs",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "React fundamentals and core features",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-react-advanced",
+            "title": "React Advanced Features — Stack Learner",
+            "url": "https://www.youtube.com/playlist?list=PL_XxuZqN0xVBaeF3qUyvr2AxoXGwDd5cx",
+            "type": "video",
+            "language": "bn",
+            "level": "intermediate-advanced",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Advanced React features and patterns",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-react-learn",
+            "title": "React Official Learn",
+            "url": "https://react.dev/learn",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official React concepts, components, state and hooks",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-react-freecodecamp",
+            "title": "freeCodeCamp React learning resources",
+            "url": "https://www.freecodecamp.org/news/tag/react/",
+            "type": "articles-projects",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "React tutorials and project-based articles",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-react-scrimba",
+            "title": "Scrimba Learn React",
+            "url": "https://scrimba.com/learn/learnreact",
+            "type": "interactive-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "freemium",
+            "quality_score": 4,
+            "topic": "Interactive React course; check free lesson boundaries",
+            "roadmap_order": 3,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
+      },
+      "research_status": "initial_curated_links_pending_final_link_check",
+      "folder_structure": {
+        "bn": "Courses/react-js/বাংলা",
+        "en": "Courses/react-js/English"
+      }
+    },
+    {
+      "slug": "next-js",
+      "merged_from": [
+        "next-js"
+      ],
+      "resources": {
+        "bn": [
+          {
+            "id": "bn-next-lws",
+            "title": "Next.js Bangla Tutorials — Learn with Sumit / Bangla course discovery",
+            "url": "https://learnwithsumit.com/",
+            "type": "website-video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Next.js and modern React framework learning; verify current free playlist/course",
+            "roadmap_order": 1,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Site has Bangla programming tutorials; Next.js-specific free sequence needs exact URL validation.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-next-search",
+            "title": "Next.js Bangla Tutorial Playlist Discovery",
+            "url": "https://www.youtube.com/results?search_query=Next.js+Bangla+Full+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Find topic-aligned Next.js tutorials; select only after reviewing instructor and playlist",
+            "roadmap_order": 2,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search results only, not a verified playlist.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-next-docs",
+            "title": "Next.js Official Learn",
+            "url": "https://nextjs.org/learn",
+            "type": "course-documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official guided Next.js learning course",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-next-docs-ref",
+            "title": "Next.js Documentation",
+            "url": "https://nextjs.org/docs",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "App Router, routing, rendering and deployment reference",
+            "roadmap_order": 2,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
+      },
+      "research_status": "initial_curated_links_pending_final_link_check",
+      "folder_structure": {
+        "bn": "Courses/next-js/বাংলা",
+        "en": "Courses/next-js/English"
       }
     },
     {
       "slug": "node-js-and-express",
+      "merged_from": [
+        "node-js-and-express"
+      ],
       "resources": {
         "bn": [
           {
@@ -2020,151 +1077,10 @@
       }
     },
     {
-      "slug": "operating-systems",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/operating-systems/বাংলা",
-        "en": "Courses/operating-systems/English"
-      }
-    },
-    {
-      "slug": "robotics",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/robotics/বাংলা",
-        "en": "Courses/robotics/English"
-      }
-    },
-    {
-      "slug": "web-application-security",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/web-application-security/বাংলা",
-        "en": "Courses/web-application-security/English"
-      }
-    },
-    {
-      "slug": "windows-server-administration",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/windows-server-administration/বাংলা",
-        "en": "Courses/windows-server-administration/English"
-      }
-    },
-    {
-      "slug": "3d-game-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/3d-game-development/বাংলা",
-        "en": "Courses/3d-game-development/English"
-      }
-    },
-    {
-      "slug": "aws-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/aws-fundamentals/বাংলা",
-        "en": "Courses/aws-fundamentals/English"
-      }
-    },
-    {
-      "slug": "computer-architecture",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/computer-architecture/বাংলা",
-        "en": "Courses/computer-architecture/English"
-      }
-    },
-    {
-      "slug": "cryptography",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/cryptography/বাংলা",
-        "en": "Courses/cryptography/English"
-      }
-    },
-    {
-      "slug": "database-administration",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/database-administration/বাংলা",
-        "en": "Courses/database-administration/English"
-      }
-    },
-    {
-      "slug": "github-actions",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/github-actions/বাংলা",
-        "en": "Courses/github-actions/English"
-      }
-    },
-    {
-      "slug": "natural-language-processing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/natural-language-processing/বাংলা",
-        "en": "Courses/natural-language-processing/English"
-      }
-    },
-    {
-      "slug": "object-oriented-programming",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/object-oriented-programming/বাংলা",
-        "en": "Courses/object-oriented-programming/English"
-      }
-    },
-    {
       "slug": "php-and-laravel",
+      "merged_from": [
+        "php-and-laravel"
+      ],
       "resources": {
         "bn": [
           {
@@ -2258,91 +1174,10 @@
       }
     },
     {
-      "slug": "power-bi",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/power-bi/বাংলা",
-        "en": "Courses/power-bi/English"
-      }
-    },
-    {
-      "slug": "quantum-computing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/quantum-computing/বাংলা",
-        "en": "Courses/quantum-computing/English"
-      }
-    },
-    {
-      "slug": "azure-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/azure-fundamentals/বাংলা",
-        "en": "Courses/azure-fundamentals/English"
-      }
-    },
-    {
-      "slug": "computer-vision",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/computer-vision/বাংলা",
-        "en": "Courses/computer-vision/English"
-      }
-    },
-    {
-      "slug": "data-structures-and-algorithms",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/data-structures-and-algorithms/বাংলা",
-        "en": "Courses/data-structures-and-algorithms/English"
-      }
-    },
-    {
-      "slug": "digital-forensics",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/digital-forensics/বাংলা",
-        "en": "Courses/digital-forensics/English"
-      }
-    },
-    {
-      "slug": "digital-logic-and-computer-organization",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/digital-logic-and-computer-organization/বাংলা",
-        "en": "Courses/digital-logic-and-computer-organization/English"
-      }
-    },
-    {
       "slug": "python-and-django",
+      "merged_from": [
+        "python-and-django"
+      ],
       "resources": {
         "bn": [
           {
@@ -2436,115 +1271,10 @@
       }
     },
     {
-      "slug": "query-optimization",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/query-optimization/বাংলা",
-        "en": "Courses/query-optimization/English"
-      }
-    },
-    {
-      "slug": "tableau",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/tableau/বাংলা",
-        "en": "Courses/tableau/English"
-      }
-    },
-    {
-      "slug": "terraform",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/terraform/বাংলা",
-        "en": "Courses/terraform/English"
-      }
-    },
-    {
-      "slug": "competitive-programming",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/competitive-programming/বাংলা",
-        "en": "Courses/competitive-programming/English"
-      }
-    },
-    {
-      "slug": "computer-graphics",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/computer-graphics/বাংলা",
-        "en": "Courses/computer-graphics/English"
-      }
-    },
-    {
-      "slug": "exploratory-data-analysis",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/exploratory-data-analysis/বাংলা",
-        "en": "Courses/exploratory-data-analysis/English"
-      }
-    },
-    {
-      "slug": "generative-ai",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/generative-ai/বাংলা",
-        "en": "Courses/generative-ai/English"
-      }
-    },
-    {
-      "slug": "google-cloud-fundamentals",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/google-cloud-fundamentals/বাংলা",
-        "en": "Courses/google-cloud-fundamentals/English"
-      }
-    },
-    {
-      "slug": "malware-analysis",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/malware-analysis/বাংলা",
-        "en": "Courses/malware-analysis/English"
-      }
-    },
-    {
       "slug": "rest-api-development",
+      "merged_from": [
+        "rest-api-development"
+      ],
       "resources": {
         "bn": [],
         "en": []
@@ -2556,271 +1286,441 @@
       }
     },
     {
-      "slug": "software-testing",
+      "slug": "full-stack-web-development-mern",
+      "merged_from": [
+        "full-stack-web-development",
+        "mern-stack-development"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/software-testing/বাংলা",
-        "en": "Courses/software-testing/English"
+        "bn": "Courses/full-stack-web-development-mern/বাংলা",
+        "en": "Courses/full-stack-web-development-mern/English"
       }
     },
     {
-      "slug": "supabase-and-firebase",
+      "slug": "android-development",
+      "merged_from": [
+        "android-development-with-kotlin",
+        "android-development-with-java"
+      ],
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-kotlin-stack",
+            "title": "Kotlin Basic Concepts Bangla — Stack Learner",
+            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Kotlin+Basic+Concepts+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 3,
+            "topic": "Kotlin syntax and basics",
+            "roadmap_order": 1,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search landing page; exact playlist URL not confirmed.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-android-anisul",
+            "title": "Android Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/@anisul-islam",
+            "type": "video-channel",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Android development video resources; confirm Kotlin-specific episodes before recommendation",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Channel contains an Android development series; not verified as Kotlin-only.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-java-anisul-android",
+            "title": "Java Bangla Tutorials — Anisul Islam",
+            "url": "https://www.youtube.com/playlist?list=PLgH5QX0i9K3oAZUB2QXR-dZac0c9HNyRa",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Java language prerequisite for Java-based Android development",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-kotlin-tour",
+            "title": "Kotlin Tour",
+            "url": "https://kotlinlang.org/docs/kotlin-tour-welcome.html",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Kotlin language introduction with practice",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-kotlin",
+            "title": "Android Developers — Develop Android apps with Kotlin",
+            "url": "https://developer.android.com/kotlin",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Android Kotlin guidance, coroutines and platform APIs",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-compose",
+            "title": "Android Developers — Jetpack Compose",
+            "url": "https://developer.android.com/develop/ui/compose",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Modern Android UI development with Compose",
+            "roadmap_order": 3,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-java",
+            "title": "Android Developers — Java language resources",
+            "url": "https://developer.android.com/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Android developer documentation; Java remains supported but Kotlin is preferred for new apps",
+            "roadmap_order": 1,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "Use only Java-relevant guides; current Android docs primarily emphasize Kotlin.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-java-dev-android",
+            "title": "dev.java — Learn Java",
+            "url": "https://dev.java/learn/",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Java prerequisites and language fundamentals",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-android-studio",
+            "title": "Android Studio User Guide",
+            "url": "https://developer.android.com/studio/intro",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Android Studio setup and IDE workflow",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
-        "bn": "Courses/supabase-and-firebase/বাংলা",
-        "en": "Courses/supabase-and-firebase/English"
+        "bn": "Courses/android-development/বাংলা",
+        "en": "Courses/android-development/English"
       }
     },
     {
-      "slug": "aws-cloud-practitioner-preparation",
+      "slug": "ios-development-with-swift",
+      "merged_from": [
+        "ios-development-with-swift"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/aws-cloud-practitioner-preparation/বাংলা",
-        "en": "Courses/aws-cloud-practitioner-preparation/English"
+        "bn": "Courses/ios-development-with-swift/বাংলা",
+        "en": "Courses/ios-development-with-swift/English"
       }
     },
     {
-      "slug": "data-mining",
+      "slug": "flutter-development",
+      "merged_from": [
+        "flutter-development"
+      ],
       "resources": {
-        "bn": [],
-        "en": []
+        "bn": [
+          {
+            "id": "bn-flutter-search",
+            "title": "Flutter Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Flutter+Bangla+Complete+Course",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Dart basics, widgets, layouts, navigation and app deployment",
+            "roadmap_order": 1,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; select direct playlist after reviewing current Flutter version.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-dart-search",
+            "title": "Dart Bangla Tutorial Discovery",
+            "url": "https://www.youtube.com/results?search_query=Dart+Programming+Bangla+Tutorial",
+            "type": "video-search",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 2,
+            "topic": "Dart language prerequisites for Flutter",
+            "roadmap_order": 2,
+            "role": "discovery",
+            "status": "candidate",
+            "notes": "Search landing page; exact playlist verification pending.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-flutter-docs",
+            "title": "Flutter Official Learning Path",
+            "url": "https://docs.flutter.dev/learn",
+            "type": "documentation-course",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Flutter learning pathway and codelabs",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-dart-tour",
+            "title": "Dart Language Tour",
+            "url": "https://dart.dev/language",
+            "type": "documentation",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Dart language fundamentals",
+            "roadmap_order": 2,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-flutter-codelabs",
+            "title": "Flutter Codelabs",
+            "url": "https://docs.flutter.dev/codelabs",
+            "type": "interactive-practice",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Hands-on Flutter app-building exercises",
+            "roadmap_order": 3,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
       },
-      "research_status": "queued",
+      "research_status": "initial_curated_links_pending_final_link_check",
       "folder_structure": {
-        "bn": "Courses/data-mining/বাংলা",
-        "en": "Courses/data-mining/English"
+        "bn": "Courses/flutter-development/বাংলা",
+        "en": "Courses/flutter-development/English"
       }
     },
     {
-      "slug": "distributed-systems",
+      "slug": "react-native-development",
+      "merged_from": [
+        "react-native-development"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/distributed-systems/বাংলা",
-        "en": "Courses/distributed-systems/English"
+        "bn": "Courses/react-native-development/বাংলা",
+        "en": "Courses/react-native-development/English"
       }
     },
     {
-      "slug": "full-stack-web-development",
+      "slug": "introduction-to-artificial-intelligence",
+      "merged_from": [
+        "introduction-to-artificial-intelligence"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/full-stack-web-development/বাংলা",
-        "en": "Courses/full-stack-web-development/English"
+        "bn": "Courses/introduction-to-artificial-intelligence/বাংলা",
+        "en": "Courses/introduction-to-artificial-intelligence/English"
       }
     },
     {
-      "slug": "problem-solving-with-python",
+      "slug": "mathematics-for-machine-learning",
+      "merged_from": [
+        "calculus-for-computing",
+        "linear-algebra-and-probability",
+        "mathematics-for-machine-learning"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/problem-solving-with-python/বাংলা",
-        "en": "Courses/problem-solving-with-python/English"
+        "bn": "Courses/mathematics-for-machine-learning/বাংলা",
+        "en": "Courses/mathematics-for-machine-learning/English"
       }
     },
     {
-      "slug": "prompt-engineering",
+      "slug": "machine-learning-fundamentals",
+      "merged_from": [
+        "machine-learning-fundamentals"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/prompt-engineering/বাংলা",
-        "en": "Courses/prompt-engineering/English"
+        "bn": "Courses/machine-learning-fundamentals/বাংলা",
+        "en": "Courses/machine-learning-fundamentals/English"
       }
     },
     {
-      "slug": "soc-analyst",
+      "slug": "neural-networks-and-deep-learning",
+      "merged_from": [
+        "deep-learning",
+        "neural-networks"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/soc-analyst/বাংলা",
-        "en": "Courses/soc-analyst/English"
+        "bn": "Courses/neural-networks-and-deep-learning/বাংলা",
+        "en": "Courses/neural-networks-and-deep-learning/English"
       }
     },
     {
-      "slug": "test-automation-with-selenium-playwright",
+      "slug": "natural-language-processing",
+      "merged_from": [
+        "natural-language-processing"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/test-automation-with-selenium-playwright/বাংলা",
-        "en": "Courses/test-automation-with-selenium-playwright/English"
+        "bn": "Courses/natural-language-processing/বাংলা",
+        "en": "Courses/natural-language-processing/English"
       }
     },
     {
-      "slug": "cloud-security",
+      "slug": "computer-vision",
+      "merged_from": [
+        "computer-vision"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/cloud-security/বাংলা",
-        "en": "Courses/cloud-security/English"
+        "bn": "Courses/computer-vision/বাংলা",
+        "en": "Courses/computer-vision/English"
       }
     },
     {
-      "slug": "cloudflare",
+      "slug": "generative-ai-and-llms",
+      "merged_from": [
+        "generative-ai",
+        "prompt-engineering",
+        "large-language-models-llm"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/cloudflare/বাংলা",
-        "en": "Courses/cloudflare/English"
+        "bn": "Courses/generative-ai-and-llms/বাংলা",
+        "en": "Courses/generative-ai-and-llms/English"
       }
     },
     {
-      "slug": "large-language-models-llm",
+      "slug": "llm-applications-rag-and-agents",
+      "merged_from": [
+        "ai-agent-development",
+        "retrieval-augmented-generation-rag"
+      ],
       "resources": {
         "bn": [],
         "en": []
       },
       "research_status": "queued",
       "folder_structure": {
-        "bn": "Courses/large-language-models-llm/বাংলা",
-        "en": "Courses/large-language-models-llm/English"
-      }
-    },
-    {
-      "slug": "mern-stack-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/mern-stack-development/বাংলা",
-        "en": "Courses/mern-stack-development/English"
-      }
-    },
-    {
-      "slug": "parallel-computing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/parallel-computing/বাংলা",
-        "en": "Courses/parallel-computing/English"
-      }
-    },
-    {
-      "slug": "predictive-analytics",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/predictive-analytics/বাংলা",
-        "en": "Courses/predictive-analytics/English"
-      }
-    },
-    {
-      "slug": "software-architecture",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/software-architecture/বাংলা",
-        "en": "Courses/software-architecture/English"
-      }
-    },
-    {
-      "slug": "ai-agent-development",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/ai-agent-development/বাংলা",
-        "en": "Courses/ai-agent-development/English"
-      }
-    },
-    {
-      "slug": "big-data",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/big-data/বাংলা",
-        "en": "Courses/big-data/English"
-      }
-    },
-    {
-      "slug": "serverless-computing",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/serverless-computing/বাংলা",
-        "en": "Courses/serverless-computing/English"
-      }
-    },
-    {
-      "slug": "data-engineering",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/data-engineering/বাংলা",
-        "en": "Courses/data-engineering/English"
-      }
-    },
-    {
-      "slug": "retrieval-augmented-generation-rag",
-      "resources": {
-        "bn": [],
-        "en": []
-      },
-      "research_status": "queued",
-      "folder_structure": {
-        "bn": "Courses/retrieval-augmented-generation-rag/বাংলা",
-        "en": "Courses/retrieval-augmented-generation-rag/English"
+        "bn": "Courses/llm-applications-rag-and-agents/বাংলা",
+        "en": "Courses/llm-applications-rag-and-agents/English"
       }
     },
     {
       "slug": "tensorflow",
+      "merged_from": [
+        "tensorflow"
+      ],
       "resources": {
         "bn": [],
         "en": []
@@ -2833,6 +1733,9 @@
     },
     {
       "slug": "pytorch",
+      "merged_from": [
+        "pytorch"
+      ],
       "resources": {
         "bn": [],
         "en": []
@@ -2841,6 +1744,981 @@
       "folder_structure": {
         "bn": "Courses/pytorch/বাংলা",
         "en": "Courses/pytorch/English"
+      }
+    },
+    {
+      "slug": "introduction-to-data-science",
+      "merged_from": [
+        "introduction-to-data-science"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/introduction-to-data-science/বাংলা",
+        "en": "Courses/introduction-to-data-science/English"
+      }
+    },
+    {
+      "slug": "python-for-data-science-and-ai",
+      "merged_from": [
+        "python-for-ai",
+        "python-for-data-science"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/python-for-data-science-and-ai/বাংলা",
+        "en": "Courses/python-for-data-science-and-ai/English"
+      }
+    },
+    {
+      "slug": "statistics-for-data-science",
+      "merged_from": [
+        "statistics-for-data-science"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/statistics-for-data-science/বাংলা",
+        "en": "Courses/statistics-for-data-science/English"
+      }
+    },
+    {
+      "slug": "data-analysis-with-numpy-pandas",
+      "merged_from": [
+        "numpy-and-pandas",
+        "exploratory-data-analysis"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-analysis-with-numpy-pandas/বাংলা",
+        "en": "Courses/data-analysis-with-numpy-pandas/English"
+      }
+    },
+    {
+      "slug": "data-visualization",
+      "merged_from": [
+        "data-visualization"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-visualization/বাংলা",
+        "en": "Courses/data-visualization/English"
+      }
+    },
+    {
+      "slug": "power-bi",
+      "merged_from": [
+        "power-bi"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/power-bi/বাংলা",
+        "en": "Courses/power-bi/English"
+      }
+    },
+    {
+      "slug": "tableau",
+      "merged_from": [
+        "tableau"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/tableau/বাংলা",
+        "en": "Courses/tableau/English"
+      }
+    },
+    {
+      "slug": "data-mining-and-predictive-analytics",
+      "merged_from": [
+        "data-mining",
+        "predictive-analytics"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-mining-and-predictive-analytics/বাংলা",
+        "en": "Courses/data-mining-and-predictive-analytics/English"
+      }
+    },
+    {
+      "slug": "data-engineering-and-big-data",
+      "merged_from": [
+        "big-data",
+        "data-engineering"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/data-engineering-and-big-data/বাংলা",
+        "en": "Courses/data-engineering-and-big-data/English"
+      }
+    },
+    {
+      "slug": "database-fundamentals-and-design",
+      "merged_from": [
+        "database-fundamentals",
+        "database-design"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/database-fundamentals-and-design/বাংলা",
+        "en": "Courses/database-fundamentals-and-design/English"
+      }
+    },
+    {
+      "slug": "sql",
+      "merged_from": [
+        "sql",
+        "sql-for-data-analysis"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/sql/বাংলা",
+        "en": "Courses/sql/English"
+      }
+    },
+    {
+      "slug": "mysql-and-postgresql",
+      "merged_from": [
+        "mysql",
+        "postgresql"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mysql-and-postgresql/বাংলা",
+        "en": "Courses/mysql-and-postgresql/English"
+      }
+    },
+    {
+      "slug": "mongodb",
+      "merged_from": [
+        "mongodb"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/mongodb/বাংলা",
+        "en": "Courses/mongodb/English"
+      }
+    },
+    {
+      "slug": "supabase-firebase-mobile-backend",
+      "merged_from": [
+        "mobile-app-backend-development",
+        "supabase-and-firebase"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/supabase-firebase-mobile-backend/বাংলা",
+        "en": "Courses/supabase-firebase-mobile-backend/English"
+      }
+    },
+    {
+      "slug": "database-administration-and-performance",
+      "merged_from": [
+        "database-administration",
+        "query-optimization"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/database-administration-and-performance/বাংলা",
+        "en": "Courses/database-administration-and-performance/English"
+      }
+    },
+    {
+      "slug": "networking-fundamentals-tcp-ip",
+      "merged_from": [
+        "networking-fundamentals",
+        "tcp-ip"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/networking-fundamentals-tcp-ip/বাংলা",
+        "en": "Courses/networking-fundamentals-tcp-ip/English"
+      }
+    },
+    {
+      "slug": "routing-switching-ccna",
+      "merged_from": [
+        "ccna-preparation",
+        "routing-and-switching"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/routing-switching-ccna/বাংলা",
+        "en": "Courses/routing-switching-ccna/English"
+      }
+    },
+    {
+      "slug": "linux-server-administration",
+      "merged_from": [
+        "linux-server-administration"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linux-server-administration/বাংলা",
+        "en": "Courses/linux-server-administration/English"
+      }
+    },
+    {
+      "slug": "windows-server-administration",
+      "merged_from": [
+        "windows-server-administration"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/windows-server-administration/বাংলা",
+        "en": "Courses/windows-server-administration/English"
+      }
+    },
+    {
+      "slug": "aws-fundamentals",
+      "merged_from": [
+        "aws-fundamentals",
+        "aws-cloud-practitioner-preparation"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/aws-fundamentals/বাংলা",
+        "en": "Courses/aws-fundamentals/English"
+      }
+    },
+    {
+      "slug": "azure-fundamentals",
+      "merged_from": [
+        "azure-fundamentals"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/azure-fundamentals/বাংলা",
+        "en": "Courses/azure-fundamentals/English"
+      }
+    },
+    {
+      "slug": "google-cloud-fundamentals",
+      "merged_from": [
+        "google-cloud-fundamentals"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/google-cloud-fundamentals/বাংলা",
+        "en": "Courses/google-cloud-fundamentals/English"
+      }
+    },
+    {
+      "slug": "serverless-and-edge-computing",
+      "merged_from": [
+        "cloudflare",
+        "serverless-computing"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/serverless-and-edge-computing/বাংলা",
+        "en": "Courses/serverless-and-edge-computing/English"
+      }
+    },
+    {
+      "slug": "cybersecurity-fundamentals",
+      "merged_from": [
+        "cybersecurity-fundamentals"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cybersecurity-fundamentals/বাংলা",
+        "en": "Courses/cybersecurity-fundamentals/English"
+      }
+    },
+    {
+      "slug": "network-security",
+      "merged_from": [
+        "network-security"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/network-security/বাংলা",
+        "en": "Courses/network-security/English"
+      }
+    },
+    {
+      "slug": "soc-analyst",
+      "merged_from": [
+        "soc-analyst"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/soc-analyst/বাংলা",
+        "en": "Courses/soc-analyst/English"
+      }
+    },
+    {
+      "slug": "cloud-security",
+      "merged_from": [
+        "cloud-security"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cloud-security/বাংলা",
+        "en": "Courses/cloud-security/English"
+      }
+    },
+    {
+      "slug": "ethical-hacking-and-penetration-testing",
+      "merged_from": [
+        "ethical-hacking-fundamentals",
+        "penetration-testing"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ethical-hacking-and-penetration-testing/বাংলা",
+        "en": "Courses/ethical-hacking-and-penetration-testing/English"
+      }
+    },
+    {
+      "slug": "web-application-security",
+      "merged_from": [
+        "web-application-security"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/web-application-security/বাংলা",
+        "en": "Courses/web-application-security/English"
+      }
+    },
+    {
+      "slug": "cryptography",
+      "merged_from": [
+        "cryptography"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/cryptography/বাংলা",
+        "en": "Courses/cryptography/English"
+      }
+    },
+    {
+      "slug": "digital-forensics",
+      "merged_from": [
+        "digital-forensics"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/digital-forensics/বাংলা",
+        "en": "Courses/digital-forensics/English"
+      }
+    },
+    {
+      "slug": "malware-analysis",
+      "merged_from": [
+        "malware-analysis"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/malware-analysis/বাংলা",
+        "en": "Courses/malware-analysis/English"
+      }
+    },
+    {
+      "slug": "software-engineering-fundamentals",
+      "merged_from": [
+        "software-engineering-fundamentals"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-engineering-fundamentals/বাংলা",
+        "en": "Courses/software-engineering-fundamentals/English"
+      }
+    },
+    {
+      "slug": "software-architecture",
+      "merged_from": [
+        "software-architecture"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-architecture/বাংলা",
+        "en": "Courses/software-architecture/English"
+      }
+    },
+    {
+      "slug": "git-and-github",
+      "merged_from": [
+        "git-and-github"
+      ],
+      "resources": {
+        "bn": [
+          {
+            "id": "bn-git-sumit",
+            "title": "Git & GitHub Bangla — Learn with Sumit",
+            "url": "https://www.youtube.com/results?search_query=Learn+with+Sumit+Git+GitHub+Bangla",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Git basics, commits, branches and GitHub workflow",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "Search result pending direct playlist verification.",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "bn-git-stack",
+            "title": "Git Bangla Tutorial Complete — Stack Learner",
+            "url": "https://www.youtube.com/results?search_query=Stack+Learner+Git+Bangla+Tutorial",
+            "type": "video",
+            "language": "bn",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 4,
+            "topic": "Git workflow and collaboration",
+            "roadmap_order": 2,
+            "role": "supplementary",
+            "status": "candidate",
+            "notes": "Search result pending direct playlist verification.",
+            "verified_at": "2026-12-10"
+          }
+        ],
+        "en": [
+          {
+            "id": "en-git-pro",
+            "title": "Pro Git Book",
+            "url": "https://git-scm.com/book/en/v2",
+            "type": "book",
+            "language": "en",
+            "level": "beginner-advanced",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Version control fundamentals and advanced Git",
+            "roadmap_order": 1,
+            "role": "core",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-git-githubskills",
+            "title": "GitHub Skills",
+            "url": "https://skills.github.com/",
+            "type": "interactive",
+            "language": "en",
+            "level": "beginner-intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Hands-on GitHub repositories, collaboration and workflows",
+            "roadmap_order": 2,
+            "role": "practice",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          },
+          {
+            "id": "en-git-docs",
+            "title": "Git Reference",
+            "url": "https://git-scm.com/docs",
+            "type": "documentation",
+            "language": "en",
+            "level": "intermediate",
+            "access": "free",
+            "quality_score": 5,
+            "topic": "Official Git command reference",
+            "roadmap_order": 3,
+            "role": "reference",
+            "status": "candidate",
+            "notes": "",
+            "verified_at": "2026-12-10"
+          }
+        ]
+      },
+      "research_status": "initial_curated_links_pending_final_link_check",
+      "folder_structure": {
+        "bn": "Courses/git-and-github/বাংলা",
+        "en": "Courses/git-and-github/English"
+      }
+    },
+    {
+      "slug": "linux-command-line-and-bash",
+      "merged_from": [
+        "linux-for-cybersecurity",
+        "linux-command-line-and-bash"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/linux-command-line-and-bash/বাংলা",
+        "en": "Courses/linux-command-line-and-bash/English"
+      }
+    },
+    {
+      "slug": "docker",
+      "merged_from": [
+        "docker"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/docker/বাংলা",
+        "en": "Courses/docker/English"
+      }
+    },
+    {
+      "slug": "kubernetes",
+      "merged_from": [
+        "kubernetes"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/kubernetes/বাংলা",
+        "en": "Courses/kubernetes/English"
+      }
+    },
+    {
+      "slug": "terraform",
+      "merged_from": [
+        "terraform"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/terraform/বাংলা",
+        "en": "Courses/terraform/English"
+      }
+    },
+    {
+      "slug": "ci-cd-with-github-actions",
+      "merged_from": [
+        "ci-cd",
+        "github-actions"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ci-cd-with-github-actions/বাংলা",
+        "en": "Courses/ci-cd-with-github-actions/English"
+      }
+    },
+    {
+      "slug": "software-testing-and-automation",
+      "merged_from": [
+        "software-testing",
+        "test-automation-with-selenium-playwright"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/software-testing-and-automation/বাংলা",
+        "en": "Courses/software-testing-and-automation/English"
+      }
+    },
+    {
+      "slug": "discrete-mathematics",
+      "merged_from": [
+        "discrete-mathematics"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/discrete-mathematics/বাংলা",
+        "en": "Courses/discrete-mathematics/English"
+      }
+    },
+    {
+      "slug": "theory-of-computation-and-automata",
+      "merged_from": [
+        "theory-of-computation-and-automata"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/theory-of-computation-and-automata/বাংলা",
+        "en": "Courses/theory-of-computation-and-automata/English"
+      }
+    },
+    {
+      "slug": "compiler-design",
+      "merged_from": [
+        "compiler-design"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/compiler-design/বাংলা",
+        "en": "Courses/compiler-design/English"
+      }
+    },
+    {
+      "slug": "operating-systems",
+      "merged_from": [
+        "operating-systems"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/operating-systems/বাংলা",
+        "en": "Courses/operating-systems/English"
+      }
+    },
+    {
+      "slug": "digital-logic-and-computer-architecture",
+      "merged_from": [
+        "computer-architecture",
+        "digital-logic-and-computer-organization"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/digital-logic-and-computer-architecture/বাংলা",
+        "en": "Courses/digital-logic-and-computer-architecture/English"
+      }
+    },
+    {
+      "slug": "parallel-and-distributed-systems",
+      "merged_from": [
+        "distributed-systems",
+        "parallel-computing"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/parallel-and-distributed-systems/বাংলা",
+        "en": "Courses/parallel-and-distributed-systems/English"
+      }
+    },
+    {
+      "slug": "computer-graphics",
+      "merged_from": [
+        "computer-graphics"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/computer-graphics/বাংলা",
+        "en": "Courses/computer-graphics/English"
+      }
+    },
+    {
+      "slug": "ui-ux-design-with-figma",
+      "merged_from": [
+        "ui-ux-fundamentals",
+        "figma"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/ui-ux-design-with-figma/বাংলা",
+        "en": "Courses/ui-ux-design-with-figma/English"
+      }
+    },
+    {
+      "slug": "design-systems",
+      "merged_from": [
+        "design-systems"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/design-systems/বাংলা",
+        "en": "Courses/design-systems/English"
+      }
+    },
+    {
+      "slug": "game-development-fundamentals",
+      "merged_from": [
+        "2d-game-development",
+        "3d-game-development"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/game-development-fundamentals/বাংলা",
+        "en": "Courses/game-development-fundamentals/English"
+      }
+    },
+    {
+      "slug": "unity-game-development",
+      "merged_from": [
+        "unity-game-development"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/unity-game-development/বাংলা",
+        "en": "Courses/unity-game-development/English"
+      }
+    },
+    {
+      "slug": "unreal-engine",
+      "merged_from": [
+        "unreal-engine"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/unreal-engine/বাংলা",
+        "en": "Courses/unreal-engine/English"
+      }
+    },
+    {
+      "slug": "blockchain-and-smart-contracts",
+      "merged_from": [
+        "blockchain-fundamentals",
+        "solidity"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/blockchain-and-smart-contracts/বাংলা",
+        "en": "Courses/blockchain-and-smart-contracts/English"
+      }
+    },
+    {
+      "slug": "embedded-systems-and-arduino",
+      "merged_from": [
+        "embedded-systems",
+        "arduino"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/embedded-systems-and-arduino/বাংলা",
+        "en": "Courses/embedded-systems-and-arduino/English"
+      }
+    },
+    {
+      "slug": "internet-of-things-iot",
+      "merged_from": [
+        "internet-of-things-iot"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/internet-of-things-iot/বাংলা",
+        "en": "Courses/internet-of-things-iot/English"
+      }
+    },
+    {
+      "slug": "robotics",
+      "merged_from": [
+        "robotics"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/robotics/বাংলা",
+        "en": "Courses/robotics/English"
+      }
+    },
+    {
+      "slug": "quantum-computing",
+      "merged_from": [
+        "quantum-computing"
+      ],
+      "resources": {
+        "bn": [],
+        "en": []
+      },
+      "research_status": "queued",
+      "folder_structure": {
+        "bn": "Courses/quantum-computing/বাংলা",
+        "en": "Courses/quantum-computing/English"
       }
     }
   ],
