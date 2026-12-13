@@ -167,6 +167,7 @@ async function handleStudent(request, env) {
 
 async function handleAiChat(request, env) {
   let reserved = false;
+  let userId;
   let userToken;
   let requestId;
 
@@ -175,6 +176,7 @@ async function handleAiChat(request, env) {
       return json({ error: "Method not allowed." }, 405);
     }
     const { token, user } = await authenticate(request, env);
+    userId = user.id;
     userToken = token;
 
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
@@ -346,19 +348,38 @@ async function handleAiChat(request, env) {
     return json({ reply });
   } catch (error) {
     if (reserved && userToken && UUID.test(requestId || "")) {
+      let markedFailed = false;
       try {
-        // Use the authenticated student's own scoped RPC as a fallback if the
-        // privileged finalization call itself failed.
-        await cloud("/rest/v1/rpc/asikon_fail_ai_request", env, {
-          token: userToken,
+        // Retry finalization as a failed request first. This uses the same
+        // privileged RPC but never creates an assistant message.
+        await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
+          admin: true,
           method: "POST",
-          body: { p_request: requestId },
+          body: {
+            p_user: userId,
+            p_request: requestId,
+            p_reply: "The tutor could not save its reply.",
+            p_success: false,
+          },
         });
-      } catch (markError) {
-        // The lazy 10-minute cleanup in the allowance RPC is the final safety net.
-        console.warn("[Asikon] Could not mark a tutor request failed; stale cleanup will expire it.", {
-          status: Number.isInteger(markError?.status) ? markError.status : 503,
-        });
+        markedFailed = true;
+      } catch {
+        // If the privileged credential or database path is still unavailable,
+        // fall back to a user-scoped RPC that can only affect this student's row.
+      }
+      if (!markedFailed) {
+        try {
+          await cloud("/rest/v1/rpc/asikon_fail_ai_request", env, {
+            token: userToken,
+            method: "POST",
+            body: { p_request: requestId },
+          });
+        } catch (markError) {
+          // The lazy 10-minute cleanup in the allowance RPC is the final safety net.
+          console.warn("[Asikon] Could not mark a tutor request failed; stale cleanup will expire it.", {
+            status: Number.isInteger(markError?.status) ? markError.status : 503,
+          });
+        }
       }
       return json({
         error: "The tutor could not save its reply — Retry",
