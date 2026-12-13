@@ -1,3 +1,11 @@
+## 2026-12-13 18:43:12 UTC / 14/12/2026, 00:43:12 Asia/Dhaka — Final PR-head checks
+
+- **Latest PR head:** `3eaf8f28362c7fe217adece5a91e77b41a8be586` (documentation-only follow-up to the code commit verified above).
+- **GitHub Actions:** Run `49148411771` completed successfully; all database, LLM, UI, navigation, research, Worker, production build, startup, syntax and Vercel regression steps passed again.
+- **Cloudflare:** `Workers Builds: asikon` completed successfully as a **preview** for branch `feature/course-catalog-v2`; the check details path is the preview environment, not the production Worker.
+- **Vercel:** The separate Vercel status remains rate-limited ("Deployment rate limited — retry in 24 hours"). The Cloudflare preview is available; no Vercel preview URL is available.
+- **Release state:** PR #51 is open, unmerged and mergeable. No Supabase migration has been applied to staging or production. No production Worker deployment was made; only the branch preview build completed.
+
 ## 2026-12-13 18:40:43 UTC / 14/12/2026, 00:40:43 Asia/Dhaka — Course Catalog v2 CI verification
 
 - **Verified commit:** `149c6ebb9262b054634e19ec61aa8a7cfe1b12c7` on `feature/course-catalog-v2`, Pull Request #51.
