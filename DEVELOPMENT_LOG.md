@@ -1,3 +1,8 @@
+## 2026-12-13 11:03 UTC / 2026-12-13 17:03 Asia/Dhaka — Restore light-theme section visibility and reorder the landing footer
+
+- Fixed white-on-white headings, descriptions, icons and controls in the problem and early-user download sections of the [bilingual landing page](docs/about.html). Both footers now center the theme-specific logo, Asikon wordmark, links and research disclaimer above the install bar.
+- Ran `npm --prefix docs run test:vercel` and `node --test tests/landing_background.test.mjs tests/landing_header.test.mjs` (19 passed). Local Chromium check `python /tmp/asikon-footer.py` covered English/Bengali at 390 and 1280 px in both themes. Sampled text contrast was at least 5.34:1 in light and 5.91:1 in dark. Physical-device and production verification pending.
+
 ## 2026-12-13 10:17 UTC / 2026-12-13 16:17 Asia/Dhaka — Explain the daily proactive call
 
 - Updated the bilingual introduction and three prototype cards in [the landing page](docs/about.html) to explain who the app helps, the planned tutor-led call, next-day practice and follow-up. Larger crops show details of existing prototype screens.
