@@ -626,7 +626,7 @@ ALTER TABLE public.asikon_learning_resources
   ADD COLUMN IF NOT EXISTS quality_score smallint,
   ADD COLUMN IF NOT EXISTS external_key text;
 
-DO $constraints$
+DO $
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -678,7 +678,7 @@ BEGIN
       CHECK (price_amount IS NULL OR (access_model = 'paid' AND price_currency IS NOT NULL));
   END IF;
 END
-$constraints$;
+$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS asikon_learning_resources_external_key_uidx
   ON public.asikon_learning_resources (external_key);
