@@ -3,7 +3,11 @@ package com.asikon.student;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -12,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -34,7 +39,7 @@ import java.time.ZoneId;
 public final class MainActivity extends Activity {
  private static final String ORIGIN="https://asikon.asikon.workers.dev";
  private WebView browser;
- private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved, ttsReady;
+ private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved, ttsReady, callReceiverRegistered;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
  private int previousStatusBarColor, previousNavigationBarColor;
  private boolean previousSpeakerphoneOn;
@@ -43,21 +48,31 @@ public final class MainActivity extends Activity {
  private TextToSpeech textToSpeech;
  private String pendingSpeechLanguage="bn-BD";
  private final Handler handler=new Handler(Looper.getMainLooper());
+ private final BroadcastReceiver callActionReceiver=new BroadcastReceiver(){
+  @Override public void onReceive(Context context,Intent intent){
+   if(browser!=null) browser.evaluateJavascript("window.asikonEndStudyCall&&window.asikonEndStudyCall()",null);
+  }
+ };
  private final Runnable hardStop=()->{
   stopNativeListening();
   if(textToSpeech!=null) textToSpeech.stop();
   if(browser!=null) browser.evaluateJavascript("window.asikonEndStudyCall&&window.asikonEndStudyCall()",null);
+  stopStudyCallService();
   restoreVoiceAudioRoute();
   setVoiceSystemBars(false);
  };
  @Override public void onCreate(Bundle state) {
-  super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
+  super.onCreate(state);handleIncomingIntent(getIntent());
   textToSpeech=new TextToSpeech(this,status->ttsReady=status==TextToSpeech.SUCCESS);
   browser=new WebView(this);setContentView(browser);
   browser.getSettings().setJavaScriptEnabled(true);browser.getSettings().setDomStorageEnabled(true);
   browser.getSettings().setAllowFileAccess(false);browser.getSettings().setAllowContentAccess(false);
   browser.getSettings().setMediaPlaybackRequiresUserGesture(false);
   browser.addJavascriptInterface(new Controls(),"AsikonAndroid");
+  IntentFilter callFilter=new IntentFilter(StudyCallService.ACTION_END_CALL);
+  if(Build.VERSION.SDK_INT>=33) registerReceiver(callActionReceiver,callFilter,Context.RECEIVER_NOT_EXPORTED);
+  else registerReceiver(callActionReceiver,callFilter);
+  callReceiverRegistered=true;
   browser.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     if(sameOrigin(request.getUrl())) return false;
@@ -70,6 +85,8 @@ public final class MainActivity extends Activity {
    @Override public void onPageFinished(WebView view,String url){
     if(incoming&&sameOrigin(Uri.parse(url))) {
      incoming=false;DailyAlarm.clearIncoming(MainActivity.this);
+     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+     if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
      browser.evaluateJavascript("if(window.showIncomingCheckIn){window.showIncomingCheckIn()}else{document.addEventListener('asikon:ready',function once(){document.removeEventListener('asikon:ready',once);window.showIncomingCheckIn&&window.showIncomingCheckIn()})}",null);
     }
    }
@@ -86,6 +103,69 @@ public final class MainActivity extends Activity {
    @Override public void onPermissionRequestCanceled(PermissionRequest request){if(microphone==request)microphone=null;}
   });
   browser.loadUrl(ORIGIN+"/");
+ }
+ private void handleIncomingIntent(Intent intent){
+  incoming=intent!=null&&intent.getBooleanExtra("incoming",false);
+  if(incoming){
+   DailyAlarm.markAnswered(this,intent.getStringExtra("scheduled_at"));
+   getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+   if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+  }
+ }
+ private void startStudyCallService(){
+  Intent service=new Intent(this,StudyCallService.class).setAction(StudyCallService.ACTION_START);
+  try{
+   if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+  }catch(Exception error){
+   callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('background-call-service-unavailable')");
+  }
+ }
+ private void stopStudyCallService(){
+  try{stopService(new Intent(this,StudyCallService.class).setAction(StudyCallService.ACTION_STOP));}catch(Exception ignored){}
+ }
+ private String setupStatus(){
+  JSONObject result=new JSONObject();
+  try{
+   NotificationManager notifications=getSystemService(NotificationManager.class);
+   PowerManager power=getSystemService(PowerManager.class);
+   boolean notificationOk=notifications!=null&&notifications.areNotificationsEnabled();
+   boolean microphoneOk=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
+   boolean fullScreenOk=Build.VERSION.SDK_INT<34||(notifications!=null&&notifications.canUseFullScreenIntent());
+   boolean batteryOk=power!=null&&power.isIgnoringBatteryOptimizations(getPackageName());
+   boolean banglaTts=ttsReady&&textToSpeech!=null&&textToSpeech.isLanguageAvailable(Locale.forLanguageTag("bn-BD"))>=TextToSpeech.LANG_AVAILABLE;
+   boolean englishTts=ttsReady&&textToSpeech!=null&&textToSpeech.isLanguageAvailable(Locale.forLanguageTag("en-US"))>=TextToSpeech.LANG_AVAILABLE;
+   result.put("notifications",notificationOk);
+   result.put("microphone",microphoneOk);
+   result.put("exact_alarm",DailyAlarm.exactAvailable(this));
+   result.put("full_screen",fullScreenOk);
+   result.put("battery_optimization",batteryOk);
+   result.put("speech_recognition",SpeechRecognizer.isRecognitionAvailable(this));
+   result.put("bangla_tts",banglaTts);
+   result.put("english_tts",englishTts);
+  }catch(Exception ignored){}
+  return result.toString();
+ }
+ private void openSetupSettings(){
+  runOnUiThread(()->{
+   NotificationManager notifications=getSystemService(NotificationManager.class);
+   PowerManager power=getSystemService(PowerManager.class);
+   if(Build.VERSION.SDK_INT>=33&&notifications!=null&&!notifications.areNotificationsEnabled()){
+    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},1);return;
+   }
+   if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},4);return;
+   }
+   if(Build.VERSION.SDK_INT>=31&&!DailyAlarm.exactAvailable(this)){requestExactAlarm();return;}
+   if(Build.VERSION.SDK_INT>=34&&notifications!=null&&!notifications.canUseFullScreenIntent()){
+    try{startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}
+    return;
+   }
+   if(power!=null&&!power.isIgnoringBatteryOptimizations(getPackageName())){
+    try{startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}catch(Exception ignored){}
+    return;
+   }
+   new AlertDialog.Builder(this).setMessage("Call setup checks are complete. Use Test invitation and Test mic & speaker before your first study call.").setPositiveButton("OK",null).show();
+  });
  }
  private void setVoiceSystemBars(boolean active){
   if(active){
@@ -179,10 +259,16 @@ public final class MainActivity extends Activity {
   }
  }
  private boolean sameOrigin(Uri uri){return "https".equals(uri.getScheme())&&Uri.parse(ORIGIN).getHost().equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null;}
- @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
+ @Override protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);setIntent(intent);
+  if(intent.getBooleanExtra("resumeStudyCall",false))return;
+  handleIncomingIntent(intent);
+  if(incoming&&browser!=null)browser.loadUrl(ORIGIN+"/#chat");
+ }
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
  @Override protected void onDestroy(){
   handler.removeCallbacks(hardStop);stopNativeListening();
+  if(callReceiverRegistered){try{unregisterReceiver(callActionReceiver);}catch(Exception ignored){}callReceiverRegistered=false;}
   if(textToSpeech!=null){textToSpeech.stop();textToSpeech.shutdown();textToSpeech=null;}
   restoreVoiceAudioRoute();setVoiceSystemBars(false);
   if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}
@@ -192,6 +278,7 @@ public final class MainActivity extends Activity {
   super.onRequestPermissionsResult(request,permissions,results);
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();
+  if(request==4){callPage("window.dispatchEvent(new Event('asikon:setup-changed'))");}
   if(request==3){
    if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startNativeListening(pendingSpeechLanguage);
    else callPage("window.asikonNativeSpeechError&&window.asikonNativeSpeechError('microphone-permission-denied')");
@@ -220,6 +307,10 @@ public final class MainActivity extends Activity {
    return trusted && owner!=null && owner.equals(DailyAlarm.preferences(MainActivity.this).getString("owner","")) && DailyAlarm.testReminder(MainActivity.this);
   }
   @JavascriptInterface public void pause(){if(trusted)DailyAlarm.pause(MainActivity.this);}
+  @JavascriptInterface public String getSetupStatus(){return trusted?setupStatus():"{}";}
+  @JavascriptInterface public void openSetupSettings(){if(trusted)MainActivity.this.openSetupSettings();}
+  @JavascriptInterface public String pendingEvents(){return trusted?DailyAlarm.pendingEvents(MainActivity.this):"[]";}
+  @JavascriptInterface public void acknowledgeEvent(String eventId){if(trusted&&eventId!=null&&eventId.length()<=64)DailyAlarm.acknowledgeEvent(MainActivity.this,eventId);}
   @JavascriptInterface public void startListening(String language){
    if(!trusted)return;
    pendingSpeechLanguage=("en-US".equals(language)||"bn-BD".equals(language))?language:"bn-BD";
@@ -254,8 +345,8 @@ public final class MainActivity extends Activity {
    return true;
   }
   @JavascriptInterface public void stopSpeaking(){if(trusted)runOnUiThread(()->{if(textToSpeech!=null)textToSpeech.stop();});}
-  @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
+  @JavascriptInterface public void voiceStarted(){if(trusted)runOnUiThread(()->{setVoiceSystemBars(true);setVoiceAudioRoute(true);startStudyCallService();handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
   @JavascriptInterface public void setSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
-  @JavascriptInterface public void voiceEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);stopNativeListening();if(textToSpeech!=null)textToSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);});}
+  @JavascriptInterface public void voiceEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);stopNativeListening();if(textToSpeech!=null)textToSpeech.stop();stopStudyCallService();restoreVoiceAudioRoute();setVoiceSystemBars(false);});}
  }
 }
