@@ -36,7 +36,7 @@ test("prototype, consent, app links and branded footers are present in both lang
  assert.equal((page.match(/<footer class="landing-footer"/g)||[]).length,2);
  assert.ok(page.includes("Facebook"));assert.ok(page.includes("ফেসবুক"));
  assert.ok(page.includes("Download latest APK"));assert.ok(page.includes("সর্বশেষ APK"));
- assert.ok(page.includes('href="/student"'));assert.ok(page.includes('href="/download/android"'));
+ assert.ok(page.includes('href="__ASIKON_APP_ORIGIN__/"'));assert.ok(page.includes('href="/download/android"'));
 });
 
 test("the video placeholder is removed in both languages and hero navigation still works",()=>{
