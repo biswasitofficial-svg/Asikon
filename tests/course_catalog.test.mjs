@@ -405,13 +405,23 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   );
   assert.equal(unresolved.rows[0].total, 0);
 
-  const legacyCoverage = await db.query(
-    "select " +
-    "(select count(*) from public.asikon_course_slug_redirects) + " +
-    "(select count(*) from public.asikon_platform_courses c where c.status='planned' and not exists " +
-    "(select 1 from public.asikon_course_slug_redirects r where r.old_slug=c.slug)) as total"
+  const legacySlugs = [...plannedCourseSeed.matchAll(/^\\('([^']+)',\\s*\\d+,\\s*'([^']+)'/gm)]
+    .map((match) => match[2]);
+  assert.equal(legacySlugs.length, 123);
+  const redirectRows = await db.query(
+    "select old_slug,new_slug from public.asikon_course_slug_redirects"
   );
-  assert.equal(Number(legacyCoverage.rows[0].total), 123);
+  const redirectMap = new Map(redirectRows.rows.map((row) => [row.old_slug, row.new_slug]));
+  for (const oldSlug of legacySlugs) {
+    const resolvedSlug = redirectMap.get(oldSlug) || oldSlug;
+    const resolved = await db.query(
+      "select id,status,visibility from public.asikon_platform_courses where slug=$1",
+      [resolvedSlug]
+    );
+    assert.equal(resolved.rows.length, 1, `Legacy slug ${oldSlug} must resolve to an existing course.`);
+    assert.notEqual(resolved.rows[0].status, "archived", `Legacy slug ${oldSlug} must resolve to an active course.`);
+    assert.equal(resolved.rows[0].visibility, "public");
+  }
 
   const titles = await db.query(
     "select locale,title from public.asikon_course_localizations l " +
