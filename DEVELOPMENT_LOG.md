@@ -1,3 +1,8 @@
+## 2026-12-13 23:54 UTC / 2026-12-14 05:54 Asia/Dhaka — Defer the domain cutover
+
+- The owner prioritized student-app readiness before the domain move. Keep the custom routes commented and `customDomainsEnabled` false. The current URLs remain the app and landing entry points. [Hosting preparation PR](https://github.com/biswasitofficial-svg/Asikon/pull/56)
+- Verified the inactive switch and commented routes with `git diff --exit-code -- docs/domains.json docs/wrangler.jsonc docs/wrangler.landing.jsonc` and inspection of the checked-in settings. Documentation update prepared for the infrastructure branch.
+
 ## 2026-12-13 23:45 UTC / 2026-12-14 05:45 Asia/Dhaka — Prepare the Cloudflare domain cutover
 
 - Prepared Cloudflare custom routes and a landing deployment using the shared student Worker entry. Centralized public origins and generated landing URLs, download QR and Android origin at build time. Kept legacy app origins and Vercel adapters during migration. [Architecture](docs/ARCHITECTURE.md) · [Domain setup](docs/DEPLOYMENT.md#domain-setup)
