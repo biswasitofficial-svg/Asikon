@@ -1,3 +1,5 @@
+import QRCode from "qrcode";
+import { appOrigin, customDomainsEnabled, customLandingOrigin, landingOrigin, legacyLandingOrigin, workersLandingOrigin } from "./domains.mjs";
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -58,12 +60,22 @@ await cp(
 // the same student-app bundle, exposing the app at /student.html.
 if (isLanding) {
   await cp(path.join(output, "index.html"), path.join(output, "student.html"));
-  await cp(path.join(landingRoot, "index.html"), path.join(output, "index.html"));
+  const landing = await readFile(path.join(landingRoot, "index.html"), "utf8");
+  await writeFile(path.join(output, "index.html"), landing
+    .replaceAll("__LANDING_ORIGIN__", landingOrigin)
+    .replaceAll("__LEGACY_LANDING_ORIGIN__", legacyLandingOrigin)
+    .replaceAll("__WORKERS_LANDING_HOST__", new URL(workersLandingOrigin).hostname)
+    .replaceAll("__CUSTOM_DOMAINS_ENABLED__", String(customDomainsEnabled))
+    .replaceAll('href="/student"', 'href="' + (customDomainsEnabled ? appOrigin + "/" : "/student") + '"'));
+
   await cp(
     path.join(landingRoot, "about-static"),
     path.join(output, "about-static"),
     { recursive: true },
   );
+
+  const qr = await QRCode.toString(landingOrigin + "/download/android", { type: "svg" });
+  await writeFile(path.join(output, "about-static/assets/download-qr.svg"), qr);
 
   const manifestPath = path.join(output, "manifest.webmanifest");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
@@ -75,6 +87,13 @@ if (isLanding) {
   const research = await readFile(researchPath, "utf8");
   await writeFile(researchPath, research.replaceAll("./index.html#", "./student.html#"));
 }
+
+// Keep PWA start URLs origin-relative so installed apps keep their identity.
+const serviceWorkerPath = path.join(output, "sw.js");
+const serviceWorker = await readFile(serviceWorkerPath, "utf8");
+await writeFile(serviceWorkerPath, serviceWorker
+  .replaceAll("__WORKERS_LANDING_HOST__", new URL(workersLandingOrigin).hostname)
+  .replaceAll("__CUSTOM_LANDING_HOST__", new URL(customLandingOrigin).hostname));
 
 await build({
   entryPoints: [path.join(appRoot, "src/main.js")],

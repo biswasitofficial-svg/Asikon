@@ -9,7 +9,7 @@ const [landing,student,workerSource,manifestText,research,vercelText,cloudflareC
  readFile(path.join(dist,"index.html"),"utf8"),readFile(path.join(dist,"student.html"),"utf8"),readFile(path.join(dist,"sw.js"),"utf8"),readFile(path.join(dist,"manifest.webmanifest"),"utf8"),
  readFile(path.join(dist,"research.html"),"utf8"),readFile(path.join(docs,"vercel.json"),"utf8"),readFile(path.join(docs,"wrangler.jsonc"),"utf8"),readFile(path.join(docs,"student-app/worker.mjs"),"utf8")
 ]);
-const manifest=JSON.parse(manifestText),vercel=JSON.parse(vercelText),cloudflareConfig=JSON.parse(cloudflareConfigText);
+const manifest=JSON.parse(manifestText),vercel=JSON.parse(vercelText),cloudflareConfig=JSON.parse(cloudflareConfigText.replace(/^\s*\/\/.*$/gm, ""));
 test("the original interactive landing page is served at root, with the app on its own route",()=>{
  assert.match(landing,/Academic risk prediction/);assert.match(landing,/id="how"/);assert.match(landing,/id="demo"/);
  assert.match(landing,/class="research-flow-stack rv"/);assert.match(landing,/id="next-study"/);

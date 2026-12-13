@@ -5,13 +5,15 @@
 <script>
   // Older Android installs and emailed sign-in links return to the landing origin.
   const isAsikonLandingHost = location.hostname.endsWith(".vercel.app") ||
-    (location.hostname === "app.asikon.workers.dev");
+    (location.hostname === "__WORKERS_LANDING_HOST__");
   if (isAsikonLandingHost && ["/", "/index.html"].includes(location.pathname)) {
     const query = new URLSearchParams(location.search);
     const fragment = new URLSearchParams(location.hash.slice(1));
     if (window.AsikonAndroid || query.has("code") || fragment.has("access_token") ||
         fragment.has("error") || /^#(home|learn|chat|more|profile|dashboard|recovery)$/.test(location.hash)) {
       location.replace("/student.html" + location.search + location.hash);
+    } else if ("__CUSTOM_DOMAINS_ENABLED__" === "true" && (location.origin === "__LEGACY_LANDING_ORIGIN__" || location.hostname === "__WORKERS_LANDING_HOST__")) {
+      location.replace("__LANDING_ORIGIN__/" + location.search + location.hash);
     }
   }
   // Prompt existing root-scoped service workers to pick up the landing-safe
@@ -25,10 +27,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/icon.svg?v=blue1">
 <meta name="description" content="Asikon research on conversational knowledge tracing, early academic risk prediction and proactive student support.">
-<link rel="canonical" href="https://asikon.vercel.app/">
+<link rel="canonical" href="__LANDING_ORIGIN__/">
 <meta property="og:title" content="Asikon | Academic Risk Prediction">
 <meta property="og:description" content="Explore the interactive knowledge-tracing demo, the two research tracks and the student prototype.">
-<meta property="og:url" content="https://asikon.vercel.app/">
+<meta property="og:url" content="__LANDING_ORIGIN__/">
 <title>Asikon | Academic Risk Prediction &amp; Conversational Knowledge Tracing</title>
 <link rel="stylesheet" href="/about-static/vendor/google-fonts/fonts.css">
 <script src="/about-static/vendor/react.js"></script>

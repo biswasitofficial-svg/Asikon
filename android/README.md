@@ -14,12 +14,14 @@ Only approved summaries persist. Audio goes directly to the configured voice pro
 Saving updated preferences reschedules local alarms. Sign-out/pause cancels local invitations. Schedules are device-local and restored after reboot; enable invitations on the one device intended to receive them.
 
 ## Build
-Requires Java, Android SDK platform 35/build tools 35.0.0 and their accepted licenses:
+Requires Java, Python 3, Android SDK platform 35/build tools 35.0.0 and their accepted licenses:
 
 ```bash
 export ANDROID_SDK_ROOT=/path/to/android-sdk
 bash android/build.sh
 ```
+
+The build compiles the WebView origin from [the shared domain configuration](../docs/domains.json). An installed APK keeps its original trusted origin.
 
 Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
 

@@ -14,7 +14,15 @@ The Cloudflare Worker project root is `docs/`. The student application source is
 
 `wrangler.jsonc` is the deployment source of truth. It points to `student-app/worker.mjs` and binds the generated `dist/` directory as static assets. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `student-app/index.html`.
 
-The Cloudflare production workflow deploys only the student application at `https://asikon.asikon.workers.dev`. The public landing page source is isolated in `landing-page/` and remains on Vercel; it is not deployed to a second Cloudflare Worker.
+The production workflow has separate student and landing build steps. Both use the shared Worker entry. The student Worker uses `wrangler.jsonc` and the landing Worker uses `wrangler.landing.jsonc`. See [the architecture](ARCHITECTURE.md).
+
+## Domain setup
+
+1. Add `asikon.com` to the Cloudflare account that owns the Workers. Copy the assigned nameservers to the domain registrar and wait for the zone to show **Active**.
+2. In Supabase Auth URL Configuration add `https://app.asikon.com/` and `https://app.asikon.com/#recovery`. Keep the existing callback entries and shared Site URL during migration.
+3. In GitHub **Settings → Secrets and variables → Actions**, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token needs Workers deployment access and the zone permissions required to manage the custom domains.
+4. On an approved release, uncomment the `custom_domain` route entries in both Wrangler configs. Verify the three domains, certificates, auth callbacks, and app and API before switching public links.
+5. Set `customDomainsEnabled` to `true` in `domains.json` and publish the link cutover. Verify apex and www routing, scan the download QR, and check the legacy student hostname with a previously installed APK. Keep Vercel available through verification. To roll back public links, restore the switch to `false` and republish.
 
 ## Safe branch Preview update
 

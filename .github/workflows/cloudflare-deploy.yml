@@ -1,4 +1,4 @@
-name: Deploy Asikon Student App to Cloudflare
+name: Deploy Asikon to Cloudflare
 
 on:
   workflow_dispatch:
@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,6 +54,15 @@ jobs:
         working-directory: docs
       - name: Deploy Asikon Student App
         run: npx --yes wrangler@4.173.0 deploy --config wrangler.jsonc
+        working-directory: docs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Build and verify landing page
+        run: npm run build -- --landing && npm run verify:build
+        working-directory: docs
+      - name: Deploy Asikon Landing Page
+        run: npx --yes wrangler@4.173.0 deploy --config wrangler.landing.jsonc
         working-directory: docs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

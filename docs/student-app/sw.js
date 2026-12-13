@@ -1,5 +1,5 @@
 const IS_VERCEL_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname.endsWith(".vercel.app"));
-const IS_CLOUDFLARE_LANDING = Boolean(self.location && self.location.hostname && self.location.hostname === "app.asikon.workers.dev");
+const IS_CLOUDFLARE_LANDING = Boolean(self.location && self.location.hostname && (self.location.hostname === "__WORKERS_LANDING_HOST__" || self.location.hostname === "__CUSTOM_LANDING_HOST__"));
 const IS_LANDING_DEPLOYMENT = IS_VERCEL_LANDING || IS_CLOUDFLARE_LANDING;
 const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.html" : "./index.html";
 const CACHE_NAME = "asikon-shell-__BUILD_ID__";

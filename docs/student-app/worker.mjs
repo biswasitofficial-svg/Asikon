@@ -1,3 +1,5 @@
+import { appOrigin, customDomainsEnabled, customLandingOrigin, landingOrigin, workersLandingOrigin } from "../domains.mjs";
+
 import { generateTutorReply } from "./src/server/llm.mjs";
 
 const UUID =
@@ -424,11 +426,27 @@ async function handleApi(request, env) {
 
 export default {
   async fetch(request, env) {
-    const pathname = new URL(request.url).pathname;
-    if (pathname === "/api" || pathname.startsWith("/api/")) {
-      return handleApi(request, env);
-    }
     const url = new URL(request.url);
+    const { pathname } = url;
+    const landing = env.ASIKON_LANDING === "true";
+    const legacyLanding = landing && url.origin === workersLandingOrigin;
+    const publicLandingPath = ["/", "/index.html", "/about", "/about/", "/about.html"].includes(pathname);
+    const wwwHost = "www." + new URL(customLandingOrigin).hostname;
+    if (landing && customDomainsEnabled && (request.method === "GET" || request.method === "HEAD") &&
+        (url.hostname === wwwHost || (url.origin === workersLandingOrigin && pathname.startsWith("/about") && publicLandingPath))) {
+      // Preserve the query and let the browser carry over its fragment.
+      return Response.redirect(landingOrigin + (publicLandingPath ? "/" : pathname) + url.search, 302);
+    }
+    if (landing && ["/student", "/student/"].includes(pathname)) {
+      if (!legacyLanding) return Response.redirect(appOrigin + "/" + url.search, 302);
+      url.pathname = "/student.html";
+      return env.ASSETS.fetch(new Request(url, request));
+    }
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      if (!landing) return handleApi(request, env);
+      if (legacyLanding && env.STUDENT_APP) return env.STUDENT_APP.fetch(request);
+      return json({ error: "API is served by the student app." }, 404);
+    }
     if (pathname === "/download/android") return new Response(null,{status:302,headers:{Location:new URL("/about-static/Asikon.apk",request.url).toString(),"Cache-Control":"no-store, max-age=0"}});
     if (pathname === "/about-static/Asikon.apk") {
       const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
@@ -439,12 +457,9 @@ export default {
       const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);headers.set("Cache-Control","no-store, max-age=0");
       return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
     }
-    if (["/student","/student/"].includes(pathname) && env.ASIKON_LANDING === "true") {
-      const appUrl=new URL("/student.html",request.url);appUrl.search=url.search;return env.ASSETS.fetch(new Request(appUrl.toString(),request));
-    }
     if (["/about","/about/","/about.html"].includes(pathname)) {
       if (env.ASIKON_LANDING === "true") return Response.redirect(new URL("/",request.url).toString(),302);
-      return Response.redirect("https://asikon.vercel.app/",302);
+      return Response.redirect(landingOrigin + "/" + url.search,302);
     }
     return env.ASSETS.fetch(request);
   },

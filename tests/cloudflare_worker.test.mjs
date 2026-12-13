@@ -4,7 +4,7 @@ import worker from "../docs/student-app/worker.mjs";
 import { readFile } from "node:fs/promises";
 
 const wranglerConfig = JSON.parse(
-  await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8"),
+  (await readFile(new URL("../docs/wrangler.jsonc", import.meta.url), "utf8")).replace(/^\s*\/\/.*$/gm, ""),
 );
 const publicEnv = {
   SUPABASE_URL: "https://asikon-test.supabase.co",
@@ -495,4 +495,23 @@ test("AI status stays guided-only when provider keys exist but the server reserv
   assert.deepEqual(await response.json(), {
     remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
   });
+});
+
+test("the Cloudflare landing Worker sends student links to the active app origin", async () => {
+  const response = await worker.fetch(new Request("https://asikon.com/student?from=qr"), {
+    ...publicEnv, ASIKON_LANDING: "true",
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("location"), "https://asikon.asikon.workers.dev/?from=qr");
+});
+
+test("legacy landing student sessions keep their app entry and same-origin API", async () => {
+  const env = {
+    ...publicEnv, ASIKON_LANDING: "true",
+    ASSETS: { fetch: request => new Response(new URL(request.url).pathname) },
+    STUDENT_APP: { fetch: request => new Response(new URL(request.url).pathname) },
+  };
+  assert.equal(await (await worker.fetch(new Request("https://app.asikon.workers.dev/student"), env)).text(), "/student.html");
+  assert.equal(await (await worker.fetch(new Request("https://app.asikon.workers.dev/api/config"), env)).text(), "/api/config");
+  assert.equal((await worker.fetch(new Request("https://asikon.com/api/config"), env)).status, 404);
 });

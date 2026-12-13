@@ -1,0 +1,19 @@
+{
+  "name": "app",
+  "main": "./student-app/worker.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  // Once Cloudflare shows the zone as Active, uncomment these routes.
+  // "routes": [
+  //   { "pattern": "asikon.com", "custom_domain": true },
+  //   { "pattern": "www.asikon.com", "custom_domain": true }
+  // ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  "services": [{ "binding": "STUDENT_APP", "service": "asikon" }],
+  "vars": { "ASIKON_LANDING": "true" }
+}
