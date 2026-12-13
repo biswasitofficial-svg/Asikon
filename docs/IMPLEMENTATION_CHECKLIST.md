@@ -14,7 +14,7 @@
 
 # Asikon implementation and release checklist
 
-Updated: 2026-12-08. A checked implementation item is not evidence of student benefit or a completed field study.
+Updated: 2026-12-13. A checked implementation item is prepared code, not evidence of deployment, student benefit or a completed field test.
 
 ## Home and reliable core
 - [x] Compact overview: next action, daily progress, five shortcuts, three open tasks, check-in, feedback, upcoming and dismissible Asikon updates.
@@ -25,17 +25,27 @@ Updated: 2026-12-08. A checked implementation item is not evidence of student be
 - [ ] Measure mobile LCP/CLS/INP on representative devices and connections. Targets: LCP <=2.5s, CLS <=0.1, INP <=200ms; these are targets, not measured results.
 - [ ] Verify hosted email confirmation/reset and two real accounts across devices.
 
-## Android voice first
-- [x] Dedicated Android application uses current Asikon web app and the same Supabase account.
-- [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancel local invitations.
-- [x] Authenticated WebRTC voice endpoint, explicit per-call consent, server-owned quota reservation, maximum one active session and ten starts per UTC day.
-- [x] Browser closes audio after 15 minutes, requests a summary at 14 minutes, and closes audio when hidden or leaving Chat; native watchdog is an additional 15-minute stop.
-- [x] Only student-approved summaries persist; raw audio/full transcripts are not stored by Asikon. Voice provider processes audio under its own terms.
-- [x] APK built and signature verified. This is a development-signed test artifact, not a Play Store release.
-- [ ] Confirm server-side OpenAI key/service-role configuration and live Realtime model access.
-- [ ] Physical Android testing: lock screen, exact/inexact alarms, permission denial, reboot, timezone/DST, force-stop and battery restrictions.
-- [ ] Physical-device 15-minute session, Bangla/English audio, disconnects, summary review and next-day continuity.
-- [ ] Verify background interruption behavior. This version requires an active foreground app during conversation; it does not promise ongoing background audio or PSTN calls.
+## Free AI and 15-minute study-call pilot
+- [x] Feature-branch implementation prepared: Workers AI binding uses @cf/zai-org/glm-4.7-flash; no OpenAI/Gemini/Groq paid-provider fallback is used.
+- [x] Server-side per-account quotas prepared: 20 daily chat messages and one 900-second daily study call, with separate counters and idempotent request/call reservation.
+- [x] Vercel web API routes proxy authenticated chat and study-call requests to the Cloudflare Worker; Android uses the same Worker origin and Supabase account.
+- [x] Android native SpeechRecognizer/TextToSpeech bridge and browser speech fallback prepared for Bangla and English; typed answers remain available when a device voice is missing.
+- [x] Guided Practice fallback prepared for Workers AI quota/capacity errors; saved conversation history and practice remain available.
+- [x] Voice turns can record checked-answer evidence; only student-approved summary and next-day task are saved at call completion. Raw audio is not recorded by Asikon.
+- [ ] Run the new additive Supabase migration on an approved development project. No production database migration has been applied.
+- [ ] Pass the GitHub Draft PR database, UI, Worker, build and routing checks.
+- [ ] Deploy a Cloudflare branch Preview and test Vercel-to-Worker proxy using a disposable student account.
+- [ ] Rebuild and sign the Android APK with the preserved release keystore; the updated native bridge is not yet in a released APK.
+- [ ] Physical Android test: locked-screen invitation, permission denial, Bengali/English speech, typed fallback, 14-minute summary, 15-minute stop, network interruption and next-day continuity.
+- [ ] Verify that chat quota exhaustion does not consume the separate daily call allowance, and that two devices cannot reserve two calls on the same local day.
+
+## Android invitation and device behavior
+- [x] Dedicated Android application uses the same Asikon Supabase account as the web app.
+- [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancels local invitations.
+- [x] Open-web-app invitation prepared. Closed-browser delivery is outside this pilot.
+- [ ] Confirm exact/inexact alarm behavior, Android notification permissions, reboot, timezone/DST, force-stop and battery restrictions on physical devices.
+- [ ] Confirm native microphone permission, TextToSpeech language availability and SpeechRecognizer behavior on representative Android devices.
+- [ ] This is an in-app audio study session, not a PSTN/telephone-number call. It requires the app in the foreground and does not promise background audio after leaving Asikon.
 
 ## Personalized learning and teacher support
 - [x] Revision list derives unresolved questions from latest correctness evidence; correct retries clear them.

@@ -1,3 +1,11 @@
+## 2026-12-13 — Free AI and 15-minute study-call pilot (feature branch; not deployed)
+
+- Prepared feat/asikon-free-ai-voice-pilot-20261213 from the current main. Added the Cloudflare Workers AI binding and GLM-4.7-Flash model; the Worker has no paid-provider fallback. Vercel AI/voice routes proxy authenticated requests to the Cloudflare Worker.
+- Added server-side daily quota/evidence schema, separate 20-message chat and 900-second call reservations, idempotent call reservation, checked-answer evidence, approved summary and next-day task. Added Android SpeechRecognizer/TextToSpeech bridge and browser speech fallback; guided practice is used when Workers AI is unavailable.
+- Affected paths: docs/worker.mjs, docs/wrangler.jsonc, docs/src/main.js, docs/src/cloud.js, docs/src/pilot-call.js, docs/src/voice.js, docs/api/ai-chat.js, docs/api/voice-session.js, docs/phase1.css, android/src/com/asikon/student/MainActivity.java, android/README.md, supabase/migrations/20261213100000_asikon_free_ai_voice_pilot.sql, and AI/voice/database tests.
+- Verification status: source changes committed to the feature branch; automated tests have not yet run. The Supabase migration has not been applied. No Cloudflare Preview/production deployment, Vercel deployment, Android APK rebuild/signature, or physical-phone test has been performed. Production main and live student data remain unchanged.
+- Remaining gates: run the full GitHub PR checks; apply the migration to an approved development Supabase project; verify Worker binding/secrets in Preview; build and sign the APK; test Bangla/English speech, quota races, the 14-minute summary, 15-minute stop and next-day continuity on real Android devices.
+
 ## 2026-12-13 11:22 UTC / 2026-12-13 17:22 Asia/Dhaka — Center research flow cards
 
 - Centered the two research-track headings, badges and step descriptions in the [landing page](docs/about.html). Local Chromium checked child and parent horizontal centers at 390 and 1280 px in both languages and themes.
