@@ -1,0 +1,335 @@
+-- Asikon free AI chat and 15-minute voice-study pilot.
+-- Additive only: existing student records and other applications are untouched.
+
+create table if not exists public.asikon_ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  chat_count integer not null default 0 check (chat_count >= 0),
+  voice_seconds integer not null default 0 check (voice_seconds >= 0),
+  primary key (user_id, day)
+);
+alter table public.asikon_ai_usage enable row level security;
+drop policy if exists "Users read own AI usage" on public.asikon_ai_usage;
+create policy "Users read own AI usage"
+  on public.asikon_ai_usage for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.asikon_ai_usage from anon, authenticated;
+grant select on public.asikon_ai_usage to authenticated;
+grant all on public.asikon_ai_usage to service_role;
+
+create or replace function public.asikon_reserve_ai_usage(
+  p_user uuid,
+  p_kind text,
+  p_chat_limit integer default 20,
+  p_voice_limit_seconds integer default 900,
+  p_voice_seconds integer default 0
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_timezone text;
+  v_day date;
+  v_row public.asikon_ai_usage%rowtype;
+begin
+  if p_user is null then raise exception 'User required'; end if;
+  if p_kind not in ('chat','voice') then raise exception 'Invalid usage kind'; end if;
+
+  select timezone into v_timezone
+  from public.asikon_profiles
+  where id = p_user;
+
+  if v_timezone is null or not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
+  ) then
+    v_timezone := 'Asia/Dhaka';
+  end if;
+  v_day := (now() at time zone v_timezone)::date;
+
+  insert into public.asikon_ai_usage(user_id, day)
+  values (p_user, v_day)
+  on conflict (user_id, day) do nothing;
+
+  select * into v_row
+  from public.asikon_ai_usage
+  where user_id = p_user and day = v_day
+  for update;
+
+  if p_kind = 'chat' then
+    if v_row.chat_count >= greatest(0, p_chat_limit) then
+      return jsonb_build_object(
+        'allowed', false,
+        'chat_count', v_row.chat_count,
+        'voice_seconds', v_row.voice_seconds
+      );
+    end if;
+    update public.asikon_ai_usage
+    set chat_count = chat_count + 1
+    where user_id = p_user and day = v_day
+    returning * into v_row;
+  else
+    if v_row.voice_seconds + greatest(0, p_voice_seconds) > greatest(0, p_voice_limit_seconds) then
+      return jsonb_build_object(
+        'allowed', false,
+        'chat_count', v_row.chat_count,
+        'voice_seconds', v_row.voice_seconds
+      );
+    end if;
+    update public.asikon_ai_usage
+    set voice_seconds = voice_seconds + greatest(0, p_voice_seconds)
+    where user_id = p_user and day = v_day
+    returning * into v_row;
+  end if;
+
+  return jsonb_build_object(
+    'allowed', true,
+    'chat_count', v_row.chat_count,
+    'voice_seconds', v_row.voice_seconds
+  );
+end;
+$$;
+revoke all on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) from public, anon, authenticated;
+grant execute on function public.asikon_reserve_ai_usage(uuid,text,integer,integer,integer) to service_role;
+
+create or replace function public.asikon_release_ai_usage(
+  p_user uuid,
+  p_kind text,
+  p_chat_count integer default 1
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_timezone text;
+  v_day date;
+begin
+  if p_user is null or p_kind <> 'chat' then return; end if;
+  select timezone into v_timezone from public.asikon_profiles where id = p_user;
+  if v_timezone is null or not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
+  ) then
+    v_timezone := 'Asia/Dhaka';
+  end if;
+  v_day := (now() at time zone v_timezone)::date;
+  update public.asikon_ai_usage
+  set chat_count = greatest(0, chat_count - greatest(0, p_chat_count))
+  where user_id = p_user and day = v_day;
+end;
+$$;
+revoke all on function public.asikon_release_ai_usage(uuid,text,integer) from public, anon, authenticated;
+grant execute on function public.asikon_release_ai_usage(uuid,text,integer) to service_role;
+
+alter table public.asikon_voice_sessions
+  add column if not exists request_id uuid,
+  add column if not exists conversation_session_id uuid;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conname = 'asikon_voice_sessions_conversation_fk'
+  ) then
+    alter table public.asikon_voice_sessions
+      add constraint asikon_voice_sessions_conversation_fk
+      foreign key (conversation_session_id)
+      references public.asikon_conversation_sessions(id)
+      on delete set null;
+  end if;
+end;
+$$;
+
+create unique index if not exists asikon_voice_sessions_request_unique
+  on public.asikon_voice_sessions(user_id, request_id)
+  where request_id is not null;
+
+-- Idempotent reservation: a retry with the same request ID returns the same call.
+-- A different device cannot open a second daily call for the same student.
+create or replace function public.asikon_reserve_voice(
+  p_user uuid,
+  p_request uuid,
+  p_conversation uuid
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_session public.asikon_voice_sessions%rowtype;
+  v_timezone text;
+  v_day date;
+begin
+  if p_user is null or p_request is null or p_conversation is null then
+    raise exception 'A user, request and conversation are required';
+  end if;
+
+  select * into v_session
+  from public.asikon_voice_sessions
+  where user_id = p_user and request_id = p_request;
+  if v_session.id is not null then
+    return jsonb_build_object('created', false, 'session', to_jsonb(v_session));
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('asikon-voice:' || p_user::text, 0));
+
+  select * into v_session
+  from public.asikon_voice_sessions
+  where user_id = p_user and request_id = p_request;
+  if v_session.id is not null then
+    return jsonb_build_object('created', false, 'session', to_jsonb(v_session));
+  end if;
+
+  select timezone into v_timezone from public.asikon_profiles where id = p_user;
+  if v_timezone is null or not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
+  ) then
+    v_timezone := 'Asia/Dhaka';
+  end if;
+  v_day := (now() at time zone v_timezone)::date;
+
+  if not exists (
+    select 1 from public.asikon_conversation_sessions
+    where id = p_conversation and user_id = p_user and mode = 'tutor'
+  ) then
+    raise exception 'Conversation unavailable';
+  end if;
+
+  update public.asikon_voice_sessions
+  set status = 'ended', ended_at = now()
+  where user_id = p_user
+    and status in ('connecting','active')
+    and ends_at <= now();
+
+  if exists (
+    select 1 from public.asikon_voice_sessions
+    where user_id = p_user and status in ('connecting','active')
+  ) then
+    raise exception 'A voice session is already active';
+  end if;
+
+  if (
+    select count(*) from public.asikon_voice_sessions
+    where user_id = p_user
+      and (created_at at time zone v_timezone)::date = v_day
+  ) >= 1 then
+    raise exception 'Daily voice session limit reached';
+  end if;
+
+  insert into public.asikon_voice_sessions(user_id, request_id, conversation_session_id)
+  values (p_user, p_request, p_conversation)
+  returning * into v_session;
+
+  return jsonb_build_object('created', true, 'session', to_jsonb(v_session));
+end;
+$$;
+revoke all on function public.asikon_reserve_voice(uuid,uuid,uuid) from public, anon, authenticated;
+grant execute on function public.asikon_reserve_voice(uuid,uuid,uuid) to service_role;
+
+create table if not exists public.asikon_voice_evidence (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  voice_session_id uuid not null references public.asikon_voice_sessions(id) on delete cascade,
+  conversation_session_id uuid not null references public.asikon_conversation_sessions(id) on delete cascade,
+  topic_id uuid references public.asikon_topics(id) on delete set null,
+  question text not null check (char_length(question) between 1 and 1500),
+  answer text not null check (char_length(answer) between 1 and 1500),
+  concept text not null default '' check (char_length(concept) <= 120),
+  assessment text not null check (assessment in ('correct','incorrect','unclear')),
+  feedback text not null default '' check (char_length(feedback) <= 500),
+  created_at timestamptz not null default now()
+);
+alter table public.asikon_voice_evidence enable row level security;
+drop policy if exists "Students read own voice evidence" on public.asikon_voice_evidence;
+create policy "Students read own voice evidence"
+  on public.asikon_voice_evidence for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.asikon_voice_evidence from anon, authenticated;
+grant select on public.asikon_voice_evidence to authenticated;
+grant all on public.asikon_voice_evidence to service_role;
+create index if not exists asikon_voice_evidence_owner_topic_time
+  on public.asikon_voice_evidence(user_id, topic_id, created_at desc);
+create index if not exists asikon_voice_evidence_session_time
+  on public.asikon_voice_evidence(voice_session_id, created_at);
+
+create or replace function public.asikon_complete_voice_session(
+  p_user uuid,
+  p_session uuid,
+  p_summary text,
+  p_next_task text,
+  p_topic uuid default null
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_session public.asikon_voice_sessions%rowtype;
+  v_timezone text;
+  v_day date;
+  v_daily_minutes integer;
+begin
+  if p_user is null
+     or char_length(trim(coalesce(p_summary,''))) not between 3 and 1200
+     or char_length(trim(coalesce(p_next_task,''))) not between 3 and 240 then
+    raise exception 'Review a short summary and one next-day task';
+  end if;
+
+  select * into v_session
+  from public.asikon_voice_sessions
+  where id = p_session and user_id = p_user
+  for update;
+  if v_session.id is null then raise exception 'Study call unavailable'; end if;
+  if v_session.status = 'failed' then raise exception 'Study call failed'; end if;
+
+  select timezone, daily_minutes
+    into v_timezone, v_daily_minutes
+  from public.asikon_profiles
+  where id = p_user;
+  if v_timezone is null or not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
+  ) then
+    v_timezone := 'Asia/Dhaka';
+  end if;
+  v_day := (now() at time zone v_timezone)::date;
+
+  if p_topic is not null and not exists (
+    select 1 from public.asikon_topics where id = p_topic and user_id = p_user
+  ) then
+    raise exception 'Topic unavailable';
+  end if;
+
+  update public.asikon_voice_sessions
+  set summary = trim(p_summary),
+      summary_approved_at = now(),
+      status = 'ended',
+      ended_at = coalesce(ended_at, now())
+  where id = p_session and user_id = p_user;
+
+  insert into public.asikon_tasks(
+    user_id, topic_id, title, reason, expected_outcome, minutes, due_date, source_key
+  )
+  values (
+    p_user, p_topic, trim(p_next_task),
+    'You confirmed this next step during your daily Asikon study call.',
+    'Complete the task and explain what changed in your next study call.',
+    least(15, greatest(1, coalesce(v_daily_minutes, 15))),
+    v_day + 1,
+    'voice-call:' || p_session::text
+  )
+  on conflict (user_id, source_key) do nothing;
+
+  insert into public.asikon_activity_events(user_id, kind, source_key)
+  values (p_user, 'checkin', 'voice-call:' || p_session::text)
+  on conflict (user_id, source_key) do nothing;
+
+  return jsonb_build_object('saved', true);
+end;
+$$;
+revoke all on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) from public, anon, authenticated;
+grant execute on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) to service_role;
