@@ -672,7 +672,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
   assert.match(window.document.querySelector("#conversation").textContent,/Explain fractions\./);
   const failure=window.document.querySelector(".chat-message-error[role='alert']");
   assert.ok(failure,"the failure must be shown beneath the saved student message");
-  assert.match(failure.textContent,/The tutor could not save its reply/);
+  assert.match(failure.textContent,/The tutor could not save its reply — Retry/);
   const retry= failure.querySelector('[data-action="retry-ai-message"]');
   assert.ok(retry);
   assert.equal(retry.textContent,"Retry");
