@@ -240,7 +240,7 @@ VALUES
   ('networking-cloud', 70, 'google-cloud-fundamentals', 'cloud', 'beginner', 'Google Cloud Fundamentals', 'Google Cloud-এর মৌলিক বিষয়'),
   ('networking-cloud', 80, 'serverless-and-edge-computing', 'cloud', 'intermediate', 'Serverless & Edge Computing (Cloudflare)', 'সার্ভারলেস ও এজ কম্পিউটিং (Cloudflare)'),
   ('cybersecurity', 10, 'cybersecurity-fundamentals', 'foundations', 'beginner', 'Cybersecurity Fundamentals', 'সাইবার সিকিউরিটির মৌলিক বিষয়'),
-  ('cybersecurity', 20, 'network-security', 'defensive', 'intermediate', 'Network Security', 'নেটওয়ার্ক সিকিউরিটি'),
+  ('cybersecurity', 20, 'network-security', 'defensive', 'intermediate', 'Network Security', 'নেটওয়ার্ক সিকিউরিটি'),
   ('cybersecurity', 30, 'soc-analyst', 'defensive', 'advanced', 'SOC Analyst', 'SOC অ্যানালিস্ট'),
   ('cybersecurity', 40, 'cloud-security', 'defensive', 'advanced', 'Cloud Security', 'ক্লাউড সিকিউরিটি'),
   ('cybersecurity', 50, 'ethical-hacking-and-penetration-testing', 'offensive-ethical', 'advanced', 'Ethical Hacking & Penetration Testing', 'এথিক্যাল হ্যাকিং ও পেনিট্রেশন টেস্টিং'),
@@ -285,7 +285,7 @@ admin_owner AS (
 INSERT INTO public.asikon_platform_courses
   (slug, category_id, subcategory_id, owner_id, level, language_mode, status, visibility, sort_order, estimated_minutes, regular_price_paisa)
 SELECT
-  r.slug, c.id, s.id, o.user_id, r.level, 'both', 'planned', 'public', r.sort_order, 0, 0
+  r.slug, c.id, s.id, o.user_id, r.level, 'both', 'planned', 'public', row_number() OVER (ORDER BY c.sort_order, r.sort_order)::integer, 0, 0
 FROM requested r
 JOIN public.asikon_course_categories c ON c.slug = r.category_slug
 JOIN public.asikon_course_subcategories s
@@ -573,19 +573,19 @@ BEGIN
   WITH movable AS (
     SELECT e.user_id, e.course_id AS old_course_id, e.event_type,
            target_course.id AS target_course_id
-    FROM public.asikon_course_engagement e
+    FROM private.asikon_course_engagement e
     JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
     JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
     JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
     WHERE NOT EXISTS (
       SELECT 1
-      FROM public.asikon_course_engagement existing
+      FROM private.asikon_course_engagement existing
       WHERE existing.user_id = e.user_id
         AND existing.course_id = target_course.id
         AND existing.event_type = e.event_type
     )
   )
-  UPDATE public.asikon_course_engagement e
+  UPDATE private.asikon_course_engagement e
   SET course_id = movable.target_course_id
   FROM movable
   WHERE e.user_id = movable.user_id
@@ -594,12 +594,12 @@ BEGIN
   GET DIAGNOSTICS v_moved = ROW_COUNT;
 
   SELECT count(*)::integer INTO v_conflicts
-  FROM public.asikon_course_engagement e
+  FROM private.asikon_course_engagement e
   JOIN public.asikon_platform_courses old_course ON old_course.id = e.course_id
   JOIN public.asikon_course_slug_redirects redirect ON redirect.old_slug = old_course.slug
   JOIN public.asikon_platform_courses target_course ON target_course.slug = redirect.new_slug
   WHERE EXISTS (
-    SELECT 1 FROM public.asikon_course_engagement existing
+    SELECT 1 FROM private.asikon_course_engagement existing
     WHERE existing.user_id = e.user_id
       AND existing.course_id = target_course.id
       AND existing.event_type = e.event_type
@@ -614,7 +614,7 @@ $$;
 INSERT INTO public.asikon_course_catalog_stats (course_id, unique_clickers, learner_count)
 SELECT
   c.id,
-  (SELECT count(*)::bigint FROM public.asikon_course_engagement e
+  (SELECT count(*)::bigint FROM private.asikon_course_engagement e
    WHERE e.course_id = c.id AND e.event_type = 'course_open'),
   (SELECT count(*)::bigint FROM public.asikon_course_enrollments e
    WHERE e.course_id = c.id AND e.status <> 'cancelled')
