@@ -583,3 +583,104 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
   assert.match(window.document.body.textContent,/Asikon AI is ready/);
   assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
 });
+
+
+test("AI tutor shows a retry action under the student message when reply saving fails", async t => {
+  const dom = new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>', {
+    url:"https://asikon.test/",
+    runScripts:"outside-only",
+    pretendToBeVisual:true,
+  });
+  t.after(()=>dom.window.close());
+  const window=dom.window;
+  window.scrollTo=()=>{};
+  window.fetch=async (url,options={}) => {
+    if (String(url).endsWith("/api/ai-chat") && (options.method||"GET")==="GET")
+      return {ok:true,status:200,json:async()=>({configured:true,mode:"ai",remaining:20})};
+    throw new Error("Unexpected browser fetch: "+String(url));
+  };
+  const uid="student-ai";
+  const now=new Date().toISOString();
+  const state={
+    profile:{id:uid,name:"Alex",timezone:"UTC",daily_minutes:30,checkin_time:"19:00",reminder_enabled:false,consent_at:now,avatar_path:null},
+    courses:[{id:"course-ai",title:"Math",priority:1}],
+    topics:[{id:"topic-ai",course_id:"course-ai",title:"Fractions",practice_key:"fractions"}],
+    tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],focus_sessions:[],
+    conversation_sessions:[],practice_questions:[],teacher_reviews:[],teachers:[],
+    teacher_links:[],shared_reports:[],voice_sessions:[],announcements:[],call_preferences:[],
+    resources:[],saved_resources:[],
+  };
+  const savedMessages=[];
+  const requestIds=[];
+  let authCallback;
+  window.testCloud={
+    connect:async()=>true,
+    checked:result=>{if(result.error)throw result.error;return result.data;},
+    snapshot:async options=>({...structuredClone(state),_route:options?.route||"home"}),
+    client:{
+      auth:{
+        getSession:async()=>({data:{session:{access_token:"student-session-token",user:{id:uid,email:"student@example.test"}}},error:null}),
+        onAuthStateChange:callback=>{authCallback=callback;},
+        signOut:async()=>({data:{},error:null}),
+        mfa:{
+          getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1",nextLevel:"aal1"},error:null}),
+          listFactors:async()=>({data:{totp:[],phone:[]},error:null}),
+        },
+      },
+      from:table=>{
+        assert.equal(table,"asikon_messages");
+        return {select:()=>({eq:()=>({order:()=>({limit:async()=>({data:structuredClone(savedMessages),error:null})})})})};
+      },
+    },
+    insert:async(table,row)=>{
+      assert.equal(table,"conversation_sessions");
+      const session={...row,id:"session-ai",created_at:now};
+      state.conversation_sessions.push(session);
+      return session;
+    },
+    server:async(path,body,method="POST")=>{
+      assert.equal(path,"ai-chat");
+      if(method==="GET") return {configured:true,mode:"ai",remaining:20};
+      requestIds.push(body.request_id);
+      if(requestIds.length===1){
+        savedMessages.push({id:body.request_id,user_id:uid,session_id:body.session_id,role:"user",content:body.content,created_at:now});
+        const error=new Error("The tutor could not save its reply — Retry");
+        error.status=503;
+        error.code="reply-save-failed";
+        throw error;
+      }
+      savedMessages.push({id:"assistant-reply",user_id:uid,session_id:body.session_id,role:"assistant",content:"Retry succeeded.",created_at:now});
+      return {reply:"Retry succeeded."};
+    },
+    rpc:async()=>null,
+    allRows:async()=>[],
+    legacyNotes:()=>[],
+  };
+  window.eval(bundle.outputFiles[0].text);
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,40));
+  await pause();
+  const chatLink=window.document.querySelector("#nav-chat");
+  assert.ok(chatLink);
+  chatLink.click();
+  await pause();
+  const form=window.document.querySelector('[data-form="ai"]');
+  assert.ok(form);
+  form.elements.content.value="Explain fractions.";
+  form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));
+  await pause();
+  assert.equal(requestIds.length,1);
+  assert.match(window.document.querySelector("#conversation").textContent,/Explain fractions\./);
+  const failure=window.document.querySelector(".chat-message-error[role='alert']");
+  assert.ok(failure,"the failure must be shown beneath the saved student message");
+  assert.match(failure.textContent,/The tutor could not save its reply/);
+  const retry= failure.querySelector('[data-action="retry-ai-message"]');
+  assert.ok(retry);
+  assert.equal(retry.textContent,"Retry");
+  retry.click();
+  await pause();
+  assert.equal(requestIds.length,2);
+  assert.equal(requestIds[1],requestIds[0],"Retry must reuse the failed request ID and avoid a duplicate user message");
+  assert.match(window.document.querySelector("#conversation").textContent,/Retry succeeded\./);
+  assert.equal(window.document.querySelector(".chat-message-error"),null);
+  assert.equal(window.document.querySelectorAll(".user-message").length,1);
+});
