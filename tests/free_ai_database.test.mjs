@@ -8,7 +8,8 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
  try {
   await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");
   for(const file of (await readdir(new URL("../supabase/migrations/",import.meta.url))).sort()) {
-   await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
+   try { await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8")); }
+   catch(error) { throw new Error("Migration "+file+": "+error.message); }
   }
   const student="11111111-1111-4111-8111-111111111111";
   const other="22222222-2222-4222-8222-222222222222";
@@ -50,7 +51,7 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
    /already active|Daily voice session limit/
   );
 
-  const evidence=(await db.query("select public.asikon_record_voice_evidence($1,$2,$3,$4,$5,$6,$7) as value",[
+  const evidence=(await db.query("select public.asikon_record_voice_evidence($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::text) as value",[
    student,"55555555-5555-4555-8555-555555555555",voiceSession,topic,"fractions","correct","Correct definition."
   ])).rows[0].value;
   assert.equal(evidence.attempt,1);
