@@ -1,3 +1,12 @@
+## 2026-12-14 — Supabase secret-key support and tutor request recovery
+
+- Created `fix/supabase-secret-key-header` from the latest `main` branch. No production branch, secret or database was changed.
+- Updated Worker admin requests to send opaque `sb_secret_` keys only in `apikey`; legacy `service_role` JWTs keep the existing `apikey` plus `Authorization: Bearer` headers. User-token requests are unchanged.
+- If tutor reply finalization fails, the Worker now uses a user-scoped `asikon_fail_ai_request` RPC to mark only that student's pending request failed, then returns `reply-save-failed`. The chat renders the error below the student's message with a Retry action that reuses the request ID.
+- Added migration `20261214010000_asikon_ai_request_recovery.sql`: allowance checks lazily fail only the authenticated student's pending requests older than 10 minutes; failed requests are excluded from daily quota and the short-window rate limit. Retrying a failed request reopens the same reservation and does not duplicate the student's message.
+- Added Worker header/finalization tests, PGlite tests for ownership, quota exclusion and stale cleanup, and a browser UI test for the inline error and retry flow.
+- Validation is pending the pull-request checks. The migration is committed to the branch only; it has not been applied. No Cloudflare secret change, production SQL, merge or deployment was performed.
+
 ## 2026-12-14 — Wrangler provider variables synchronized
 
 - Created `chore/chat-ai-provider-vars` from merged C1 `main` commit `82df341`.
