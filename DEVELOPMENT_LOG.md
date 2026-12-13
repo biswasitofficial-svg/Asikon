@@ -1,3 +1,8 @@
+## 2026-12-13 07:11 UTC / 2026-12-13 13:11 Asia/Dhaka — Dark landing-page text contrast
+
+- Extended the [dark-theme preview](https://github.com/biswasitofficial-svg/Asikon/pull/45) in [about.html](docs/about.html). Chromium showed brand-blue text on dark surfaces for journey steps, demo values and research labels. Applied light ink to those labels and download links, retaining solid brand-blue action surfaces.
+- Ran `npm --prefix docs run test:vercel` (10 passed) and `node --test tests/landing_background.test.mjs tests/landing_header.test.mjs` (9 passed). Chromium checked both languages at 360 and 1024 pixels and verified the reported dark-blue label pattern was absent at 390 pixels. Local release candidate.
+
 ## 2026-12-13 — Restore the original interactive landing page and apply the approved matte palette
 
 - Rebased the landing-page HTML on the exact historical `docs/about.html` version (`57a49b4`) rather than the later responsive redesign. This preserves the original five-step journey, clickable BKT demo, animated reveal/motion and research carousel.
