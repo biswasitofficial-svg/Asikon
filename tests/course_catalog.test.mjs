@@ -405,7 +405,7 @@ test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses withou
   );
   assert.equal(unresolved.rows[0].total, 0);
 
-  const legacySlugs = [...plannedCourseSeed.matchAll(/^\\('([^']+)',\\s*\\d+,\\s*'([^']+)'/gm)]
+  const legacySlugs = [...plannedCourseSeed.matchAll(/^\('([^']+)',\s*\d+,\s*'([^']+)'/gm)]
     .map((match) => match[2]);
   assert.equal(legacySlugs.length, 123);
   const redirectRows = await db.query(
