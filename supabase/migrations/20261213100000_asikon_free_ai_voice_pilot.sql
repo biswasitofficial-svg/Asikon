@@ -17,6 +17,48 @@ revoke insert, update, delete on public.asikon_ai_usage from anon, authenticated
 grant select on public.asikon_ai_usage to authenticated;
 grant all on public.asikon_ai_usage to service_role;
 
+-- Provider consent is explicit, versioned and shared across the student's devices.
+create table if not exists public.asikon_ai_consents (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  consent_version text not null,
+  providers text[] not null default array['gemini','groq']::text[],
+  consented_at timestamptz not null default now(),
+  check (providers <@ array['gemini','groq']::text[])
+);
+alter table public.asikon_ai_consents enable row level security;
+drop policy if exists "Users read own AI provider consent" on public.asikon_ai_consents;
+create policy "Users read own AI provider consent"
+  on public.asikon_ai_consents for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.asikon_ai_consents from anon, authenticated;
+grant select on public.asikon_ai_consents to authenticated;
+grant all on public.asikon_ai_consents to service_role;
+
+create or replace function public.asikon_save_ai_consent(
+  p_user uuid,
+  p_version text
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $
+begin
+  if p_user is null or p_version <> '2026-12-13-v1' then
+    raise exception 'Invalid AI provider consent';
+  end if;
+  insert into public.asikon_ai_consents(user_id, consent_version, providers, consented_at)
+  values (p_user, p_version, array['gemini','groq']::text[], now())
+  on conflict (user_id) do update
+    set consent_version = excluded.consent_version,
+        providers = excluded.providers,
+        consented_at = excluded.consented_at;
+  return jsonb_build_object('consented', true, 'version', p_version);
+end;
+$;
+revoke all on function public.asikon_save_ai_consent(uuid,text) from public, anon, authenticated;
+grant execute on function public.asikon_save_ai_consent(uuid,text) to service_role;
+
 create or replace function public.asikon_reserve_ai_usage(
   p_user uuid,
   p_kind text,
@@ -125,7 +167,71 @@ grant execute on function public.asikon_release_ai_usage(uuid,text,integer) to s
 
 alter table public.asikon_voice_sessions
   add column if not exists request_id uuid,
-  add column if not exists conversation_session_id uuid;
+  add column if not exists conversation_session_id uuid,
+  add column if not exists duration_seconds integer not null default 0;
+
+alter table public.asikon_voice_sessions
+  drop constraint if exists asikon_voice_sessions_status_check;
+alter table public.asikon_voice_sessions
+  add constraint asikon_voice_sessions_status_check
+  check (status in ('connecting','active','completed','partial','missed','declined','failed','ended'));
+alter table public.asikon_voice_sessions
+  drop constraint if exists asikon_voice_sessions_duration_seconds_check;
+alter table public.asikon_voice_sessions
+  add constraint asikon_voice_sessions_duration_seconds_check
+  check (duration_seconds between 0 and 900);
+
+create table if not exists public.asikon_call_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  local_date date not null,
+  status text not null check (status in ('missed','declined')),
+  attempt integer not null check (attempt between 0 and 2),
+  scheduled_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, local_date, status, attempt)
+);
+alter table public.asikon_call_events enable row level security;
+drop policy if exists "Users read own call events" on public.asikon_call_events;
+create policy "Users read own call events"
+  on public.asikon_call_events for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.asikon_call_events from anon, authenticated;
+grant select on public.asikon_call_events to authenticated;
+grant all on public.asikon_call_events to service_role;
+
+create or replace function public.asikon_record_call_event(
+  p_user uuid,
+  p_status text,
+  p_attempt integer,
+  p_scheduled_at timestamptz
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $
+declare
+  v_timezone text;
+  v_day date;
+begin
+  if p_user is null or p_status not in ('missed','declined') or p_attempt not between 0 and 2 then
+    raise exception 'Invalid call event';
+  end if;
+  select timezone into v_timezone from public.asikon_profiles where id = p_user;
+  if v_timezone is null or not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_timezone
+  ) then v_timezone := 'Asia/Dhaka'; end if;
+  v_day := (coalesce(p_scheduled_at, now()) at time zone v_timezone)::date;
+  insert into public.asikon_call_events(user_id, local_date, status, attempt, scheduled_at)
+  values (p_user, v_day, p_status, p_attempt, coalesce(p_scheduled_at, now()))
+  on conflict (user_id, local_date, status, attempt) do nothing;
+  return jsonb_build_object('saved', true, 'local_date', v_day);
+end;
+$;
+revoke all on function public.asikon_record_call_event(uuid,text,integer,timestamptz) from public, anon, authenticated;
+grant execute on function public.asikon_record_call_event(uuid,text,integer,timestamptz) to service_role;
+
 
 do $$
 begin
@@ -256,7 +362,9 @@ create index if not exists asikon_voice_evidence_owner_topic_time
 create index if not exists asikon_voice_evidence_session_time
   on public.asikon_voice_evidence(voice_session_id, created_at);
 
-create or replace function public.asikon_complete_voice_session(
+drop function if exists public.asikon_complete_voice_session(uuid,uuid,text,text,uuid);
+
+create function public.asikon_complete_voice_session(
   p_user uuid,
   p_session uuid,
   p_summary text,
@@ -273,6 +381,7 @@ declare
   v_timezone text;
   v_day date;
   v_daily_minutes integer;
+  v_duration integer;
 begin
   if p_user is null
      or char_length(trim(coalesce(p_summary,''))) not between 3 and 1200
@@ -286,6 +395,7 @@ begin
   for update;
   if v_session.id is null then raise exception 'Study call unavailable'; end if;
   if v_session.status = 'failed' then raise exception 'Study call failed'; end if;
+  v_duration := greatest(0, least(900, floor(extract(epoch from (now() - v_session.created_at)))::integer));
 
   select timezone, daily_minutes
     into v_timezone, v_daily_minutes
@@ -307,7 +417,8 @@ begin
   update public.asikon_voice_sessions
   set summary = trim(p_summary),
       summary_approved_at = now(),
-      status = 'ended',
+      status = case when v_duration >= 600 then 'completed' when v_duration > 0 then 'partial' else 'missed' end,
+      duration_seconds = v_duration,
       ended_at = coalesce(ended_at, now())
   where id = p_session and user_id = p_user;
 
@@ -333,6 +444,8 @@ end;
 $$;
 revoke all on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) from public, anon, authenticated;
 grant execute on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) to service_role;
+revoke all on function public.asikon_record_call_event(uuid,text,integer,timestamptz) from public, anon, authenticated;
+grant execute on function public.asikon_record_call_event(uuid,text,integer,timestamptz) to service_role;
 
 
 -- A blocked 21st chat message must not appear in the student's conversation.
