@@ -1,3 +1,12 @@
+## 2026-12-13 19:09:53 UTC / 14/12/2026 01:09:53 Asia/Dhaka — Verify the isolated Android study-call PR
+
+- [PR #52](https://github.com/biswasitofficial-svg/Asikon/pull/52) is based on current main and its implementation commit [`87be50e`](https://github.com/biswasitofficial-svg/Asikon/commit/87be50e5721ef644859a8dc86137a82c6c265257). The diff remains limited to the nine requested Android/workflow/test/log paths; no Worker/API implementation or Supabase migration was added.
+- **Android CI passed:** [run 49151307192](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49151307192) installed Android SDK 35, ran `bash android/build.sh`, generated and compiled `R.java`, built the development APK, and passed `apksigner verify --verbose android/dist/Asikon.apk`.
+- **Requested regression command passed:** the Android workflow ran `npm ci --prefix docs` followed by `npm --prefix docs test`; both steps succeeded. The existing [Asikon checks run 49151307117](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49151307117) also passed the complete docs test/build/startup/syntax/Vercel suite.
+- The first Android run [49151124071](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49151124071) exposed that the Android bootclasspath hid JDK `LambdaMetafactory`; switching to `javac --release 8 -classpath "$platform"` resolved it. The regression test now asserts the compiler flag.
+- **Release status:** PR #52 is open and unmerged. PRs #46 and #47 each received the comment `Superseded by #52` and were closed unmerged. No merge or production deployment was performed.
+- **Remaining limitation:** physical Android validation is still required for lock-screen presentation, exact-alarm permission, microphone permission, OEM battery restrictions and the full 15-minute session. The current web guided-call visibility/speech lifecycle was intentionally left unchanged; background speech continuity is not claimed. CI success is not physical-device validation.
+
 ## 2026-12-13 19:05:24 UTC / 14/12/2026 01:05:24 Asia/Dhaka — Isolate Android study-call integration on current main
 
 - **Scope:** create `feature/android-study-call-v2` from main commit [`7d5a1bb`](https://github.com/biswasitofficial-svg/Asikon/commit/7d5a1bb39e5a9962bf02d6f35b4f864922c01981) and carry only the requested Android manifest, alarm, incoming-call activity, MainActivity integration, foreground service, build script, Android workflow and Android regression test.
