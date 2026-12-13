@@ -124,7 +124,7 @@ export function bindPilot(dialog, {
   const langTag=language==="en"?"en-US":"bn-BD";
   const say=(en,bn)=>language==="en"?en:bn;
   let recognition=null,timer=null,deadline=0,startedAt=0;
-  let active=false,disposed=false,guided=false,muted=false,summaryRequested=false,summaryBusy=false,summarySaved=false;
+  let active=false,disposed=false,guided=false,muted=false,speakerEnabled=true,summaryRequested=false,summaryBusy=false,summarySaved=false;
   let voiceSessionId="",turn=0;
   let draft={learned:"",difficulty:"",next_task:""};
   let transcript=[];
@@ -302,6 +302,8 @@ export function bindPilot(dialog, {
     body.querySelector("[data-start-call]").onclick=startCall;
   }
   function renderActive() {
+    const speakerButton=window.AsikonAndroid?.setSpeakerEnabled
+      ? '<button type="button" data-speaker>Speaker on</button>' : "";
     body.innerHTML=
       '<p class="pilot-call-live"><strong>'+esc(say("LIVE STUDY SESSION","লাইভ স্টাডি সেশন"))+'</strong> <time data-call-timer>15:00</time></p>'+
       '<p data-call-mode class="small">'+esc(guided?say("Guided practice","গাইডেড অনুশীলন"):say("AI teacher","AI শিক্ষক"))+'</p>'+
@@ -311,6 +313,7 @@ export function bindPilot(dialog, {
       '<textarea maxlength="1500" data-call-answer rows="3" placeholder="'+esc(say("Type or speak your answer…","লিখে অথবা বলে উত্তর দাও…"))+'"></textarea></label>'+
       '<div class="pilot-actions"><button type="button" data-listen>'+esc(say("Speak answer","বলে উত্তর দাও"))+'</button>'+
       '<button type="button" class="primary" data-send>'+esc(say("Send answer","উত্তর পাঠাও"))+'</button>'+
+      speakerButton+
       '<button type="button" data-mute>'+esc(say("Mute mic","মাইক বন্ধ"))+'</button>'+
       '<button type="button" data-end-call>'+esc(say("End & review","শেষ করে সারাংশ দেখো"))+'</button></div>'+
       '<p data-summary-notice class="small" aria-live="polite"></p><output data-call-status role="status"></output>';
@@ -322,6 +325,12 @@ export function bindPilot(dialog, {
       });
     };
     body.querySelector("[data-send]").onclick=sendAnswer;
+    const speaker=body.querySelector("[data-speaker]");
+    if(speaker) speaker.onclick=()=>{
+      speakerEnabled=!speakerEnabled;
+      window.AsikonAndroid?.setSpeakerEnabled?.(speakerEnabled);
+      speaker.textContent=speakerEnabled?say("Speaker on","স্পিকার চালু"):say("Speaker off","স্পিকার বন্ধ");
+    };
     body.querySelector("[data-mute]").onclick=()=>{
       muted=!muted;
       if(muted) stopListening();
@@ -488,6 +497,8 @@ export function bindPilot(dialog, {
     }
     renderReview();
   }
+  const nativeEndHandler=()=>{if(active) endAndReview();};
+  window.asikonEndStudyCall=nativeEndHandler;
   function renderReview() {
     const fallback=fallbackSummary();
     draft={
@@ -559,6 +570,7 @@ export function bindPilot(dialog, {
     window.removeEventListener("pagehide",pageHideHandler);
     document.removeEventListener("visibilitychange",visibilityHandler);
     dialog.removeEventListener("cancel",cancelHandler);
+    if(window.asikonEndStudyCall===nativeEndHandler) delete window.asikonEndStudyCall;
     if(voiceSessionId && !summarySaved) {
       request("voice-session",{action:"end",voice_session_id:voiceSessionId},"PATCH").catch(()=>{});
     }

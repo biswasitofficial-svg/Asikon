@@ -7567,3 +7567,7 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 /* Student-approved voice-call summary only; live transcript remains in memory. */
 #app-root .chat-call-summary { margin:14px 0; padding:14px 16px; border:1px solid rgba(255,255,255,.14); border-radius:14px; background:rgba(255,255,255,.045); }
 #app-root .chat-call-summary p { margin:8px 0 0; white-space:pre-line; line-height:1.5; }
+
+
+#app-root .pilot-call output[data-call-status] { display:block; min-height:1.5em; margin-top:10px; opacity:.9; }
+#app-root .pilot-call-live time { font-variant-numeric:tabular-nums; }
