@@ -3,6 +3,11 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
+  // Student-app custom domains. Keep workers.dev enabled for already-installed APKs.
+  "routes": [
+    { "pattern": "asikon.com", "custom_domain": true },
+    { "pattern": "www.asikon.com", "custom_domain": true }
+  ],
   "ai": {"binding":"AI"},
   "assets": {
     "directory": "./dist",

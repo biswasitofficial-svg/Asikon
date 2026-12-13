@@ -1,6 +1,6 @@
 # Asikon web application — Cloudflare Worker project root
 
-This directory is the **Cloudflare Workers project root** for the production student app. The production Worker serves the built static app and runs the authenticated API endpoints; it does not depend on Vercel at runtime.
+This directory is the **Cloudflare Workers project root** for the production student app at `https://asikon.com/`. The production Worker serves the built static app and authenticated API endpoints; it does not depend on Vercel at runtime. Vercel uses the same project root only to build the temporary landing page at `https://asikon.vercel.app/`.
 
 ## Active student application
 
@@ -10,14 +10,14 @@ The five navigation destinations are Home, Learning, Chat, Dashboard and Profile
 
 ## Runtime architecture
 
-- `worker.mjs`: Cloudflare Worker entry point for `/api/config`, `/api/student` and `/api/ai-chat`.
+- `worker.mjs`: Cloudflare Worker entry point for `/api/config`, `/api/student`, `/api/ai-chat` and `/api/voice-session`.
 - `wrangler.jsonc`: binds `dist/` as static assets and sends `/api/*` requests through the Worker.
 - `src/main.js`, `src/core.js`, `src/cloud.js`: student app source and Supabase client.
 - `build.mjs`: creates the production browser bundle and static asset directory.
 - `../supabase/migrations/`: Asikon-prefixed tables, policies and RPCs.
 - `research.html`, `research.mjs`, `research-*.mjs`, `risk.mjs`, `learning.mjs`: separate research workspace.
 
-The legacy `api/` and `lib/` files remain as Vercel-compatible adapters for fallback/reference; the Cloudflare production Worker does not invoke them. The Research Workspace uses a synthetic browser-local profile and aggregate benchmark evidence. It is not the authenticated student record store.
+The legacy `api/` and `lib/` files are deprecated Vercel handlers retained temporarily for compatibility review; the production Cloudflare Worker does not invoke them. See [architecture](ARCHITECTURE.md) for retirement gates. The Research Workspace uses a synthetic browser-local profile and aggregate benchmark evidence. It is not the authenticated student record store.
 
 ## Build, test and deploy
 
@@ -50,7 +50,7 @@ Never commit service-role or OpenAI secret values or expose them to browser code
 
 ## Supabase Auth setup
 
-Add the deployed Cloudflare URL and its password-recovery URL to Supabase Auth's allowed redirect destinations. Keep the existing project Site URL unchanged unless there is a separate, deliberate domain migration. Test confirmation and password-reset emails before inviting students.
+Add `https://asikon.com/` and `https://asikon.com/#recovery` to Supabase Auth's allowed redirect destinations. Keep old workers.dev and Vercel URLs until the domain migration is verified. Keep the existing project Site URL unchanged unless there is a separate, deliberate domain migration. Test confirmation and password-reset emails before inviting students.
 
 All app tables and RPCs are Asikon-prefixed so the app remains isolated from other applications sharing the Supabase project.
 
@@ -63,7 +63,7 @@ All app tables and RPCs are Asikon-prefixed so the app remains isolated from oth
 - Verify two-account data isolation, export/import and Asikon-only deletion.
 - Verify AI unavailable/timeout behavior and confirm provider credentials remain server-side.
 - Confirm service-worker updates replace the old cached shell and authenticated API traffic is not cached.
-- Keep the previous Vercel deployment available as a rollback option until the Cloudflare release has passed these checks. Vercel is not required by the Cloudflare runtime after the Worker secrets and variables are configured.
+- Keep the Vercel landing deployment available; it is not an app rollback host. The old workers.dev app origin remains available for already-installed APKs until their compatibility window has been reviewed.
 
 Do not enroll real students until account isolation, security, privacy, consent, retention and operational checks are complete.
 

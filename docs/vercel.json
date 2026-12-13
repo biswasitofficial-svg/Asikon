@@ -5,11 +5,15 @@
   "rewrites": [
     {
       "source": "/student",
-      "destination": "/student.html"
+      "destination": "/app-redirect.html"
     },
     {
       "source": "/student/:path*",
-      "destination": "/student.html"
+      "destination": "/app-redirect.html"
+    },
+    {
+      "source": "/student.html",
+      "destination": "/app-redirect.html"
     },
     {
       "source": "/download/android",
@@ -72,15 +76,6 @@
       ]
     },
     {
-      "source": "/student",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
       "source": "/manifest.webmanifest",
       "headers": [
         {
@@ -130,6 +125,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/app-redirect.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
         }
       ]
     }

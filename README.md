@@ -1,6 +1,7 @@
 # Asikon
 
-**Student web app:** https://asikon.vercel.app/  
+**Student web app:** https://asikon.com/  
+**Temporary landing page:** https://asikon.vercel.app/  
 **GitHub:** https://github.com/biswasitofficial-svg/Asikon
 
 Asikon is a web-first student learning application with a separate research workspace and preserved academic research assets. The Man Pro project is only a visual reference; it is not part of Asikon.
@@ -9,7 +10,7 @@ Asikon is a web-first student learning application with a separate research work
 
 ### Student application
 
-The active web app is served from [`docs/`](docs/), which is also the Vercel project root.
+The active web app is served by the Cloudflare Worker from [`docs/`](docs/) at `https://asikon.com/`. Vercel uses the same project root only for the temporary landing page at `https://asikon.vercel.app/`.
 
 The student app has exactly five navigation destinations:
 
@@ -33,7 +34,7 @@ The Python research pipeline, model artifacts, evaluation evidence, figures, the
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Active student web app, research web workspace, Vercel config and serverless API functions |
+| `docs/` | Student web app/Worker, temporary Vercel landing build, research workspace and deprecated Vercel API handlers |
 | `docs/src/` | Source modules bundled into the student app |
 | `docs/api/` and `docs/lib/` | Authenticated Vercel API functions and shared server helpers |
 | `supabase/migrations/` | Asikon-prefixed database schema, policies and RPCs |
@@ -64,10 +65,13 @@ npm run build
 npm run verify:build
 ```
 
-The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To run the complete cloud-backed app locally, use Vercel's local development server with the required environment variables:
+The production-ready browser bundle is written to `docs/dist/` (ignored by Git). To run the student Worker locally, use Wrangler from `docs/` with the required Worker variables/secrets. To preview the temporary landing page, use Vercel's local development server:
 
 ```bash
 cd docs
+npx wrangler dev
+# For the Vercel landing preview instead:
+npm run build -- --landing
 vercel dev
 ```
 
@@ -95,10 +99,10 @@ The OULAD experiments use first-14-day and first-28-day features, student-disjoi
 
 ## Deployment and release safety
 
-- Vercel's project root is `docs/`; build command: `npm run build`; output directory: `dist`.
+- Cloudflare Workers serves the student app from `docs/` at `https://asikon.com/`; Vercel's project root is also `docs/` but its build command is `npm run build -- --landing` and publishes only the temporary landing page and research workspace.
 - The student API functions live in `docs/api/` and use shared helpers in `docs/lib/`.
 - Supabase objects are Asikon-prefixed. Do not modify shared authentication or another application's records.
-- Keep Supabase service-role and OpenAI credentials in Vercel's encrypted server environment only. Never commit secrets.
+- Keep Supabase service-role and OpenAI credentials in Cloudflare Worker Secrets only. Never commit secrets.
 - A successful preview build is not production approval. Verify email confirmation/reset, a real test-account journey, account isolation, deletion boundaries and AI configuration before production rollout.
 - Do not collect real learner records in a public demonstration or research workspace without the required consent, privacy, retention and institutional approvals.
 

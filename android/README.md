@@ -1,6 +1,6 @@
 # Asikon Android development application
 
-This application opens `https://asikon.asikon.workers.dev/` and uses the same Supabase login and `asikon_` tables as the web app. It does not use the separate `pilot/` backend or SQLite identities.
+This application opens the canonical student app origin from `docs/app-config.mjs` and uses the same Supabase login and `asikon_` tables as the web app. `android/build.sh` reads `APP_ORIGIN` from that shared config and generates the Java constant at build time. It does not use the separate `pilot/` backend or SQLite identities.
 
 ## Student flow
 1. Install the development APK on a controlled test device, sign in, and open Profile.
@@ -35,7 +35,7 @@ The landing page routes this URL to the latest `docs/about-static/Asikon.apk` co
 
 This URL does **not** compile a new APK automatically. For each Android release, rebuild the app and replace `docs/about-static/Asikon.apk`. To allow an update to install over an existing installation, sign it with the same preserved private keystore and alias. Do not use a newly generated local debug key for a release upgrade. The currently committed APK remains a development artifact, not a production release.
 
-The web app is served from the single canonical landing site at `https://asikon.vercel.app/`; `/student` opens the current deployed web app.
+The student app is served by the Cloudflare Worker at `https://asikon.com/`. The Vercel site `https://asikon.vercel.app/` is the temporary landing page; its legacy `/student` route redirects to the app. Previously installed APKs still use `asikon.asikon.workers.dev`; the Worker keeps that origin available for Android WebView traffic and its API calls.
 
 ## Validation remaining
 The APK has built and passed signature verification. Real microphone/provider connectivity, background/lock-screen behavior, actual notification delivery, 15-minute device timing and next-day memory require physical-phone testing. This artifact is not a production release.

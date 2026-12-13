@@ -1,8 +1,8 @@
 # Asikon Cloudflare deployment
 
-## Cloudflare Workers & Pages build settings
+## Production architecture
 
-The Cloudflare Worker project root is `docs/`.
+The Cloudflare Worker project root is `docs/`. The Worker serves the student app and its authenticated `/api/*` endpoints on `https://asikon.com/`; `www.asikon.com` redirects to the apex. The Vercel project is only the temporary public landing page at `https://asikon.vercel.app/`.
 
 | Setting | Value |
 |---|---|
@@ -12,7 +12,25 @@ The Cloudflare Worker project root is `docs/`.
 | Deploy command (production only) | `npx --yes wrangler@4.171.1 deploy` |
 | Preview command (non-production branches) | `npx --yes wrangler@4.171.1 preview` |
 
-`wrangler.jsonc` is the deployment source of truth. It points Wrangler at `worker.mjs` and binds the generated `dist/` directory as static assets. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `index.html`.
+`wrangler.jsonc` is the deployment source of truth. It points Wrangler at `worker.mjs`, binds the generated `dist/` directory as static assets, and declares custom-domain routes for the student app. The `/api/*` paths run through the Worker first. Do not deploy the source directory as the static asset directory: `phase1.js` is generated inside `dist/`, not committed beside `index.html`.
+
+The Vercel project remains rooted at `docs/` but uses `npm run build -- --landing`. That build contains the public landing page and research workspace, not a second copy of the student app. Legacy `/student` and `/student.html` paths redirect to the canonical app domain.
+
+## Domain setup (manual)
+
+Complete these steps yourself before enabling the custom-domain rollout:
+
+1. Add `asikon.com` as a zone in the correct Cloudflare account.
+2. At the domain registrar, replace the current nameservers with the exact Cloudflare nameservers assigned to the zone. Do not guess nameservers.
+3. Wait until Cloudflare reports the zone as **Active** and the DNS/SSL status is ready. Only then deploy the Worker with the custom-domain routes in `wrangler.jsonc`.
+4. In Supabase → Authentication → URL Configuration, add these allowed redirect URLs:
+   - `https://asikon.com/`
+   - `https://asikon.com/#recovery`
+   Keep the existing `workers.dev` and Vercel redirect URLs; do not remove old entries during this migration.
+5. In GitHub → repository Settings → Secrets and variables → Actions, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never put their values in the repository or development log.
+6. After `https://asikon.com/`, `/api/config`, authentication and the recovery flow have been verified, set the Cloudflare Worker runtime variable `APP_DOMAIN_VERIFIED=true`. This enables browser redirects from the old `asikon.asikon.workers.dev` hostname. Android WebView traffic and API requests remain on that hostname so already-installed APKs keep their original same-origin bridge.
+
+Do not change the shared Supabase project's Site URL as part of this step. Keep old redirect destinations until the custom domain and account journey have been physically verified.
 
 ## Safe branch Preview update
 
@@ -35,6 +53,7 @@ The two public Supabase connection values are source-controlled in `wrangler.jso
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
 | `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
 | `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
+| `APP_DOMAIN_VERIFIED` | Worker Variable, optional | Set to `true` only after the apex domain and auth journey are verified; enables browser-only legacy-host redirects |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
@@ -42,33 +61,35 @@ Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under 
 
 ## API behavior
 
-The Cloudflare Worker implements the same application API contract as the legacy Vercel handlers:
+The Cloudflare Worker implements the authenticated application API contract:
 
 - `GET /api/config` — returns the Supabase URL and publishable key only.
 - `POST|DELETE /api/student` — authenticated daily-plan, check-in and Asikon-only data deletion operations.
 - `GET|POST /api/ai-chat` — authenticated AI Tutor availability and conversation processing.
+- `GET|POST|PATCH /api/voice-session` — authenticated voice-session lifecycle.
 
 All authenticated routes verify the Supabase user and confirmed email. Service-role and OpenAI credentials are read only from Worker secrets.
 
 ## Supabase Auth redirects
 
-In Supabase Auth URL Configuration, add the deployed Cloudflare hostname and its recovery URL to the allowed redirect URLs, for example:
+In Supabase Auth URL Configuration, allow the deployed app origin and recovery destination:
 
-- `https://asikon.asikon.workers.dev/`
-- `https://asikon.asikon.workers.dev/#recovery`
+- `https://asikon.com/`
+- `https://asikon.com/#recovery`
 
-Keep existing allowed URLs until the new hostname is verified. Do not change the shared project's Site URL without a separate migration decision.
+Keep existing `workers.dev` and Vercel URLs until the domain migration and real account journey are verified. Do not change the shared project's Site URL without a separate migration decision.
 
 ## Verification
 
-After deployment:
+After the domain is active and the Worker is deployed:
 
-1. Open the root URL and confirm the startup recovery overlay no longer appears.
+1. Open `https://asikon.com/` and confirm the startup recovery overlay no longer appears.
 2. Open `/api/config`; it should return `configured: true` after the two public Supabase variables are set. It must not expose service-role or OpenAI secrets.
 3. Test a real test account: email confirmation, sign-in, sign-out and password reset.
 4. Test Home, Learning, Chat, Dashboard and Profile.
 5. Test daily-plan generation, check-in save and account-scoped data deletion using a disposable test account.
 6. Test AI Tutor only after the OpenAI and service-role secrets are configured.
 7. Confirm the service worker updates and that API responses are never cached.
+8. Test `www.asikon.com` redirects to `asikon.com`; test browser redirects from the legacy workers.dev host only after setting `APP_DOMAIN_VERIFIED=true`; verify an already-installed APK still works on workers.dev.
 
-A successful build is not proof that runtime secrets, Supabase Auth redirects, email delivery or AI calls work. Keep Vercel available as a rollback until the Cloudflare test journey passes; the Cloudflare Worker itself does not call Vercel.
+A successful build is not proof that runtime secrets, Supabase Auth redirects, email delivery, AI calls or Android WebView bridging work. The Vercel project is the temporary landing page, not an app rollback host. Do not promote the domain or enroll real students until account isolation, security, privacy, consent, retention and operational checks are complete.

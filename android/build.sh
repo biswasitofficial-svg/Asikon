@@ -12,7 +12,21 @@ trap 'rm -rf "$build"' EXIT
 mkdir "$build/classes" "$build/dex"
 "$tools/aapt2" compile --dir res -o "$build/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$build/base.apk" "$build/resources.zip"
+app_origin="$(sed -n 's/^export const APP_ORIGIN = "\([^"]*\)";$/\1/p' ../docs/app-config.mjs)"
+if [[ ! "$app_origin" =~ ^https://[a-zA-Z0-9.-]+$ ]]; then
+    echo "Could not read a valid APP_ORIGIN from docs/app-config.mjs" >&2
+    exit 1
+fi
+mkdir -p "$build/generated/com/asikon/student"
+cat > "$build/generated/com/asikon/student/AppConfig.java" <<EOF
+package com.asikon.student;
+final class AppConfig {
+    static final String APP_ORIGIN = "$app_origin";
+    private AppConfig() {}
+}
+EOF
 mapfile -t sources < <(find src -name '*.java' | sort)
+sources+=("$build/generated/com/asikon/student/AppConfig.java")
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -source 8 -target 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 else

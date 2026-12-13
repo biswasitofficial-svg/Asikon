@@ -1,3 +1,5 @@
+import { APP_ORIGIN, LANDING_ORIGIN, LEGACY_APP_HOST } from "./app-config.mjs";
+
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -361,29 +363,55 @@ async function handleApi(request, env) {
   return json({ error: "API route not found." }, 404);
 }
 
+function isAndroidWebView(request) {
+  const userAgent = request.headers.get("User-Agent") || "";
+  return /Android/i.test(userAgent) &&
+    (/(?:;\s*wv\))/i.test(userAgent) ||
+      /Version\/[\d.]+ Chrome\/[\d.]+ Mobile Safari\//i.test(userAgent));
+}
+
+function isHtmlNavigation(request) {
+  return request.method === "GET" &&
+    (request.headers.get("Accept") || "").includes("text/html");
+}
+
 export default {
   async fetch(request, env) {
-    const pathname = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    if (url.hostname === "www.asikon.com") {
+      url.hostname = "asikon.com";
+      return Response.redirect(url.toString(), 308);
+    }
+
+    if (pathname === "/about" || pathname === "/about/" || pathname === "/about.html") {
+      return Response.redirect(LANDING_ORIGIN + "/", 302);
+    }
+    if (pathname === "/download/android" || pathname === "/about-static/Asikon.apk") {
+      return Response.redirect(LANDING_ORIGIN + "/download/android", 302);
+    }
+
+    // Enable browser-only redirects after verification. Android WebViews and API
+    // requests remain on workers.dev for already-installed APK compatibility.
+    if (
+      url.hostname === LEGACY_APP_HOST &&
+      env.APP_DOMAIN_VERIFIED === "true" &&
+      isHtmlNavigation(request) &&
+      !pathname.startsWith("/api/") &&
+      !isAndroidWebView(request)
+    ) {
+      return Response.redirect(new URL(pathname + url.search, APP_ORIGIN).toString(), 302);
+    }
+
     if (pathname === "/api" || pathname.startsWith("/api/")) {
       return handleApi(request, env);
     }
-    const url = new URL(request.url);
-    if (pathname === "/download/android") return new Response(null,{status:302,headers:{Location:new URL("/about-static/Asikon.apk",request.url).toString(),"Cache-Control":"no-store, max-age=0"}});
-    if (pathname === "/about-static/Asikon.apk") {
-      const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
-      headers.set("Content-Type","application/vnd.android.package-archive");headers.set("Content-Disposition",'attachment; filename="Asikon.apk"');headers.set("Cache-Control","no-store, max-age=0");
-      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
-    }
     if (pathname === "/release.json") {
-      const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);headers.set("Cache-Control","no-store, max-age=0");
-      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
-    }
-    if (["/student","/student/"].includes(pathname) && env.ASIKON_LANDING === "true") {
-      const appUrl=new URL("/student.html",request.url);appUrl.search=url.search;return env.ASSETS.fetch(new Request(appUrl.toString(),request));
-    }
-    if (["/about","/about/","/about.html"].includes(pathname)) {
-      if (env.ASIKON_LANDING === "true") return Response.redirect(new URL("/",request.url).toString(),302);
-      return Response.redirect("https://asikon.vercel.app/",302);
+      const response = await env.ASSETS.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-store, max-age=0");
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
     return env.ASSETS.fetch(request);
   },
