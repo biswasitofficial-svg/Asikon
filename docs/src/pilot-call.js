@@ -58,7 +58,7 @@ export function bindPrefs(root,id,notify) {
       notify("Test invitation scheduled. Keep Asikon open for two minutes.");
     };
   });
-  const setup=document.getElementById("pilot-setup-dialog");
+  const setup=root.querySelector("#pilot-setup-dialog");
   const status=setup?.querySelector("[data-pilot-setup-status]");
   const renderSetup=()=>{
     if(!status) return;
