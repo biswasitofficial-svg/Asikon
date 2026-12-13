@@ -177,14 +177,18 @@ test("student name, email, UUIDs and labelled IDs are removed from prompt input"
   const identity = {
     id: "11111111-1111-4111-8111-111111111111",
     email: "amina@example.com",
-    user_metadata: {full_name: "Amina Rahman"},
+    user_metadata: {profile: {full_name: "Amina Rahman"}},
   };
   const safe = sanitizeLearningInput({
     language: "English",
     topic: "Fractions",
     student_name: "Amina Rahman",
+    studentName: "Amina Rahman",
     email: "amina@example.com",
+    emailAddress: "amina@example.com",
     user_id: "11111111-1111-4111-8111-111111111111",
+    userId: "11111111-1111-4111-8111-111111111111",
+    requestId: "33333333-3333-4333-8333-333333333333",
     recentMessages: [{
       role: "user",
       content: "I am Amina Rahman. My email is amina@example.com. Student ID: 7654321. I need help with fractions.",

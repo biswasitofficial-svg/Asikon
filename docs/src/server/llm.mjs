@@ -7,7 +7,7 @@ const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu;
 const UUID_PATTERN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/giu;
 const LABELLED_ID_PATTERN = /\b(?:student|user|account|profile|record|session|request|call|topic|task)[\s_-]*(?:id|identifier)\s*[:=#-]?\s*[\p{L}\p{N}_-]{3,}\b/giu;
 const GENERIC_ID_PATTERN = /\b(?:id|identifier)\s*[:=#-]\s*[\p{L}\p{N}_-]{3,}\b/giu;
-const PRIVATE_KEY_PATTERN = /^(?:id|.*_id|email|.*_email|name|.*_name|user|profile|identity|session|request|call)$/i;
+const PRIVATE_KEY_PATTERN = /^(?:id|.*_id|.*Id|email|.*email.*|.*Email.*|name|.*name.*|.*Name.*|user|profile|identity|session|request|call)$/;
 
 function unavailable(causes = []) {
   const error = new Error("The AI tutor is temporarily unavailable. Please retry.");
@@ -39,10 +39,15 @@ function collectIdentityValues(identity) {
   add(identity?.id);
   add(identity?.email);
   add(identity?.name);
-  const metadata = identity?.user_metadata || {};
-  for (const [key, value] of Object.entries(metadata)) {
-    if (/name/i.test(key)) add(value);
-  }
+  const collectNames = (value) => {
+    if (!value || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) {
+      if (/name/i.test(key)) add(child);
+      else collectNames(child);
+    }
+  };
+  collectNames(identity?.user_metadata);
+  collectNames(identity?.app_metadata);
   return [...values].sort((a, b) => b.length - a.length);
 }
 
