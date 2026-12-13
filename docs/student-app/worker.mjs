@@ -59,8 +59,9 @@ async function authenticate(request, env) {
   if (!token) throw fail("Please sign in.", 401);
 
   const user = await cloud("/auth/v1/user", env, { token });
-  if (!user?.id || !user.email_confirmed_at) {
-    throw fail("Verify your email before continuing.", 401);
+  if (!user?.id) throw fail("Please sign in again.", 401);
+  if (!user.email_confirmed_at) {
+    throw fail("Verify your email before continuing.", 403);
   }
   return { token, user };
 }
@@ -168,10 +169,17 @@ async function handleAiChat(request, env) {
     userId = user.id;
 
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
-    const useModel = useGeminiGroq || Boolean(env.ASIKON_FREE_AI_VERIFIED === "true" && env.AI);
+    const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
+    const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
+    const useModel = workersAiAvailable || geminiGroqAvailable;
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
-      return json({configured: true, call_model:useModel, ...allowance});
+      return json({
+        ...allowance,
+        configured: useModel,
+        mode: useModel ? "ai" : "guided-only",
+        reason: useModel ? null : "no-model-provider",
+      });
     }
 
 
@@ -339,6 +347,15 @@ async function handleAiChat(request, env) {
           p_success: false,
         },
       }).catch(() => {});
+    }
+    if (request.method === "GET") {
+      const status = Number.isInteger(error?.status) ? error.status : 500;
+      const reason = status === 403
+        ? "verify-email"
+        : status === 401
+          ? "sign-in"
+          : "server-error";
+      return json({configured:false, mode:"guided-only", reason}, status);
     }
     return errorResponse(error);
   }

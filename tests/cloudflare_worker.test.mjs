@@ -405,3 +405,77 @@ test("gemini-groq follow-up returns a null question when all providers fail", as
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {question: null});
 });
+
+
+test("AI chat status reports ready only when a real model provider is configured", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:19});
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(), {
+    remaining:19,configured:true,mode:"ai",reason:null,
+  });
+});
+
+test("AI chat status reports guided-only when the selected provider has no usable key", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq"});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(), {
+    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+  });
+});
+
+test("AI chat status recognises the explicitly verified Workers AI binding", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:18});
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"ok"})}});
+  assert.deepEqual(await response.json(), {
+    remaining:18,configured:true,mode:"ai",reason:null,
+  });
+});
+
+test("AI chat GET returns the same status contract for sign-in, email and server errors", async t => {
+  const request = headers => worker.fetch(new Request("https://asikon.test/api/ai-chat", {headers}), publicEnv);
+  const missing = await request({});
+  assert.equal(missing.status,401);
+  assert.deepEqual(await missing.json(), {configured:false,mode:"guided-only",reason:"sign-in"});
+
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({id:"student",email_confirmed_at:null}));
+  const unverified = await request({authorization:"Bearer test"});
+  assert.equal(unverified.status,403);
+  assert.deepEqual(await unverified.json(), {configured:false,mode:"guided-only",reason:"verify-email"});
+});
+
+test("AI chat GET reports a server error when the allowance RPC cannot be read", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    return Response.json({message:"database unavailable"},{status:503});
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), publicEnv);
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(), {configured:false,mode:"guided-only",reason:"server-error"});
+});

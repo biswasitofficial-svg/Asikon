@@ -494,3 +494,88 @@ test('guided call uses the server start time, reviews at fourteen minutes, stops
   assert.ok(dialog.querySelector('[data-save]'));assert.ok(stops>0);
   window.pilot.stopPilot();
 });
+
+
+test("AI chat shows ready, guided-only, auth and server-error states with a working Retry button", async t => {
+  const dom = new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>', {
+    url:"https://asikon.test/",runScripts:"outside-only",
+  });
+  t.after(() => dom.window.close());
+  const window = dom.window;
+  window.scrollTo = () => {};
+  window.HTMLDialogElement.prototype.showModal = function(){this.setAttribute("open","");};
+  window.HTMLDialogElement.prototype.close = function(){this.removeAttribute("open");};
+  const now = new Date().toISOString();
+  let session = {access_token:"first-access-token",user:{id:"chat-student-a",email:"student@example.test"}};
+  let authCallback;
+  let requestCount = 0;
+  const statusResponses = [
+    {status:403,body:{configured:false,mode:"guided-only",reason:"verify-email"}},
+    {status:401,body:{configured:false,mode:"guided-only",reason:"sign-in"}},
+    {status:503,body:{configured:false,mode:"guided-only",reason:"server-error"}},
+    {status:200,body:{configured:false,mode:"guided-only",reason:"no-model-provider",remaining:20}},
+    {status:200,body:{configured:true,mode:"ai",reason:null,remaining:17}},
+  ];
+  window.fetch = async (url, options={}) => {
+    assert.equal(url,"/api/ai-chat");
+    assert.equal(options.method,"GET");
+    requestCount++;
+    const next = statusResponses.shift();
+    assert.ok(next,"Unexpected extra AI status request");
+    return {ok:next.status>=200 && next.status<300,status:next.status,json:async()=>next.body};
+  };
+  const stateFor = uid => ({
+    profile:{id:uid,name:"Alex",timezone:"UTC",daily_minutes:30,checkin_time:"19:00",reminder_enabled:false,consent_at:now,avatar_path:null},
+    courses:[{id:"course-a",title:"Math",priority:1}],
+    topics:[{id:"topic-a",course_id:"course-a",title:"Fractions",practice_key:"fractions"}],
+    tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],
+    conversation_sessions:[],practice_questions:[],
+  });
+  window.testCloud = {
+    connect:async()=>true,
+    checked:result=>{if(result.error)throw result.error;return result.data;},
+    snapshot:async()=>stateFor(session.user.id),
+    rpc:async()=>({}),
+    server:async()=>({}),
+    insert:async()=>({}),
+    allRows:async()=>[],
+    client:{auth:{
+      getSession:async()=>({data:{session},error:null}),
+      onAuthStateChange:callback=>{authCallback=callback;return {data:{subscription:{unsubscribe(){}}}};},
+    }},
+  };
+  window.eval(bundle.outputFiles[0].text);
+  const pause = (ms=45) => new Promise(resolve=>setTimeout(resolve,ms));
+  const click = async selector => {
+    const node=window.document.querySelector(selector);
+    assert.ok(node,selector);
+    node.click();
+    await pause();
+  };
+  await pause(90);
+  assert.equal(requestCount,1,"Startup should check AI status once");
+  await click("#nav-chat");
+  assert.match(window.document.body.textContent,/Verify your email/);
+  assert.ok(window.document.querySelector('[data-action="retry-ai-status"]'));
+
+  await click('[data-action="retry-ai-status"]');
+  assert.equal(requestCount,2,"Retry must perform another GET");
+  assert.match(window.document.body.textContent,/Please sign in again/);
+
+  await click('[data-action="retry-ai-status"]');
+  assert.equal(requestCount,3);
+  assert.match(window.document.body.textContent,/Server error — retry/);
+
+  await click('[data-action="retry-ai-status"]');
+  assert.equal(requestCount,4);
+  assert.match(window.document.body.textContent,/Guided practice mode \(AI not configured\)/);
+  assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
+
+  session = {access_token:"second-access-token",user:{id:"chat-student-b",email:"student-b@example.test"}};
+  authCallback("SIGNED_IN",session);
+  await pause(100);
+  assert.equal(requestCount,5,"A new signed-in user should trigger a fresh status check");
+  await click("#nav-chat");
+  assert.match(window.document.body.textContent,/Asikon AI is ready/);
+  assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
+});
