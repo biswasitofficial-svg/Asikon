@@ -1,3 +1,12 @@
+## 2026-12-13 17:28:40 UTC / 13/12/2026, 23:28:40 Asia/Dhaka — Pass the separated app and landing-page regression suite
+
+- GitHub Actions [run 49140549410](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140549410) completed successfully on the folder-separation PR branch.
+- From `docs/`, the runner passed `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, and `npm run test:production-startup`.
+- Browser, research, service-worker and Worker syntax checks passed: `node --check student-app/src/main.js`, `node --check student-app/research.mjs`, `node --check student-app/sw.js`, `node --check student-app/worker.mjs`, and `node --check student-app/src/server/llm.mjs`.
+- Serverless adapter syntax checks passed for `student-app/api/voice-session.js`, `config.js`, `student.js`, `ai-chat.js` and `student-app/lib/cloud.cjs`.
+- `npm run test:vercel` also passed, confirming the optional Vercel landing build still packages the app at `/student.html` while the default build stays student-app-only.
+- No local execution is claimed. This validates repository tests/builds, not real-account authentication, live Supabase writes, mobile rendering, AI provider connectivity or physical voice-call behavior.
+
 ## 2026-12-13 17:22:22 UTC / 13/12/2026, 23:22:22 Asia/Dhaka — Separate the student app from the Vercel landing page
 
 - **User request:** keep the production student application and the public landing page in separate source folders; keep the student app on its Cloudflare URL and do not spend this change on landing-page redesign or content.
