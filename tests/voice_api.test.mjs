@@ -10,6 +10,8 @@ test("Vercel voice and AI routes proxy authenticated requests to Workers AI with
  const saved={...process.env};
  t.after(()=>{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);});
  process.env.ASIKON_AI_WORKER_URL="https://asikon-test.workers.dev";
+ process.env.SUPABASE_URL="https://db.example.test";
+ process.env.SUPABASE_PUBLISHABLE_KEY="public-test-key";
  delete process.env.OPENAI_API_KEY;
  const calls=[];
  t.mock.method(globalThis,"fetch",async(url,options={})=>{
