@@ -480,3 +480,37 @@ grant execute on function public.asikon_cancel_ai_request(uuid,uuid) to service_
 grant select on public.asikon_profiles, public.asikon_conversation_sessions, public.asikon_topics to service_role;
 grant select, insert, update on public.asikon_voice_sessions to service_role;
 grant insert on public.asikon_tasks, public.asikon_activity_events to service_role;
+
+
+-- Include new AI, call-attendance and evidence records in the existing
+-- student-requested learning-data deletion workflow.
+create or replace function public.asikon_delete_learning_data()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('asikon:' || auth.uid()::text, 0));
+  delete from asikon_private.ai_requests where user_id = auth.uid();
+  delete from public.asikon_voice_evidence where user_id = auth.uid();
+  delete from public.asikon_voice_sessions where user_id = auth.uid();
+  delete from public.asikon_ai_usage where user_id = auth.uid();
+  delete from public.asikon_ai_consents where user_id = auth.uid();
+  delete from public.asikon_call_events where user_id = auth.uid();
+  delete from public.asikon_messages where user_id = auth.uid();
+  delete from public.asikon_conversation_sessions where user_id = auth.uid();
+  delete from public.asikon_checkins where user_id = auth.uid();
+  delete from public.asikon_attempts where user_id = auth.uid();
+  delete from public.asikon_notes where user_id = auth.uid();
+  delete from public.asikon_tasks where user_id = auth.uid();
+  delete from public.asikon_topics where user_id = auth.uid();
+  delete from public.asikon_courses where user_id = auth.uid();
+  delete from public.asikon_activity_events where user_id = auth.uid();
+  delete from public.asikon_daily_plans where user_id = auth.uid();
+  delete from public.asikon_profiles where id = auth.uid();
+end;
+$$;
+revoke all on function public.asikon_delete_learning_data() from public, anon;
+grant execute on function public.asikon_delete_learning_data() to authenticated;

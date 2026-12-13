@@ -42,6 +42,9 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
   const voiceQuota=(await db.query("select public.asikon_reserve_ai_usage($1,'voice',20,900,900) as value",[student])).rows[0].value;
   assert.equal(voiceQuota.allowed,true);
   assert.equal(voiceQuota.voice_seconds,900);
+  const consent=(await db.query("select public.asikon_save_ai_consent($1,'2026-12-13-v1') as value",[student])).rows[0].value;
+  assert.equal(consent.consented,true);
+  await db.query("select public.asikon_record_call_event($1,'declined',1,now())",[student]);
   await assert.rejects(
    db.query("select public.asikon_reserve_voice($1,$2,$3)",[student,"44444444-4444-4444-8444-444444444444",conversation]),
    /already active|Daily voice session limit/
@@ -50,11 +53,13 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
   await db.query("insert into public.asikon_voice_evidence(request_id,user_id,voice_session_id,conversation_session_id,topic_id,question,answer,concept,assessment,feedback) values($1,$2,$3,$4,$5,'What is a fraction?','Part of a whole','fractions','correct','Correct definition.')",[
    "55555555-5555-4555-8555-555555555555",student,voiceSession,conversation,topic
   ]);
+  await db.query("update public.asikon_voice_sessions set created_at=now()-interval '11 minutes' where id=$1",[voiceSession]);
   await db.query("select public.asikon_complete_voice_session($1,$2,$3,$4,$5)",[
    student,voiceSession,"Understood fractions; needs more practice with equivalent values.","Solve three equivalent-fraction examples.",topic
   ]);
-  const saved=(await db.query("select status,summary_approved_at from public.asikon_voice_sessions where id=$1",[voiceSession])).rows[0];
-  assert.equal(saved.status,"ended");
+  const saved=(await db.query("select status,duration_seconds,summary_approved_at from public.asikon_voice_sessions where id=$1",[voiceSession])).rows[0];
+  assert.equal(saved.status,"completed");
+  assert.ok(saved.duration_seconds>=600);
   assert.ok(saved.summary_approved_at);
   const task=(await db.query("select title,due_date,source_key from public.asikon_tasks where source_key=$1",["voice-call:"+voiceSession])).rows[0];
   assert.equal(task.title,"Solve three equivalent-fraction examples.");
@@ -64,9 +69,13 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
   await asUser(student);
   assert.equal((await db.query("select count(*)::int as n from public.asikon_voice_evidence")).rows[0].n,1);
   assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_usage")).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_consents")).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_call_events")).rows[0].n,1);
   await asUser(other);
   assert.equal((await db.query("select count(*)::int as n from public.asikon_voice_evidence")).rows[0].n,0);
   assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_usage")).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_ai_consents")).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int as n from public.asikon_call_events")).rows[0].n,0);
   await db.exec("reset role;set role service_role;");
   await assert.rejects(
    db.query("select public.asikon_reserve_voice($1,$2,$3)",[student,"66666666-6666-4666-8666-666666666666",conversation]),
