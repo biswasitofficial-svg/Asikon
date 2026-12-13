@@ -1,3 +1,19 @@
+## 2026-12-13 18:40:43 UTC / 14/12/2026, 00:40:43 Asia/Dhaka — Course Catalog v2 CI verification
+
+- **Verified commit:** `149c6ebb9262b054634e19ec61aa8a7cfe1b12c7` on `feature/course-catalog-v2`, Pull Request #51.
+- **Workflow:** GitHub Actions run `49148234857` completed successfully. All job steps passed, including the complete `npm test` suite (database migration/idempotency and preservation tests, LLM, UI/deep-link, navigation, research and Cloudflare/Worker tests), production build, build-content verification, production-startup smoke tests, browser/serverless `node --check` and Vercel routing/cache regression tests.
+- **Exact commands observed from CI (working directory `docs/`):**
+  - `npm ci` — success; 0 npm vulnerabilities reported.
+  - `npm test` — success; all test groups passed.
+  - `npm run build` — success.
+  - `npm run verify:build` — success; 32 required production files present, source/secrets/development files excluded.
+  - `npm run test:production-startup` — success; 2/2 tests passed.
+  - `node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs` — success.
+  - `node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check student-app/api/voice-session.js && node --check student-app/api/config.js && node --check student-app/api/student.js && node --check student-app/api/ai-chat.js && node --check student-app/lib/cloud.cjs` — success.
+  - `npm run test:vercel` — success; 10/10 tests passed.
+- **Other commit checks:** Cloudflare Workers Build and the app/research GitHub Actions check both succeeded. The separate Vercel commit status is **failure due to provider rate limiting** ("Deployment rate limited — retry in 24 hours"); it is not a test/build failure and no Vercel preview URL is available from this run.
+- **Release state:** Pull Request #51 remains open and unmerged. No Supabase production migration was applied and no production deployment was made. Staging migration and device verification remain release steps after review.
+
 ## 2026-12-13 18:26:38 UTC / 14/12/2026, 00:26:38 Asia/Dhaka — Prepare Asikon Course Catalog v2 for review
 
 - **User request/source:** Apply Prompt 1 from the attached `asikon-course-catalog-v2.zip` handoff package. The source files define 13 categories, 89 canonical courses and a complete mapping from 123 legacy course slugs.
