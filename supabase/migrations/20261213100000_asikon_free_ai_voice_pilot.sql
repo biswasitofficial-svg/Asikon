@@ -42,7 +42,7 @@ returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 begin
   if p_user is null or p_version <> '2026-12-13-v1' then
     raise exception 'Invalid AI provider consent';
@@ -55,7 +55,7 @@ begin
         consented_at = excluded.consented_at;
   return jsonb_build_object('consented', true, 'version', p_version);
 end;
-$;
+$$;
 revoke all on function public.asikon_save_ai_consent(uuid,text) from public, anon, authenticated;
 grant execute on function public.asikon_save_ai_consent(uuid,text) to service_role;
 
@@ -210,7 +210,7 @@ returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   v_timezone text;
   v_day date;
@@ -228,7 +228,7 @@ begin
   on conflict (user_id, local_date, status, attempt) do nothing;
   return jsonb_build_object('saved', true, 'local_date', v_day);
 end;
-$;
+$$;
 revoke all on function public.asikon_record_call_event(uuid,text,integer,timestamptz) from public, anon, authenticated;
 grant execute on function public.asikon_record_call_event(uuid,text,integer,timestamptz) to service_role;
 
