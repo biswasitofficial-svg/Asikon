@@ -1,4 +1,4 @@
-// Free study call: device/browser speech + authenticated Workers AI text turns.
+// Free study call: device/browser speech + authenticated Gemini/Groq text turns.
 // Audio is never uploaded or recorded by Asikon; only chat text and approved summaries sync.
 import { escapeText as esc } from "./core.js";
 
