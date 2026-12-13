@@ -156,7 +156,7 @@ async function requestGroq(env, systemPrompt, input, maxTokens) {
         {role: "user", content: JSON.stringify(input)},
       ],
       temperature: 0.35,
-      max_tokens: maxTokens,
+      max_completion_tokens: maxTokens,
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });

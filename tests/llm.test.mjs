@@ -42,7 +42,7 @@ test("Gemini is first and uses the default Flash model", async (t) => {
 test("Gemini failure falls back to Groq", async (t) => {
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    calls.push({url: String(url), options});
+    calls.push({url: String(url), options, body: JSON.parse(options.body)});
     if (String(url).includes("generativelanguage.googleapis.com")) {
       return new Response("rate limited", {status: 429});
     }
@@ -58,6 +58,8 @@ test("Gemini failure falls back to Groq", async (t) => {
   assert.equal(DEFAULT_GROQ_MODEL, "openai/gpt-oss-20b");
   assert.equal(calls.length, 2);
   assert.equal(calls[1].options.headers.Authorization, "Bearer groq-test-key");
+  assert.equal(calls[1].body.max_completion_tokens, 300);
+  assert.equal("max_tokens" in calls[1].body, false);
 });
 
 test("a non-retryable Gemini 401 still falls back to Groq", async (t) => {
