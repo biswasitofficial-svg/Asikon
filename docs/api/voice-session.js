@@ -15,6 +15,7 @@ module.exports=async function handler(req,res){
   const result=await response.json().catch(()=>({error:"The study-call service could not be reached."}));
   return send(res,response.status,result);
  } catch(error) {
-  return send(res,Number.isInteger(error?.status)?error.status:503,{error:"The study-call service is temporarily unavailable. You can continue with saved practice."});
+  const status=Number.isInteger(error?.status)?error.status:503;
+  return send(res,status,{error:status>=500?"The study-call service is temporarily unavailable. You can continue with saved practice.":String(error.message||"Please sign in.")});
  }
 };

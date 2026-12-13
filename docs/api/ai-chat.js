@@ -15,6 +15,7 @@ module.exports=async function handler(req,res){
   const result=await response.json().catch(()=>({error:"The AI service could not be reached."}));
   return send(res,response.status,result);
  } catch(error) {
-  return send(res,Number.isInteger(error?.status)?error.status:503,{error:"The AI study service is temporarily unavailable. Your saved history and practice remain available."});
+  const status=Number.isInteger(error?.status)?error.status:503;
+  return send(res,status,{error:status>=500?"The AI study service is temporarily unavailable. Your saved history and practice remain available.":String(error.message||"Please sign in.")});
  }
 };

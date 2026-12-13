@@ -361,3 +361,9 @@ end;
 $$;
 revoke all on function public.asikon_cancel_ai_request(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.asikon_cancel_ai_request(uuid,uuid) to service_role;
+
+
+-- The Worker service role invokes the quota/summary routines and writes approved results.
+grant select on public.asikon_profiles, public.asikon_conversation_sessions, public.asikon_topics to service_role;
+grant select, insert, update on public.asikon_voice_sessions to service_role;
+grant insert on public.asikon_tasks, public.asikon_activity_events to service_role;

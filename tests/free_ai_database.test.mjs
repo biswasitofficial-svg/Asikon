@@ -19,7 +19,7 @@ test("free AI quotas, voice-call idempotency, answer evidence and next-day task 
   const topic=(await db.query("select id from public.asikon_topics limit 1")).rows[0].id;
   const conversation=(await db.query("insert into public.asikon_conversation_sessions(user_id,mode,topic_id) values($1,'tutor',$2) returning id",[student,topic])).rows[0].id;
 
-  await db.exec("reset role;set role service_role;");
+  await db.exec("grant all on all tables in schema public to service_role;grant all on all sequences in schema public to service_role;reset role;set role service_role;");
   for(let index=0;index<20;index++){
    const result=(await db.query("select public.asikon_reserve_ai_usage($1,'chat',20,900,0) as value",[student])).rows[0].value;
    assert.equal(result.allowed,true);
