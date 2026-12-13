@@ -1,16 +1,17 @@
 const FALLBACK_CATEGORIES = [
   { id: "programming", slug: "programming", en: "Programming", bn: "প্রোগ্রামিং", descriptionEn: "Build strong programming fundamentals and problem-solving skills.", descriptionBn: "প্রোগ্রামিংয়ের ভিত্তি ও সমস্যা সমাধানের দক্ষতা তৈরি করুন." },
-  { id: "web-development", slug: "web-development", en: "Web Development", bn: "ওয়েব ডেভেলপমেন্ট", descriptionEn: "Design and build modern websites, APIs and full-stack products.", descriptionBn: "আধুনিক ওয়েবসাইট, API এবং ফুল-স্ট্যাক পণ্য তৈরি করুন." },
+  { id: "web-development", slug: "web-development", en: "Web Development", bn: "ওয়েব ডেভেলপমেন্ট", descriptionEn: "Design and build modern websites, APIs and full-stack products.", descriptionBn: "আধুনিক ওয়েবসাইট, API এবং ফুল-স্ট্যাক পণ্য তৈরি করুন." },
   { id: "mobile-development", slug: "mobile-development", en: "Mobile Development", bn: "মোবাইল অ্যাপ ডেভেলপমেন্ট", descriptionEn: "Create Android, iOS and cross-platform mobile applications.", descriptionBn: "Android, iOS এবং ক্রস-প্ল্যাটফর্ম মোবাইল অ্যাপ তৈরি করুন." },
   { id: "ai-machine-learning", slug: "ai-machine-learning", en: "AI & Machine Learning", bn: "এআই ও মেশিন লার্নিং", descriptionEn: "Learn machine learning, deep learning, generative AI and intelligent agents.", descriptionBn: "মেশিন লার্নিং, ডিপ লার্নিং, জেনারেটিভ এআই ও ইন্টেলিজেন্ট এজেন্ট শিখুন." },
-  { id: "data-science-analytics", slug: "data-science-analytics", en: "Data Science & Analytics", bn: "ডেটা সায়েন্স ও অ্যানালিটিক্স", descriptionEn: "Turn data into insights with statistics, analytics and engineering.", descriptionBn: "পরিসংখ্যান, অ্যানালিটিক্স ও ইঞ্জিনিয়ারিং দিয়ে ডেটা থেকে ধারণা বের করুন." },
-  { id: "cybersecurity", slug: "cybersecurity", en: "Cybersecurity", bn: "সাইবার সিকিউরিটি", descriptionEn: "Understand defensive security, testing and digital forensics.", descriptionBn: "ডিফেন্সিভ সিকিউরিটি, টেস্টিং ও ডিজিটাল ফরেনসিকস শিখুন." },
+  { id: "data-science-analytics", slug: "data-science-analytics", en: "Data Science & Analytics", bn: "ডেটা সায়েন্স ও অ্যানালিটিক্স", descriptionEn: "Turn data into insights with statistics, analytics and engineering.", descriptionBn: "পরিসংখ্যান, অ্যানালিটিক্স ও ইঞ্জিনিয়ারিং দিয়ে ডেটা থেকে ধারণা বের করুন." },
   { id: "database", slug: "database", en: "Database", bn: "ডেটাবেজ", descriptionEn: "Design, query, secure and optimize modern databases.", descriptionBn: "আধুনিক ডেটাবেজ ডিজাইন, কুয়েরি, সুরক্ষা ও অপটিমাইজ করুন." },
-  { id: "networking-cloud", slug: "networking-cloud", en: "Networking & Cloud", bn: "নেটওয়ার্কিং ও ক্লাউড", descriptionEn: "Learn networks, servers, cloud platforms and serverless systems.", descriptionBn: "নেটওয়ার্ক, সার্ভার, ক্লাউড প্ল্যাটফর্ম ও সার্ভারলেস সিস্টেম শিখুন." },
-  { id: "devops-software-engineering", slug: "devops-software-engineering", en: "DevOps & Software Engineering", bn: "ডেভঅপস ও সফটওয়্যার ইঞ্জিনিয়ারিং", descriptionEn: "Build reliable software with Git, testing, CI/CD and architecture.", descriptionBn: "Git, টেস্টিং, CI/CD ও আর্কিটেকচারের মাধ্যমে নির্ভরযোগ্য সফটওয়্যার তৈরি করুন." },
-  { id: "academic-computer-science", slug: "academic-computer-science", en: "Academic Computer Science", bn: "একাডেমিক কম্পিউটার সায়েন্স", descriptionEn: "Explore the mathematics and core theory behind computing.", descriptionBn: "কম্পিউটিংয়ের গণিত ও মৌলিক তত্ত্ব শিখুন." },
-  { id: "ui-ux-game-development", slug: "ui-ux-game-development", en: "UI/UX & Game Development", bn: "UI/UX ও গেম ডেভেলপমেন্ট", descriptionEn: "Design useful interfaces and build 2D or 3D games.", descriptionBn: "কার্যকর ইন্টারফেস ডিজাইন এবং 2D বা 3D গেম তৈরি করুন." },
-  { id: "emerging-technology", slug: "emerging-technology", en: "Emerging Technology", bn: "উদীয়মান প্রযুক্তি", descriptionEn: "Explore blockchain, IoT, embedded systems and new computing fields.", descriptionBn: "ব্লকচেইন, IoT, এমবেডেড সিস্টেম ও নতুন কম্পিউটিং প্রযুক্তি জানুন." },
+  { id: "networking-cloud", slug: "networking-cloud", en: "Networking & Cloud", bn: "নেটওয়ার্কিং ও ক্লাউড", descriptionEn: "Learn networks, servers, cloud platforms and serverless systems.", descriptionBn: "নেটওয়ার্ক, সার্ভার, ক্লাউড প্ল্যাটফর্ম ও সার্ভারলেস সিস্টেম শিখুন." },
+  { id: "cybersecurity", slug: "cybersecurity", en: "Cybersecurity", bn: "সাইবার সিকিউরিটি", descriptionEn: "Understand defensive security, testing and digital forensics.", descriptionBn: "ডিফেন্সিভ সিকিউরিটি, টেস্টিং ও ডিজিটাল ফরেনসিকস শিখুন." },
+  { id: "devops-software-engineering", slug: "devops-software-engineering", en: "DevOps & Software Engineering", bn: "ডেভঅপস ও সফটওয়্যার ইঞ্জিনিয়ারিং", descriptionEn: "Build reliable software with Git, testing, CI/CD and architecture.", descriptionBn: "Git, টেস্টিং, CI/CD ও আর্কিটেকচারের মাধ্যমে নির্ভরযোগ্য সফটওয়্যার তৈরি করুন." },
+  { id: "academic-computer-science", slug: "academic-computer-science", en: "Academic Computer Science", bn: "একাডেমিক কম্পিউটার সায়েন্স", descriptionEn: "Explore the mathematics and core theory behind computing.", descriptionBn: "কম্পিউটিংয়ের গণিত ও মৌলিক তত্ত্ব শিখুন." },
+  { id: "ui-ux-design", slug: "ui-ux-design", en: "UI/UX Design", bn: "UI/UX ডিজাইন", descriptionEn: "Research, prototype and design clear, accessible user experiences.", descriptionBn: "গবেষণা, প্রোটোটাইপ ও ব্যবহারবান্ধব ইন্টারফেস ডিজাইন করুন." },
+  { id: "game-development", slug: "game-development", en: "Game Development", bn: "গেম ডেভেলপমেন্ট", descriptionEn: "Build 2D and 3D games with modern engines and workflows.", descriptionBn: "আধুনিক গেম ইঞ্জিন ও ওয়ার্কফ্লো দিয়ে 2D ও 3D গেম তৈরি করুন." },
+  { id: "emerging-technology", slug: "emerging-technology", en: "Emerging Technology", bn: "উদীয়মান প্রযুক্তি", descriptionEn: "Explore blockchain, IoT, embedded systems and new computing fields.", descriptionBn: "ব্লকচেইন, IoT, এমবেডেড সিস্টেম ও নতুন কম্পিউটিং প্রযুক্তি জানুন." },
 ];
 
 function localized(rows, key, id, locale, field, fallback = "") {
@@ -92,6 +93,18 @@ function categoryList(data, locale) {
 
 function courseTitle(data, course, locale) {
   return localized(data.course_localizations, "course_id", course.id, locale, "title", titleFromSlug(course.slug));
+}
+
+export function resolveCatalogCourse(data, slug) {
+  const requestedSlug = String(slug || "").trim().toLowerCase();
+  if (!requestedSlug) return null;
+  const redirect = (data.course_slug_redirects || []).find((item) => item.old_slug === requestedSlug);
+  const canonicalSlug = redirect?.new_slug || requestedSlug;
+  return (data.platform_courses || []).find((course) =>
+    course.slug === canonicalSlug
+    && course.visibility === "public"
+    && ["planned", "published"].includes(course.status)
+  ) || null;
 }
 
 function courseSummary(data, course, locale) {

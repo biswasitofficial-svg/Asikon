@@ -83,13 +83,14 @@ const emptyCourseCatalog = {
   learning_resources: [],
   learning_resource_localizations: [],
   course_catalog_stats: [],
+  course_slug_redirects: [],
 };
 function missingCourseCatalogTable(error) {
   return error?.code === "PGRST205" || error?.code === "42P01"
     || /could not find the table|relation .* does not exist/i.test(error?.message || "");
 }
 async function loadCourseCatalog(limit = 200) {
-  const [results, statsResult] = await Promise.all([
+  const [results, statsResult, redirectsResult] = await Promise.all([
     Promise.all(courseCatalogTables.map(async ([name, order]) => {
       let query = client.from("asikon_" + name).select("*");
       if (order) query = query.order(order, { ascending: name !== "learning_resources" });
@@ -97,6 +98,7 @@ async function loadCourseCatalog(limit = 200) {
       return [name, await query.range(0, pageSize - 1)];
     })),
     client.from("asikon_course_catalog_stats").select("*"),
+    client.from("asikon_course_slug_redirects").select("old_slug,new_slug"),
   ]);
   const missing = results.find(([, result]) => result.error && missingCourseCatalogTable(result.error));
   if (missing) return emptyCourseCatalog;
@@ -105,10 +107,13 @@ async function loadCourseCatalog(limit = 200) {
   // Engagement counters are supplementary; never block the Learning page if
   // this optional aggregate endpoint is temporarily unavailable.
   if (statsResult.error) console.warn("Course catalog statistics are temporarily unavailable.", statsResult.error);
+  if (redirectsResult.error && !missingCourseCatalogTable(redirectsResult.error))
+    console.warn("Course slug redirects are temporarily unavailable.", redirectsResult.error);
   return {
     _catalogAvailable: true,
     ...Object.fromEntries(results.map(([name, result]) => [name, result.data || []])),
     course_catalog_stats: statsResult.error ? [] : (statsResult.data || []),
+    course_slug_redirects: redirectsResult.error ? [] : (redirectsResult.data || []),
   };
 }
 const routeRecords = {

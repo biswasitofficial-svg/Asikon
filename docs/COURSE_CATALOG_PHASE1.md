@@ -2,6 +2,19 @@
 
 **Status:** The existing Supabase Free project contains 12 categories and 123 public planned courses with 246 Bengali/English localizations; zero courses are published. The planned-course / Coming Soon UI enhancement was merged to `main` (PR #31, commit `7cf1042`) and the Cloudflare Workers production build completed successfully (version `e84d7479-0824-4628-b3f7-6d84f03720f9`). Production URL: https://asikon.asikon.workers.dev. Android smoke test remains pending.
 
+## Course Catalog v2 — prepared for review
+
+The feature/course-catalog-v2 branch applies the 2026-12-13 handoff package as a separate reviewable change:
+
+- The 12-category taxonomy is expanded to 13 active categories by splitting UI/UX Design and Game Development; the old combined category remains inactive, not deleted.
+- The 123 legacy course slugs map to 89 canonical courses. Sixty legacy slugs receive redirects and their original course rows remain archived for compatibility.
+- Every canonical course receives a subcategory, the supplied English/Bangla title, level and sort order. New canonical rows remain public and planned; existing canonical course IDs and curriculum links are preserved.
+- Existing enrollments and unique course-open engagement rows are moved only where target uniqueness allows. Duplicate learner rows are retained rather than deleted.
+- Resource metadata gains additive price, role, roadmap order, quality and external sheet-key fields. Free and paid resources are supported; this does not add checkout or payment entitlement.
+- resources/catalog/index.json is remapped to 89 canonical slugs, retaining all 123 legacy source slugs in merged_from and merging existing language-separated resources without duplicate URLs.
+
+**Release boundary:** The migration is prepared on feature/course-catalog-v2 for Pull Request review. It has not been applied to the production Supabase project, and the branch has not been merged or deployed. The PR's CI and database/UI regression results are the release gate. Prompt 2 resource research and Prompt 3 Google Sheet synchronization remain separate follow-up phases.
+
 ## Existing architecture and integration points
 
 - The authenticated student app is a vanilla-JavaScript application bundled from docs/student-app/src/main.js into phase1.js; shared Supabase access and route snapshots live in docs/student-app/src/cloud.js.

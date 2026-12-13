@@ -27,6 +27,18 @@ const enrollmentMigration = await readFile(
   new URL("../supabase/migrations/20261210100000_asikon_course_enrollment_marketplace.sql", import.meta.url),
   "utf8",
 );
+const engagementMigration = await readFile(
+  new URL("../supabase/migrations/20261210132530_asikon_course_catalog_engagement_stats.sql", import.meta.url),
+  "utf8",
+);
+const engagementInsertPolicy = await readFile(
+  new URL("../supabase/migrations/20261210132630_asikon_course_engagement_insert_policy.sql", import.meta.url),
+  "utf8",
+);
+const courseCatalogV2Migration = await readFile(
+  new URL("../supabase/migrations/20261213174500_asikon_course_catalog_v2.sql", import.meta.url),
+  "utf8",
+);
 
 const ids = {
   student: "11111111-1111-4111-8111-111111111111",
@@ -64,6 +76,8 @@ async function fixture() {
   await db.exec(privateHelpers);
   await db.exec(plannedStatus);
   await db.exec(enrollmentMigration);
+  await db.exec(engagementMigration);
+  await db.exec(engagementInsertPolicy);
   return db;
 }
 
@@ -311,5 +325,216 @@ test("marketplace metadata and enrollment RLS allow only free published public c
 
   await asUser(db, ids.otherInstructor);
   assert.equal((await q("select * from public.asikon_course_enrollments")).rows.length, 0);
+  await db.close();
+});
+
+
+
+test("Course Catalog v2 merges 123 legacy slugs into 89 canonical courses without losing learner data", async () => {
+  const db = await fixture();
+  await db.exec(categorySeed);
+  await db.exec(
+    "insert into public.asikon_platform_roles(user_id,role,grant_source) values ('" + ids.admin + "','admin','system')"
+  );
+  await db.exec(plannedCourseSeed);
+
+  const oldCourse = (await db.query(
+    "select id from public.asikon_platform_courses where slug='problem-solving-with-python'"
+  )).rows[0];
+  const canonicalCourse = (await db.query(
+    "select id from public.asikon_platform_courses where slug='python-programming'"
+  )).rows[0];
+  const htmlAliasA = (await db.query(
+    "select id from public.asikon_platform_courses where slug='html-and-css'"
+  )).rows[0];
+  const htmlAliasB = (await db.query(
+    "select id from public.asikon_platform_courses where slug='responsive-web-design'"
+  )).rows[0];
+  assert.ok(oldCourse && canonicalCourse && htmlAliasA && htmlAliasB);
+
+  await db.exec(
+    "insert into public.asikon_course_enrollments(user_id,course_id,status,progress_percent) values " +
+    "('" + ids.student + "','" + oldCourse.id + "','active',35)," +
+    "('" + ids.student + "','" + canonicalCourse.id + "','active',20)," +
+    "('" + ids.otherInstructor + "','" + oldCourse.id + "','active',60)," +
+    "('" + ids.otherInstructor + "','" + htmlAliasA.id + "','active',40)," +
+    "('" + ids.otherInstructor + "','" + htmlAliasB.id + "','active',70);" +
+    "insert into public.asikon_course_engagement(user_id,course_id,event_type) values " +
+    "('" + ids.student + "','" + oldCourse.id + "','course_open')," +
+    "('" + ids.student + "','" + canonicalCourse.id + "','course_open')," +
+    "('" + ids.otherInstructor + "','" + oldCourse.id + "','course_open')," +
+    "('" + ids.otherInstructor + "','" + htmlAliasA.id + "','course_open')," +
+    "('" + ids.otherInstructor + "','" + htmlAliasB.id + "','course_open');"
+  );
+
+  await db.exec(courseCatalogV2Migration);
+  await db.exec(courseCatalogV2Migration);
+
+  const htmlCanonical = (await db.query(
+    "select id from public.asikon_platform_courses where slug='html-css-responsive-design'"
+  )).rows[0];
+  assert.ok(htmlCanonical, "The new canonical HTML/CSS course is inserted.");
+
+  const activeCategories = await db.query(
+    "select count(*)::integer as total from public.asikon_course_categories where is_active"
+  );
+  assert.equal(activeCategories.rows[0].total, 13);
+
+  const categoryLocalizations = await db.query(
+    "select l.locale,count(*)::integer as total " +
+    "from public.asikon_course_category_localizations l " +
+    "join public.asikon_course_categories c on c.id=l.category_id " +
+    "where c.is_active group by l.locale order by l.locale"
+  );
+  assert.deepEqual(categoryLocalizations.rows, [
+    { locale: "bn", total: 13 },
+    { locale: "en", total: 13 },
+  ]);
+
+  const oldCategory = await db.query(
+    "select is_active from public.asikon_course_categories where slug='ui-ux-game-development'"
+  );
+  assert.equal(oldCategory.rows[0].is_active, false);
+
+  const subcategories = await db.query(
+    "select count(*)::integer as total from public.asikon_course_subcategories where is_active"
+  );
+  assert.equal(subcategories.rows[0].total, 43);
+
+  const canonicalCourses = await db.query(
+    "select count(*)::integer as total from public.asikon_platform_courses where status='planned' and visibility='public'"
+  );
+  assert.equal(canonicalCourses.rows[0].total, 89);
+
+  const categorized = await db.query(
+    "select count(*)::integer as total from public.asikon_platform_courses where status='planned' and visibility='public' and subcategory_id is not null"
+  );
+  assert.equal(categorized.rows[0].total, 89);
+
+  const archivedCourses = await db.query(
+    "select count(*)::integer as total from public.asikon_platform_courses where status='archived' and archived_at is not null"
+  );
+  assert.equal(archivedCourses.rows[0].total, 60);
+
+  const redirects = await db.query(
+    "select count(*)::integer as total from public.asikon_course_slug_redirects"
+  );
+  assert.equal(redirects.rows[0].total, 60);
+
+  const unresolved = await db.query(
+    "select count(*)::integer as total from public.asikon_course_slug_redirects r " +
+    "left join public.asikon_platform_courses c on c.slug=r.new_slug " +
+    "where c.id is null or c.status='archived' or c.visibility<>'public'"
+  );
+  assert.equal(unresolved.rows[0].total, 0);
+
+  const legacySlugs = [...new Set(
+    [...plannedCourseSeed.matchAll(/^\('([^']+)',\s*\d+,\s*'([^']+)'/gm)].map((match) => match[2])
+  )];
+  assert.equal(legacySlugs.length, 123);
+  const redirectRows = await db.query(
+    "select old_slug,new_slug from public.asikon_course_slug_redirects"
+  );
+  const redirectMap = new Map(redirectRows.rows.map((row) => [row.old_slug, row.new_slug]));
+  for (const oldSlug of legacySlugs) {
+    const resolvedSlug = redirectMap.get(oldSlug) || oldSlug;
+    const resolved = await db.query(
+      "select id,status,visibility from public.asikon_platform_courses where slug=$1",
+      [resolvedSlug]
+    );
+    assert.equal(resolved.rows.length, 1, `Legacy slug ${oldSlug} must resolve to an existing course.`);
+    assert.notEqual(resolved.rows[0].status, "archived", `Legacy slug ${oldSlug} must resolve to an active course.`);
+    assert.equal(resolved.rows[0].visibility, "public");
+  }
+
+  const titles = await db.query(
+    "select locale,title from public.asikon_course_localizations l " +
+    "join public.asikon_platform_courses c on c.id=l.course_id " +
+    "where c.slug='python-programming' order by locale"
+  );
+  assert.deepEqual(titles.rows, [
+    { locale: "bn", title: "Python প্রোগ্রামিং ও সমস্যা সমাধান" },
+    { locale: "en", title: "Python Programming & Problem Solving" },
+  ]);
+
+  const enrollmentRows = await db.query(
+    "select user_id,course_id,progress_percent from public.asikon_course_enrollments order by user_id,progress_percent"
+  );
+  assert.equal(enrollmentRows.rows.length, 5, "No learner enrollment may be deleted.");
+  assert.ok(enrollmentRows.rows.some((row) =>
+    row.user_id === ids.otherInstructor && row.course_id === canonicalCourse.id && row.progress_percent === 60
+  ));
+  assert.ok(enrollmentRows.rows.some((row) =>
+    row.user_id === ids.student && row.course_id === oldCourse.id && row.progress_percent === 35
+  ), "An enrollment is retained when the target already has a row for that learner.");
+  assert.ok(enrollmentRows.rows.some((row) =>
+    row.user_id === ids.otherInstructor && row.course_id === htmlCanonical.id && row.progress_percent === 70
+  ), "The strongest duplicate legacy enrollment is moved to the canonical course.");
+  assert.equal(enrollmentRows.rows.filter((row) =>
+    row.user_id === ids.otherInstructor && [htmlAliasA.id, htmlAliasB.id].includes(row.course_id)
+  ).length, 1, "Additional duplicate legacy enrollments remain preserved on the archived course.");
+
+  const engagementRows = await db.query(
+    "select user_id,course_id from public.asikon_course_engagement order by user_id,course_id"
+  );
+  assert.equal(engagementRows.rows.length, 5, "No engagement row may be deleted.");
+  assert.ok(engagementRows.rows.some((row) =>
+    row.user_id === ids.otherInstructor && row.course_id === canonicalCourse.id
+  ));
+  assert.ok(engagementRows.rows.some((row) =>
+    row.user_id === ids.student && row.course_id === oldCourse.id
+  ), "An engagement row is retained when the target already has a unique row.");
+  const mergedEngagement = engagementRows.rows.filter((row) =>
+    row.user_id === ids.otherInstructor && [htmlAliasA.id, htmlAliasB.id, htmlCanonical.id].includes(row.course_id)
+  );
+  assert.equal(mergedEngagement.length, 2);
+  assert.equal(mergedEngagement.filter((row) => row.course_id === htmlCanonical.id).length, 1);
+
+  const stats = await db.query(
+    "select unique_clickers,learner_count from public.asikon_course_catalog_stats where course_id=$1",
+    [canonicalCourse.id]
+  );
+  assert.deepEqual(stats.rows, [{ unique_clickers: 2, learner_count: 2 }]);
+
+  const resourceColumns = await db.query(
+    "select column_name from information_schema.columns where table_schema='public' " +
+    "and table_name='asikon_learning_resources' and column_name in " +
+    "('price_amount','price_currency','price_note','role','roadmap_order','quality_score','external_key') order by column_name"
+  );
+  assert.deepEqual(resourceColumns.rows.map((row) => row.column_name), [
+    "external_key", "price_amount", "price_currency", "price_note", "quality_score", "roadmap_order", "role",
+  ]);
+
+  await db.exec(
+    "insert into public.asikon_learning_resources(course_id,resource_type,source_url,access_model,added_by,external_key) " +
+    "values ('" + canonicalCourse.id + "','documentation','https://example.test/free','free','" + ids.admin + "','catalog-v2-free')"
+  );
+  await db.exec(
+    "insert into public.asikon_learning_resources(course_id,resource_type,source_url,access_model,added_by,price_amount,price_currency,external_key) " +
+    "values ('" + canonicalCourse.id + "','book','https://example.test/paid','paid','" + ids.admin + "',12.50,'USD','catalog-v2-paid')"
+  );
+  const resourceMetadata = await db.query(
+    "select access_model,price_amount,price_currency,role from public.asikon_learning_resources " +
+    "where external_key like 'catalog-v2-%' order by external_key"
+  );
+  assert.deepEqual(resourceMetadata.rows, [
+    { access_model: "free", price_amount: null, price_currency: null, role: "core" },
+    { access_model: "paid", price_amount: "12.50", price_currency: "USD", role: "core" },
+  ]);
+  await assert.rejects(
+    db.query(
+      "insert into public.asikon_learning_resources(course_id,resource_type,source_url,access_model,added_by,price_amount,price_currency) " +
+      "values ('" + canonicalCourse.id + "','documentation','https://example.test/invalid','free','" + ids.admin + "',5,'USD')"
+    ),
+    /violates check constraint/i,
+  );
+  await assert.rejects(
+    db.query(
+      "insert into public.asikon_learning_resources(course_id,resource_type,source_url,access_model,added_by,roadmap_order) " +
+      "values ('" + canonicalCourse.id + "','documentation','https://example.test/invalid-order','free','" + ids.admin + "',-1)"
+    ),
+    /violates check constraint/i,
+  );
+
   await db.close();
 });

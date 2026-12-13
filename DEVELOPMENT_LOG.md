@@ -1,3 +1,39 @@
+## 2026-12-13 18:43:12 UTC / 14/12/2026, 00:43:12 Asia/Dhaka — Final PR-head checks
+
+- **Latest PR head:** `3eaf8f28362c7fe217adece5a91e77b41a8be586` (documentation-only follow-up to the code commit verified above).
+- **GitHub Actions:** Run `49148411771` completed successfully; all database, LLM, UI, navigation, research, Worker, production build, startup, syntax and Vercel regression steps passed again.
+- **Cloudflare:** `Workers Builds: asikon` completed successfully as a **preview** for branch `feature/course-catalog-v2`; the check details path is the preview environment, not the production Worker.
+- **Vercel:** The separate Vercel status remains rate-limited ("Deployment rate limited — retry in 24 hours"). The Cloudflare preview is available; no Vercel preview URL is available.
+- **Release state:** PR #51 is open, unmerged and mergeable. No Supabase migration has been applied to staging or production. No production Worker deployment was made; only the branch preview build completed.
+
+## 2026-12-13 18:40:43 UTC / 14/12/2026, 00:40:43 Asia/Dhaka — Course Catalog v2 CI verification
+
+- **Verified commit:** `149c6ebb9262b054634e19ec61aa8a7cfe1b12c7` on `feature/course-catalog-v2`, Pull Request #51.
+- **Workflow:** GitHub Actions run `49148234857` completed successfully. All job steps passed, including the complete `npm test` suite (database migration/idempotency and preservation tests, LLM, UI/deep-link, navigation, research and Cloudflare/Worker tests), production build, build-content verification, production-startup smoke tests, browser/serverless `node --check` and Vercel routing/cache regression tests.
+- **Exact commands observed from CI (working directory `docs/`):**
+  - `npm ci` — success; 0 npm vulnerabilities reported.
+  - `npm test` — success; all test groups passed.
+  - `npm run build` — success.
+  - `npm run verify:build` — success; 32 required production files present, source/secrets/development files excluded.
+  - `npm run test:production-startup` — success; 2/2 tests passed.
+  - `node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs` — success.
+  - `node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check student-app/api/voice-session.js && node --check student-app/api/config.js && node --check student-app/api/student.js && node --check student-app/api/ai-chat.js && node --check student-app/lib/cloud.cjs` — success.
+  - `npm run test:vercel` — success; 10/10 tests passed.
+- **Other commit checks:** Cloudflare Workers Build and the app/research GitHub Actions check both succeeded. The separate Vercel commit status is **failure due to provider rate limiting** ("Deployment rate limited — retry in 24 hours"); it is not a test/build failure and no Vercel preview URL is available from this run.
+- **Release state:** Pull Request #51 remains open and unmerged. No Supabase production migration was applied and no production deployment was made. Staging migration and device verification remain release steps after review.
+
+## 2026-12-13 18:26:38 UTC / 14/12/2026, 00:26:38 Asia/Dhaka — Prepare Asikon Course Catalog v2 for review
+
+- **User request/source:** Apply Prompt 1 from the attached `asikon-course-catalog-v2.zip` handoff package. The source files define 13 categories, 89 canonical courses and a complete mapping from 123 legacy course slugs.
+- **Branch/release boundary:** Created `feature/course-catalog-v2` from `main`. This is a review branch only; no production Supabase migration was applied, no Cloudflare deployment was made, and no merge was performed.
+- **Database migration:** Added `supabase/migrations/20261213174500_asikon_course_catalog_v2.sql`. It activates the 13-category taxonomy, creates 43 bilingual subcategory entries, updates/creates the 89 canonical planned courses from the supplied catalog data, archives the 60 merged legacy rows, and creates 60 slug redirects. Existing course IDs are retained where slugs already exist. Enrollments and course-open engagement are moved only when the target uniqueness constraints permit; the best-progress enrollment is selected if several legacy courses converge, and all other rows are retained. Resource metadata columns and constraints for free/paid pricing, role, roadmap order, quality score and stable external keys are additive.
+- **App compatibility:** `docs/student-app/src/cloud.js` loads slug redirects as optional catalog metadata. `docs/student-app/src/course-catalog.js` resolves old slugs to public canonical courses. `docs/student-app/src/main.js` supports `#learn/course/<slug>` and `#learn/<slug>` deep links and canonicalizes merged slugs. Archived courses remain excluded by the existing catalog filter.
+- **Resource manifest/docs:** Remapped `resources/catalog/index.json` to 89 canonical slugs, preserving all 123 legacy slugs in `merged_from`. Existing language-separated resources are merged without duplicate URLs (78 unique resource entries remain from the original 79). Updated paid-resource policy and `resources/catalog/README.md`; documented the v2 review boundary in `docs/COURSE_CATALOG_PHASE1.md`.
+- **Regression coverage:** Extended `tests/course_catalog.test.mjs` for migration idempotency, 13 active categories, 43 subcategories, 89 planned courses, all 123 legacy slug resolutions, 60 archived rows, learner/enrollment/engagement preservation, duplicate-merge behavior and free/paid resource constraints. Extended `tests/course_catalog_ui.test.mjs` for legacy deep links and archived-course filtering.
+- **Verification:** Source-data consistency checks performed against the attached package: 89/89 course rows match the supplied slug/category/subcategory/level/English title/Bangla title data; 13/13 category rows and 43/43 subcategory pairs match; all 60 redirect pairs match the supplied mapping. These are static comparisons, not database execution. Repository test/build commands have **not yet run** on this branch; PR CI is the required next verification.
+- **Required CI commands:** From `docs/`: `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, `npm run test:production-startup`, browser/Worker/API `node --check` commands and `npm run test:vercel`.
+- **Remaining limitations:** Human review of Bangla subcategory wording and editorial course levels is still recommended. Prompt 2 resource research (6–10 resources per language/course) and Prompt 3 Google Sheet synchronization are separate tasks. The current resource manifest is not a claim that candidate links have been fully verified. No production or physical-device verification is claimed.
+
 ## 2026-12-13 17:33:40 UTC / 13/12/2026, 23:33:40 Asia/Dhaka — Deploy the separated student app to Cloudflare production
 
 - Merged [PR #50](https://github.com/biswasitofficial-svg/Asikon/pull/50) as `6fc55b7714d8cd488c41dbc8e25b41888dc666da`.
