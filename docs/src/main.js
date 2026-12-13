@@ -691,7 +691,7 @@ function chat() {
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
-    pilotDialog() +
+    pilotDialog() + pilotSetupDialog() +
     content +
     '</section>';
 }
