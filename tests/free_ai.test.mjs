@@ -47,7 +47,7 @@ test("daily chat quota blocks the 21st request before Workers AI runs",async t=>
   if(path.endsWith("/auth/v1/user"))return Response.json({id:uid,email_confirmed_at:"2026-01-01"});
   if(path.includes("/rpc/asikon_begin_ai_request"))return Response.json({status:"new"});
   if(path.includes("/rpc/asikon_reserve_ai_usage")){quotaCalls++;return Response.json({allowed:false,chat_count:20,voice_seconds:0});}
-  if(path.includes("/rpc/asikon_finish_ai_request"))return Response.json({});
+  if(path.includes("/rpc/asikon_cancel_ai_request"))return Response.json({});
   throw new Error("Unexpected Supabase request "+path);
  });
  const response=await worker.fetch(request("ai-chat",{

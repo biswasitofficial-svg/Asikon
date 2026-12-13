@@ -333,3 +333,31 @@ end;
 $$;
 revoke all on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) from public, anon, authenticated;
 grant execute on function public.asikon_complete_voice_session(uuid,uuid,text,text,uuid) to service_role;
+
+
+-- A blocked 21st chat message must not appear in the student's conversation.
+create or replace function public.asikon_cancel_ai_request(p_user uuid, p_request uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_request asikon_private.ai_requests%rowtype;
+begin
+  select * into v_request
+  from asikon_private.ai_requests
+  where user_id = p_user and request_id = p_request
+  for update;
+  if v_request.request_id is null or v_request.status <> 'pending' then return; end if;
+
+  delete from public.asikon_messages
+  where id = p_request and user_id = p_user and role = 'user';
+
+  update asikon_private.ai_requests
+  set status = 'failed', reply = 'Daily free AI chat allowance reached.'
+  where user_id = p_user and request_id = p_request;
+end;
+$$;
+revoke all on function public.asikon_cancel_ai_request(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.asikon_cancel_ai_request(uuid,uuid) to service_role;

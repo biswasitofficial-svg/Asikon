@@ -277,7 +277,7 @@ async function handleAiChat(request, env) {
         body:{p_user:user.id,p_kind:"chat",p_chat_limit:Number(env.AI_DAILY_CHAT_LIMIT||20),p_voice_limit_seconds:Number(env.AI_DAILY_VOICE_MINUTES||15)*60,p_voice_seconds:0}
       });
       if (!quota?.allowed) {
-        await cloud("/rest/v1/rpc/asikon_finish_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId,p_reply:"Daily free AI chat allowance reached.",p_success:false}});
+        await cloud("/rest/v1/rpc/asikon_cancel_ai_request",env,{admin:true,method:"POST",body:{p_user:user.id,p_request:requestId}});
         requestReserved=false;
         return json({error:"আজকের ২০টি ফ্রি AI চ্যাট শেষ হয়েছে। আপনার আগের কথোপকথন ও অনুশীলন চালু থাকবে। Reset: "+nextMidnightLabel()+".",code:"daily_chat_limit",usage:{chat_used:quota.chat_count,chat_limit:20,chat_remaining:0}},429);
       }
