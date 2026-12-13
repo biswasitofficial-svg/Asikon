@@ -1,3 +1,31 @@
+## 2026-12-14 — C1 final verification after reservation-secret guard
+
+- [Asikon checks run 49153664549](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49153664549) passed on commit [`5491164`](https://github.com/biswasitofficial-svg/Asikon/commit/5491164c999dfbf1c80bd1420d73c10faefeeb37), including the complete docs test suite, production build, `verify:build`, startup smoke tests, source syntax checks and Vercel routing/cache tests.
+- Added a regression proving provider keys alone do not make AI configured when `SUPABASE_SERVICE_ROLE_KEY` is absent: without that secret, POST uses the guided-only reservation RPC and returns canned guided replies instead of invoking a model. The status contract now correctly reports guided-only in that configuration.
+- No production GET, Worker logs, Cloudflare secret inventory, migration application, deployment or merge was performed.
+
+## 2026-12-14 — C1 verification complete
+
+- [PR #53](https://github.com/biswasitofficial-svg/Asikon/pull/53) is open and unmerged from `fix/chat-backend-status`, based on `main` `7d5a1bb`.
+- [Asikon checks run 49153416088](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49153416088) passed the full `npm --prefix docs test` suite, `npm --prefix docs run build`, `npm --prefix docs run verify:build`, production startup smoke tests, browser/serverless syntax checks and Vercel routing/cache tests.
+- No migration, Worker secret, deployment or merge was performed. The production-account GET, Cloudflare log correlation and secret-presence inventory remain unverified for the access reasons recorded above.
+
+## 2026-12-14 — C1 first CI feedback
+
+- Initial PR run [49153283094](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49153283094) found two UI-test fixture issues, not Worker implementation failures: the existing offline test still expected the removed generic message, and the new isolated status test omitted the Supabase MFA methods required by the app's startup gate.
+- Updated the old assertion to expect the new explicit server-error state and completed the test auth fixture with the non-MFA assurance/factor responses. The rerun passed.
+
+## 2026-12-14 — C1 chat backend status contract and UI states
+
+- **Starting point:** branch `fix/chat-backend-status` created from latest `main` commit [`7d5a1bb`](https://github.com/biswasitofficial-svg/Asikon/commit/7d5a1bb39e5a9962bf02d6f35b4f864922c01981).
+- **Confirmed source defect:** `GET /api/ai-chat` previously returned `configured: true` even when `useModel` was false. The UI treated every non-ready response as one generic unavailable state. The updated Worker computes model availability from the selected Gemini/Groq provider plus at least one provider key, or the explicitly verified Workers AI binding, and also requires the server-side reservation secret because the POST path falls back to canned guided replies without it.
+- **Status contract:** successful GETs now return `{configured, mode: "ai" | "guided-only", reason}`; email verification, missing/expired sessions and server failures return the same fields with stable reason codes and appropriate HTTP statuses. The client distinguishes ready, guided-only, email verification, sign-in and server errors, and Retry forces another GET status check.
+- **Production Supabase verification:** connected project `howlgoylhbuorzlojpaj` was `ACTIVE_HEALTHY`. PostgreSQL confirmed `asikon_begin_ai_request`, `asikon_chat_allowance`, `asikon_reserve_call_turn`, `asikon_finish_ai_request` and `asikon_guided_chat` exist in `public`. No migration was applied.
+- **Migration history reconciliation required:** local filenames whose exact versions are absent from production history: `202612070001_phase1.sql`, `202612070002_asikon_access_refinements.sql`, `20261208030000_asikon_focus_and_personal_tasks.sql`, `20261210100000_asikon_course_enrollment_marketplace.sql`, `20261210132630_asikon_course_engagement_insert_policy.sql`, `20261213090000_asikon_free_tutor.sql`, `20261213100000_asikon_guided_chat.sql`, `20261213110000_asikon_guided_call_turns.sql`, `20261213120000_asikon_save_guided_review.sql`. Six of these have same-name production history entries under different versions: marketplace `20261210083044`, engagement insert policy `20261210133009`, free tutor `20261213141138`, guided chat `20261213141357`, guided call turns `20261213141537`, save guided review `20261213141638`. The phase1 and focus/personal-task files also need content comparison against their differently named production entries. Do not blindly apply these files.
+- **Production diagnostic access limitation:** no test-account access token or originating browser session was available, direct outbound access to `asikon.asikon.workers.dev` was unavailable, and connected tools do not expose Cloudflare Worker logs or the production Worker secret inventory. A read-only Supabase PostgREST log query for the relevant chat RPCs returned no matching entries in the checked window; this is not a substitute for Cloudflare logs. The four requested runtime binding names (`FREE_LLM_PROVIDER`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `ASIKON_FREE_AI_VERIFIED`) and the additionally required `SUPABASE_SERVICE_ROLE_KEY` therefore remain unverified; their values were not retrieved or recorded.
+- **Verification plan:** `npm --prefix docs test`, `npm --prefix docs run build` and `npm --prefix docs run verify:build` are covered by the existing Asikon checks workflow. The new Cloudflare Worker tests exercise provider configuration and status errors; the UI tests exercise all five visible states and Retry.
+- **Production safety:** no Cloudflare deployment, Supabase migration, secret change, or production database mutation was performed.
+
 ## 2026-12-13 17:33:40 UTC / 13/12/2026, 23:33:40 Asia/Dhaka — Deploy the separated student app to Cloudflare production
 
 - Merged [PR #50](https://github.com/biswasitofficial-svg/Asikon/pull/50) as `6fc55b7714d8cd488c41dbc8e25b41888dc666da`.

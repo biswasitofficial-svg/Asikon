@@ -696,11 +696,25 @@ function aiChatPanel() {
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
     : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
-  const practiceLink = aiStatus === "unavailable" || chatRemaining === 0
+  const practiceLink = aiStatus !== "ready" && aiStatus !== "checking" || chatRemaining === 0
     ? button("Open guided practice","chat-mode",'data-value="guided"') : "";
+  const statusText = {
+    checking: "Checking AI availability…",
+    ready: "Asikon AI is ready",
+    "guided-only": "Guided practice mode (AI not configured)",
+    "verify-email": "Verify your email",
+    "sign-in": "Please sign in again",
+    "server-error": "Server error — retry",
+  }[aiStatus] || "Server error — retry";
+  const statusMarkup = aiStatus === "ready"
+    ? '<p class="small" role="status">Asikon AI is ready · '+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>'
+    : '<p class="chat-service-status" role="status">' + esc(statusText) + '</p>' +
+      (["verify-email","sign-in","server-error"].includes(aiStatus)
+        ? button("Retry","retry-ai-status",'aria-label="Retry AI status check"',"quiet")
+        : "");
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
-    (aiStatus === "ready" ? '<p class="small">'+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>' : '<p class="chat-service-status" role="status">' + (aiStatus === "checking" ? 'Connecting to your tutor…' : 'AI service is not connected. You can prepare your message here.') + '</p>') + '</article>' +
+    statusMarkup + '</article>' +
     practiceLink + '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
 function focusClock(seconds) {
@@ -1490,28 +1504,48 @@ async function sessionMessages() {
       )
     : [];
 }
-async function refreshAiStatus() {
-  if (!user || aiStatusUser === user.id) return;
+async function refreshAiStatus({force = false} = {}) {
+  if (!user || (!force && aiStatusUser === user.id)) return;
   const requestedUser = user.id;
   aiStatusUser = requestedUser;
   aiStatus = "checking";
+  callModelAvailable = false;
+  chatRemaining = null;
+  let session = null;
   try {
-    const session = checked(await client.auth.getSession()).session;
-    if (!session) throw new Error("Sign in to use AI tutoring.");
-    const response = await fetch("/api/ai-chat", {
-      method: "GET",
-      headers: { Authorization: "Bearer " + session.access_token },
-      cache: "no-store",
-    });
-    const result = await response.json().catch(() => ({}));
-    if (user?.id !== requestedUser) return;
-    callModelAvailable = response.ok && result.call_model===true;
-    chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
-    aiStatus = response.ok && result.configured ? "ready" : "unavailable";
-  } catch (error) {
-    aiStatus = "unavailable";
-    reportAdminDiagnostic(error, "Checking AI tutor availability");
+    session = checked(await client.auth.getSession()).session;
+  } catch {
+    session = null;
   }
+  if (!session) {
+    aiStatus = "sign-in";
+  } else {
+    try {
+      const response = await fetch("/api/ai-chat", {
+        method: "GET",
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (user?.id !== requestedUser) return;
+      chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
+      if (!response.ok) {
+        if (result.reason === "verify-email" || response.status === 403) aiStatus = "verify-email";
+        else if (result.reason === "sign-in" || response.status === 401) aiStatus = "sign-in";
+        else aiStatus = "server-error";
+      } else if (result.configured === true && result.mode === "ai") {
+        aiStatus = "ready";
+      } else if (result.configured === false && result.mode === "guided-only") {
+        aiStatus = "guided-only";
+      } else {
+        aiStatus = "server-error";
+      }
+    } catch (error) {
+      aiStatus = "server-error";
+      reportAdminDiagnostic(error, "Checking AI tutor availability");
+    }
+  }
+  callModelAvailable = aiStatus === "ready";
   if (user?.id === requestedUser && routeName(location.hash) === "chat")
     render();
 }
@@ -1740,6 +1774,12 @@ root.addEventListener("click", (event) => {
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
     voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
+  }
+  if (node.dataset.action === "retry-ai-status") {
+    aiStatus = "checking";
+    render();
+    refreshAiStatus({force:true});
+    return;
   }
   perform(async () => {
     const action = node.dataset.action;
