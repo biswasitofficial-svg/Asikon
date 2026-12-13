@@ -1634,6 +1634,8 @@ input:focus, select:focus, textarea:focus {
 .message-content { min-width:0; max-width:min(88%,690px); padding:13px 16px; border:1px solid rgba(255,255,255,.075); border-radius:22px 22px 22px 7px; color:#f0f0f0; background:linear-gradient(145deg,rgba(43,43,43,.96),rgba(29,29,29,.96)); box-shadow:inset 0 1px 0 rgba(255,255,255,.045); font-size:.94rem; line-height:1.7; overflow-wrap:anywhere; }
 .user-message .message-content { max-width:min(86%,610px); color:#f4fbff; background:linear-gradient(130deg,#087da5,#006b91); border-color:rgba(104,207,245,.22); border-radius:22px 22px 7px 22px; }
 .message-content .chat-text { white-space:normal; }
+.chat-message-error { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-top:9px; padding-top:8px; border-top:1px solid rgba(255,255,255,.18); color:#ffe1c6; font-size:.78rem; line-height:1.4; }
+.chat-message-error .quiet { min-height:34px; padding:5px 12px; border-color:rgba(255,255,255,.25)!important; color:#fff!important; background:rgba(0,0,0,.2)!important; }
 .chat-code-card { width:min(100%,720px); margin:5px 0 7px; overflow:hidden; border:1px solid rgba(255,255,255,.17); border-radius:22px; background:#202020; box-shadow:0 10px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035); }
 .chat-code-card header { display:flex; align-items:center; gap:10px; min-height:52px; padding:7px 14px; color:#d4d4d4; background:rgba(255,255,255,.025); border-bottom:1px solid rgba(255,255,255,.08); font-size:.85rem; }
 .chat-code-mark { color:#b9b9b9; font-size:1.05rem; font-weight:750; }
