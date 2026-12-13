@@ -307,6 +307,7 @@ public final class MainActivity extends Activity {
    return trusted && owner!=null && owner.equals(DailyAlarm.preferences(MainActivity.this).getString("owner","")) && DailyAlarm.testReminder(MainActivity.this);
   }
   @JavascriptInterface public void pause(){if(trusted)DailyAlarm.pause(MainActivity.this);}
+  @JavascriptInterface public boolean hasMicrophonePermission(){return trusted&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;}
   @JavascriptInterface public String getSetupStatus(){return trusted?setupStatus():"{}";}
   @JavascriptInterface public void openSetupSettings(){if(trusted)MainActivity.this.openSetupSettings();}
   @JavascriptInterface public String pendingEvents(){return trusted?DailyAlarm.pendingEvents(MainActivity.this):"[]";}

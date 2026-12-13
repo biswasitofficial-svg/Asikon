@@ -502,6 +502,10 @@ export function bindPilot(dialog, {
   async function startCall() {
     const consent=body.querySelector("[data-call-consent]");
     if(!consent?.checked) {status(say("Please accept the microphone and speech information first.","আগে মাইক্রোফোন ও ভয়েস ব্যবহারের সম্মতি দাও।"));return;}
+    if(window.AsikonAndroid?.hasMicrophonePermission && !window.AsikonAndroid.hasMicrophonePermission()) {
+      status(say("Enable microphone access in Call setup, then start the study call again.","Call setup থেকে মাইক্রোফোন অনুমতি চালু করে আবার কল শুরু করো।"));
+      return;
+    }
     const start=body.querySelector("[data-start-call]");
     if(start) start.disabled=true;
     status(say("Preparing your study call…","স্টাডি কল প্রস্তুত হচ্ছে…"));
