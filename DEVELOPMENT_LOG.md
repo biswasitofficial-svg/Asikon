@@ -1,3 +1,8 @@
+## 2026-12-13 04:39 UTC / 2026-12-13 10:39 Asia/Dhaka — Integrate and release research landing page
+
+- Merged the approved [redesign](https://github.com/biswasitofficial-svg/Asikon/commit/a5a7257) with the newer [main revision](https://github.com/biswasitofficial-svg/Asikon/commit/57a49b4). Preserved current service-worker, host and sign-in handling and latest smart header behavior. Reused the Bangladesh study photo in the hero. Updated the existing layout and runtime checks for the static page.
+- Passed `npm --prefix docs run build`, `verify:build`, `test:vercel`, `test:navigation`, `test:ui` and `test:cloudflare`. Live checks follow the production push.
+
 ## 2026-12-12 22:40 UTC / 2026-12-13 04:40 Asia/Dhaka — Thesis-aligned bilingual landing page
 
 - Replaced the [interactive prediction demo](docs/about.html) and unfinished media with accessible static content and real check-in, learning and task screens. The check-in and home illustrations use synthetic UI fixtures. The blue brand, application links, Android and legacy sign-in routing are retained. The [stylesheet](docs/about-static/landing.css) uses responsive grids, solid graphite surfaces and a light theme.

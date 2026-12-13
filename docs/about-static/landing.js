@@ -29,6 +29,6 @@ let lastY = window.scrollY;
 window.addEventListener("scroll", () => {
   const y = Math.max(0, window.scrollY);
   if (y > 1 && Math.abs(y - lastY) < 6) return;
-  header.classList.toggle("is-hidden", y > 1 && y < lastY);
+  header.classList.toggle("is-hidden", y > 1 && y > lastY);
   lastY = y;
 }, {passive:true});
