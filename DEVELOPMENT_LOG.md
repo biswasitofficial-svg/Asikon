@@ -1,3 +1,10 @@
+## 2026-12-13 17:30:11 UTC / 13/12/2026, 23:30:11 Asia/Dhaka — Preserve Vercel API compatibility after source separation
+
+- Kept Vercel's required project-root `api/` entrypoints as thin CommonJS shims that delegate to the real handlers in `student-app/api/`. This preserves the optional Vercel-hosted student route and its authenticated API behavior while the production app remains on Cloudflare.
+- Added a regression assertion for all four root API shims and extended CI syntax checks to cover both the Vercel shims and isolated handler implementations.
+- Updated the project and deployment guides to distinguish the root Vercel route shims from the source implementations.
+- Verification for this correction is pending the next PR CI run; no local test result is claimed.
+
 ## 2026-12-13 17:28:40 UTC / 13/12/2026, 23:28:40 Asia/Dhaka — Pass the separated app and landing-page regression suite
 
 - GitHub Actions [run 49140549410](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49140549410) completed successfully on the folder-separation PR branch.

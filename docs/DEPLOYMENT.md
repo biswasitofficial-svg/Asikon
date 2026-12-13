@@ -60,7 +60,7 @@ Before enabling `FREE_LLM_PROVIDER=gemini-groq`, add a clear, affirmative disclo
 
 ## API behavior
 
-The Cloudflare Worker implements the same application API contract as the legacy Vercel adapters in `student-app/api/`:
+The Cloudflare Worker implements the same application API contract as the Vercel compatibility shims in root `api/`, which delegate to the implementation in `student-app/api/`:
 
 - `GET /api/config` — returns the Supabase URL and publishable key only.
 - `POST|DELETE /api/student` — authenticated daily-plan, check-in and Asikon-only data deletion operations.
