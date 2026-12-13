@@ -29,7 +29,7 @@ test("Vercel routes proxy authenticated AI chat and voice turns to the configure
  assert.equal(voice.code,200);assert.equal(voice.body.max_seconds,900);
  const chat=res();await aiHandler({method:"POST",headers,body:{session_id:"33333333-3333-4333-8333-333333333333",request_id:"44444444-4444-4444-8444-444444444444",content:"Help"}},chat);
  assert.equal(chat.code,200);assert.equal(chat.body.provider,"gemini");
- const turn=res();await voiceTurnHandler({method:"POST",headers,body:{session_id:"33333333-3333-4333-8333-333333333333",request_id:"55555555-5555-4555-8555-555555555555",content:"I understand",voice_session_id:"22222222-2222-4222-8222-222222222222"}},turn);
+ const turn=res();await voiceTurnHandler({method:"POST",headers,body:{request_id:"55555555-5555-4555-8555-555555555555",content:"I understand",history:[],voice_session_id:"22222222-2222-4222-8222-222222222222"}},turn);
  assert.equal(turn.code,200);assert.equal(turn.body.provider,"groq");
  const proxied=calls.filter(call=>call.url.includes("asikon-test.workers.dev"));
  assert.equal(proxied.length,3);

@@ -35,7 +35,7 @@ function commonSupabase(url,options={}) {
  if(path.includes("/asikon_profiles"))return Response.json([{timezone:"Asia/Dhaka"}]);
  if(path.includes("/asikon_ai_usage"))return Response.json([{chat_count:7,voice_seconds:900}]);
  if(path.includes("/asikon_ai_consents"))return Response.json([{consent_version:consentVersion}]);
- if(path.includes("/asikon_voice_sessions"))return Response.json([{id:voice,status:"active",conversation_session_id:session,ends_at:new Date(Date.now()+600000).toISOString(),created_at:new Date(Date.now()-60000).toISOString()}]);
+ if(path.includes("/asikon_voice_sessions"))return Response.json([{id:voice,status:"active",topic_id:null,ends_at:new Date(Date.now()+600000).toISOString(),created_at:new Date(Date.now()-60000).toISOString()}]);
  if(path.includes("/rpc/asikon_begin_ai_request"))return Response.json({status:"new"});
  if(path.includes("/asikon_conversation_sessions"))return Response.json([{mode:"tutor",topic_id:null}]);
  if(path.includes("/asikon_messages"))return Response.json([{role:"user",content:"4"},{role:"assistant",content:"What is 2 + 2?"}]);
@@ -95,8 +95,8 @@ test("voice turns use Gemini first, persist checked evidence, and do not consume
   return commonSupabase(url,options);
  });
  const response=await worker.fetch(request("voice-turn",{
-  request_id:"55555555-5555-4555-8555-555555555555",session_id:session,
-  voice_session_id:voice,language:"en",content:"4"
+  request_id:"55555555-5555-4555-8555-555555555555",
+  voice_session_id:voice,language:"en",history:[{role:"assistant",content:"What is 2 + 2?"}],content:"4"
  }),envBase());
  const body=await response.json();
  assert.equal(response.status,200);
@@ -105,7 +105,8 @@ test("voice turns use Gemini first, persist checked evidence, and do not consume
  assert.equal(body.assessment.status,"correct");
  assert.equal(providerHeaders["x-goog-api-key"],"gemini-test-secret");
  assert.equal(providerBody.generationConfig.responseMimeType,"application/json");
- assert.ok(urls.some(url=>url.includes("/asikon_voice_evidence")));
+ assert.ok(urls.some(url=>url.includes("/rpc/asikon_record_voice_evidence")));
+ assert.ok(!urls.some(url=>url.includes("/asikon_messages")));
  assert.ok(!urls.some(url=>url.includes("/rpc/asikon_reserve_ai_usage")));
  assert.ok(!urls.some(url=>url.includes("api.groq.com")));
 });
@@ -124,8 +125,8 @@ test("Groq is used automatically when Gemini free quota is exhausted",async t=>{
   return commonSupabase(url,options);
  });
  const response=await worker.fetch(request("voice-turn",{
-  request_id:"66666666-6666-4666-8666-666666666666",session_id:session,
-  voice_session_id:voice,language:"en",content:"4"
+  request_id:"66666666-6666-4666-8666-666666666666",
+  voice_session_id:voice,language:"en",history:[{role:"assistant",content:"What is 2 + 2?"}],content:"4"
  }),envBase());
  const body=await response.json();
  assert.equal(response.status,200);

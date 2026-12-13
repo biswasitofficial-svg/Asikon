@@ -108,7 +108,7 @@ test("daily study call reserves one 15-minute local-speech session without a pai
   });
   const response=await worker.fetch(new Request("https://app.example/api/voice-session",{
     method:"POST",headers:{Authorization:"Bearer example","Content-Type":"application/json"},
-    body:JSON.stringify({action:"start",consent:true,request_id:"44444444-4444-4444-8444-444444444444",conversation_session_id:"33333333-3333-4333-8333-333333333333"})
+    body:JSON.stringify({action:"start",consent:true,request_id:"44444444-4444-4444-8444-444444444444",topic_id:null})
   }),publicEnv);
   const body=await response.json();
   assert.equal(response.status,200);
