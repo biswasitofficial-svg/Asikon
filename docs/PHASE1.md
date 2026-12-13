@@ -14,8 +14,8 @@ The navigation is at the top on desktop and in a five-item bottom bar on mobile.
 
 ## Architecture and data boundary
 
-- The active student app source is in `docs/src/`; `docs/build.mjs` bundles it into `docs/dist/phase1.js`.
-- Vercel's project root is `docs/`. API functions are in `docs/api/`; shared server helpers are in `docs/lib/`.
+- The active student app source is in `docs/student-app/src/`; `docs/build.mjs` bundles it into `docs/dist/phase1.js`.
+- Vercel's project root is `docs/`. API functions are in `docs/student-app/api/`; shared server helpers are in `docs/student-app/lib/`.
 - Student sign-in uses the existing shared Supabase project. All Asikon learning tables and RPCs use the `asikon_` prefix.
 - Authenticated records are owned by the signed-in user and protected by Supabase policies. The deletion flow removes only Asikon learning records; it does not delete shared Auth identities or other applications' records.
 - The separate Research Workspace at `/research.html` uses synthetic browser-local state and aggregate benchmark evidence. It is not the same database or identity as a real student account.
