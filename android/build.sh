@@ -13,6 +13,19 @@ mkdir "$build/classes" "$build/dex"
 "$tools/aapt2" compile --dir res -o "$build/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$build/base.apk" "$build/resources.zip"
 mapfile -t sources < <(find src -name '*.java' | sort)
+python3 - "$build/AppOrigin.java" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+config = json.loads(Path("../docs/domains.json").read_text())
+origin = config["customAppOrigin" if config["customDomainsEnabled"] else "legacyAppOrigin"]
+Path(sys.argv[1]).write_text(
+    "package com.asikon.student;\n"
+    + "final class AppOrigin { static final String URL = " + json.dumps(origin) + "; }\n"
+)
+PYTHON
+sources+=("$build/AppOrigin.java")
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -source 8 -target 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 else

@@ -1,3 +1,4 @@
+import { appOrigin, customDomainsEnabled } from "./domains.mjs";
 import assert from "node:assert/strict";
 import { access, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
@@ -5,7 +6,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, "dist");
-const landingRoot = path.join(root, "landing-page");
 const baseRequired = [
   "index.html", "recover.html", "bootstrap.js", "research.html",
   "phase1.js", "style.css", "phase1.css", "research.css", "research.mjs",
@@ -70,7 +70,8 @@ assert.ok(worker.includes('const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.h
 assert.ok(worker.includes('"/download/android", "/about-static/Asikon.apk", "/release.json"'), "service worker must bypass APK and release pointers");
 
 if (hasStudentEntry) {
-  assert.equal(landingHtml, await readFile(path.join(landingRoot, "index.html"), "utf8"));
+  assert.ok(!/__\w+_ORIGIN__|__CUSTOM_DOMAINS_ENABLED__/.test(landingHtml));
+  await access(path.join(dist, "about-static/assets/download-qr.svg"));
   for (const asset of ["assets/check-in.webp", "assets/study-plan.webp", "assets/learning.webp"]) {
     assert.ok(landingHtml.includes("/about-static/" + asset));
     await access(path.join(dist, "about-static", asset));
@@ -84,7 +85,7 @@ if (hasStudentEntry) {
   assert.ok(landingHtml.includes('id="next-study"'));
   assert.ok(landingHtml.includes('class="hero-authors strip"'));
   assert.ok(landingHtml.includes('class="research-flow-stack rv"'));
-  assert.ok(landingHtml.includes('href="/student"'));
+  assert.ok(landingHtml.includes('href="' + (customDomainsEnabled ? appOrigin + "/" : "/student") + '"'));
   assert.ok(landingHtml.includes('href="/download/android"'));
   assert.equal(manifest.start_url, "/student.html#home");
   assert.match(research, /\.\/student\.html#home/);

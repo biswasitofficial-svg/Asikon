@@ -1,3 +1,9 @@
+## 2026-12-13 23:45 UTC / 2026-12-14 05:45 Asia/Dhaka — Prepare the Cloudflare domain cutover
+
+- Prepared Cloudflare custom routes and a landing deployment using the shared student Worker entry. Centralized public origins and generated landing URLs, download QR and Android origin at build time. Kept legacy app origins and Vercel adapters during migration. [Architecture](docs/ARCHITECTURE.md) · [Domain setup](docs/DEPLOYMENT.md#domain-setup)
+- Passed `npm --prefix docs ci`, `npm --prefix docs test`, `npm --prefix docs run build`, `npm --prefix docs run verify:build` (32 required assets), and `npm --prefix docs run test:vercel` (10 tests, 45 required landing assets). Ran the landing build and output verification with the domain switch enabled in a temporary copy. Local request tests confirmed the custom redirects and legacy routing with the switch both off and on.
+- Built and verified an Android development APK with `bash android/build.sh` using the available platform, ECJ and build tools. `npx --yes wrangler@4.173.0 deploy --dry-run --config wrangler.landing.jsonc` could not install Wrangler because the workspace ran out of disk space. Custom DNS, TLS, Auth and physical APK testing remain cutover checks. Production deployment remains pending.
+
 ## 2026-12-14 — Wrangler provider variables synchronized
 
 - Created `chore/chat-ai-provider-vars` from merged C1 `main` commit `82df341`.

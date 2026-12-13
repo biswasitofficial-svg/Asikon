@@ -5,7 +5,7 @@ This directory contains the build/test tooling and two deliberately separate web
 ## Folder boundaries
 
 - `student-app/` — the production Asikon student application, its browser source, Cloudflare Worker, API adapters, shared server helpers and app assets.
-- `landing-page/` — the independent public landing-page source and its static assets. It remains a Vercel-only deployment.
+- `landing-page/` — the independent public landing-page source and its static assets. Its Cloudflare deployment is prepared alongside the Vercel fallback.
 - `dist/` — generated build output; never edit or commit it.
 - `build.mjs`, `verify-build.mjs`, `package.json` and `package-lock.json` — shared build and test tooling kept at this project root.
 - `../supabase/migrations/` — Asikon-prefixed database schema, policies and RPCs.
@@ -22,7 +22,7 @@ The Worker serves the built static app and authenticated `/api/*` routes. It doe
 
 The separate source is `landing-page/index.html` and `landing-page/about-static/`. It is not part of the Cloudflare student-app build. Vercel's project root remains this `docs/` directory; `vercel.json` selects the optional landing build with `npm run build -- --landing`. That build includes the student app at `/student.html` so existing sign-in and recovery links continue to work.
 
-The Cloudflare GitHub Actions workflow deploys only the student app Worker. It does not publish or update a Cloudflare landing-page Worker.
+The Cloudflare GitHub Actions workflow builds the student Worker and landing Worker separately. See [Architecture](ARCHITECTURE.md) for the domain switch and compatibility behavior.
 
 ## Build, test and deploy
 

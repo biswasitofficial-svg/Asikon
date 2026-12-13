@@ -24,7 +24,7 @@ import java.time.ZoneId;
 
 /** Uses the same Supabase login as the web application. No pilot database. */
 public final class MainActivity extends Activity {
- private static final String ORIGIN="https://asikon.asikon.workers.dev";
+ private static final String ORIGIN=AppOrigin.URL;
  private WebView browser;
  private TutorSpeech tutorSpeech;
  private String pendingLanguage;

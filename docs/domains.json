@@ -1,0 +1,8 @@
+{
+  "customDomainsEnabled": false,
+  "customLandingOrigin": "https://asikon.com",
+  "customAppOrigin": "https://app.asikon.com",
+  "legacyLandingOrigin": "https://asikon.vercel.app",
+  "workersLandingOrigin": "https://app.asikon.workers.dev",
+  "legacyAppOrigin": "https://asikon.asikon.workers.dev"
+}

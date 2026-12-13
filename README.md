@@ -24,7 +24,7 @@ The primary navigation has Home, Learning, Chat and Dashboard. Profile opens fro
 
 ### Landing page
 
-The public landing page source is separate in `docs/landing-page/` and remains on Vercel. The Cloudflare production workflow deploys only the student app. Vercel's project root remains `docs/`; `docs/vercel.json` selects the optional landing build.
+The public landing page source lives in `docs/landing-page/`. Cloudflare custom-domain setup and the temporary Vercel fallback are documented in [Architecture](docs/ARCHITECTURE.md).
 
 ### Research workspace
 
