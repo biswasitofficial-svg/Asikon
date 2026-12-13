@@ -94,6 +94,18 @@ function courseTitle(data, course, locale) {
   return localized(data.course_localizations, "course_id", course.id, locale, "title", titleFromSlug(course.slug));
 }
 
+export function resolveCatalogCourse(data, slug) {
+  const requestedSlug = String(slug || "").trim().toLowerCase();
+  if (!requestedSlug) return null;
+  const redirect = (data.course_slug_redirects || []).find((item) => item.old_slug === requestedSlug);
+  const canonicalSlug = redirect?.new_slug || requestedSlug;
+  return (data.platform_courses || []).find((course) =>
+    course.slug === canonicalSlug
+    && course.visibility === "public"
+    && ["planned", "published"].includes(course.status)
+  ) || null;
+}
+
 function courseSummary(data, course, locale) {
   return localized(data.course_localizations, "course_id", course.id, locale, "summary", "");
 }
