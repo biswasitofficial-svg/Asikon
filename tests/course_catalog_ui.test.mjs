@@ -274,3 +274,31 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
   assert.match(window.document.body.textContent, /Curriculum is being prepared/);
 });
+
+
+test("legacy course slug deep links open the canonical course and archived courses stay hidden", async (t) => {
+  const state = structuredClone(catalogState);
+  state.course_slug_redirects = [{
+    old_slug: "legacy-python",
+    new_slug: "python-foundations",
+  }];
+  state.platform_courses.push({
+    id: "archived-course", slug: "old-python-basics", category_id: "cat-programming",
+    status: "archived", visibility: "public", level: "beginner", language_mode: "both",
+    estimated_minutes: 300, regular_price_paisa: 0, offer_price_paisa: null,
+    offer_active: false, rating_average: 4.9, rating_count: 10,
+  });
+  const { dom, window } = await openApp(state, "#learn/course/legacy-python");
+  t.after(() => dom.window.close());
+
+  assert.equal(window.location.hash, "#learn/course/python-foundations");
+  assert.match(window.document.body.textContent, /Your first program/);
+  assert.match(window.document.body.textContent, /Python Documentation/);
+  assert.doesNotMatch(window.document.body.textContent, /old-python-basics/i);
+
+  window.document.querySelector('[data-action="catalog-back"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 90));
+  assert.equal(window.location.hash, "#learn");
+  assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 1);
+  assert.doesNotMatch(window.document.body.textContent, /old-python-basics/i);
+});
