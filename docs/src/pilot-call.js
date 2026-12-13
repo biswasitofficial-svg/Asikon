@@ -71,6 +71,10 @@ export async function flushPilot(client,id) {
   }
 }
 
+export function remainingCallSeconds(deadline,now=Date.now()) {
+  return Math.max(0,Math.ceil((Number(deadline)-Number(now))/1000));
+}
+
 export function guidedTutorReply({answer="",topic="today's topic",practice=null,turn=0,language="bn"}) {
   const bn=language==="bn";
   const say=(en,b)=>bn?b:en;
@@ -320,7 +324,7 @@ export function bindPilot(dialog, {
     body.querySelector("[data-end-call]").onclick=endAndReview;
   }
   function updateTimer() {
-    const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    const left=remainingCallSeconds(deadline,Date.now());
     const timerNode=body.querySelector("[data-call-timer]");
     if(timerNode) timerNode.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
     if(left<=60&&!summaryRequested) beginSummary();
