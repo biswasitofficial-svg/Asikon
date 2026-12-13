@@ -35,10 +35,26 @@ The two public Supabase connection values are source-controlled in `wrangler.jso
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
 | `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
 | `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
+| `FREE_LLM_PROVIDER` | Worker Variable, optional | Defaults to `workers-ai`; set to `gemini-groq` to enable Gemini → Groq → verified Workers AI fallback |
+| `GEMINI_API_KEY` | Worker Secret, optional | First provider in `gemini-groq` mode |
+| `GROQ_API_KEY` | Worker Secret, optional | Second provider in `gemini-groq` mode |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
 Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+
+If you explicitly enable the alternate free-provider mode, add `GEMINI_API_KEY` and `GROQ_API_KEY` under **Workers & Pages → asikon → Settings → Variables and Secrets** as **Worker Secrets**. Never place these values in `wrangler.jsonc`, GitHub, browser code, build variables, or public build artifacts. Set `FREE_LLM_PROVIDER=gemini-groq` as a Worker runtime variable only when the student consent disclosure below is in place; leave it unset (or set to `workers-ai`) to preserve the existing provider path. Wrangler deployments preserve Worker Secrets. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide runtime provider credentials.
+
+For a CLI setup, enter each secret interactively (the value is not stored in the repository):
+
+```bash
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put GROQ_API_KEY
+```
+
+### Gemini free-tier consent disclosure
+
+Before enabling `FREE_LLM_PROVIDER=gemini-groq`, add a clear, affirmative disclosure to the student consent text. Relevant learning content is sent to the configured providers in order (Gemini, Groq, then verified Workers AI). **Google's Gemini API free tier may use submitted content to improve Google products.** Tell students this before they opt in, advise them not to include sensitive personal information, and do not enable the mode until the consent wording and provider data terms have been reviewed.
 
 ## API behavior
 
