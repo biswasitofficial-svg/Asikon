@@ -368,7 +368,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-menu"]');
-  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/AI service is not connected/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/Server error — retry/);
   assert.equal(window.document.querySelector('.ai-chat-mode-switch'),null);
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
   await click('[data-action="voice-checkin"]');
@@ -541,6 +541,10 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
     allRows:async()=>[],
     client:{auth:{
       getSession:async()=>({data:{session},error:null}),
+      mfa:{
+        getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1",nextLevel:"aal1"},error:null}),
+        listFactors:async()=>({data:{totp:[],phone:[]},error:null}),
+      },
       onAuthStateChange:callback=>{authCallback=callback;return {data:{subscription:{unsubscribe(){}}}};},
     }},
   };

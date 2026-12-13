@@ -1,3 +1,8 @@
+## 2026-12-14 — C1 first CI feedback
+
+- Initial PR run [49153283094](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49153283094) found two UI-test fixture issues, not Worker implementation failures: the existing offline test still expected the removed generic message, and the new isolated status test omitted the Supabase MFA methods required by the app's startup gate.
+- Updated the old assertion to expect the new explicit server-error state and completed the test auth fixture with the non-MFA assurance/factor responses. Re-run pending.
+
 ## 2026-12-14 — C1 chat backend status contract and UI states
 
 - **Starting point:** branch `fix/chat-backend-status` created from latest `main` commit [`7d5a1bb`](https://github.com/biswasitofficial-svg/Asikon/commit/7d5a1bb39e5a9962bf02d6f35b4f864922c01981).
