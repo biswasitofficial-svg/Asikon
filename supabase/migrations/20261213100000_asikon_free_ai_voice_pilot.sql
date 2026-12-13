@@ -252,7 +252,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_session public.asikon_voice_sessions%rowtype;
   v_timezone text;
@@ -319,7 +319,7 @@ begin
 
   return jsonb_build_object('created', true, 'session', to_jsonb(v_session));
 end;
-$;
+$$;
 revoke all on function public.asikon_reserve_voice(uuid,uuid,uuid) from public, anon, authenticated;
 grant execute on function public.asikon_reserve_voice(uuid,uuid,uuid) to service_role;
 
