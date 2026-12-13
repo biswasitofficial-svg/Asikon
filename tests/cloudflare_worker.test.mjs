@@ -479,3 +479,20 @@ test("AI chat GET reports a server error when the allowance RPC cannot be read",
   assert.equal(response.status,503);
   assert.deepEqual(await response.json(), {configured:false,mode:"guided-only",reason:"server-error"});
 });
+
+
+test("AI status stays guided-only when provider keys exist but the server reservation secret is missing", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
+  });
+  const {SUPABASE_SERVICE_ROLE_KEY, ...withoutAdminSecret} = publicEnv;
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
+  assert.deepEqual(await response.json(), {
+    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+  });
+});

@@ -171,7 +171,7 @@ async function handleAiChat(request, env) {
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
-    const useModel = workersAiAvailable || geminiGroqAvailable;
+    const useModel = Boolean(env.SUPABASE_SERVICE_ROLE_KEY) && (workersAiAvailable || geminiGroqAvailable);
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
       return json({
