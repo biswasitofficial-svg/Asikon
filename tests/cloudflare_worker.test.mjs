@@ -14,7 +14,7 @@ const publicEnv = {
   SUPABASE_URL: "https://asikon-test.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
   SUPABASE_SERVICE_ROLE_KEY: "server-only-test-secret",
-  AI: { run: async () => ({ choices: [{ message: { content: "test reply" } }] }) },
+  GEMINI_API_KEY: "server-only-gemini-test-secret",
   ASSETS: {
     fetch: async () => new Response("static app shell", { status: 200 }),
   },
@@ -25,8 +25,11 @@ test("declares Supabase connection values as Cloudflare Worker runtime variables
   assert.match(wranglerConfig.vars?.SUPABASE_PUBLISHABLE_KEY || "", /^sb_publishable_/);
   assert.equal("SUPABASE_SERVICE_ROLE_KEY" in (wranglerConfig.vars || {}), false);
   assert.equal("OPENAI_API_KEY" in (wranglerConfig.vars || {}), false);
-  assert.equal(wranglerConfig.ai?.binding, "AI");
-  assert.equal(wranglerConfig.vars?.WORKERS_AI_MODEL, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(wranglerConfig.ai?.binding, undefined);
+  assert.equal(wranglerConfig.vars?.GEMINI_MODEL, "gemini-3.8-flash");
+  assert.equal(wranglerConfig.vars?.GROQ_MODEL, "openai/gpt-oss-20b");
+  assert.equal("GEMINI_API_KEY" in (wranglerConfig.vars || {}), false);
+  assert.equal("GROQ_API_KEY" in (wranglerConfig.vars || {}), false);
   assert.equal(wranglerConfig.vars?.AI_DAILY_CHAT_LIMIT, "20");
   assert.equal(wranglerConfig.vars?.AI_DAILY_VOICE_MINUTES, "15");
 });
@@ -48,7 +51,7 @@ test("exposes only the Supabase publishable key from the config endpoint", async
   assert.equal(body.supabaseUrl, publicEnv.SUPABASE_URL);
   assert.equal(body.supabaseKey, publicEnv.SUPABASE_PUBLISHABLE_KEY);
   assert.equal(JSON.stringify(body).includes(publicEnv.SUPABASE_SERVICE_ROLE_KEY), false);
-  assert.equal(JSON.stringify(body).includes(publicEnv.OPENAI_API_KEY), false);
+  assert.equal(JSON.stringify(body).includes(publicEnv.GEMINI_API_KEY), false);
   assert.match(response.headers.get("cache-control"), /no-store/);
 });
 

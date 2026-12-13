@@ -4,9 +4,10 @@ import {createRequire} from "node:module";
 const require=createRequire(import.meta.url);
 const handler=require("../docs/api/voice-session.js");
 const aiHandler=require("../docs/api/ai-chat.js");
+const voiceTurnHandler=require("../docs/api/voice-turn.js");
 const uid="11111111-1111-4111-8111-111111111111";
 const res=()=>({headers:{},setHeader(k,v){this.headers[k]=v;},status(s){this.code=s;return this;},json(b){this.body=b;return this;}});
-test("Vercel voice and AI routes proxy authenticated requests to Workers AI without paid voice keys",async t=>{
+test("Vercel routes proxy authenticated AI chat and voice turns to the configured Cloudflare Worker",async t=>{
  const saved={...process.env};
  t.after(()=>{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);});
  process.env.ASIKON_AI_WORKER_URL="https://asikon-test.workers.dev";
@@ -18,7 +19,8 @@ test("Vercel voice and AI routes proxy authenticated requests to Workers AI with
   const value=String(url);calls.push({url:value,options});
   if(value.endsWith("/auth/v1/user"))return Response.json({id:uid,email_confirmed_at:"2026-01-01"});
   if(value==="https://asikon-test.workers.dev/api/voice-session")return Response.json({voice_session_id:"22222222-2222-4222-8222-222222222222",max_seconds:900});
-  if(value==="https://asikon-test.workers.dev/api/ai-chat")return Response.json({reply:"Try one more example.",provider:"workers-ai"});
+  if(value==="https://asikon-test.workers.dev/api/ai-chat")return Response.json({reply:"Try one more example.",provider:"gemini"});
+  if(value==="https://asikon-test.workers.dev/api/voice-turn")return Response.json({reply:"Can you show another example?",provider:"groq"});
   throw new Error("Unexpected external request "+value);
  });
  const noAuth=res();await handler({method:"GET",headers:{}},noAuth);assert.equal(noAuth.code,401);
@@ -26,9 +28,11 @@ test("Vercel voice and AI routes proxy authenticated requests to Workers AI with
  const voice=res();await handler({method:"POST",headers,body:{action:"start",consent:true}},voice);
  assert.equal(voice.code,200);assert.equal(voice.body.max_seconds,900);
  const chat=res();await aiHandler({method:"POST",headers,body:{session_id:"33333333-3333-4333-8333-333333333333",request_id:"44444444-4444-4444-8444-444444444444",content:"Help"}},chat);
- assert.equal(chat.code,200);assert.equal(chat.body.provider,"workers-ai");
+ assert.equal(chat.code,200);assert.equal(chat.body.provider,"gemini");
+ const turn=res();await voiceTurnHandler({method:"POST",headers,body:{session_id:"33333333-3333-4333-8333-333333333333",request_id:"55555555-5555-4555-8555-555555555555",content:"I understand",voice_session_id:"22222222-2222-4222-8222-222222222222"}},turn);
+ assert.equal(turn.code,200);assert.equal(turn.body.provider,"groq");
  const proxied=calls.filter(call=>call.url.includes("asikon-test.workers.dev"));
- assert.equal(proxied.length,2);
+ assert.equal(proxied.length,3);
  assert.ok(proxied.every(call=>call.options.headers.Authorization==="Bearer student-token"));
  assert.ok(calls.every(call=>!call.url.includes("api.openai.com")));
 });
