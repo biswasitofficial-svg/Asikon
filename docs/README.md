@@ -16,7 +16,7 @@ The Cloudflare production Worker is configured by `wrangler.jsonc`; its entry po
 
 The five navigation destinations are Home, Learning, Chat, Dashboard and Profile. Daily Check-in and AI Tutor are modes inside Chat. Dashboard contains Overview, Planning and Progress tabs.
 
-The Worker serves the built static app and authenticated `/api/*` routes. Free voice calls use Android device speech plus the Worker Gemini → Groq → verified Workers AI cascade; no paid realtime voice provider is required. It does not depend on Vercel at runtime. Vercel requires API entry files at the project-root `api/` path, so `api/` contains four tiny compatibility shims that delegate to the implementation in `student-app/api/`. Shared server helpers live in `student-app/lib/`. Cloudflare production does not invoke the Vercel shims.
+The Worker serves the built static app and authenticated `/api/*` routes. Free voice calls use Android device speech plus the Worker Gemini → Groq → verified Workers AI cascade; no paid realtime voice provider is required. It does not depend on Vercel at runtime. Vercel requires API entry files at the project-root `api/` path, so `api/` contains three tiny compatibility shims that delegate to the implementation in `student-app/api/`. Shared server helpers live in `student-app/lib/`. Cloudflare production does not invoke the Vercel shims.
 
 ## Landing page
 
