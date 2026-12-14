@@ -2,7 +2,7 @@ import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flus
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
-import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { renderCatalogPage, renderCatalogCourseDetail, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -140,6 +140,7 @@ const icons = {
 const title = {
   home: "Home",
   learn: "Learning",
+  course: "Course details",
   library: "Library",
   chat: "Chat",
   dashboard: "Dashboard",
@@ -368,7 +369,7 @@ function shell(content, ready = true) {
   const savedMotion = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
   const reducedMotion = savedMotion === "reduce" || (savedMotion === null && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeNav = route === "library" ? "learn" : ["dashboard", "profile", "more", "search", "settings"].includes(route)
+  const activeNav = ["library", "course"].includes(route) ? "learn" : ["dashboard", "profile", "more", "search", "settings"].includes(route)
     ? "more"
     : ["home", "learn", "chat"].includes(route) ? route : "home";
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
@@ -560,6 +561,13 @@ function learn(){
  if(learnTab==="notes")content='<form class="card stack glass-card" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>'+topicOptions()+'</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>'+(data.notes.map(n=>card(n.origin==="legacy_demo"?"Imported demo note":"Study note",'<p class="preserve">'+esc(n.content)+'</p><p class="small">'+dateLabel(n.created_at)+'</p>')).join("")||empty("Your notes will appear here."));
 
  return '<section class="page learning-page">'+tabMarkup(tabs,learnTab,"learn-tab")+'<div class="learn-panel">'+content+'</div></section>';
+}
+function course() {
+  const courseId = decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
+  const localeSwitch = '<div class="course-detail-page-tools"><span class="course-catalog-eyebrow">COURSE OVERVIEW</span><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (catalogLocale === "en" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (catalogLocale === "bn" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "bn") + '">বাংলা</button></div></div>';
+  return '<section class="page course-detail-page">' + localeSwitch +
+    renderCatalogCourseDetail(data, { locale: catalogLocale, courseId }, esc) +
+    '</section>';
 }
 function library() {
   const resources = data.resources || [];
@@ -1463,7 +1471,7 @@ function render() {
     }
   }
   const previousView = root.dataset.viewRoute;
-  shell({ home, learn, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  shell({ home, learn, course, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute = route;
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
   if (previousView !== route) window.scrollTo(0, 0);
@@ -1985,7 +1993,7 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
       catalogCourse = courseId;
-      render();
+      navigate("course/" + encodeURIComponent(courseId));
       client.from("asikon_course_engagement").insert({
         user_id: user.id,
         course_id: courseId,
@@ -2038,9 +2046,10 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "catalog-back") {
-      if (catalogCourse) catalogCourse = "";
-      else catalogCategory = "";
-      render(); return;
+      catalogCourse = "";
+      catalogCategory = "";
+      navigate("learn");
+      return;
     }
     if (action === "learn-tab") {
       learnTab = node.dataset.value;

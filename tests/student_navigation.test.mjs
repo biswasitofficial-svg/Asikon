@@ -5,7 +5,8 @@ const html=readFileSync(new URL("../docs/student-app/index.html",import.meta.url
 const app=readFileSync(new URL("../docs/student-app/src/main.js",import.meta.url),"utf8");
 const api=readFileSync(new URL("../docs/student-app/api/ai-chat.js",import.meta.url),"utf8");
 const android=readFileSync(new URL("../android/src/com/asikon/student/MainActivity.java",import.meta.url),"utf8");
-assert.deepEqual(ROUTES,["home","learn","library","chat","dashboard","more","profile","search","settings"]);
+assert.deepEqual(ROUTES,["home","learn","course","library","chat","dashboard","more","profile","search","settings"]);
+assert.equal(routeName("#course/123e4567-e89b-12d3-a456-426614174000"),"course");
 assert.equal(routeName("#insight"),"dashboard");
 assert.equal(routeName("#ai-chat"),"chat");
 assert.equal(routeName("#library"),"library");

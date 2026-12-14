@@ -362,3 +362,22 @@ export function renderLibraryCourseDetail(data, state, escape) {
   const category = categoryList(data, locale).find((item) => item.id === course.category_id);
   return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment);
 }
+
+
+export function renderCatalogCourseDetail(data, state, escape) {
+  const locale = state.locale === "bn" ? "bn" : "en";
+  const course = (data.platform_courses || []).find((item) =>
+    item.id === state.courseId && ["published", "planned"].includes(item.status) && item.visibility === "public"
+  );
+  if (!course) {
+    return '<div class="course-empty-state"><strong>' +
+      (locale === "bn" ? "কোর্সটি পাওয়া যায়নি" : "Course not found") +
+      '</strong><p>' + (locale === "bn" ? "কোর্সটি সরানো হয়েছে অথবা আর প্রকাশিত নেই।" : "This course may have been removed or is no longer available.") + '</p>' +
+      '<button type="button" class="primary" data-action="catalog-back">' + (locale === "bn" ? "কোর্সে ফিরে যান" : "Back to courses") + '</button></div>';
+  }
+  const category = categoryList(data, locale).find((item) => item.id === course.category_id);
+  const enrollment = (data.course_enrollments || []).find((item) =>
+    item.course_id === course.id && item.status !== "cancelled"
+  );
+  return renderCourseDetail(course, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment);
+}
