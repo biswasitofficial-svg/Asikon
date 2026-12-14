@@ -1501,6 +1501,29 @@ function commitSnapshot(next) {
     if(!activeCheckin||activeCheckin.status==="draft")activeCheckin=data.checkins.find(c=>c.status==="draft")||data.checkins.find(c=>c.local_date===today)||null;
   }
 }
+async function saveCourseLearningState(courseId, patch = {}) {
+  if (!user?.id || !courseId) throw new Error("Sign in and open an enrolled course first.");
+  const current = (data.course_learning_states || []).find(row => row.course_id === courseId) || {};
+  const row = {
+    user_id: user.id,
+    course_id: courseId,
+    learner_level: current.learner_level || "beginner",
+    assessment_score: current.assessment_score ?? null,
+    roadmap: current.roadmap || [],
+    daily_checklist: current.daily_checklist || { date: localDate(data.profile.timezone), checked: {} },
+    checkin_history: current.checkin_history || [],
+    next_day_plan: current.next_day_plan || [],
+    ...patch,
+  };
+  const saved = checked(await client.from("asikon_course_learning_states")
+    .upsert(row, { onConflict: "user_id,course_id" }).select().single());
+  data.course_learning_states = [
+    ...(data.course_learning_states || []).filter(item => item.course_id !== courseId),
+    saved,
+  ];
+  routeCache.clear();
+  return saved;
+}
 async function reload() {
   routeCache.clear();routeLoading="";
   const version=++revision;let next;
@@ -1978,6 +2001,23 @@ root.addEventListener("click", (event) => {
       libraryCourse = "";
       render(); return;
     }
+    if (action === "course-loop-checkin") {
+      const courseId = node.dataset.id;
+      const course = (data.platform_courses || []).find(item => item.id === courseId);
+      if (!course) throw new Error("Course not found.");
+      const topics = (data.course_topics || []).filter(topic => topic.course_id === courseId);
+      if (!topics.length) {
+        notify("Course topics are being prepared. Check-in will open when the curriculum is published.");
+        return;
+      }
+      chatMode = "checkin";
+      activeCheckin = data.checkins.find(item => item.status === "draft")
+        || data.checkins.find(item => item.local_date === localDate(data.profile.timezone))
+        || null;
+      checkinStep = activeCheckin ? Math.min(7, activeCheckin.responses.length) : 0;
+      navigate("chat");
+      return;
+    }
     if (action === "open-library-course") {
       libraryCourse = node.dataset.id;
       navigate("library");
@@ -2452,6 +2492,36 @@ root.addEventListener("keydown", (event) => {
   if (form?.reportValidity()) form.requestSubmit();
 });
 root.addEventListener("change", (event) => {
+  if (event.target.matches("[data-loop-level]")) {
+    const panel = event.target.closest("[data-loop-course]");
+    if (!panel) return;
+    const courseId = panel.dataset.loopCourse;
+    const level = event.target.value;
+    perform(async () => {
+      await saveCourseLearningState(courseId, { learner_level: level });
+      notify("Your learning level was saved.");
+    });
+    return;
+  }
+  if (event.target.matches("[data-loop-task]")) {
+    const panel = event.target.closest("[data-loop-course]");
+    if (!panel) return;
+    const courseId = panel.dataset.loopCourse;
+    const topicId = event.target.dataset.loopTask;
+    const checkedValue = event.target.checked;
+    perform(async () => {
+      const existing = (data.course_learning_states || []).find(row => row.course_id === courseId);
+      const today = localDate(data.profile.timezone);
+      const checked = existing?.daily_checklist?.date === today
+        ? { ...(existing.daily_checklist.checked || {}) } : {};
+      checked[topicId] = checkedValue;
+      await saveCourseLearningState(courseId, {
+        daily_checklist: { date: today, checked },
+      });
+      render();
+    });
+    return;
+  }
   const type = event.target.dataset.change;
   if (type === "settings-motion") {
     const enabled = event.target.checked;
