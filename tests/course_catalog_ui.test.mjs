@@ -274,3 +274,24 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
   assert.match(window.document.body.textContent, /Curriculum is being prepared/);
 });
+
+
+test("Computer Fundamentals pilot is featured above all upcoming catalog courses", async (t) => {
+  const state = structuredClone(catalogState);
+  const pilot = structuredClone(state.platform_courses[0]);
+  pilot.id = "computer-fundamentals-course";
+  pilot.slug = "computer-fundamentals";
+  state.platform_courses = [state.platform_courses[0], pilot];
+  state.course_localizations.push(
+    { course_id: pilot.id, locale: "en", title: "Fundamentals of Computer Engineering", summary: "Pilot course." },
+    { course_id: pilot.id, locale: "bn", title: "কম্পিউটার ইঞ্জিনিয়ারিংয়ের মৌলিক বিষয়", summary: "পাইলট কোর্স।" },
+  );
+  const { dom, window } = await openApp(state);
+  t.after(() => dom.window.close());
+  const sections = [...window.document.querySelectorAll(".course-marketplace > section")];
+  assert.equal(sections[0].classList.contains("course-catalog-featured"), true);
+  assert.equal(sections[1].classList.contains("course-catalog-upcoming"), true);
+  assert.match(sections[0].textContent, /Fundamentals of Computer Engineering/);
+  assert.match(sections[1].textContent, /Python Foundations/);
+  assert.ok(sections[0].compareDocumentPosition(sections[1]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+});
