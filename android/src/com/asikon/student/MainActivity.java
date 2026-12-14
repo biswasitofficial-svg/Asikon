@@ -19,6 +19,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.WindowManager;
 import java.util.Arrays;
 import java.time.ZoneId;
 
@@ -28,10 +29,16 @@ public final class MainActivity extends Activity {
  private WebView browser;
  private TutorSpeech tutorSpeech;
  private String pendingLanguage;
- private void speechResult(String text) {
-  if(trusted && browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);
+ private void speechResult(String text, int error) {
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+","+error+")",null);});
  }
- private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved;
+ private void speechFinished(boolean success) {
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonCallSpeechDone&&window.onAsikonCallSpeechDone("+success+")",null);});
+ }
+ private void callPermissionResult(boolean granted) {
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonCallPermission&&window.onAsikonCallPermission("+granted+")",null);});
+ }
+ private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved, callPermissionPending, keepScreenOnSaved, previousKeepScreenOn;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
  private int previousStatusBarColor, previousNavigationBarColor;
  private boolean previousSpeakerphoneOn;
@@ -40,9 +47,13 @@ public final class MainActivity extends Activity {
  private final Runnable hardStop=()->{
   if(browser!=null) {browser.loadUrl("about:blank");browser.loadUrl(ORIGIN+"/#chat");}
  };
+ private final Runnable callWatchdog=()->{
+  tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();
+  if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonNativeCallTimeout&&window.onAsikonNativeCallTimeout()",null);
+ };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
-  tutorSpeech=new TutorSpeech(this,this::speechResult);
+  tutorSpeech=new TutorSpeech(this,this::speechResult,this::speechFinished);
   browser=new WebView(this);setContentView(browser);
   browser.getSettings().setJavaScriptEnabled(true);browser.getSettings().setDomStorageEnabled(true);
   browser.getSettings().setAllowFileAccess(false);browser.getSettings().setAllowContentAccess(false);
@@ -84,8 +95,8 @@ public final class MainActivity extends Activity {
     previousNavigationBarColor=getWindow().getNavigationBarColor();
     voiceSystemBarsSaved=true;
    }
-   getWindow().setStatusBarColor(Color.rgb(8,105,157));
-   getWindow().setNavigationBarColor(Color.rgb(4,47,96));
+   getWindow().setStatusBarColor(Color.rgb(13,20,42));
+   getWindow().setNavigationBarColor(Color.rgb(13,20,42));
    if(Build.VERSION.SDK_INT>=29){
     getWindow().setStatusBarContrastEnforced(false);
     getWindow().setNavigationBarContrastEnforced(false);
@@ -107,6 +118,8 @@ public final class MainActivity extends Activity {
   audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
   audio.setSpeakerphoneOn(speaker);
  }
+ private void saveKeepScreenOn(){if(!keepScreenOnSaved){previousKeepScreenOn=(getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0;keepScreenOnSaved=true;}getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+ private void restoreKeepScreenOn(){if(!keepScreenOnSaved)return;if(previousKeepScreenOn)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);keepScreenOnSaved=false;}
  private void restoreVoiceAudioRoute(){
   if(!voiceAudioRouteSaved)return;
   AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
@@ -120,13 +133,14 @@ public final class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
  @Override protected void onStop(){tutorSpeech.stop();super.onStop();}
- @Override protected void onDestroy(){tutorSpeech.destroy();handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
+ @Override protected void onDestroy(){tutorSpeech.destroy();handler.removeCallbacks(hardStop);handler.removeCallbacks(callWatchdog);restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
   super.onRequestPermissionsResult(request,permissions,results);
+  if(request==4){callPermissionPending=false;callPermissionResult(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED);}
   if(request==3 && pendingLanguage!=null){
    String language=pendingLanguage;pendingLanguage=null;
    if(trusted && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)tutorSpeech.listen(language);
-   else speechResult("");
+   else speechResult("", android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
   }
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();
@@ -150,6 +164,21 @@ public final class MainActivity extends Activity {
    });return true;
   }
   @JavascriptInterface public void stopTutorSpeech(){runOnUiThread(()->{pendingLanguage=null;tutorSpeech.stop();});}
+  @JavascriptInterface public boolean hasMicrophonePermission(){return trusted&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;}
+  @JavascriptInterface public boolean requestCallMicrophone(){
+   if(!trusted)return false;
+   if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)return true;
+   runOnUiThread(()->{if(!trusted||callPermissionPending)return;callPermissionPending=true;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},4);});
+   return false;
+  }
+  @JavascriptInterface public boolean speakCall(String text,String language){
+   if(!trusted||text==null||language==null||text.length()>900)return false;
+   runOnUiThread(()->{if(trusted)tutorSpeech.speakForCall(text,language);});return true;
+  }
+  @JavascriptInterface public void stopCallAudio(){if(trusted)runOnUiThread(()->{pendingLanguage=null;tutorSpeech.stop();});}
+  @JavascriptInterface public void setCallSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
+  @JavascriptInterface public void callStarted(){if(trusted)runOnUiThread(()->{saveKeepScreenOn();setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(callWatchdog);handler.postDelayed(callWatchdog,900000);});}
+  @JavascriptInterface public void callEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(callWatchdog);tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();});}
 
   @JavascriptInterface public String schedule(String time,String timezone,String owner){
    if(!trusted||time==null||!time.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")||owner==null||!owner.matches("[a-fA-F0-9-]{36}"))return "Invalid schedule.";

@@ -105,15 +105,14 @@ assert.match(app,/data-action="open-session"/);
 assert.match(app,/openPilotDialog\(/);
 assert.ok(css.includes("dialog.app-menu-dialog"));
 assert.ok(css.includes("Search page: recent queries/files"));
-assert.ok(css.includes("Blue Dot voice-call reference"));
+assert.ok(css.includes("asikon-call-breathe"));
 assert.match(app,/pilotDialog\(\)/);
-assert.match(app,/closest\("\.call-control-wrap"\)/);
+assert.match(app,/server\("voice-turn",body\)/);
 
 assert.match(app,/function syncThemeColor\(/);
 assert.match(readFileSync(new URL("../android/AndroidManifest.xml",import.meta.url),"utf8"),/windowSoftInputMode="adjustResize"/);
 assert.match(android,/setVoiceSystemBars\(true\)/);
 assert.match(android,/setVoiceSystemBars\(false\)/);
-assert.match(android,/Color\.rgb\(8,105,157\)/);
 assert.match(api,/worker.fetch/);
 const worker = readFileSync(new URL("../docs/student-app/worker.mjs",import.meta.url),"utf8");
 const chatEndpoint = worker.slice(worker.indexOf("async function handleAiChat"),worker.indexOf("async function handleVoice"));

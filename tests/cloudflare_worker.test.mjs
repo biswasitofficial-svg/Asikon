@@ -93,18 +93,10 @@ test("enforces methods for API endpoints", async () => {
   assert.deepEqual(await response.json(), { error: "Method not allowed." });
 });
 
-test("pilot rejects a paid voice offer even with provider credentials", async t => {
-  const urls=[];
-  t.mock.method(globalThis,"fetch",async url=>{
-    urls.push(String(url));
-    return Response.json({id:"11111111-1111-4111-8111-111111111111",email_confirmed_at:"2026-01-01"});
-  });
-  const response=await worker.fetch(new Request("https://app.example/api/voice-session",{
-    method:"POST",headers:{Authorization:"Bearer example","Content-Type":"application/json"},
-    body:JSON.stringify({sdp:"v=0",consent:true})
-  }),publicEnv);
-  assert.equal(response.status,503);
-  assert.ok(urls.every(url=>url.endsWith("/auth/v1/user")));
+test("the retired paid voice endpoint never calls an audio provider", async t => {
+  t.mock.method(globalThis,"fetch",async()=>assert.fail("Unexpected paid voice request"));
+  const response=await worker.fetch(new Request("https://app.example/api/voice-session", {method:"POST"}),publicEnv);
+  assert.equal(response.status,404);
 });
 
 test("existing student worker keeps its current /about redirect", async () => {
@@ -498,49 +490,40 @@ test("AI status stays guided-only when provider keys exist but the server reserv
 });
 
 
-async function exerciseAdminVoicePatch(t, serviceKey) {
+async function exerciseAdminChatFinalize(t, serviceKey) {
   const calls = [];
+  const userId = "11111111-1111-4111-8111-111111111111";
   const sessionId = "22222222-2222-4222-8222-222222222222";
   t.mock.method(globalThis, "fetch", async (url, options = {}) => {
-    const target = new URL(String(url));
-    calls.push({
-      path: target.pathname,
-      method: options.method || "GET",
-      headers: options.headers || {},
-    });
-    if (target.pathname === "/auth/v1/user") {
-      return Response.json({id:"11111111-1111-4111-8111-111111111111",email_confirmed_at:"2026-01-01"});
-    }
-    if (target.pathname === "/rest/v1/asikon_voice_sessions") {
-      return Response.json([{id:sessionId}]);
-    }
-    return Response.json([{id:sessionId}]);
+    const path=new URL(String(url)).pathname;
+    calls.push({path,headers:options.headers||{}});
+    if(path==="/auth/v1/user")return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
+    if(path.endsWith("/rpc/asikon_begin_ai_request"))return Response.json({status:"new"});
+    return Response.json([]);
   });
-  const response = await worker.fetch(new Request("https://asikon.test/api/voice-session", {
-    method: "PATCH",
-    headers: {authorization:"Bearer student-session-token","Content-Type":"application/json"},
-    body: JSON.stringify({session_id:sessionId}),
-  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:serviceKey});
+  const response=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{
+    method:"POST",headers:{authorization:"Bearer student-session-token","Content-Type":"application/json"},
+    body:JSON.stringify({session_id:sessionId,request_id:crypto.randomUUID(),content:"Explain fractions"}),
+  }),{...publicEnv,SUPABASE_SERVICE_ROLE_KEY:serviceKey,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"Use a common denominator."})}});
   assert.equal(response.status,200);
-  const userCall = calls.find(call => call.path === "/auth/v1/user");
-  const adminCall = calls.find(call => call.method === "PATCH" && call.path === "/rest/v1/asikon_voice_sessions");
-  assert.ok(userCall);
-  assert.ok(adminCall);
-  assert.equal(userCall.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
-  assert.equal(userCall.headers.Authorization,"Bearer student-session-token");
-  return adminCall.headers;
+  const student=calls.find(call=>call.path==="/auth/v1/user");
+  const admin=calls.find(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
+  assert.equal(student.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(student.headers.Authorization,"Bearer student-session-token");
+  assert.ok(admin);
+  return admin.headers;
 }
 
 test("Supabase sb_secret_ admin calls send only the apikey header", async t => {
   const secret = "sb_secret_test_key";
-  const headers = await exerciseAdminVoicePatch(t,secret);
+  const headers = await exerciseAdminChatFinalize(t,secret);
   assert.equal(headers.apikey,secret);
   assert.equal(headers.Authorization,undefined);
 });
 
 test("legacy service_role JWT admin calls retain both headers", async t => {
   const legacy = "eyJhbGciOiJIUzI1NiJ9.test.signature";
-  const headers = await exerciseAdminVoicePatch(t,legacy);
+  const headers = await exerciseAdminChatFinalize(t,legacy);
   assert.equal(headers.apikey,legacy);
   assert.equal(headers.Authorization,"Bearer "+legacy);
 });

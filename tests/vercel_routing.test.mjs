@@ -62,7 +62,7 @@ test("Cloudflare production config deploys only the isolated student app", () =>
 });
 
 test("Vercel API routes remain at the project root and delegate to the isolated app implementation", async () => {
- for (const file of ["config.js", "student.js", "ai-chat.js", "voice-session.js"]) {
+ for (const file of ["config.js", "student.js", "ai-chat.js"]) {
   const shim = await readFile(path.join(docs, "api", file), "utf8");
   assert.ok(shim.includes(`../student-app/api/${file}`), file);
  }

@@ -89,7 +89,7 @@ test('only a trusted Supabase admin claim receives technical diagnostics',async(
   assert.match(dialog.querySelector('pre').textContent,/database connection refused/);
 });
 test('student can navigate, practise, resume check-in and sign out without private content remaining',{timeout:60000},async(t)=>{
-  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only',pretendToBeVisual:true});
   t.after(() => dom.window.close());
   const window=dom.window;window.scrollTo=()=>{};window.confirm=()=>true;
   window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
@@ -151,6 +151,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
     },
     insert: async (table, row) => {assert.equal(table,'notes');state.notes.push({...row,id:'note-a',created_at:now});},
     server:async(path,body)=>{
+      if(path==='voice-turn')return body ? {question:'What is 1/2 + 1/3?'} : {available:true};
       if(body.action==='complete-checkin'){
         const row={...state.checkins[0],status:'completed',summary:body.summary,next_task:body.next_task,completed_at:now};state.checkins=[row];return {checkin:row};
       }
@@ -371,19 +372,22 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/Server error — retry/);
   assert.equal(window.document.querySelector('.ai-chat-mode-switch'),null);
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
+  window.AsikonAndroid={speakCall:()=>true,listenTutor:()=>true,pause(){}};
   await click('[data-action="voice-checkin"]');
   assert.ok(window.document.querySelector('#voice-checkin-dialog[open]'));
+  assert.ok(window.document.querySelector('#voice-checkin-dialog .call-page'),'Voice call opens in a dedicated full-screen call view');
+  const voiceConsent=window.document.querySelector('[data-provider-consent]');
+  voiceConsent.checked=true;
+  voiceConsent.dispatchEvent(new window.Event('change',{bubbles:true}));
   await click('[data-start]');
-  const answer=window.document.querySelector('[data-pilot-body] textarea');
-  answer.value='I can add fractions';answer.dispatchEvent(new window.Event('input'));
-  await click('[data-answer]');
-  assert.match(window.document.querySelector('[data-question]').textContent,/1\/2/);
-  answer.value='5/6';await click('[data-answer]');
-  assert.match(window.document.querySelector('[data-question]').textContent,/Correct/);
+  assert.equal(window.document.querySelector('#voice-checkin-dialog textarea'),null);
+  window.onAsikonCallSpeechDone(true);
+  window.onTutorSpeech('I can add fractions');
+  await pause();
   await click('[data-end]');
-  assert.match(window.document.querySelector('[data-field="learned"]').value,/What is/);
+  assert.match(window.document.querySelector('[data-field="learned"]').textContent,/add fractions/);
   await click('[data-save]');
-  assert.match(window.localStorage.getItem('asikon-guided:'+uid+':last'),/What is/);
+  assert.match(window.localStorage.getItem('asikon-guided:'+uid+':last'),/add fractions/);
   await click('[data-pilot-close]');
   window.document.querySelector('#voice-checkin-dialog').dispatchEvent(new window.Event('close'));
   const aiBottomBar=window.document.querySelector('.bottom-nav');
@@ -483,14 +487,17 @@ test('guided call uses the server start time, reviews at fourteen minutes, stops
   const dialog=window.document.querySelector('dialog');
   let tick,now=Date.parse('2026-12-12T12:00:00Z'),start=now,stops=0;
   window.Date.now=()=>now;window.setInterval=fn=>{tick=fn;return 1;};
-  window.AsikonAndroid={stopTutorSpeech(){stops++;},speakTutor(){return true;}};
+  window.AsikonAndroid={stopTutorSpeech(){stops++;},speakCall(){return true;},listenTutor(){return true;}};
   const client={rpc:async()=>({data:new Date(start).toISOString()})};
-  const bind=notes=>window.pilot.bindPilot(dialog,{id:'student',zone:'UTC',topic:'Fractions',topicId:'topic',questions:[],attempts:[],notes,client,onClose(){}});
+  const bind=notes=>window.pilot.bindPilot(dialog,{id:'student',zone:'UTC',topic:'Fractions',topicId:'topic',questions:[],attempts:[],notes,client,checkAvailability:async()=>({available:true}),askTutor:async()=>({question:"Try another example"}),onClose(){}});
   bind([{source_key:'guided-2026-12-11',content:'Next practice task: Try two fraction sums'}]);
+  const consent=dialog.querySelector('[data-provider-consent]');consent.checked=true;consent.dispatchEvent(new window.Event('change',{bubbles:true}));
   await dialog.querySelector('[data-start]').onclick();
+  await new Promise(resolve=>setTimeout(resolve,0));
   assert.match(dialog.querySelector('[data-question]').textContent,/Try two fraction sums/);
   now=start+840000;tick();assert.match(dialog.querySelector('[data-question]').textContent,/One minute left/);
-  now=start+900000;tick();assert.equal(dialog.querySelector('time'),null);
+  now=start+900000;tick();assert.equal(dialog.dataset.callState,'ended');
+  assert.equal(dialog.querySelector('time').textContent,'0:00');
   assert.ok(dialog.querySelector('[data-save]'));assert.ok(stops>0);
   window.pilot.stopPilot();
 });

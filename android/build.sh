@@ -9,14 +9,14 @@ output="${APK_OUTPUT:-$PWD/dist/Asikon.apk}"
 mkdir -p "$(dirname "$output")"
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-mkdir "$build/classes" "$build/dex"
+mkdir "$build/classes" "$build/dex" "$build/gen"
 "$tools/aapt2" compile --dir res -o "$build/resources.zip"
-"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$build/base.apk" "$build/resources.zip"
-mapfile -t sources < <(find src -name '*.java' | sort)
+"$tools/aapt2" link -I "$platform" --manifest AndroidManifest.xml --java "$build/gen" -o "$build/base.apk" "$build/resources.zip"
+mapfile -t sources < <(find src "$build/gen" -name '*.java' | sort)
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -source 8 -target 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 else
-    javac -source 8 -target 8 -bootclasspath "$platform" -d "$build/classes" "${sources[@]}"
+    javac --release 8 -classpath "$platform" -d "$build/classes" "${sources[@]}"
 fi
 mapfile -t classes < <(find "$build/classes" -name '*.class' | sort)
 "$tools/d8" --min-api 26 --lib "$platform" --output "$build/dex" "${classes[@]}"
