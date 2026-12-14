@@ -491,10 +491,13 @@ test('guided call uses the server start time, reviews at fourteen minutes, stops
   const client={rpc:async()=>({data:new Date(start).toISOString()})};
   const bind=notes=>window.pilot.bindPilot(dialog,{id:'student',zone:'UTC',topic:'Fractions',topicId:'topic',questions:[],attempts:[],notes,client,onClose(){}});
   bind([{source_key:'guided-2026-12-11',content:'Next practice task: Try two fraction sums'}]);
+  const consent=dialog.querySelector('[data-provider-consent]');consent.checked=true;consent.dispatchEvent(new window.Event('change',{bubbles:true}));
   await dialog.querySelector('[data-start]').onclick();
+  await new Promise(resolve=>setTimeout(resolve,0));
   assert.match(dialog.querySelector('[data-question]').textContent,/Try two fraction sums/);
   now=start+840000;tick();assert.match(dialog.querySelector('[data-question]').textContent,/One minute left/);
-  now=start+900000;tick();assert.equal(dialog.querySelector('time'),null);
+  now=start+900000;tick();assert.equal(dialog.dataset.callState,'ended');
+  assert.equal(dialog.querySelector('time').textContent,'15:00');
   assert.ok(dialog.querySelector('[data-save]'));assert.ok(stops>0);
   window.pilot.stopPilot();
 });
