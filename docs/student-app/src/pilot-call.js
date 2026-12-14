@@ -241,7 +241,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
   async function handleAnswer(value) {
     const answer=String(value||'').trim().slice(0,900);
     if(!answer||busy||closed||callState!=='active')return;
-    busy=true;stopRecognition();showTranscript(answer);
+    busy=true;stopRecognition();showTranscript(answer);transcript.push({role:'student',text:answer});
     setStatus('active',say('Thinking…','ভাবছি…'));
     const answeredPrompt=currentPrompt;
     let next=questionText()||say('Can you give me an example?','একটি উদাহরণ দিতে পারবেন?');
@@ -283,7 +283,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
         }
       }
       turn++;
-      draft.next=String(next).slice(0,500);
+      draft.next=String(next).slice(0,500);transcript.push({role:'tutor',text:String(next).slice(0,500)});
       write(draftKey,draft);
       if(Date.now()<deadline&&callState==='active'){setQuestion(next);speak(next);}
     } catch(error) {
@@ -316,7 +316,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     starting=true;setStatus('connecting',say('Starting your free voice call…','আপনার ফ্রি ভয়েস কল শুরু হচ্ছে…'));
     Promise.resolve(client.rpc('asikon_start_guided_call',{p_request:callId})).then(reserved=>{
       if(reserved?.error)throw reserved.error;
-      if(closed)return;
+      if(closed||callState==='ended')return;
       const serverStart=Date.parse(reserved?.data)||Date.now();
       day=localDate(zone,new Date(serverStart));deadline=serverStart+900000;
       write(ticketKey,{id:callId,until:deadline});
@@ -325,7 +325,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
       if(window.AsikonAndroid?.setCallSpeakerEnabled)window.AsikonAndroid.setCallSpeakerEnabled(speakerEnabled);
       setStatus('active',say('Connected. Start speaking when you hear the question.','সংযোগ হয়েছে। প্রশ্ন শোনার পর কথা বলুন।'));
       timer=setInterval(tick,1000);tick();
-      const intro={Teacher:say('Tell me one idea you learned about ',' '+topic+' সম্পর্কে আজ একটি ধারণা বলুন।'),Friend:say('What did you enjoy learning about ',' '+topic+' শিখতে কোন বিষয়টি ভালো লেগেছে?'),Supervisor:say('What progress did you make in ',' '+topic+' বিষয়ে কী অগ্রগতি হয়েছে?')}[tone]||say('Tell me one thing you learned about ',' '+topic+' সম্পর্কে একটি শেখা বিষয় বলুন।');
+      const intro={Teacher:say('Tell me one idea you learned about '+topic+'.',topic+' সম্পর্কে আজ একটি ধারণা বলুন।'),Friend:say('What did you enjoy learning about '+topic+'?',topic+' শিখতে কোন বিষয়টি ভালো লেগেছে?'),Supervisor:say('What progress did you make in '+topic+'?',topic+' বিষয়ে কী অগ্রগতি হয়েছে?')}[tone]||say('Tell me one thing you learned about '+topic+'.',topic+' সম্পর্কে একটি শেখা বিষয় বলুন।');
       const priorTask=previous?.split('Next practice task: ').pop().slice(0,240);
       const prompt=previous?say('How did the next step from your last check-in go? ','গত চেক-ইনের পরের কাজটি কেমন হলো? ')+priorTask:intro;
       setQuestion(prompt);speak(prompt);
