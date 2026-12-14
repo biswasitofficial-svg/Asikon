@@ -65,6 +65,7 @@ The Cloudflare Worker implements the same application API contract as the Vercel
 - `GET /api/config` — returns the Supabase URL and publishable key only.
 - `POST|DELETE /api/student` — authenticated daily-plan, check-in and Asikon-only data deletion operations.
 - `GET|POST /api/ai-chat` — authenticated AI Tutor availability and conversation processing.
+- `POST /api/voice-turn` — authenticated, consent-gated guided voice follow-up; reserves the existing per-call turn quota and uses Gemini → Groq → verified Cloudflare Workers AI without storing microphone audio or raw transcripts.
 
 All authenticated routes verify the Supabase user and confirmed email. Service-role and OpenAI credentials are read only from Worker secrets.
 
