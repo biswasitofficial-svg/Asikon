@@ -1,3 +1,11 @@
+## 2026-12-14T08:28:00Z / 2026-12-14 14:28:00 Asia/Dhaka — Refresh course detail page hierarchy and mobile readability
+
+- **User request:** Clean up the course detail page, improve spacing and text visibility, and align its card shapes with the rest of Asikon.
+- **Changes:** Refined the detail hero, back action, status notices, metadata chips, CTA, progress, curriculum accordion, topic/lesson blocks and resource links. Applied the app's warm glass-card treatment (soft borders, layered dark surfaces, restrained warm accents) and increased body-text contrast, line-height and touch target sizes.
+- **Responsive:** Rebalanced the hero for desktop and stacked it for mobile; tightened mobile spacing without shrinking reading text, including small-screen adjustments.
+- **Scope:** CSS-only visual change in `docs/student-app/phase1.css`; no course data, route logic, branch history, or user data changed. No merge, database migration, or production deployment.
+- **Verification:** New CI run required on the updated head.
+
 ## 2026-12-14T07:32:00Z / 2026-12-14 13:32:00 Asia/Dhaka — Fix enrollment integration test fixture
 
 - **Finding:** The latest CI run failed because the Supabase test double implemented `upsert()` but not the real client's chained `.select().single()` response. The production enrollment handler correctly awaits the returned enrollment row; the mock threw before navigation, leaving the test at `#learn`.
