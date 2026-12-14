@@ -7569,3 +7569,48 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .course-catalog-upcoming { margin-top: 22px; padding-top: 19px; }
   #app-root .course-catalog-section-title { margin-bottom: 13px; font-size: 1rem; }
 }
+
+
+/* Dedicated, mobile-first course details route */
+#app-root .course-detail-page { display: grid; gap: 14px; }
+#app-root .course-detail-page-tools {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+}
+#app-root .course-detail-page .course-detail-view { width:100%; }
+#app-root .course-detail-page .course-detail-hero {
+  display:grid;
+  grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items:center;
+  gap:20px;
+  padding:clamp(16px, 3vw, 26px);
+}
+#app-root .course-detail-page .course-detail-hero .course-cover {
+  min-height:190px;
+  border-radius:16px;
+  overflow:hidden;
+}
+#app-root .course-detail-page .course-detail-copy { min-width:0; }
+#app-root .course-detail-page .course-detail-actions { margin-top:14px; }
+#app-root .course-detail-page .course-detail-cta {
+  min-height:48px;
+  min-width:min(100%, 220px);
+  padding:12px 20px;
+  font-weight:800;
+}
+@media (max-width: 680px) {
+  #app-root .course-detail-page { gap:12px; padding-bottom:22px; }
+  #app-root .course-detail-page-tools { align-items:center; }
+  #app-root .course-detail-page .course-detail-hero {
+    grid-template-columns:minmax(0,1fr);
+    gap:15px;
+    padding:14px;
+    border-radius:18px;
+  }
+  #app-root .course-detail-page .course-detail-hero .course-cover { min-height:155px; }
+  #app-root .course-detail-page .course-detail-hero h2 { font-size:1.35rem; }
+  #app-root .course-detail-page .course-detail-cta { width:100%; min-height:50px; }
+}
