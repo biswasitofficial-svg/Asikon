@@ -81,24 +81,26 @@ test("voice-turn requires authentication, explicit consent and valid request fie
   assert.equal(reservationCalls,0);
 });
 
-test("voice-turn sends redacted learning text to Gemini first and returns one follow-up question", async t => {
+test("voice-turn sends redacted learning text to Gemini first and returns spoken tutor feedback", async t => {
   let providerBody;
   const calls = authAndReservationMock(t, async (target, options) => {
     if (target.hostname === "generativelanguage.googleapis.com") {
       providerBody = JSON.parse(options.body);
-      return Response.json({candidates:[{content:{parts:[{text:"কোন ধাপে ৫/৬ পেলেন?"}]}}]});
+      return Response.json({candidates:[{content:{parts:[{text:"ভালো, ৫/৬ ঠিক হয়েছে। কোন ধাপে লব সমান করলেন?"}]}}]});
     }
     assert.fail("Gemini should answer before the Groq fallback is needed.");
   });
 
   const response = await worker.fetch(request(turn()), env);
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:"কোন ধাপে ৫/৬ পেলেন?"});
+  assert.deepEqual(await response.json(),{question:"ভালো, ৫/৬ ঠিক হয়েছে। কোন ধাপে লব সমান করলেন?"});
   assert.equal(calls.filter(c=>c.url.includes("asikon_reserve_call_turn")).length,1);
   const serialized = JSON.stringify(providerBody);
   for (const privateValue of [userId,"Amina","Rahman","amina@example.com","7654321"]) {
     assert.equal(serialized.includes(privateValue),false,privateValue);
   }
+  assert.match(providerBody.systemInstruction.parts[0].text,/teaching feedback/i);
+  assert.match(providerBody.systemInstruction.parts[0].text,/follow-up question/i);
   assert.match(serialized,/Fractions/);
   assert.match(serialized,/৫\/৬/);
 });
@@ -182,4 +184,10 @@ test("voice-turn rejects non-POST methods", async () => {
   const response=await worker.fetch(request({}, "GET"),env);
   assert.equal(response.status,405);
   assert.deepEqual(await response.json(),{error:"Method not allowed."});
+});
+
+test("paid OpenAI Realtime voice-session endpoint is not exposed", async () => {
+  const response=await worker.fetch(new Request("https://asikon.test/api/voice-session"),env);
+  assert.equal(response.status,404);
+  assert.deepEqual(await response.json(),{error:"API route not found."});
 });
