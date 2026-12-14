@@ -1,3 +1,10 @@
+## 2026-12-14T06:57:23Z / 2026-12-14 12:57:23 Asia/Dhaka — Correct learning-loop synced-state copy and text check-in CTA
+
+- **Finding:** The new account-state regression test confirmed that the learner level and checklist restore correctly. It exposed stale preview copy and a disabled voice placeholder still present in the rendered panel.
+- **Fix:** Updated the panel to accurately state that level/checklist are account-synced, replaced the voice placeholder with a link to the existing Chat text tutor, and kept voice calls paused.
+- **Verification:** Full suite passed on the preceding implementation head; the new regression test failed only on the stale copy assertion. A new full CI run is pending for this fix.
+- **Scope:** No merge, database migration application or production deployment.
+
 ## 2026-12-14T06:55:37Z / 2026-12-14 12:55:37 Asia/Dhaka — Add learning-loop UI regression coverage
 
 - **Change:** Added a regression test that opens an enrolled course and confirms the learner level and current daily checklist are restored from the account-scoped course learning state. Added the new state table to the student data export.
