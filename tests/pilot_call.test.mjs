@@ -14,6 +14,8 @@ function fixture(id="student-free-call",savedConsent=false){
   globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.localStorage=dom.window.localStorage;
   document.body.innerHTML=pilotDialog();
   const dialog=document.querySelector("dialog");
+  dialog.showModal=()=>dialog.setAttribute("open","");
+  dialog.close=()=>{dialog.removeAttribute("open");dialog.dispatchEvent(new window.Event("close"));};
   if(savedConsent)localStorage.setItem("asikon-guided:"+id+":voice-consent","free-voice-v1");
   const rpcCalls=[],nativeCalls={started:0,ended:0,permissionRequests:0,spoken:[],listens:0,stopped:0};
   let permission=true;
