@@ -3,7 +3,6 @@ import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-lear
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
-import { VoiceCheckin } from "./voice.js";
 import {
   connect,
   client,
@@ -74,37 +73,7 @@ let learnTab = "courses",
   authBootstrapPending = false,
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
-let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
-const voice = new VoiceCheckin({request:server,
- onState(state,message) {
-   const label=document.getElementById("voice-state"); if(label) label.textContent=message;
-   const dialog=document.getElementById("voice-checkin-dialog");
-   if(dialog) {
-     dialog.dataset.callState=state;
-     const caption=document.getElementById("call-status-caption");
-     if(caption) caption.textContent=state==="active"?"LIVE SESSION":state==="connecting"?"CONNECTING":state==="ended"?"SESSION ENDED":"READY WHEN YOU ARE";
-     const consent=document.getElementById("call-consent");
-     if(consent) consent.hidden=["connecting","active"].includes(state);
-     const start=document.getElementById("call-start");
-     if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?"<span>Connecting…</span>":"<span>Start voice call</span>";}
-     const activeControls=dialog.querySelector(".call-active-controls");
-     if(activeControls) activeControls.hidden=state!=="active";
-     const preCall=dialog.querySelector(".call-precall-controls");
-     if(preCall) preCall.hidden=["connecting","active"].includes(state);
-     const timer=document.getElementById("call-timer");
-     if(timer) timer.textContent=formatCallDuration(voice.elapsedSeconds);
-     const summary=document.getElementById("call-summary-panel");
-     if(summary) summary.hidden=!(state==="ended" || Boolean(voiceDraft));
-   }
-   document.querySelectorAll('[data-action="start-realtime"]').forEach(b=>b.disabled=["connecting","active"].includes(state));
-   document.querySelectorAll('[data-action="end-voice"],[data-action="mute-voice"]').forEach(b=>b.disabled=state!=="active");
- },
- onDraft(summary) {
-   voiceDraft=summary;
-   const field=document.getElementById("voice-summary"); if(field) field.value=summary;
-   const panel=document.getElementById("call-summary-panel"); if(panel) panel.hidden=false;
- }
-});
+let detailLimit = 200, routeLoading = "", voiceModalOpen = false, focusTimer = null;
 function syncNativeSchedule() {
  const bridge=window.AsikonAndroid;
  if(!bridge) return;
@@ -118,8 +87,9 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
+ const controller=bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
  dialog.showModal();
+ controller?.autoStartIfRemembered?.();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
 let questionId = "",
@@ -240,10 +210,6 @@ function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = "#191919";
 }
-const formatCallDuration = (seconds) => {
-  const value=Math.max(0,Math.floor(Number(seconds)||0));
-  return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
-};
 const navIcon = (route) => {
   if (route === "home") {
     return '<span class="home-svg-icons" aria-hidden="true"><span class="home-svg-icon home-svg-outline"></span><span class="home-svg-icon home-svg-filled"></span></span>';
@@ -1477,8 +1443,6 @@ function render() {
       activeCheckin?.topic_id || data.topics[0]?.id || "";
   if(user) bindPrefs(root,user.id,notify);
   if (voiceModalOpen) openPilotDialog();
-  const voiceModal = document.getElementById("voice-checkin-dialog");
-  if (voiceModal) voiceModal.addEventListener("cancel", () => { voiceModalOpen = false; voice.end(); syncThemeColor(); });
   const log = document.getElementById("conversation");
   if (log) log.scrollTop = log.scrollHeight;
 }
@@ -1562,7 +1526,7 @@ async function changeUser(session) {
   if (id && user?.id === id && (data || loading)) return;
   stopFocusTimer();
   routeCache.clear();routeLoading="";
-  stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";
+  stopPilot();voiceModalOpen=false;
   if(user && user.id!==id) window.AsikonAndroid?.pause();
   const previousUserId = user?.id;
   user = session?.user || null;
@@ -1777,10 +1741,6 @@ root.addEventListener("click", (event) => {
   const node = event.target.closest("[data-action]");
   if (!node) return;
   if (handleFastNavigationAction(node)) return;
-  if(node.dataset.action==="start-realtime") {
-    voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
-    voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
-  }
   if (node.dataset.action === "retry-ai-status") {
     aiStatus = "checking";
     render();
@@ -2204,25 +2164,6 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "voice-checkin") { voiceModalOpen=true;syncThemeColor();openPilotDialog();return; }
-    if (action === "close-voice") { voiceModalOpen=false;await voice.end();document.getElementById("voice-checkin-dialog").close();syncThemeColor();return; }
-    if (action === "toggle-call-fullscreen") {
-      const dialog=document.getElementById("voice-checkin-dialog");
-      try {if(document.fullscreenElement)await document.exitFullscreen();else if(dialog?.requestFullscreen)await dialog.requestFullscreen();else notify("This device already shows the call full screen.");}
-      catch (error) { reportAdminDiagnostic(error, "Starting full-screen mode"); }
-      return;
-    }
-    if (action === "speaker-voice") {
-      const enabled=voice.setSpeakerEnabled(!voice.speakerEnabled);
-      node.setAttribute("aria-pressed",String(enabled));node.setAttribute("aria-label",enabled?"Turn speaker off":"Turn speaker on");
-      node.classList.toggle("is-off",!enabled);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=enabled?"Speaker":"Speaker off");return;
-    }
-    if (action === "start-realtime") {await voice.start(document.getElementById("voice-consent").checked);return;}
-    if (action === "end-voice") {voice.requestSummary();await voice.end();return;}
-    if (action === "mute-voice") {
-      const muted=voice.mute();node.setAttribute("aria-pressed",String(muted));node.setAttribute("aria-label",muted?"Unmute microphone":"Mute microphone");
-      node.classList.toggle("is-muted",muted);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=muted?"Unmute":"Mute");return;
-    }
-    if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
       chatFailure = null;
@@ -2332,9 +2273,9 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "signout") {
-      stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();voiceModalOpen=false;window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
-      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();voiceModalOpen=false;window.AsikonAndroid?.pause();
       user = null;
       adminCheckUser = "";
       adminCheckPromise = null;
@@ -2446,7 +2387,6 @@ root.addEventListener("input", (event) => {
     return;
   }
 
-  if(event.target.id==="voice-summary") {voiceDraft=event.target.value;return;}
   if(event.target.matches("#chat-history-search")) {
     const query=event.target.value.trim().toLocaleLowerCase();
     let visible=0;
@@ -2839,11 +2779,6 @@ root.addEventListener("submit", (event) => {
       if(Object.values(scores).some(n=>!Number.isInteger(n)||n<0||n>2)) throw Error("Choose a score from 0 to 2 for each category.");
       await insert("teacher_reviews",{user_id:values.student_id,report_id:values.report_id,teacher_id:user.id,...scores,feedback:values.feedback.trim()});await reload();render();notify("Your review was saved.");return;
     }
-    if (kind === "voice-summary") {
-      if(values.approved!=="on") throw Error("Review and approve the summary.");
-      await voice.save(values.summary);voiceModalOpen=false;
-      await reload();render();notify("Your approved voice summary is saved.");return;
-    }
     if (kind === "profile") {
       validateTimezone(values.timezone);
       checked(
@@ -2874,7 +2809,7 @@ root.addEventListener("submit", (event) => {
       await server("student", { confirmation: values.confirmation }, "DELETE");
       try { clearStudyState(localStorage, uid); } catch {}
       await client.auth.signOut({ scope: "local" });
-      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();voiceModalOpen=false;window.AsikonAndroid?.pause();
       user = null;
       data = null;
       activeCheckin = null;
@@ -2932,15 +2867,14 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
-  if(routeName(location.hash)!=="chat") {stopPilot();voice.end();voiceModalOpen=false;}
+  if(routeName(location.hash)!=="chat") {stopPilot();voiceModalOpen=false;}
   notify("");
   render();
 });
 window.addEventListener("online", () => notify("Connection restored."));
 window.addEventListener("offline", () => reportAdminDiagnostic(new Error("The browser lost its network connection."), "Network status"));
 window.addEventListener("asikon:diagnostic", event => reportAdminDiagnostic(event.detail || new Error("Unknown browser diagnostic"), event.detail?.context || "Browser runtime"));
-window.addEventListener("pagehide",()=>{voice.end();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden && ["active","connecting"].includes(voice.state)) voice.end("Session paused because the app moved to the background. Review your summary.");});
+window.addEventListener("pagehide",()=>{stopPilot();});
 async function start() {
   if (!(await connect())) {
     reportAdminDiagnostic(new Error("Cloud accounts are not configured."), "Application startup");
@@ -2959,7 +2893,7 @@ async function start() {
       authSignInFlow = false; authBootstrapPending = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
       loading = false;
       routeCache.clear();routeLoading="";
-      voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
+      stopPilot();voiceModalOpen=false;window.AsikonAndroid?.pause();
       user = null;
       data = null;
       messages = [];
