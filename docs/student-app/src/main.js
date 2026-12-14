@@ -87,7 +87,7 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- const controller=bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
+ const controller=bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,checkAvailability:()=>server("voice-turn",undefined,"GET"),askTutor:body=>server("voice-turn",body),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
  dialog.showModal();
  controller?.autoStartIfRemembered?.();
 }

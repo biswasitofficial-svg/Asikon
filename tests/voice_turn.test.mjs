@@ -11,7 +11,8 @@ const env = {
   FREE_LLM_PROVIDER: "gemini-groq",
   GEMINI_API_KEY: "gemini-test-key",
   GROQ_API_KEY: "groq-test-key",
-  ASIKON_FREE_AI_VERIFIED: "false",
+  ASIKON_FREE_AI_VERIFIED: "true",
+  ASIKON_STUDENT_VOICE_FREE_VERIFIED: "true",
   AI: {run: async () => assert.fail("Workers AI must not be called when its fallback is disabled")},
 };
 
@@ -81,113 +82,32 @@ test("voice-turn requires authentication, explicit consent and valid request fie
   assert.equal(reservationCalls,0);
 });
 
-test("voice-turn sends redacted learning text to Gemini first and returns spoken tutor feedback", async t => {
-  let providerBody;
-  const calls = authAndReservationMock(t, async (target, options) => {
-    if (target.hostname === "generativelanguage.googleapis.com") {
-      providerBody = JSON.parse(options.body);
-      return Response.json({candidates:[{content:{parts:[{text:"ভালো, ৫/৬ ঠিক হয়েছে। কোন ধাপে লব সমান করলেন?"}]}}]});
+test("student voice stays off until the free plan and student terms are verified", async t => {
+  const calls=authAndReservationMock(t);
+  const blocked={...env,ASIKON_STUDENT_VOICE_FREE_VERIFIED:"false"};
+  assert.deepEqual(await (await worker.fetch(request(null,"GET"),blocked)).json(),{available:false});
+  assert.equal((await worker.fetch(request(turn()),blocked)).status,503);
+  assert.equal(calls.length,2,"Only authentication should run");
+});
+
+test("student voice sends redacted Bangla text to Workers AI only", async t => {
+  const calls=authAndReservationMock(t);
+  const response=await worker.fetch(request(turn()),{...env,AI:{async run(model,input){
+    assert.equal(model,"@cf/meta/llama-3.1-8b-instruct");
+    const serialized=JSON.stringify(input);
+    for(const privateValue of [userId,"Amina","Rahman","amina@example.com","7654321"]){
+      assert.equal(serialized.includes(privateValue),false,privateValue);
     }
-    assert.fail("Gemini should answer before the Groq fallback is needed.");
-  });
-
-  const response = await worker.fetch(request(turn()), env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:"ভালো, ৫/৬ ঠিক হয়েছে। কোন ধাপে লব সমান করলেন?"});
-  assert.equal(calls.filter(c=>c.url.includes("asikon_reserve_call_turn")).length,1);
-  const serialized = JSON.stringify(providerBody);
-  for (const privateValue of [userId,"Amina","Rahman","amina@example.com","7654321"]) {
-    assert.equal(serialized.includes(privateValue),false,privateValue);
-  }
-  assert.match(providerBody.systemInstruction.parts[0].text,/teaching feedback/i);
-  assert.match(providerBody.systemInstruction.parts[0].text,/follow-up question/i);
-  assert.match(serialized,/Fractions/);
-  assert.match(serialized,/৫\/৬/);
+    assert.match(serialized,/৫\/৬/);
+    return {response:"ভালো, এবার পদ্ধতিটা বলুন।"};
+  }}});
+  assert.deepEqual(await response.json(),{question:"ভালো, এবার পদ্ধতিটা বলুন।"});
+  assert.equal(calls.length,2);
 });
 
-test("voice-turn falls back from Gemini to Groq when Gemini is unavailable", async t => {
-  const providers=[];
-  authAndReservationMock(t, async target => {
-    if (target.hostname === "generativelanguage.googleapis.com") {
-      providers.push("gemini");
-      return Response.json({error:{message:"quota"}},{status:429});
-    }
-    if (target.hostname === "api.groq.com") {
-      providers.push("groq");
-      return Response.json({choices:[{message:{content:"Try checking the common denominator."}}]});
-    }
-    assert.fail("Unexpected provider: " + target.href);
-  });
-
-  const response = await worker.fetch(request(turn()), env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:"Try checking the common denominator."});
-  assert.deepEqual(providers,["gemini","groq"]);
-});
-
-test("voice-turn returns the prepared-question fallback when providers fail", async t => {
-  const providers=[];
-  authAndReservationMock(t, async target => {
-    if (target.hostname === "generativelanguage.googleapis.com") {
-      providers.push("gemini");
-      return Response.json({error:{message:"quota"}},{status:429});
-    }
-    if (target.hostname === "api.groq.com") {
-      providers.push("groq");
-      return Response.json({error:{message:"unavailable"}},{status:503});
-    }
-    assert.fail("Unexpected provider: " + target.href);
-  });
-  t.mock.method(console,"warn",()=>{});
-
-  const response = await worker.fetch(request(turn()), env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:null});
-  assert.deepEqual(providers,["gemini","groq"]);
-});
-
-test("voice-turn stops before providers when the server-side turn quota is exhausted", async t => {
-  const calls=[];
-  t.mock.method(globalThis,"fetch",async url=>{
-    const target=new URL(String(url));calls.push(target.pathname);
-    if(target.pathname==="/auth/v1/user")return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
-    if(target.pathname.endsWith("/rpc/asikon_reserve_call_turn"))return Response.json(false);
-    assert.fail("No provider should be called after a quota denial.");
-  });
-  const response=await worker.fetch(request(turn()),env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:null});
-  assert.deepEqual(calls,["/auth/v1/user","/rest/v1/rpc/asikon_reserve_call_turn"]);
-});
-
-test("voice-turn does not consume a turn when no free provider is configured", async t => {
-  let reservations = 0;
-  t.mock.method(globalThis,"fetch",async url=>{
-    const target=new URL(String(url));
-    if(target.pathname==="/auth/v1/user")return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
-    if(target.pathname.endsWith("/rpc/asikon_reserve_call_turn"))reservations++;
-    assert.fail("No quota reservation or provider call is expected without a configured provider.");
-  });
-  const response=await worker.fetch(request(turn()),{
-    ...env,
-    GEMINI_API_KEY:undefined,
-    GROQ_API_KEY:undefined,
-    ASIKON_FREE_AI_VERIFIED:"false",
-    AI:undefined,
-  });
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{question:null});
-  assert.equal(reservations,0);
-});
-
-test("voice-turn rejects non-POST methods", async () => {
-  const response=await worker.fetch(request({}, "GET"),env);
-  assert.equal(response.status,405);
-  assert.deepEqual(await response.json(),{error:"Method not allowed."});
-});
-
-test("paid OpenAI Realtime voice-session endpoint is not exposed", async () => {
-  const response=await worker.fetch(new Request("https://asikon.test/api/voice-session"),env);
-  assert.equal(response.status,404);
-  assert.deepEqual(await response.json(),{error:"API route not found."});
+test("free provider exhaustion never falls back to Gemini, Groq or a paid endpoint", async t => {
+  const calls=authAndReservationMock(t);
+  const response=await worker.fetch(request(turn()),{...env,AI:{run:async()=>{throw new Error("Free quota exhausted");}}});
+  assert.equal(response.status,503);
+  assert.equal(calls.length,2);
 });

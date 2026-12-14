@@ -14,14 +14,15 @@ import java.util.Locale;
 
 /** Device speech bridge. Recognition is one learner turn; TTS completion advances the free call loop. */
 final class TutorSpeech implements RecognitionListener {
- interface Result { void accept(String text); }
+ interface Result { void accept(String text,int error); }
  interface Playback { void complete(boolean success); }
  private final Activity activity;
  private final Result result;
  private final Playback playback;
  private final TextToSpeech voice;
  private SpeechRecognizer recognizer;
- private boolean ready;
+ private volatile boolean ready;
+ private volatile String activeUtterance;
 
  TutorSpeech(Activity activity, Result result, Playback playback) {
   this.activity=activity;
@@ -31,7 +32,7 @@ final class TutorSpeech implements RecognitionListener {
  }
  void speak(String text,String language) {
   stop();
-  if(!ready || voice.setLanguage(Locale.forLanguageTag(language))<0) {result.accept("");return;}
+  if(!ready || voice.setLanguage(Locale.forLanguageTag(language))<0) {result.accept("", SpeechRecognizer.ERROR_CLIENT);return;}
   voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"study-question");
  }
  void speakForCall(String text,String language) {
@@ -41,13 +42,15 @@ final class TutorSpeech implements RecognitionListener {
   if(languageResult==TextToSpeech.LANG_MISSING_DATA||languageResult==TextToSpeech.LANG_NOT_SUPPORTED) {
    playback.complete(false);return;
   }
+  String utterance="asikon-call-"+System.nanoTime();
+  activeUtterance=utterance;
   voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
    @Override public void onStart(String id) {}
-   @Override public void onDone(String id) {playback.complete(true);}
-   @Override public void onError(String id) {playback.complete(false);}
-   @Override public void onError(String id,int errorCode) {playback.complete(false);}
+   @Override public void onDone(String id) {if(id.equals(activeUtterance))playback.complete(true);}
+   @Override public void onError(String id) {if(id.equals(activeUtterance))playback.complete(false);}
+   @Override public void onError(String id,int errorCode) {onError(id);}
   });
-  voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"asikon-call-"+System.nanoTime());
+  if(voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,utterance)==TextToSpeech.ERROR)playback.complete(false);
  }
  void listen(String language) {
   stop();
@@ -63,18 +66,19 @@ final class TutorSpeech implements RecognitionListener {
    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,language);
    intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false);
    recognizer.startListening(intent);
-  } catch(RuntimeException e) {stop();result.accept("");}
+  } catch(RuntimeException e) {stop();result.accept("", SpeechRecognizer.ERROR_CLIENT);}
  }
  void stop() {
+  activeUtterance=null;
   if(recognizer!=null){recognizer.setRecognitionListener(null);recognizer.cancel();recognizer.destroy();recognizer=null;}
   voice.stop();
  }
  void destroy(){stop();voice.shutdown();}
  public void onResults(Bundle data){
   ArrayList<String> words=data.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-  result.accept(words==null||words.isEmpty()?"":words.get(0));
+  result.accept(words==null||words.isEmpty()?"":words.get(0),0);
  }
- public void onError(int error){result.accept("");}
+ public void onError(int error){result.accept("",error);}
  public void onReadyForSpeech(Bundle data){}
  public void onBeginningOfSpeech(){}
  public void onRmsChanged(float level){}

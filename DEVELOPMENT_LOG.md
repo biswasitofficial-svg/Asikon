@@ -1,3 +1,9 @@
+## 2026-12-14 06:04 UTC / 2026-12-14 12:04 Asia/Dhaka — Update the Android voice-only call
+
+- Updated [PR #58](https://github.com/biswasitofficial-svg/Asikon/pull/58) with a branded full-screen call, speech phases, voice-only replies, read-only summary approval, and a return-to-Chat control for speech errors. The existing Android bridge reports recognition errors and hands back control when TTS finishes. New consent is versioned per account because the processing provider changed. [Call UI](docs/student-app/src/pilot-call.js) · [Android bridge](android/src/com/asikon/student/TutorSpeech.java)
+- Student voice now checks availability before reserving a call and uses Workers AI only. The release gate is off by default pending verification of the account billing plan, model and service terms for minors, and device speech processing. Cloudflare documents a 10,000-neuron daily free allocation. [Release gate](docs/DEPLOYMENT.md#student-voice-release-gate)
+- Passed `npm --prefix docs test` (including 33 UI tests and 31 Worker/voice tests), `npm --prefix docs run build`, `npm --prefix docs run verify:build`, and `npm --prefix docs run test:vercel` (10 checks). The Android development APK built and passed v2/v3 signature verification with `bash android/build.sh` using SDK 35, local build tools and ECJ. Updated the workflow's javac path to compile against the JDK Java 8 API and the Android SDK. Physical microphone, Bangla recognition/TTS, speaker routing and installed-device checks are pending.
+
 ## 2026-12-14 — Replace paid Realtime calling with free native Android voice calls
 
 - **Starting point:** created `feat/free-native-voice-call` from latest `main` commit `47d51c331417f5547fbe25d57fd0b569adf4884b`. Changes are isolated to this feature branch; no merge or production deployment has been performed.

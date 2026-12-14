@@ -7568,38 +7568,50 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-#app-root .call-manual-reply {
+#app-root .asikon-call-identity { text-align: center; }
+#app-root .asikon-call-orb {
   display: grid;
-  gap: 9px;
-  width: min(100%, 390px);
-  margin: 12px auto 0;
+  place-items: center;
+  width: clamp(112px, 32vw, 160px);
+  aspect-ratio: 1;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  border: 1px solid #6487ee;
+  background: radial-gradient(circle at 32% 25%, #365bbb, #162450 74%);
+  box-shadow: 0 0 44px #527cff38;
 }
-#app-root .call-manual-reply[hidden] { display: none !important; }
-#app-root .call-manual-reply label {
-  display: grid;
-  gap: 7px;
-  color: rgba(240,250,243,.88);
-  font-size: .72rem;
-  text-align: left;
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-call[data-call-state="active"] .asikon-call-orb { animation: asikon-call-breathe 2.4s ease-in-out infinite; }
+  .pilot-call[data-call-phase="thinking"] .asikon-call-orb { animation-duration: 1.3s; }
 }
-#app-root .call-manual-reply textarea {
-  width: 100%;
-  min-height: 72px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 13px;
-  padding: 11px;
-  background: rgba(0,0,0,.3);
-  color: #f5fbf6;
-  resize: vertical;
-}
-#app-root .call-manual-reply button {
-  min-height: 44px;
-  border: 1px solid rgba(207,255,223,.25);
-  border-radius: 13px;
-  color: #052718;
-  background: #9aded0;
-  font-weight: 750;
-}
+@keyframes asikon-call-breathe { 50% { transform: scale(1.07); box-shadow: 0 0 60px #527cff66; } }
 #app-root .call-footer span { max-width: 34ch; text-align: center; line-height: 1.4; }
 #app-root .call-footer button { white-space: nowrap; }
+
+/* Keep the voice-only controls, live state and transcript separate from Chat. */
+#app-root dialog.voice-checkin-dialog[open] {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  background: #0d142a !important;
+}
+#app-root dialog.voice-checkin-dialog[open] .call-page {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 34%, #24396a, #0d142a 65%) !important;
+}
+#app-root dialog.voice-checkin-dialog[open] [hidden] { display: none !important; }
+#app-root dialog.voice-checkin-dialog[open] .call-status-line {
+  display: grid !important;
+  margin: 12px auto;
+  text-align: center;
+}
+#app-root .call-control-icon svg { width: 26px; height: 26px; }
+#app-root .call-summary-panel [data-field] { overflow-wrap: anywhere; }

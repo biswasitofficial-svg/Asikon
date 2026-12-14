@@ -64,9 +64,15 @@ The Cloudflare Worker implements the authenticated application API contract dire
 - `GET /api/config` — returns the Supabase URL and publishable key only.
 - `POST|DELETE /api/student` — authenticated daily-plan, check-in and Asikon-only data deletion operations.
 - `GET|POST /api/ai-chat` — authenticated AI Tutor availability and conversation processing.
-- `POST /api/voice-turn` — authenticated, consent-gated guided voice follow-up; reserves the existing per-call turn quota and uses Gemini → Groq → verified Cloudflare Workers AI without storing microphone audio or raw transcripts.
+- `GET|POST /api/voice-turn` — authenticated student voice availability and consent-gated turns through Cloudflare Workers AI. The existing per-call turn quota applies.
 
-All authenticated routes verify the Supabase user and confirmed email. Service-role, Gemini and Groq credentials are read only from Worker secrets. Voice input/output uses Android's device speech services and the free text-model cascade; there is no paid OpenAI Realtime voice route.
+All authenticated routes verify the Supabase user and confirmed email. Service-role, Gemini and Groq credentials are read only from Worker secrets. Voice input and output use device speech services.
+
+## Student voice release gate
+
+Cloudflare documents 10,000 free Workers AI neurons per day. Usage above that allocation can incur charges on Workers Paid. The configured model is `@cf/meta/llama-3.1-8b-instruct`. The published quota and model listing alone do not confirm this account's billing plan, suitability for minors or Bangla response quality. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Model documentation](https://developers.cloudflare.com/workers-ai/models/llama-3.1-8b-instruct/) · [Meta model license and use policy](https://www.llama.com/llama3_1/license/)
+
+Leave `ASIKON_STUDENT_VOICE_FREE_VERIFIED` unset until the operator verifies the Free plan and quota enforcement, model and service terms for the intended student age group, and the applicable device speech processing and consent requirements. Enable the variable alongside `ASIKON_FREE_AI_VERIFIED=true` only after those checks. The student voice endpoint permits Workers AI only. If its quota is exhausted or the provider fails, the call shows the issue and offers a return to Chat.
 
 ## Supabase Auth redirects
 
@@ -86,7 +92,7 @@ After deployment:
 3. Test a real test account: email confirmation, sign-in, sign-out and password reset.
 4. Test Home, Learning, Chat, Dashboard and Profile.
 5. Test daily-plan generation, check-in save and account-scoped data deletion using a disposable test account.
-6. Test AI Tutor and voice calls after the service-role key and at least one free provider (Gemini, Groq or verified Workers AI) are configured.
+6. Test AI Tutor independently. Verify the student voice release gate before testing a call on an Android phone.
 7. Confirm the service worker updates and that API responses are never cached.
 
 A successful build is not proof that runtime secrets, Supabase Auth redirects, email delivery or AI calls work. Keep Vercel available as a rollback until the Cloudflare test journey passes; the Cloudflare Worker itself does not call Vercel.

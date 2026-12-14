@@ -29,8 +29,8 @@ public final class MainActivity extends Activity {
  private WebView browser;
  private TutorSpeech tutorSpeech;
  private String pendingLanguage;
- private void speechResult(String text) {
-  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);});
+ private void speechResult(String text, int error) {
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+","+error+")",null);});
  }
  private void speechFinished(boolean success) {
   if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonCallSpeechDone&&window.onAsikonCallSpeechDone("+success+")",null);});
@@ -95,8 +95,8 @@ public final class MainActivity extends Activity {
     previousNavigationBarColor=getWindow().getNavigationBarColor();
     voiceSystemBarsSaved=true;
    }
-   getWindow().setStatusBarColor(Color.rgb(5,65,39));
-   getWindow().setNavigationBarColor(Color.rgb(2,31,19));
+   getWindow().setStatusBarColor(Color.rgb(13,20,42));
+   getWindow().setNavigationBarColor(Color.rgb(13,20,42));
    if(Build.VERSION.SDK_INT>=29){
     getWindow().setStatusBarContrastEnforced(false);
     getWindow().setNavigationBarContrastEnforced(false);
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
   if(request==3 && pendingLanguage!=null){
    String language=pendingLanguage;pendingLanguage=null;
    if(trusted && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)tutorSpeech.listen(language);
-   else speechResult("");
+   else speechResult("", android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
   }
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();

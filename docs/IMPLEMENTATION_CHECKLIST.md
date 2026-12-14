@@ -27,7 +27,7 @@ Updated: 2026-12-08. A checked implementation item is not evidence of student be
 
 ## Android voice first
 - [x] Dedicated Android application uses current Asikon web app and the same Supabase account.
-- [x] Free full-screen Android voice call uses the native `SpeechRecognizer`/`TextToSpeech` bridge and authenticated Cloudflare `/api/voice-turn` endpoint with Gemini → Groq → verified Workers AI fallback; saved consent and granted microphone permission start subsequent calls directly.
+- [x] Free full-screen Android voice call uses the native `SpeechRecognizer`/`TextToSpeech` bridge and authenticated Cloudflare `/api/voice-turn` endpoint with a Workers AI-only student release gate; saved consent and granted microphone permission start subsequent calls directly.
 - [x] Voice input and AI follow-ups are opt-in; the per-student consent is saved and revocable, the disclosure names the Gemini free-tier data-use caveat, and typed fallback remains available.
 - [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancel local invitations.
 - [x] Free turn-based voice call reuses the authenticated guided-call start and per-turn quota RPCs; no OpenAI Realtime key or paid voice endpoint is required.
