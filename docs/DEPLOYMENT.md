@@ -81,7 +81,7 @@ Keep existing allowed URLs until the new hostname is verified. Do not change the
 After deployment:
 
 1. Open the root URL and confirm the startup recovery overlay no longer appears.
-2. Open `/api/config`; it should return `configured: true` after the two public Supabase variables are set. It must not expose service-role or OpenAI secrets.
+2. Open `/api/config`; it should return `configured: true` after the two public Supabase variables are set. It must not expose service-role or AI provider secrets.
 3. Test a real test account: email confirmation, sign-in, sign-out and password reset.
 4. Test Home, Learning, Chat, Dashboard and Profile.
 5. Test daily-plan generation, check-in save and account-scoped data deletion using a disposable test account.
