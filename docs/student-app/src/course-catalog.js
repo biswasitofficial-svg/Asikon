@@ -197,7 +197,7 @@ function renderCourseCard(course, data, locale, escape) {
 
 
 
-function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null) {
+function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null, userId = "") {
   const title = courseTitle(data, course, locale);
   const localization = (data.course_localizations || []).find((row) => row.course_id === course.id && row.locale === locale)
     || (data.course_localizations || []).find((row) => row.course_id === course.id);
@@ -245,7 +245,7 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
         ? '<button type="button" class="course-detail-cta disabled" disabled>' + (locale === "bn" ? "পেমেন্ট শিগগির চালু হবে" : "Checkout coming soon") + '</button>'
         : '<span class="course-enrolled-pill coming">' + (locale === "bn" ? "শিগগির আসছে" : "Coming soon") + '</span>';
   const learningLoop = isEnrolled && context === "library"
-    ? renderLearningLoopPreview(course, data, locale, escape, enrollment, state.userId || "")
+    ? renderLearningLoopPreview(course, data, locale, escape, enrollment, userId || "")
     : "";
   const cover = courseCoverMarkup(course, data, locale, escape);
   const backAction = context === "library" ? "library-back" : "catalog-back";
@@ -357,7 +357,7 @@ export function renderLibraryCourseDetail(data, state, escape) {
   const enrollment = (data.course_enrollments || []).find((item) => item.course_id === course.id && item.status !== "cancelled");
   if (!enrollment) return '<div class="course-empty-state"><strong>' + (locale === "bn" ? "এই কোর্সটি আপনার লাইব্রেরিতে নেই" : "This course is not in your library") + '</strong></div>';
   const category = categoryList(data, locale).find((item) => item.id === course.category_id);
-  return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment);
+  return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment, state.userId || "");
 }
 
 
