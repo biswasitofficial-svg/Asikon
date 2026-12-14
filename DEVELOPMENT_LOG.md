@@ -1,3 +1,13 @@
+## 2026-12-14T06:52:15Z / 2026-12-14 12:52:15 Asia/Dhaka — Add account persistence and daily roadmap progression
+
+- **User request:** Make the Asikon learning flow ready for the pilot.
+- **Branch / PR:** `feature/asikon-learning-loop-ui`, PR #59 (still open; base `feature/course-catalog-v2`, itself the unmerged PR #51 branch). No merge or production deployment.
+- **Changes:** The Learning/Library route now loads the new per-course learner state. Level selection and daily topic completion are saved to Supabase. A deterministic roadmap groups published course topics into sets of three; completing a set queues the next set. The check-in CTA opens the existing text tutor in Chat. The UI explicitly keeps native/paid voice paused.
+- **Database:** Added `supabase/migrations/20261214130000_asikon_course_learning_loop.sql`, an additive owner-only table with RLS limited to actively enrolled students. Existing tables and learner records are not modified or deleted.
+- **Files:** `docs/student-app/src/cloud.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, the migration above, and this log.
+- **Verification:** GitHub Actions run `49230491063` started on this PR head; result pending. The local commands required by the repository are `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, and `npm run test:production-startup` in `docs/`. No local Node environment was available in this session.
+- **Remaining:** Automatic diagnostic scoring, an AI-generated roadmap, mastery/quiz evidence, a course-scoped 15-minute text check-in, and fully adaptive next-day scheduling remain incomplete. The pilot course curriculum still needs its separate content seed. The migration has not been applied to any Supabase project. No production settings were changed.
+
 ## 2026-12-14T06:51:15Z / 2026-12-14 12:51:15 Asia/Dhaka — Persist the course learning-loop state
 
 - **User request:** Continue the Asikon learning flow beyond the UI preview.
