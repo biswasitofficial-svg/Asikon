@@ -47,6 +47,10 @@ public final class MainActivity extends Activity {
  private final Runnable hardStop=()->{
   if(browser!=null) {browser.loadUrl("about:blank");browser.loadUrl(ORIGIN+"/#chat");}
  };
+ private final Runnable callWatchdog=()->{
+  tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();
+  if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonNativeCallTimeout&&window.onAsikonNativeCallTimeout()",null);
+ };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
   tutorSpeech=new TutorSpeech(this,this::speechResult,this::speechFinished);
@@ -129,7 +133,7 @@ public final class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);incoming=intent.getBooleanExtra("incoming",false);if(incoming)browser.loadUrl(ORIGIN+"/#chat");}
  @Override protected void onResume(){super.onResume();DailyAlarm.schedule(this);}
  @Override protected void onStop(){tutorSpeech.stop();super.onStop();}
- @Override protected void onDestroy(){tutorSpeech.destroy();handler.removeCallbacks(hardStop);restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
+ @Override protected void onDestroy(){tutorSpeech.destroy();handler.removeCallbacks(hardStop);handler.removeCallbacks(callWatchdog);restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();if(browser!=null){browser.removeJavascriptInterface("AsikonAndroid");browser.destroy();}super.onDestroy();}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
   super.onRequestPermissionsResult(request,permissions,results);
   if(request==4){callPermissionPending=false;callPermissionResult(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED);}
@@ -173,8 +177,8 @@ public final class MainActivity extends Activity {
   }
   @JavascriptInterface public void stopCallAudio(){if(trusted)runOnUiThread(()->{pendingLanguage=null;tutorSpeech.stop();});}
   @JavascriptInterface public void setCallSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
-  @JavascriptInterface public void callStarted(){if(trusted)runOnUiThread(()->{saveKeepScreenOn();setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,960000);});}
-  @JavascriptInterface public void callEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();});}
+  @JavascriptInterface public void callStarted(){if(trusted)runOnUiThread(()->{saveKeepScreenOn();setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(callWatchdog);handler.postDelayed(callWatchdog,900000);});}
+  @JavascriptInterface public void callEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(callWatchdog);tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();});}
 
   @JavascriptInterface public String schedule(String time,String timezone,String owner){
    if(!trusted||time==null||!time.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")||owner==null||!owner.matches("[a-fA-F0-9-]{36}"))return "Invalid schedule.";
