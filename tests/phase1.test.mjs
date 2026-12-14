@@ -87,7 +87,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     ),
   );
   await db.exec(await readFile(new URL('../supabase/migrations/202612070002_asikon_access_refinements.sql',import.meta.url),'utf8'));
-  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review"]) {
+  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery"]) {
     await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
   }
   const first = "11111111-1111-4111-8111-111111111111",
@@ -255,6 +255,30 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     "pending",
   );
   assert.equal((await query("select * from public.asikon_messages")).rows.length, 1);
+  assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,19);
+  await asUser(second);
+  assert.equal((await query("select public.asikon_fail_ai_request($1) as failed",[request])).rows[0].failed,false,
+    "a student cannot fail another student's tutor request");
+  await asUser(first);
+  await query("select public.asikon_fail_ai_request($1)",[request]);
+  await db.exec("reset role");
+  assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  await asUser(first);
+  assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,20,
+    "failed requests do not consume the daily chat allowance");
+  assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new",
+    "retry reuses the failed request instead of duplicating the student message");
+  assert.equal((await query("select * from public.asikon_messages")).rows.length,1);
+  await db.exec("reset role");
+  await query("update asikon_private.ai_requests set created_at=now()-interval '11 minutes' where user_id=$1 and request_id=$2",[first,request]);
+  await asUser(first);
+  assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,20,
+    "pending requests older than ten minutes are lazily failed and excluded from quota");
+  await db.exec("reset role");
+  assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  await asUser(first);
+  assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new");
+  assert.equal((await query("select * from public.asikon_messages")).rows.length,1);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
   assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
   await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/already used/);
@@ -268,7 +292,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   const guided = await query("select public.asikon_guided_chat(gen_random_uuid(),$1,'hi') as r",[session]);
   assert.equal(guided.rows[0].r.status,"completed");
   await db.exec("reset role");
-  await query("insert into asikon_private.ai_requests(user_id,request_id,session_id,created_at) select $1,gen_random_uuid(),$2,date_trunc('day',now(),'UTC') from generate_series(1,18)",[first,session]);
+  await query("insert into asikon_private.ai_requests(user_id,request_id,session_id,created_at,status) select $1,gen_random_uuid(),$2,date_trunc('day',now(),'UTC'),'completed' from generate_series(1,18)",[first,session]);
   await asUser(first);
   assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,0);
   assert.equal((await query("select public.asikon_guided_chat(gen_random_uuid(),$1,'hello') as r",[session])).rows[0].r.status,"limited");

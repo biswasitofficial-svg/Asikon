@@ -1,3 +1,15 @@
+## 2026-12-14 — Supabase secret-key support and tutor request recovery
+
+- Created `fix/supabase-secret-key-header` from latest `main`; [PR #55](https://github.com/biswasitofficial-svg/Asikon/pull/55) is open and unmerged.
+- Updated Worker admin requests to send opaque `sb_secret_` keys only in `apikey`; legacy `service_role` JWTs keep the existing `apikey` plus `Authorization: Bearer` headers. User-token requests are unchanged.
+- If tutor reply finalization fails, the Worker now uses a user-scoped `asikon_fail_ai_request` RPC to mark only that student's pending request failed, then returns `reply-save-failed`. The chat renders “The tutor could not save its reply — Retry” below the student's message; Retry reuses the request ID.
+- Added migration `20261214010000_asikon_ai_request_recovery.sql`: allowance checks lazily fail only the authenticated student's pending requests older than 10 minutes; failed requests are excluded from daily quota and the short-window rate limit. Retrying a failed request reopens the same reservation and does not duplicate the student's message.
+- Added Worker header/finalization tests, PGlite tests for ownership, quota exclusion and stale cleanup, and a browser UI test for the inline error and retry flow.
+- [Asikon checks run 49180682810](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49180682810) passed: full `npm test` suite, production build, `verify:build`, production startup smoke tests, browser/serverless syntax checks and Vercel routing/cache tests. The workflow runs these npm scripts from `docs/`, equivalent to the requested `npm --prefix docs` commands.
+- After the Worker was hardened to retry `asikon_finish_ai_request` with `p_success=false` before using the user-scoped fallback, final branch checks [49180892244](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49180892244) also passed all tests, build, verification, startup, syntax and Vercel checks.
+- First CI attempt [49180553586](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49180553586) exposed a PGlite test-fixture permission issue when the test read the private schema as an authenticated role. The test now inspects private rows as the database owner and rerun passed.
+- The migration is committed to the PR branch only and has not been applied. No production SQL, Cloudflare secret change, merge or deployment was performed.
+
 ## 2026-12-14 — Wrangler provider variables synchronized
 
 - Created `chore/chat-ai-provider-vars` from merged C1 `main` commit `82df341`.

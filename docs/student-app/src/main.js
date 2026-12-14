@@ -60,6 +60,7 @@ let learnTab = "courses",
   selectedTopic = "",
   selectedSession = "",
   messages = [],
+  chatFailure = null,
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
@@ -689,7 +690,12 @@ function renderChatContent(content) {
 }
 function renderChatMessage(message) {
   const mine = message.role === "user";
-  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + '</div></article>';
+  const failure = mine && chatFailure?.requestId === message.id
+    ? '<div class="chat-message-error" role="alert"><span>The tutor could not save its reply</span> — ' +
+      button("Retry", "retry-ai-message", 'data-request-id="' + esc(message.id) + '"', "quiet") +
+      '</div>'
+    : "";
+  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + '</div></article>';
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
@@ -1781,6 +1787,18 @@ root.addEventListener("click", (event) => {
     refreshAiStatus({force:true});
     return;
   }
+  if (node.dataset.action === "retry-ai-message") {
+    const failedMessage = messages.find(message =>
+      message.role === "user" && message.id === node.dataset.requestId
+    );
+    const form = root.querySelector('[data-form="ai"]');
+    if (!failedMessage || !form) return;
+    chatFailure = null;
+    form.elements.content.value = failedMessage.content;
+    form.dataset.request = failedMessage.id;
+    form.requestSubmit();
+    return;
+  }
   perform(async () => {
     const action = node.dataset.action;
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
@@ -2207,6 +2225,7 @@ root.addEventListener("click", (event) => {
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
+      chatFailure = null;
       practiceResult = null;
       questionId = "";
       selectedSession = "";
@@ -2218,6 +2237,7 @@ root.addEventListener("click", (event) => {
       chatMode = "tutor";
       selectedSession = "";
       messages = [];
+      chatFailure = null;
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       navigate("chat");
@@ -2876,6 +2896,7 @@ root.addEventListener("submit", (event) => {
       }
       const request = form.dataset.request || crypto.randomUUID();
       form.dataset.request = request;
+      chatFailure = null;
       let failure;
       try {
         await server("ai-chat", {
@@ -2888,15 +2909,17 @@ root.addEventListener("submit", (event) => {
       }
       await reload();
       await sessionMessages();
+      chatFailure = failure?.code === "reply-save-failed" ? { requestId: request } : null;
       render();
       aiStatusUser = "";
       await refreshAiStatus();
       if (failure) {
-        const retry = document.querySelector('[data-form="ai"]');
-        retry.elements.content.value = values.content;
-        if (!failure.status || failure.status === 409)
+        const retry = root.querySelector('[data-form="ai"]');
+        if (retry) {
+          retry.elements.content.value = values.content;
           retry.dataset.request = request;
-        throw failure;
+        }
+        if (failure.code !== "reply-save-failed") throw failure;
       }
     }
   });

@@ -496,3 +496,107 @@ test("AI status stays guided-only when provider keys exist but the server reserv
     remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
   });
 });
+
+
+async function exerciseAdminVoicePatch(t, serviceKey) {
+  const calls = [];
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  t.mock.method(globalThis, "fetch", async (url, options = {}) => {
+    const target = new URL(String(url));
+    calls.push({
+      path: target.pathname,
+      method: options.method || "GET",
+      headers: options.headers || {},
+    });
+    if (target.pathname === "/auth/v1/user") {
+      return Response.json({id:"11111111-1111-4111-8111-111111111111",email_confirmed_at:"2026-01-01"});
+    }
+    if (target.pathname === "/rest/v1/asikon_voice_sessions") {
+      return Response.json([{id:sessionId}]);
+    }
+    return Response.json([{id:sessionId}]);
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/voice-session", {
+    method: "PATCH",
+    headers: {authorization:"Bearer student-session-token","Content-Type":"application/json"},
+    body: JSON.stringify({session_id:sessionId}),
+  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:serviceKey});
+  assert.equal(response.status,200);
+  const userCall = calls.find(call => call.path === "/auth/v1/user");
+  const adminCall = calls.find(call => call.method === "PATCH" && call.path === "/rest/v1/asikon_voice_sessions");
+  assert.ok(userCall);
+  assert.ok(adminCall);
+  assert.equal(userCall.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(userCall.headers.Authorization,"Bearer student-session-token");
+  return adminCall.headers;
+}
+
+test("Supabase sb_secret_ admin calls send only the apikey header", async t => {
+  const secret = "sb_secret_test_key";
+  const headers = await exerciseAdminVoicePatch(t,secret);
+  assert.equal(headers.apikey,secret);
+  assert.equal(headers.Authorization,undefined);
+});
+
+test("legacy service_role JWT admin calls retain both headers", async t => {
+  const legacy = "eyJhbGciOiJIUzI1NiJ9.test.signature";
+  const headers = await exerciseAdminVoicePatch(t,legacy);
+  assert.equal(headers.apikey,legacy);
+  assert.equal(headers.Authorization,"Bearer "+legacy);
+});
+
+test("failed tutor reply finalization marks the request failed and returns an actionable error", async t => {
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  const requestId = "33333333-3333-4333-8333-333333333333";
+  const calls = [];
+  t.mock.method(globalThis,"fetch",async (url,options={}) => {
+    const target = new URL(String(url));
+    calls.push({path:target.pathname,method:options.method||"GET",headers:options.headers||{},body:options.body});
+    if (target.pathname === "/auth/v1/user")
+      return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
+    if (target.pathname.endsWith("/rpc/asikon_begin_ai_request"))
+      return Response.json({status:"new"});
+    if (target.pathname.endsWith("/asikon_conversation_sessions"))
+      return Response.json([{topic_id:null}]);
+    if (target.pathname.endsWith("/asikon_messages"))
+      return Response.json([]);
+    if (target.pathname.endsWith("/asikon_topics") || target.pathname.endsWith("/asikon_tasks"))
+      return Response.json([]);
+    if (target.pathname.endsWith("/rpc/asikon_finish_ai_request"))
+      return Response.json({message:"unauthorized"},{status:401});
+    if (target.pathname.endsWith("/rpc/asikon_fail_ai_request"))
+      return Response.json(true);
+    assert.fail("Unexpected request: "+target.href);
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat",{
+    method:"POST",
+    headers:{authorization:"Bearer student-session-token","Content-Type":"application/json"},
+    body:JSON.stringify({session_id:sessionId,request_id:requestId,content:"Explain fractions."}),
+  }),{
+    ...publicEnv,
+    SUPABASE_SERVICE_ROLE_KEY:"sb_secret_test_key",
+    ASIKON_FREE_AI_VERIFIED:"true",
+    AI:{run:async()=>({response:"A tutor reply."})},
+  });
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{
+    error:"The tutor could not save its reply — Retry",
+    code:"reply-save-failed",
+  });
+  const finishes = calls.filter(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
+  const fail = calls.find(call=>call.path.endsWith("/rpc/asikon_fail_ai_request"));
+  assert.equal(finishes.length,2,"the Worker retries finalization with p_success=false");
+  assert.ok(fail,"the user-scoped fallback is attempted if admin finalization also fails");
+  assert.equal(finishes[0].headers.apikey,"sb_secret_test_key");
+  assert.equal(finishes[0].headers.Authorization,undefined);
+  assert.deepEqual(JSON.parse(finishes[1].body),{
+    p_user:userId,
+    p_request:requestId,
+    p_reply:"The tutor could not save its reply.",
+    p_success:false,
+  });
+  assert.equal(fail.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(fail.headers.Authorization,"Bearer student-session-token");
+  assert.deepEqual(JSON.parse(fail.body),{p_request:requestId});
+});
