@@ -378,9 +378,14 @@ function renderLearningLoopPreview(course, data, locale, escape, enrollment, use
   try { saved = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch {}
   const levelValue = persisted?.learner_level || saved.level;
   const level = ["beginner","intermediate","advanced"].includes(levelValue) ? levelValue : "beginner";
-  const checkedState = persisted?.daily_checklist?.date === new Date().toISOString().slice(0,10)
-    ? (persisted.daily_checklist.checked || {}) : (saved.checked || {});
-  const selected = topics.slice(0, 5);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: data.profile?.timezone || "Asia/Dhaka" });
+  const sameDay = persisted?.daily_checklist?.date === today;
+  const checkedState = sameDay ? (persisted.daily_checklist.checked || {}) : {};
+  const plannedIds = sameDay && Array.isArray(persisted?.daily_checklist?.items)
+    ? persisted.daily_checklist.items : (Array.isArray(persisted?.next_day_plan) ? persisted.next_day_plan : []);
+  const selected = plannedIds.length
+    ? plannedIds.map(id => topics.find(topic => topic.id === id)).filter(Boolean)
+    : topics.slice(0, 5);
   const completed = selected.filter((topic) => checkedState[topic.id]).length;
   const levelLabel = bn ? {beginner:"শুরুর স্তর",intermediate:"মধ্যম স্তর",advanced:"উন্নত স্তর"}[level] : {beginner:"Beginner",intermediate:"Intermediate",advanced:"Advanced"}[level];
   const checklist = selected.length
