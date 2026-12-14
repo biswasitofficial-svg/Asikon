@@ -1,3 +1,13 @@
+## 2026-12-14 08:32:54 UTC / 2026-12-14 14:32:54 Asia/Dhaka — Feature the Computer Fundamentals pilot in Learning
+
+- **Request:** Put the existing Google Drive-backed Fundamentals of Computer Engineering / Computer Fundamentals course first in Learning, and group all remaining catalog courses beneath an Upcoming Courses heading.
+- **Branch:** `feature/featured-computer-fundamentals`, created from latest `main`. Existing branches and PRs were left untouched.
+- **Implementation:** Updated `docs/student-app/src/course-catalog.js` to identify the pilot by its supported canonical slug (`fundamentals-of-computer-engineering` or `computer-fundamentals`), render it in a Featured course section before the Upcoming courses section, and retain current search/category/level/language filtering. No catalog records, resources, enrollment data or course status were modified.
+- **Regression test:** Added a UI test asserting that the pilot course renders before the other course and that the remaining course appears under Upcoming courses.
+- **Verification:** Source and test changes were committed to the feature branch. Automated test/build/preview results are pending the pull-request CI; no local test runner was available through the connected GitHub editing session.
+- **Release boundary:** No merge, production migration, or production deployment was performed. PR #51 (catalog v2) was observed as open and unmerged at the time of this change; this branch is based on latest `main` and therefore does not assume PR #51 has merged.
+- **Remaining limitation:** The Learning UI can feature the course once its corresponding course record is present in the live catalog data. The code change does not create or import the Google Drive course record itself.
+
 ## 2026-12-14 00:25:31 UTC / 2026-12-14 06:25:31 Asia/Dhaka — Deploy the free guided voice engine to Cloudflare production
 
 - Merged [PR #57](https://github.com/biswasitofficial-svg/Asikon/pull/57) to `main` as commit `784d8536f8025f7bec09d0655922dd742aa97dfe`.
