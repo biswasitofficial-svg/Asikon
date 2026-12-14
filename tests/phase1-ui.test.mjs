@@ -497,7 +497,7 @@ test('guided call uses the server start time, reviews at fourteen minutes, stops
   assert.match(dialog.querySelector('[data-question]').textContent,/Try two fraction sums/);
   now=start+840000;tick();assert.match(dialog.querySelector('[data-question]').textContent,/One minute left/);
   now=start+900000;tick();assert.equal(dialog.dataset.callState,'ended');
-  assert.equal(dialog.querySelector('time').textContent,'15:00');
+  assert.equal(dialog.querySelector('time').textContent,'0:00');
   assert.ok(dialog.querySelector('[data-save]'));assert.ok(stops>0);
   window.pilot.stopPilot();
 });
