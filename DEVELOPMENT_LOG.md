@@ -1,3 +1,12 @@
+## 2026-12-14 08:35:49 UTC / 2026-12-14 14:35:49 Asia/Dhaka — Feature the Computer Fundamentals pilot above upcoming courses
+
+- **User request:** Put the Google Drive-backed Fundamentals of Computer Engineering / Computer Fundamentals course first in the Learning catalog, and group the remaining courses below an Upcoming Courses heading.
+- **Implementation:** Merged PR #60 (`feature/featured-computer-fundamentals`) to `main` as `c0c8de1df6d993ad7e08c0095d10060e15ed5d0f`. `docs/student-app/src/course-catalog.js` identifies the pilot by its canonical course slug and renders a Featured course section before Upcoming courses while preserving existing filters. Added a UI regression test in `tests/course_catalog_ui.test.mjs`.
+- **Verification:** PR checks passed on head `44fb209cd2a35d0961f227519c3129f6a17d8d2a`: GitHub Actions app-and-research and Cloudflare Workers preview build. Main push CI [49245575777](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49245575777) passed the full test/build/verify pipeline.
+- **Production deployment:** Cloudflare deploy workflow [49245575815](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49245575815) completed successfully. Worker `asikon` deployed to https://asikon.asikon.workers.dev; Wrangler reported Version ID `e88637f3-291e-446a-92fc-8c1319f09a23`.
+- **Scope:** No course/catalog database records, resources, enrollments, or learner data were modified. No Supabase migration was applied. Existing branches and PR #51 were left untouched.
+- **Limitation:** Deployment succeeded, but a signed-in visual/device check of the rendered Learning page was not performed in this session. The featured section will appear when the canonical pilot course row is present in the live catalog response.
+
 ## 2026-12-14 08:32:54 UTC / 2026-12-14 14:32:54 Asia/Dhaka — Feature the Computer Fundamentals pilot in Learning
 
 - **Request:** Put the existing Google Drive-backed Fundamentals of Computer Engineering / Computer Fundamentals course first in Learning, and group all remaining catalog courses beneath an Upcoming Courses heading.
