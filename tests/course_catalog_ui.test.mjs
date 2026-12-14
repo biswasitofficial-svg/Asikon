@@ -295,3 +295,26 @@ test("Computer Fundamentals pilot is featured above all upcoming catalog courses
   assert.match(sections[1].textContent, /Python Foundations/);
   assert.ok(sections[0].compareDocumentPosition(sections[1]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
+
+
+test("Fundamentals of Computer Engineering is shown in its own featured section above upcoming courses", async (t) => {
+  const state = structuredClone(catalogState);
+  state.platform_courses.push({
+    ...structuredClone(state.platform_courses[0]),
+    id: "fce-pilot-course",
+    slug: "fundamentals-of-computer-engineering",
+  });
+  state.course_localizations.push(
+    { course_id: "fce-pilot-course", locale: "en", title: "Fundamentals of Computer Engineering", summary: "First-year computer engineering pilot." },
+    { course_id: "fce-pilot-course", locale: "bn", title: "কম্পিউটার ইঞ্জিনিয়ারিংয়ের মৌলিক বিষয়", summary: "প্রথম বর্ষের পাইলট কোর্স।" },
+  );
+  const { dom, window } = await openApp(state);
+  t.after(() => dom.window.close());
+  const featured = window.document.querySelector(".course-catalog-featured");
+  const upcoming = window.document.querySelector(".course-catalog-upcoming");
+  assert.ok(featured);
+  assert.ok(upcoming);
+  assert.match(featured.textContent, /Fundamentals of Computer Engineering/);
+  assert.match(upcoming.textContent, /Python Foundations/);
+  assert.ok(featured.compareDocumentPosition(upcoming) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+});
