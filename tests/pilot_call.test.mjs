@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {JSDOM} from "jsdom";
+import {JSDOM} from "../docs/node_modules/jsdom/lib/api.js";
 import {bindPilot,pilotDialog,stopPilot} from "../docs/student-app/src/pilot-call.js";
 
 test("guided check-in keeps typed answers available and gates speech input behind provider consent", () => {
