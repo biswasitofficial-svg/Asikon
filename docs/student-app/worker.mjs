@@ -405,7 +405,7 @@ async function handleVoiceTurn(request, env) {
     const {token, user} = await authenticate(request, env);
     const body = await payload(request);
     if (body.consent !== true) {
-      return json({error:"Accept voice and AI processing before requesting a spoken follow-up."}, 400);
+      return json({error:"Consent is required for voice and AI processing before requesting a spoken follow-up."}, 400);
     }
     if (
       !UUID.test(body.call_id || "") ||
