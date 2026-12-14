@@ -25,6 +25,8 @@ Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `AND
 
 The free tutor uses device speech and the authenticated Supabase practice bank. Free-form model replies require the student Worker’s AI binding, service-role secret and server setting `ASIKON_FREE_AI_VERIFIED=true` after confirming a Workers Free account. Guided chat works with the publishable key and signed-in session. The UTC limits are 20 chat messages and one 15-minute call per student per day. Reopening an interrupted call on its original device resumes the remaining time.
 
+Guided voice follow-ups use the authenticated Cloudflare-only `/api/voice-turn` endpoint. Android `SpeechRecognizer` and `TextToSpeech` provide the microphone input and spoken prompts; a separate unchecked-by-default consent allows the transcribed topic/question/answer to be sent to Gemini first, Groq next, and verified Cloudflare Workers AI as a final fallback. The app does not record or store raw audio. Students can leave consent off and continue with typed guided practice. Provider keys remain Cloudflare Worker Secrets; never add them to the APK or repository.
+
 ## Public download URL
 
 The stable public APK link is:
