@@ -1510,10 +1510,19 @@ async function saveCourseLearningState(courseId, patch = {}) {
     learner_level: current.learner_level || "beginner",
     assessment_score: current.assessment_score ?? null,
     roadmap: current.roadmap || [],
-    daily_checklist: current.daily_checklist || { date: localDate(data.profile.timezone), checked: {} },
+    daily_checklist: current.daily_checklist || { date: localDate(data.profile.timezone), checked: {}, items: [] },
     checkin_history: current.checkin_history || [],
     next_day_plan: current.next_day_plan || [],
     ...patch,
+  };
+  if (!row.roadmap.length) {
+    const topics = (data.course_topics || []).filter(topic => topic.course_id === courseId)
+      .sort((a,b) => a.sort_order - b.sort_order);
+    row.roadmap = topics.map((topic,index) => ({ topic_id: topic.id, day: Math.floor(index / 3) + 1 }));
+  }
+  if (!row.next_day_plan.length && row.roadmap.length) {
+    row.next_day_plan = row.roadmap.filter(item => item.day === 1).map(item => item.topic_id);
+  }
   };
   const saved = checked(await client.from("asikon_course_learning_states")
     .upsert(row, { onConflict: "user_id,course_id" }).select().single());
@@ -2005,16 +2014,9 @@ root.addEventListener("click", (event) => {
       const courseId = node.dataset.id;
       const course = (data.platform_courses || []).find(item => item.id === courseId);
       if (!course) throw new Error("Course not found.");
-      const topics = (data.course_topics || []).filter(topic => topic.course_id === courseId);
-      if (!topics.length) {
-        notify("Course topics are being prepared. Check-in will open when the curriculum is published.");
-        return;
-      }
-      chatMode = "checkin";
-      activeCheckin = data.checkins.find(item => item.status === "draft")
-        || data.checkins.find(item => item.local_date === localDate(data.profile.timezone))
-        || null;
-      checkinStep = activeCheckin ? Math.min(7, activeCheckin.responses.length) : 0;
+      chatMode = "tutor";
+      selectedSession = "";
+      messages = [];
       navigate("chat");
       return;
     }
@@ -2512,11 +2514,19 @@ root.addEventListener("change", (event) => {
     perform(async () => {
       const existing = (data.course_learning_states || []).find(row => row.course_id === courseId);
       const today = localDate(data.profile.timezone);
+      const todayItems = existing?.daily_checklist?.date === today && Array.isArray(existing.daily_checklist.items)
+        ? existing.daily_checklist.items
+        : (existing?.next_day_plan?.length ? existing.next_day_plan : (existing?.roadmap || []).filter(item => item.day === 1).map(item => item.topic_id));
       const checked = existing?.daily_checklist?.date === today
         ? { ...(existing.daily_checklist.checked || {}) } : {};
       checked[topicId] = checkedValue;
+      const allDone = todayItems.length > 0 && todayItems.every(id => checked[id]);
+      const nextDay = allDone
+        ? (existing?.roadmap || []).filter(item => item.day === ((existing?.roadmap || []).find(r => r.topic_id === todayItems[0])?.day || 1) + 1).map(item => item.topic_id)
+        : (existing?.next_day_plan || todayItems);
       await saveCourseLearningState(courseId, {
-        daily_checklist: { date: today, checked },
+        daily_checklist: { date: today, checked, items: todayItems },
+        next_day_plan: nextDay,
       });
       render();
     });
