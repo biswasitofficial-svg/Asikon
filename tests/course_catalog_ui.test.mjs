@@ -107,15 +107,22 @@ async function openApp(state, hash = "#learn") {
     allRows: async () => [],
     client: {
       from: (table) => ({
-        upsert: async (row) => {
-          if (table === "asikon_course_enrollments") {
-            state.course_enrollments ||= [];
-            const existing = state.course_enrollments.find((item) => item.course_id === row.course_id);
-            if (existing) Object.assign(existing, row);
-            else state.course_enrollments.push({ ...row, created_at: now });
-          }
-          return { data: null, error: null };
-        },
+        upsert: (row) => ({
+          select: () => ({
+            single: async () => {
+              if (table === "asikon_course_enrollments") {
+                state.course_enrollments ||= [];
+                const existing = state.course_enrollments.find((item) => item.course_id === row.course_id);
+                const enrollment = existing
+                  ? Object.assign(existing, row)
+                  : { id: "enrollment-created", ...row, created_at: now };
+                if (!existing) state.course_enrollments.push(enrollment);
+                return { data: { ...enrollment }, error: null };
+              }
+              return { data: row, error: null };
+            },
+          }),
+        }),
       }),
       auth: {
         getSession: async () => ({ data: { session: { user: { id: "student-a", email: "student@example.test" } } } }),
