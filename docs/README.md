@@ -56,6 +56,7 @@ Only configure the following as Worker runtime values under **Workers & Pages �
 
 - `SUPABASE_SERVICE_ROLE_KEY` — Secret; server-side only.
 - `FREE_LLM_PROVIDER` — optional variable; defaults to the existing Workers AI mode.
+- `ASIKON_FREE_AI_VERIFIED` — set to `true` only after verifying the Workers AI free-tier allowance and student disclosure.
 - `GEMINI_API_KEY` and `GROQ_API_KEY` — optional Worker Secrets for the Gemini → Groq → Workers AI mode.
 
 Never commit service-role, Gemini or Groq secrets or expose them to browser code. The Worker config endpoint must return `configured: true` without returning server secrets.
