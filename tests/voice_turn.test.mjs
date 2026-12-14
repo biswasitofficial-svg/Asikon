@@ -158,6 +158,26 @@ test("voice-turn stops before providers when the server-side turn quota is exhau
   assert.deepEqual(calls,["/auth/v1/user","/rest/v1/rpc/asikon_reserve_call_turn"]);
 });
 
+test("voice-turn does not consume a turn when no free provider is configured", async t => {
+  let reservations = 0;
+  t.mock.method(globalThis,"fetch",async url=>{
+    const target=new URL(String(url));
+    if(target.pathname==="/auth/v1/user")return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
+    if(target.pathname.endsWith("/rpc/asikon_reserve_call_turn"))reservations++;
+    assert.fail("No quota reservation or provider call is expected without a configured provider.");
+  });
+  const response=await worker.fetch(request(turn()),{
+    ...env,
+    GEMINI_API_KEY:undefined,
+    GROQ_API_KEY:undefined,
+    ASIKON_FREE_AI_VERIFIED:"false",
+    AI:undefined,
+  });
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{question:null});
+  assert.equal(reservations,0);
+});
+
 test("voice-turn rejects non-POST methods", async () => {
   const response=await worker.fetch(request({}, "GET"),env);
   assert.equal(response.status,405);
