@@ -1,3 +1,12 @@
+## 2026-12-14 — Dedicated course details page and enrollment-to-Library flow
+
+- Learning course cards now navigate to a dedicated `#course/<course-id>` route rather than rendering course details inside the catalog list.
+- Added a dedicated route snapshot that loads the full catalog curriculum/resources and the signed-in learner's own enrollment row.
+- Added a separate details-page layout with language switching, summary, level, duration, language, rating, price, course description, outcomes, prerequisites and curriculum/resource outline.
+- Enrollment remains governed by existing availability and payment rules: published free courses can enroll; planned courses remain Coming Soon; paid checkout remains unavailable until connected.
+- Successful enrollment navigates to Library and opens that course's detail/resources view. Existing RLS ownership rules remain in force.
+- Add regression tests for distinct route navigation, enrollment persistence, resource visibility and planned-course behavior.
+
 ## 2026-12-14 — Fix missing Computer Engineering featured course and Upcoming spacing
 
 - Live Supabase inspection showed there was no `fundamentals-of-computer-engineering` course row; the UI filter therefore had nothing to feature.
