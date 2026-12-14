@@ -78,7 +78,7 @@ test("free voice call stops at 15 minutes and requires approval before saving a 
   t.after(()=>{stopPilot();f.dom.window.close();restoreGlobals();});
   localStorage.setItem("asikon-guided:timer-student:voice-consent","free-voice-v1");
   let tick;let now=Date.now();
-  const realNow=Date.now,realSetInterval=globalThis.setInterval;
+  const realNow=Date.now,realSetInterval=globalThis.setInterval,realClearInterval=globalThis.clearInterval;
   Date.now=()=>now;globalThis.setInterval=fn=>{tick=fn;return 99;};globalThis.clearInterval=()=>{};
   try {
     f.controller.autoStartIfRemembered();
@@ -93,7 +93,7 @@ test("free voice call stops at 15 minutes and requires approval before saving a 
     f.dialog.querySelector("[data-save]").click();
     await new Promise(resolve=>setTimeout(resolve,0));
     assert.match(localStorage.getItem("asikon-guided:timer-student:last"),/Equivalent fractions/);
-  } finally {Date.now=realNow;globalThis.setInterval=realSetInterval;}
+  } finally {Date.now=realNow;globalThis.setInterval=realSetInterval;globalThis.clearInterval=realClearInterval;}
 });
 
 test("voice consent can be revoked and is scoped to the signed-in student",()=>{
