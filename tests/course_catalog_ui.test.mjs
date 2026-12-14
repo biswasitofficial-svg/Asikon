@@ -163,6 +163,8 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
 
   window.document.querySelector('[data-action="catalog-course"]').click();
   await pause();
+  assert.equal(window.location.hash, "#course/python-course");
+  assert.ok(window.document.querySelector(".course-detail-page"));
   assert.match(window.document.body.textContent, /Your first program/);
   assert.match(window.document.body.textContent, /Python Documentation/);
   assert.match(window.document.body.textContent, /Enroll for free/);
@@ -177,6 +179,7 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.equal(window.location.hash, "#library");
   assert.match(window.document.body.textContent, /Course details/);
   assert.match(window.document.body.textContent, /Python Foundations|পাইথন ফাউন্ডেশন/);
+  assert.match(window.document.body.textContent, /Python Documentation|পাইথন ডকুমেন্টেশন/);
   window.document.querySelector('[data-action="library-back"]').click();
   await pause();
   assert.ok(window.document.querySelector(".library-course-card"));
@@ -271,8 +274,11 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.match(plannedCard.querySelector("button").textContent, /Go/);
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
+  assert.equal(window.location.hash, "#course/planned-course");
+  assert.ok(window.document.querySelector(".course-detail-page"));
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
   assert.match(window.document.body.textContent, /Curriculum is being prepared/);
+  assert.equal(window.document.querySelector('[data-action="enroll-course"]'), null);
 });
 
 
