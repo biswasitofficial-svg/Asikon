@@ -35,7 +35,7 @@ const catalogState = {
   topics: [{ id: "personal-topic", course_id: "personal-course", title: "HTML Basics", practice_key: null }],
   tasks: [], attempts: [], checkins: [], notes: [], activity_events: [],
   focus_sessions: [], conversation_sessions: [], practice_questions: [],
-  call_preferences: [], resources: [], saved_resources: [], course_enrollments: [],
+  call_preferences: [], resources: [], saved_resources: [], course_enrollments: [], course_learning_states: [],
   _catalogAvailable: true,
   course_categories: [{ id: "cat-programming", slug: "programming", sort_order: 10, is_active: true }],
   course_category_localizations: [
@@ -301,4 +301,32 @@ test("legacy course slug deep links open the canonical course and archived cours
   assert.equal(window.location.hash, "#learn");
   assert.equal(window.document.querySelectorAll(".course-catalog-card").length, 1);
   assert.doesNotMatch(window.document.body.textContent, /old-python-basics/i);
+});
+
+
+test("enrolled course learning workspace restores the learner level and daily checklist from account state", async (t) => {
+  const state = structuredClone(catalogState);
+  state.course_enrollments = [{
+    id: "enrollment-loop", user_id: "student-a", course_id: "python-course",
+    status: "active", progress_percent: 10, created_at: now,
+  }];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+  state.course_learning_states = [{
+    id: "learning-state-a", user_id: "student-a", course_id: "python-course",
+    learner_level: "intermediate",
+    assessment_score: null,
+    roadmap: [{ topic_id: "topic-python", day: 1 }],
+    daily_checklist: { date: today, items: ["topic-python"], checked: { "topic-python": true } },
+    checkin_history: [],
+    next_day_plan: [],
+  }];
+  const { dom, window } = await openApp(state, "#library");
+  t.after(() => dom.window.close());
+  window.document.querySelector('[data-action="open-library-course"][data-id="python-course"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 90));
+  assert.ok(window.document.querySelector(".learning-loop-panel"));
+  assert.equal(window.document.querySelector("[data-loop-level]").value, "intermediate");
+  assert.equal(window.document.querySelector('[data-loop-task="topic-python"]').checked, true);
+  assert.match(window.document.querySelector(".learning-loop-panel").textContent, /saved to your account/i);
+  assert.match(window.document.querySelector(".learning-loop-panel").textContent, /Text check-in in Chat/);
 });
