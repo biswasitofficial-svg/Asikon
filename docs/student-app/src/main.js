@@ -563,7 +563,7 @@ function learn(){
  return '<section class="page learning-page">'+tabMarkup(tabs,learnTab,"learn-tab")+'<div class="learn-panel">'+content+'</div></section>';
 }
 function course() {
-  const courseId = decodeURIComponent(location.hash.replace(/^#course\\//, "").split("?")[0] || "");
+  const courseId = decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
   const localeSwitch = '<div class="course-detail-page-tools"><span class="course-catalog-eyebrow">COURSE OVERVIEW</span><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (catalogLocale === "en" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (catalogLocale === "bn" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "bn") + '">বাংলা</button></div></div>';
   return '<section class="page course-detail-page">' + localeSwitch +
     renderCatalogCourseDetail(data, { locale: catalogLocale, courseId }, esc) +
