@@ -418,6 +418,12 @@ async function handleVoiceTurn(request, env) {
       return json({error:"Invalid voice turn."}, 400);
     }
 
+    const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
+    const providerConfigured =
+      (useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY)) ||
+      (env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function");
+    if (!providerConfigured) return json({question:null});
+
     const allowed = await cloud("/rest/v1/rpc/asikon_reserve_call_turn", env, {
       token,
       method:"POST",
@@ -426,7 +432,7 @@ async function handleVoiceTurn(request, env) {
     if (!allowed) return json({question:null});
 
     try {
-      const providerEnv = env.FREE_LLM_PROVIDER === "gemini-groq"
+      const providerEnv = useGeminiGroq
         ? env
         : {...env,GEMINI_API_KEY:undefined,GROQ_API_KEY:undefined};
       const generated = await generateTutorReply({
