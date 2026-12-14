@@ -41,7 +41,7 @@ let dispose=()=>{};
 export function stopPilot(){dispose();dispose=()=>{};}
 export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose}) {
   stopPilot();
-  let timer,recognition,deadline,day,closed=false;
+  let timer,recognition,deadline,day,closed=false,providerConsent=false;
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
@@ -72,6 +72,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     stopSpeech();const utterance=new SpeechSynthesisUtterance(message);utterance.lang=langTag;utterance.voice=voice;engine.speak(utterance);
   }
   function listen(field){
+    if(!providerConsent){body.querySelector('output').textContent=say('Voice input and AI follow-ups need your consent. You can type your answer instead.','ভয়েস ইনপুট ও AI follow-up ব্যবহারে আপনার সম্মতি দরকার। চাইলে উত্তর লিখতে পারেন।');return;}
     if(window.AsikonAndroid?.listenTutor){
       window.onTutorSpeech=(value)=>{if(!field.isConnected||closed)return;if(!value){body.querySelector('output').textContent=say('Speech unavailable. Type your answer.','কথা শোনা যায়নি। উত্তর লিখুন।');return;}field.value=value.slice(0,field.maxLength);field.dispatchEvent(new Event('input'));};
       if(window.AsikonAndroid.listenTutor(langTag))return;
@@ -98,6 +99,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     };
   }
   async function session(){
+    providerConsent=body.querySelector('[data-provider-consent]')?.checked===true;
     const start=body.querySelector('[data-start]');start.disabled=true;
     write(ticketKey,{id:callId,until:Date.now()+900000});
     let reserved;
@@ -112,7 +114,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
     const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
-    body.innerHTML='<time></time><p data-question></p><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button data-read>'+say('Listen','শুনুন')+'</button><button data-talk>'+say('Speak','বলুন')+'</button><button data-answer>'+say('Submit answer','উত্তর দিন')+'</button><button data-end>'+say('End and review','শেষ করে সারাংশ দেখুন')+'</button><output role="status"></output>';
+    body.innerHTML='<time></time><p data-question></p><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button data-read>'+say('Listen','শুনুন')+'</button><button data-talk '+(providerConsent?'':'disabled')+'>'+say('Speak','বলুন')+'</button><button data-answer>'+say('Submit answer','উত্তর দিন')+'</button><button data-end>'+say('End and review','শেষ করে সারাংশ দেখুন')+'</button><output role="status"></output>';
     const field=body.querySelector('textarea'), q=body.querySelector('[data-question]'), output=body.querySelector('output');
     let scored=false, requestId, pendingAnswer, wrap=false,turn=0;
     const reflections=[
@@ -149,10 +151,10 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
         if(turn%4===2)draft.difficulty=answer;else draft.learned=answer;
         next=questionText() || reflections[turn%reflections.length];turn++;
         scored=Boolean(practice());draft.next=next;
-        if(askTutor && (turn===1 || !scored)){
+        if(providerConsent && askTutor && (turn===1 || !scored)){
           submit.disabled=true;
           try {
-            const response=await askTutor({action:'call-turn',call_id:callId,request_id:crypto.randomUUID(),language:lang,topic,question:q.textContent,answer});
+            const response=await askTutor({consent:true,call_id:callId,request_id:crypto.randomUUID(),language:lang,topic,question:q.textContent,answer});
             if(!submit.isConnected||closed||wrap||Date.now()>=deadline)return;
             if(response.question){next=response.question;scored=false;}
           }catch{/* Keep the prepared topic question when the free provider is offline. */}
@@ -170,7 +172,10 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     }
     timer=setInterval(tick,1000);tick();
   }
-  body.innerHTML='<p>Guided practice · up to 15 minutes</p>'+(previous?'<p>Last approved check-in</p><pre>'+esc(previous)+'</pre>':'')+'<p>Your device may use an online speech service. When the free AI tutor is connected, it receives your topic and answer to choose a follow-up. Checked practice answers save to your learning history. You can type every answer.</p><label>Try a sentence<input maxlength="120"></label><button data-try>Try voice</button><button data-play>Listen to sample</button><button data-start>Start check-in</button><output role="status"></output>';
+  const consentCopy=say("Optional voice and AI consent: your phone's speech-recognition service may process microphone audio. Asikon does not record or store raw audio. If enabled, your topic, question and transcribed answer may be sent to Gemini first, then Groq or verified Cloudflare Workers AI as fallback. Google may use content sent through Gemini's free tier to improve its products. Do not share sensitive personal information. Leave this unchecked to type answers and continue guided practice without AI follow-ups.","ঐচ্ছিক ভয়েস ও AI সম্মতি: আপনার ফোনের speech-recognition service মাইক্রোফোনের অডিও প্রক্রিয়া করতে পারে। Asikon কাঁচা অডিও রেকর্ড বা সংরক্ষণ করে না। সম্মতি দিলে আপনার বিষয়, প্রশ্ন ও কথার লিখিত রূপ প্রথমে Gemini-তে, প্রয়োজনে Groq বা যাচাইকৃত Cloudflare Workers AI-তে পাঠানো হতে পারে। Gemini-র ফ্রি টিয়ারে পাঠানো তথ্য Google তাদের পণ্য উন্নত করতে ব্যবহার করতে পারে। সংবেদনশীল ব্যক্তিগত তথ্য দেবেন না। সম্মতি না দিলেও লিখে উত্তর দিয়ে guided practice চালাতে পারবেন।");
+  body.innerHTML='<p>Guided practice · up to 15 minutes</p>'+(previous?'<p>Last approved check-in</p><pre>'+esc(previous)+'</pre>':'')+'<p>Use device speech and AI follow-ups only if you agree. You can type every answer; audio is not recorded or stored by Asikon.</p><label class="check-label"><input type="checkbox" data-provider-consent> '+esc(consentCopy)+'</label><label>Try a sentence<input maxlength="120"></label><button data-try disabled>Try voice</button><button data-play>Listen to sample</button><button data-start>Start check-in</button><output role="status"></output>';
+  const consentControl=body.querySelector('[data-provider-consent]');
+  consentControl.onchange=()=>{providerConsent=consentControl.checked;body.querySelector('[data-try]').disabled=!providerConsent;};
   body.querySelector('[data-try]').onclick=()=>listen(body.querySelector('input'));
   body.querySelector('[data-play]').onclick=()=>speak(body.querySelector('input').value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
   body.querySelector('[data-start]').onclick=()=>{stopSpeech();return session();};

@@ -27,6 +27,8 @@ Updated: 2026-12-08. A checked implementation item is not evidence of student be
 
 ## Android voice first
 - [x] Dedicated Android application uses current Asikon web app and the same Supabase account.
+- [x] Free guided voice engine uses the existing Android `SpeechRecognizer`/`TextToSpeech` bridge and authenticated Cloudflare `/api/voice-turn` endpoint with Gemini → Groq → verified Workers AI fallback.
+- [x] Voice input and AI follow-ups are opt-in; provider disclosure names the Gemini free-tier data-use caveat, and typed guided practice remains available without consent.
 - [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancel local invitations.
 - [x] Authenticated WebRTC voice endpoint, explicit per-call consent, server-owned quota reservation, maximum one active session and ten starts per UTC day.
 - [x] Browser closes audio after 15 minutes, requests a summary at 14 minutes, and closes audio when hidden or leaving Chat; native watchdog is an additional 15-minute stop.
