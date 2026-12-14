@@ -1,3 +1,12 @@
+## 2026-12-14T06:41:37Z / 2026-12-14 12:41:37 Asia/Dhaka — Add the learning-loop pilot UI to enrolled course workspace
+
+- **User request:** Implement the Asikon self-learning journey in the app UI, beginning with the first pilot course, Fundamentals of Computer Engineering.
+- **Branch:** `feature/asikon-learning-loop-ui`, based on the open Course Catalog v2 review branch head `d06333e5325a7732eac38d279b63362dfd4503de`; PR #51 remains separate and unmerged.
+- **Changes prepared:** The enrolled course detail now includes a learning-loop workspace with a learner level selector, a topic-based daily checklist, a progress indicator, course resources, an explicit learning-evidence explanation and a voice check-in placeholder. The level and checklist selection are stored locally on the current device; the UI clearly states that server sync, diagnostic assessment, AI-generated roadmap, adaptive next-day planning and voice check-in are not connected yet.
+- **Files:** `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `docs/student-app/student-app.css`.
+- **Verification:** Pending in this entry until the exact `npm --prefix docs test`, `npm --prefix docs run build` and `npm --prefix docs run verify:build` commands have been run. No production deployment, merge or database migration is part of this change.
+- **Limitations:** This is a UI foundation, not a claim that the full learning loop is operational. The pilot course content and data seed still need to be added and validated separately.
+
 ## 2026-12-13 18:43:12 UTC / 14/12/2026, 00:43:12 Asia/Dhaka — Final PR-head checks
 
 - **Latest PR head:** `3eaf8f28362c7fe217adece5a91e77b41a8be586` (documentation-only follow-up to the code commit verified above).
