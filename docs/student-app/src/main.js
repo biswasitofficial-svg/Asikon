@@ -2389,6 +2389,7 @@ root.addEventListener("click", (event) => {
         "teacher_links",
         "shared_reports",
         "teacher_reviews",
+        "course_learning_states",
       ];
       const records = Object.fromEntries(
         await Promise.all(
