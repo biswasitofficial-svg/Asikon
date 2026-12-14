@@ -30,13 +30,13 @@ public final class MainActivity extends Activity {
  private TutorSpeech tutorSpeech;
  private String pendingLanguage;
  private void speechResult(String text) {
-  if(trusted && browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);});
  }
  private void speechFinished(boolean success) {
-  if(trusted && browser!=null)browser.evaluateJavascript("window.onAsikonCallSpeechDone&&window.onAsikonCallSpeechDone("+success+")",null);
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonCallSpeechDone&&window.onAsikonCallSpeechDone("+success+")",null);});
  }
  private void callPermissionResult(boolean granted) {
-  if(trusted && browser!=null)browser.evaluateJavascript("window.onAsikonCallPermission&&window.onAsikonCallPermission("+granted+")",null);
+  if(trusted && browser!=null)runOnUiThread(()->{if(trusted&&browser!=null)browser.evaluateJavascript("window.onAsikonCallPermission&&window.onAsikonCallPermission("+granted+")",null);});
  }
  private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved, callPermissionPending, keepScreenOnSaved, previousKeepScreenOn;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
@@ -91,8 +91,8 @@ public final class MainActivity extends Activity {
     previousNavigationBarColor=getWindow().getNavigationBarColor();
     voiceSystemBarsSaved=true;
    }
-   getWindow().setStatusBarColor(Color.rgb(8,105,157));
-   getWindow().setNavigationBarColor(Color.rgb(4,47,96));
+   getWindow().setStatusBarColor(Color.rgb(5,65,39));
+   getWindow().setNavigationBarColor(Color.rgb(2,31,19));
    if(Build.VERSION.SDK_INT>=29){
     getWindow().setStatusBarContrastEnforced(false);
     getWindow().setNavigationBarContrastEnforced(false);
