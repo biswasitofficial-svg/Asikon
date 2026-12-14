@@ -426,18 +426,20 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     if(permissionPending){window.AsikonAndroid?.stopTutorSpeech?.();permissionPending=false;}
     window.onAsikonCallPermission=null;
     window.onAsikonCallSpeechDone=null;
+    window.onAsikonNativeCallTimeout=null;
     window.onTutorSpeech=null;
     document.removeEventListener('visibilitychange',visibility);
   }
   function visibility() {
     if(document.hidden&&callState==='active'){stopSpeech();setStatus('active',say('Call paused while Asikon is in the background. Return to continue.','Asikon background-এ থাকায় কল সাময়িক থেমেছে। চালিয়ে যেতে অ্যাপে ফিরুন।'));}
-    else if(!document.hidden&&callState==='active'&&!muted)listen();
+    else if(!document.hidden&&callState==='active'&&!muted)speak(currentPrompt);
   }
   document.addEventListener('visibilitychange',visibility);
   dispose=disposeCall;
   dialog.onclose=()=>{stopPilot();onClose();};
   dialog.addEventListener('cancel',event=>{event.preventDefault();closeScreen();});
   renderShell();
+  window.onAsikonNativeCallTimeout=()=>finishCall(say('Your 15-minute study call has ended. Review your summary.','আপনার ১৫ মিনিটের কল শেষ হয়েছে। সারাংশ দেখে নিন।'));
   window.onAsikonCallPermission=granted=>{
     if(closed||!permissionPending||callState==='ended')return;
     permissionPending=false;
