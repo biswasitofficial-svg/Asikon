@@ -1,3 +1,9 @@
+## 2026-12-14T06:55:37Z / 2026-12-14 12:55:37 Asia/Dhaka — Add learning-loop UI regression coverage
+
+- **Change:** Added a regression test that opens an enrolled course and confirms the learner level and current daily checklist are restored from the account-scoped course learning state. Added the new state table to the student data export.
+- **Verification:** The preceding code head `59ec82f6ec610a7eda6563bca21e5ec8576b8f59` passed GitHub Actions run `49230809113`: full `npm test`, production build, `verify:build`, production startup smoke tests, browser/serverless syntax checks and Vercel routing/cache regression tests. The new test-only head `16cc050f9b2cd419e516368a53a5a00bcc2217fa` has a fresh full CI run pending.
+- **Scope:** No merge, Supabase migration application, production deploy or production configuration change.
+
 ## 2026-12-14T06:52:15Z / 2026-12-14 12:52:15 Asia/Dhaka — Add account persistence and daily roadmap progression
 
 - **User request:** Make the Asikon learning flow ready for the pilot.
