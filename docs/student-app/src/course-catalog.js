@@ -197,7 +197,7 @@ function renderCourseCard(course, data, locale, escape) {
 
 
 
-function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null) {
+function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null, userId = "") {
   const title = courseTitle(data, course, locale);
   const localization = (data.course_localizations || []).find((row) => row.course_id === course.id && row.locale === locale)
     || (data.course_localizations || []).find((row) => row.course_id === course.id);
@@ -244,6 +244,9 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
       : course.status === "published"
         ? '<button type="button" class="course-detail-cta disabled" disabled>' + (locale === "bn" ? "পেমেন্ট শিগগির চালু হবে" : "Checkout coming soon") + '</button>'
         : '<span class="course-enrolled-pill coming">' + (locale === "bn" ? "শিগগির আসছে" : "Coming soon") + '</span>';
+  const learningLoop = isEnrolled && context === "library"
+    ? renderLearningLoopPreview(course, data, locale, escape, enrollment, userId || "")
+    : "";
   const cover = courseCoverMarkup(course, data, locale, escape);
   const backAction = context === "library" ? "library-back" : "catalog-back";
   const backLabel = context === "library"
@@ -258,6 +261,7 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
       (isEnrolled ? '<div class="course-detail-progress"><span>' + (locale === "bn" ? "আপনার অগ্রগতি" : "Your progress") + '</span><strong>' + Number(enrollment?.progress_percent || 0) + '%</strong><div><i style="width:' + Math.max(0, Math.min(100, Number(enrollment?.progress_percent || 0))) + '%"></i></div></div>' : '') +
       '<div class="course-detail-actions">' + primaryAction + '</div>' + paidNotice +
       '</div></div>' + plannedNotice +
+    learningLoop +
     (localization?.description ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "কোর্স পরিচিতি" : "About this course") + '</h3><p>' + escape(localization.description) + '</p></section>' : '') +
     (outcomes.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "যা শিখবেন" : "What you will learn") + '</h3><ul>' + outcomes.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
@@ -353,5 +357,50 @@ export function renderLibraryCourseDetail(data, state, escape) {
   const enrollment = (data.course_enrollments || []).find((item) => item.course_id === course.id && item.status !== "cancelled");
   if (!enrollment) return '<div class="course-empty-state"><strong>' + (locale === "bn" ? "এই কোর্সটি আপনার লাইব্রেরিতে নেই" : "This course is not in your library") + '</strong></div>';
   const category = categoryList(data, locale).find((item) => item.id === course.category_id);
-  return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment);
+  return renderCourseDetail(course, data, locale, escape, category, true, "library", enrollment, state.userId || "");
+}
+
+
+function renderLearningLoopPreview(course, data, locale, escape, enrollment, userId) {
+  const bn = locale === "bn";
+  const modules = (data.course_modules || []).filter((item) => item.course_id === course.id).sort((a,b) => a.sort_order-b.sort_order);
+  const topics = modules.flatMap((module) => (data.course_topics || [])
+    .filter((topic) => topic.module_id === module.id)
+    .sort((a,b) => a.sort_order-b.sort_order)
+    .map((topic) => ({
+      ...topic,
+      title: localized(data.course_topic_localizations, "topic_id", topic.id, locale, "title", titleFromSlug(topic.slug)),
+      moduleTitle: localized(data.course_module_localizations, "module_id", module.id, locale, "title", titleFromSlug(module.slug)),
+    })));
+  const key = "asikon-learning-loop:" + String(userId || "guest") + ":" + course.id;
+  const persisted = (data.course_learning_states || []).find((row) => row.course_id === course.id) || null;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch {}
+  const levelValue = persisted?.learner_level || saved.level;
+  const level = ["beginner","intermediate","advanced"].includes(levelValue) ? levelValue : "beginner";
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: data.profile?.timezone || "Asia/Dhaka" });
+  const sameDay = persisted?.daily_checklist?.date === today;
+  const checkedState = sameDay ? (persisted.daily_checklist.checked || {}) : {};
+  const plannedIds = sameDay && Array.isArray(persisted?.daily_checklist?.items)
+    ? persisted.daily_checklist.items : (Array.isArray(persisted?.next_day_plan) ? persisted.next_day_plan : []);
+  const selected = plannedIds.length
+    ? plannedIds.map(id => topics.find(topic => topic.id === id)).filter(Boolean)
+    : topics.slice(0, 5);
+  const completed = selected.filter((topic) => checkedState[topic.id]).length;
+  const levelLabel = bn ? {beginner:"শুরুর স্তর",intermediate:"মধ্যম স্তর",advanced:"উন্নত স্তর"}[level] : {beginner:"Beginner",intermediate:"Intermediate",advanced:"Advanced"}[level];
+  const checklist = selected.length
+    ? selected.map((topic,index) => '<label class="loop-task"><input type="checkbox" data-loop-task="' + escape(topic.id) + '" ' + (checkedState[topic.id] ? "checked" : "") + '><span><strong>' + escape(topic.title) + '</strong><small>' + escape(topic.moduleTitle) + ' · ' + (bn ? "পড়ুন ও অনুশীলন করুন" : "Learn and practise") + '</small></span></label>').join("")
+    : '<p class="course-empty-note">' + (bn ? "রোডম্যাপ তৈরি করতে আগে কোর্সের টপিক প্রকাশ করুন।" : "Publish course topics to generate your roadmap.") + '</p>';
+  const progress = selected.length ? Math.round(completed / selected.length * 100) : 0;
+  const resources = (data.learning_resources || []).filter((resource) => resource.course_id === course.id && resource.status === "published").slice(0,4);
+  return '<section class="learning-loop-panel" data-loop-course="' + escape(course.id) + '" data-loop-key="' + escape(key) + '">' +
+    '<div class="learning-loop-heading"><div><span class="course-catalog-eyebrow">' + (bn ? "আপনার ব্যক্তিগত শেখার পরিকল্পনা" : "YOUR PERSONAL LEARNING LOOP") + '</span><h3>' + (bn ? "আজকের শেখার পরিকল্পনা" : "Your learning plan") + '</h3><p>' + (bn ? "আপনার লেভেল ও অনুশীলনের অগ্রগতি অনুযায়ী শেখা সাজান।" : "A course workspace for your level, daily practice and learning evidence.") + '</p></div><span class="learning-loop-badge">' + (bn ? "পাইলট" : "PILOT") + '</span></div>' +
+    '<div class="learning-loop-level"><label for="loop-level-' + escape(course.id) + '">' + (bn ? "আপনার বর্তমান লেভেল" : "Your current level") + '</label><select id="loop-level-' + escape(course.id) + '" data-loop-level><option value="beginner" ' + (level==="beginner"?"selected":"") + '>' + (bn?"শুরুর স্তর":"Beginner") + '</option><option value="intermediate" ' + (level==="intermediate"?"selected":"") + '>' + (bn?"মধ্যম স্তর":"Intermediate") + '</option><option value="advanced" ' + (level==="advanced"?"selected":"") + '>' + (bn?"উন্নত স্তর":"Advanced") + '</option></select></div>' +
+    '<div class="learning-loop-progress"><div><span>' + (bn ? "আজকের তালিকা" : "TODAY'S CHECKLIST") + '</span><strong>' + completed + '/' + selected.length + '</strong></div><div class="loop-progress-track"><i style="width:' + progress + '%"></i></div></div>' +
+    '<div class="learning-loop-tasks">' + checklist + '</div>' +
+    '<div class="learning-loop-evidence"><strong>' + (bn ? "শেখার প্রমাণ" : "Evidence of learning") + '</strong><p>' + (bn ? "শুধু কাজ শেষ করলেই দক্ষতা নিশ্চিত হয় না। পরবর্তী ধাপে Topic Quiz ও ব্যাখ্যাসহ উত্তর দিয়ে বোঝাপড়া যাচাই করা হবে।" : "Checking a task is not proof of mastery. Topic quizzes and explained answers will be used to assess understanding.") + '</p></div>' +
+    (resources.length ? '<div class="learning-loop-resources"><strong>' + (bn ? "কোর্সের রিসোর্স" : "Course resources") + '</strong>' + resources.map(resource => renderResource(resource,data,locale,escape)).join("") + '</div>' : '') +
+    '<div class="learning-loop-next"><div><strong>' + (bn ? "পরবর্তী ধাপ" : "Next step") + '</strong><p>' + (bn ? "অসম্পূর্ণ টপিক পরবর্তী দিনের পরিকল্পনায় আগে থাকবে।" : "Unfinished topics stay first in your next learning plan.") + '</p></div><button type="button" data-action="course-loop-checkin" data-id="' + escape(course.id) + '">' + (bn ? "Chat-এ টেক্সট চেক-ইন" : "Text check-in in Chat") + '</button></div>' +
+    '<p class="learning-loop-note">' + (bn ? "আপনার লেভেল ও চেকলিস্ট অ্যাকাউন্টে সংরক্ষিত হয়। ভয়েস কল আপাতত বন্ধ; Chat-এর টেক্সট টিউটর ব্যবহার করুন।" : "Your level and checklist are saved to your account. Voice calls are paused; continue with the text tutor in Chat.") + '</p>' +
+    '</section>';
 }

@@ -1,3 +1,66 @@
+## 2026-12-14T08:28:00Z / 2026-12-14 14:28:00 Asia/Dhaka — Refresh course detail page hierarchy and mobile readability
+
+- **User request:** Clean up the course detail page, improve spacing and text visibility, and align its card shapes with the rest of Asikon.
+- **Changes:** Refined the detail hero, back action, status notices, metadata chips, CTA, progress, curriculum accordion, topic/lesson blocks and resource links. Applied the app's warm glass-card treatment (soft borders, layered dark surfaces, restrained warm accents) and increased body-text contrast, line-height and touch target sizes.
+- **Responsive:** Rebalanced the hero for desktop and stacked it for mobile; tightened mobile spacing without shrinking reading text, including small-screen adjustments.
+- **Scope:** CSS-only visual change in `docs/student-app/phase1.css`; no course data, route logic, branch history, or user data changed. No merge, database migration, or production deployment.
+- **Verification:** New CI run required on the updated head.
+
+## 2026-12-14T07:32:00Z / 2026-12-14 13:32:00 Asia/Dhaka — Fix enrollment integration test fixture
+
+- **Finding:** The latest CI run failed because the Supabase test double implemented `upsert()` but not the real client's chained `.select().single()` response. The production enrollment handler correctly awaits the returned enrollment row; the mock threw before navigation, leaving the test at `#learn`.
+- **Fix:** Updated the test fixture to implement the Supabase upsert/select/single chain and return the inserted enrollment row. This exercises the real enrollment-to-Library handler rather than weakening the assertion.
+- **Affected path:** `tests/course_catalog_ui.test.mjs`.
+- **Verification:** New full GitHub Actions run required; prior run `49234159126` failed at the fixture mismatch. No production deployment or merge.
+
+## 2026-12-14T07:18:00Z / 2026-12-14 13:18:00 Asia/Dhaka — Route enrollment into Library and polish mobile course details
+
+- **User request:** After enrollment, open the course in Library; clean and optimize the course-details page for mobile.
+- **Changes:** On successful free enrollment, the returned enrollment row is now immediately merged into the in-memory catalog snapshot before navigating to Library, so the newly enrolled course is available without relying on a stale cached snapshot. The existing route continues to open that course's Library detail view; the Library back action returns to the enrolled-course list.
+- **Mobile UI:** Added a compact responsive detail hero, tighter typography and spacing, full-width touch-friendly enrollment CTA, readable curriculum accordions and resource links, and small-screen adjustments down to 360px.
+- **Verification:** Existing catalog regression test already covers clicking Enroll, landing on Library, and returning to the Library course list. CI is pending for the latest commits. No production deployment or merge.
+
+## 2026-12-14T06:57:23Z / 2026-12-14 12:57:23 Asia/Dhaka — Correct learning-loop synced-state copy and text check-in CTA
+
+- **Finding:** The new account-state regression test confirmed that the learner level and checklist restore correctly. It exposed stale preview copy and a disabled voice placeholder still present in the rendered panel.
+- **Fix:** Updated the panel to accurately state that level/checklist are account-synced, replaced the voice placeholder with a link to the existing Chat text tutor, and kept voice calls paused.
+- **Verification:** Full suite passed on the preceding implementation head; the new regression test failed only on the stale copy assertion. A new full CI run is pending for this fix.
+- **Scope:** No merge, database migration application or production deployment.
+
+## 2026-12-14T06:55:37Z / 2026-12-14 12:55:37 Asia/Dhaka — Add learning-loop UI regression coverage
+
+- **Change:** Added a regression test that opens an enrolled course and confirms the learner level and current daily checklist are restored from the account-scoped course learning state. Added the new state table to the student data export.
+- **Verification:** The preceding code head `59ec82f6ec610a7eda6563bca21e5ec8576b8f59` passed GitHub Actions run `49230809113`: full `npm test`, production build, `verify:build`, production startup smoke tests, browser/serverless syntax checks and Vercel routing/cache regression tests. The new test-only head `16cc050f9b2cd419e516368a53a5a00bcc2217fa` has a fresh full CI run pending.
+- **Scope:** No merge, Supabase migration application, production deploy or production configuration change.
+
+## 2026-12-14T06:52:15Z / 2026-12-14 12:52:15 Asia/Dhaka — Add account persistence and daily roadmap progression
+
+- **User request:** Make the Asikon learning flow ready for the pilot.
+- **Branch / PR:** `feature/asikon-learning-loop-ui`, PR #59 (still open; base `feature/course-catalog-v2`, itself the unmerged PR #51 branch). No merge or production deployment.
+- **Changes:** The Learning/Library route now loads the new per-course learner state. Level selection and daily topic completion are saved to Supabase. A deterministic roadmap groups published course topics into sets of three; completing a set queues the next set. The check-in CTA opens the existing text tutor in Chat. The UI explicitly keeps native/paid voice paused.
+- **Database:** Added `supabase/migrations/20261214130000_asikon_course_learning_loop.sql`, an additive owner-only table with RLS limited to actively enrolled students. Existing tables and learner records are not modified or deleted.
+- **Files:** `docs/student-app/src/cloud.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, the migration above, and this log.
+- **Verification:** GitHub Actions run `49230491063` started on this PR head; result pending. The local commands required by the repository are `npm ci`, `npm test`, `npm run build`, `npm run verify:build`, and `npm run test:production-startup` in `docs/`. No local Node environment was available in this session.
+- **Remaining:** Automatic diagnostic scoring, an AI-generated roadmap, mastery/quiz evidence, a course-scoped 15-minute text check-in, and fully adaptive next-day scheduling remain incomplete. The pilot course curriculum still needs its separate content seed. The migration has not been applied to any Supabase project. No production settings were changed.
+
+## 2026-12-14T06:51:15Z / 2026-12-14 12:51:15 Asia/Dhaka — Persist the course learning-loop state
+
+- **User request:** Continue the Asikon learning flow beyond the UI preview.
+- **Branch:** `feature/asikon-learning-loop-ui`; PR #59 remains open and based on the Course Catalog v2 branch. No merge or production deploy.
+- **Changes:** Added an additive, Asikon-prefixed, learner-owned table for per-course level, roadmap, daily checklist, check-in history and next-day plan. The Learning/Library snapshot now reads the state, and learner level/checklist changes are saved to Supabase under owner-only RLS, restricted to active enrollments. The roadmap groups published course topics into daily sets of three; completing a day's checklist queues the next set. The course workspace links to the existing text tutor in Chat; voice remains paused.
+- **Files:** `supabase/migrations/20261214130000_asikon_course_learning_loop.sql`, `docs/student-app/src/cloud.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `DEVELOPMENT_LOG.md`.
+- **Verification:** GitHub Actions pending after this commit. The migration is prepared only; it has not been applied to Supabase. Local Node tests/build were not run in this environment.
+- **Limitations:** Level selection is learner-selected, not an automatically scored diagnostic. The roadmap is deterministic from the published course topic order, not AI-generated. The existing Chat tutor is linked but its text session is not yet course-scoped or timed to 15 minutes. Voice calls remain paused. No production deployment or database migration was performed.
+
+## 2026-12-14T06:41:37Z / 2026-12-14 12:41:37 Asia/Dhaka — Add the learning-loop pilot UI to enrolled course workspace
+
+- **User request:** Implement the Asikon self-learning journey in the app UI, beginning with the first pilot course, Fundamentals of Computer Engineering.
+- **Branch:** `feature/asikon-learning-loop-ui`, based on the open Course Catalog v2 review branch head `d06333e5325a7732eac38d279b63362dfd4503de`; PR #51 remains separate and unmerged.
+- **Changes prepared:** The enrolled course detail now includes a learning-loop workspace with a learner level selector, a topic-based daily checklist, a progress indicator, course resources, an explicit learning-evidence explanation and a voice check-in placeholder. The level and checklist selection are stored locally on the current device; the UI clearly states that server sync, diagnostic assessment, AI-generated roadmap, adaptive next-day planning and voice check-in are not connected yet.
+- **Files:** `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `docs/student-app/student-app.css`.
+- **Verification:** Pending in this entry until the exact `npm --prefix docs test`, `npm --prefix docs run build` and `npm --prefix docs run verify:build` commands have been run. No production deployment, merge or database migration is part of this change.
+- **Limitations:** This is a UI foundation, not a claim that the full learning loop is operational. The pilot course content and data seed still need to be added and validated separately.
+
 ## 2026-12-13 18:43:12 UTC / 14/12/2026, 00:43:12 Asia/Dhaka — Final PR-head checks
 
 - **Latest PR head:** `3eaf8f28362c7fe217adece5a91e77b41a8be586` (documentation-only follow-up to the code commit verified above).
