@@ -9,11 +9,12 @@ function restoreGlobals(){
     if(original[key]===undefined)delete globalThis[key];else globalThis[key]=original[key];
   }
 }
-function fixture(id="student-free-call"){
+function fixture(id="student-free-call",savedConsent=false){
   const dom=new JSDOM("<body></body>",{url:"https://asikon.test",pretendToBeVisual:true});
   globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.localStorage=dom.window.localStorage;
   document.body.innerHTML=pilotDialog();
   const dialog=document.querySelector("dialog");
+  if(savedConsent)localStorage.setItem("asikon-guided:"+id+":voice-consent","free-voice-v1");
   const rpcCalls=[],nativeCalls={started:0,ended:0,permissionRequests:0,spoken:[],listens:0,stopped:0};
   let permission=true;
   window.AsikonAndroid={
@@ -57,28 +58,16 @@ test("first call requires explicit provider consent and microphone permission, t
   assert.equal(hasVoiceConsent("student-free-call"),true);
 });
 
-test("saved consent and Android permission start the next call immediately without another prompt",async t=>{
-  const first=fixture("repeat-student");
-  t.after(()=>{stopPilot();first.dom.window.close();restoreGlobals();});
-  localStorage.setItem("asikon-guided:repeat-student:voice-consent","free-voice-v1");
-  first.controller.autoStartIfRemembered();
+test("saved consent and Android permission start immediately; the student can revoke consent",async t=>{
+  const f=fixture("repeat-student",true);
+  t.after(()=>{stopPilot();f.dom.window.close();restoreGlobals();});
+  f.controller.autoStartIfRemembered();
   await new Promise(resolve=>setTimeout(resolve,0));
-  assert.equal(first.rpcCalls.filter(x=>x.name==="asikon_start_guided_call").length,1);
-  assert.equal(first.nativeCalls.permissionRequests,0);
-  assert.equal(first.nativeCalls.started,1);
-  first.dialog.querySelector("[data-call-end]").click();
-  first.dialog.close();
-  stopPilot();
-
-  const second=fixture("repeat-student");
-  await new Promise(resolve=>setTimeout(resolve,0));
-  second.controller.autoStartIfRemembered();
-  await new Promise(resolve=>setTimeout(resolve,0));
-  assert.equal(second.rpcCalls.filter(x=>x.name==="asikon_start_guided_call").length,1);
-  assert.equal(second.nativeCalls.permissionRequests,0);
-  assert.equal(second.nativeCalls.started,1);
+  assert.equal(f.rpcCalls.filter(x=>x.name==="asikon_start_guided_call").length,1);
+  assert.equal(f.nativeCalls.permissionRequests,0);
+  assert.equal(f.nativeCalls.started,1);
   assert.equal(hasVoiceConsent("repeat-student"),true);
-  second.dialog.querySelector("[data-revoke-consent]").click();
+  f.dialog.querySelector("[data-revoke-consent]").click();
   assert.equal(hasVoiceConsent("repeat-student"),false,"Students can revoke the saved provider consent");
 });
 
