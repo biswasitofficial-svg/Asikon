@@ -27,14 +27,13 @@ Updated: 2026-12-08. A checked implementation item is not evidence of student be
 
 ## Android voice first
 - [x] Dedicated Android application uses current Asikon web app and the same Supabase account.
-- [x] Free guided voice engine uses the existing Android `SpeechRecognizer`/`TextToSpeech` bridge and authenticated Cloudflare `/api/voice-turn` endpoint with Gemini → Groq → verified Workers AI fallback.
-- [x] Voice input and AI follow-ups are opt-in; provider disclosure names the Gemini free-tier data-use caveat, and typed guided practice remains available without consent.
+- [x] Free full-screen Android voice call uses the native `SpeechRecognizer`/`TextToSpeech` bridge and authenticated Cloudflare `/api/voice-turn` endpoint with Gemini → Groq → verified Workers AI fallback; saved consent and granted microphone permission start subsequent calls directly.
+- [x] Voice input and AI follow-ups are opt-in; the per-student consent is saved and revocable, the disclosure names the Gemini free-tier data-use caveat, and typed fallback remains available.
 - [x] Opt-in invitation preferences; daily local scheduling in the profile timezone; Answer/Decline, reboot and timezone rescheduling; sign-out/pause cancel local invitations.
-- [x] Authenticated WebRTC voice endpoint, explicit per-call consent, server-owned quota reservation, maximum one active session and ten starts per UTC day.
-- [x] Browser closes audio after 15 minutes, requests a summary at 14 minutes, and closes audio when hidden or leaving Chat; native watchdog is an additional 15-minute stop.
-- [x] Only student-approved summaries persist; raw audio/full transcripts are not stored by Asikon. Voice provider processes audio under its own terms.
-- [x] APK built and signature verified. This is a development-signed test artifact, not a Play Store release.
-- [ ] Confirm server-side OpenAI key/service-role configuration and live Realtime model access.
+- [x] Free turn-based voice call reuses the authenticated guided-call start and per-turn quota RPCs; no OpenAI Realtime key or paid voice endpoint is required.
+- [x] Free Android voice call enforces a 15-minute maximum, requests a final reflection with one minute remaining, and stops native speech when ended or the app is backgrounded; a native watchdog is an additional safety stop.
+- [x] Only student-approved summaries persist; Asikon does not record or store raw audio or full transcripts. The device speech service processes microphone audio; only transcript text is sent to free AI providers under their respective terms.
+- [ ] Build and signature-verify the updated APK with the new native call permission/TTS bridge. This remains a development-signed test artifact, not a Play Store release.
 - [ ] Physical Android testing: lock screen, exact/inexact alarms, permission denial, reboot, timezone/DST, force-stop and battery restrictions.
 - [ ] Physical-device 15-minute session, Bangla/English audio, disconnects, summary review and next-day continuity.
 - [ ] Verify background interruption behavior. This version requires an active foreground app during conversation; it does not promise ongoing background audio or PSTN calls.
