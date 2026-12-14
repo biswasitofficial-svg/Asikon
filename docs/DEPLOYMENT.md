@@ -36,6 +36,7 @@ The two public Supabase connection values are source-controlled in `wrangler.jso
 | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.jsonc` → `vars` | Browser-safe Asikon publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
 | `FREE_LLM_PROVIDER` | Worker Variable, optional | Defaults to `workers-ai`; set to `gemini-groq` to enable Gemini → Groq → verified Workers AI fallback |
+| `ASIKON_FREE_AI_VERIFIED` | Worker Variable | Set to `true` only after verifying the Workers AI free-tier allowance and student disclosure |
 | `GEMINI_API_KEY` | Worker Secret, optional | First provider in `gemini-groq` mode |
 | `GROQ_API_KEY` | Worker Secret, optional | Second provider in `gemini-groq` mode |
 
