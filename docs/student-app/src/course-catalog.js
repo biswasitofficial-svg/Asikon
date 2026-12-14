@@ -298,10 +298,29 @@ export function renderCatalogPage(data, state, escape) {
       && ((state.level || "all") === "all" || course.level === "all" || course.level === state.level)
       && ((state.language || "all") === "all" || course.language_mode === "both" || course.language_mode === state.language);
   });
-  const grid = visibleCourses.length
-    ? '<div class="course-catalog-grid">' + visibleCourses.map((course) => renderCourseCard(course, data, locale, escape)).join("") + '</div>'
-    : '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কোনো কোর্স পাওয়া যায়নি" : "No courses found") + '</strong><p>' + (locale === "bn" ? "অন্য কোনো বিষয় বা সার্চ দিয়ে চেষ্টা করুন।" : "Try another category or search term.") + '</p></div>';
-  return '<section class="course-marketplace">' + header + notice + searchBox + categoryChips + filters + grid + '</section>';
+  // Keep the Google Drive pilot course first without changing catalog records.
+  const isPilotCourse = (course) => [
+    "fundamentals-of-computer-engineering",
+    "computer-fundamentals",
+  ].includes(String(course.slug || "").toLowerCase());
+  const featuredCourses = visibleCourses.filter(isPilotCourse);
+  const upcomingCourses = visibleCourses.filter((course) => !isPilotCourse(course));
+  const sectionTitle = (en, bn) => '<h3 class="course-catalog-section-title">' +
+    (locale === "bn" ? bn : en) + '</h3>';
+  const featuredSection = featuredCourses.length
+    ? '<section class="course-catalog-featured" aria-label="' + (locale === "bn" ? "প্রধান পাইলট কোর্স" : "Featured pilot course") + '">' +
+      sectionTitle("Featured course", "বিশেষ কোর্স") +
+      '<div class="course-catalog-grid">' + featuredCourses.map((course) => renderCourseCard(course, data, locale, escape)).join("") + '</div></section>'
+    : "";
+  const upcomingSection = upcomingCourses.length
+    ? '<section class="course-catalog-upcoming" aria-label="' + (locale === "bn" ? "আসন্ন কোর্স" : "Upcoming courses") + '">' +
+      sectionTitle("Upcoming courses", "আসন্ন কোর্স") +
+      '<div class="course-catalog-grid">' + upcomingCourses.map((course) => renderCourseCard(course, data, locale, escape)).join("") + '</div></section>'
+    : "";
+  const emptyState = !visibleCourses.length
+    ? '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কোনো কোর্স পাওয়া যায়নি" : "No courses found") + '</strong><p>' + (locale === "bn" ? "অন্য কোনো বিষয় বা সার্চ দিয়ে চেষ্টা করুন।" : "Try another category or search term.") + '</p></div>'
+    : "";
+  return '<section class="course-marketplace">' + header + notice + searchBox + categoryChips + filters + featuredSection + upcomingSection + emptyState + '</section>';
 }
 
 export function renderLibraryCourses(data, state, escape) {
