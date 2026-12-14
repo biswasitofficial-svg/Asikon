@@ -7546,3 +7546,57 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   width: 54px; height: 54px; flex: 0 0 54px; border: 0; background: transparent; box-shadow: none;
 }
 #app-root :is(.library-hero-mark,.learn-art-core) .asikon-logo { width: 100%; height: 100%; border-radius: 13px; }
+
+
+/* Course detail — compact, touch-first mobile layout */
+#app-root .course-detail-view { width:100%;min-width:0;gap:12px; }
+#app-root .course-back-button { justify-self:start;min-height:42px;padding:0 12px;border:1px solid #ffffff18;border-radius:12px;background:#121b15;color:#c8d8cc;font-size:.76rem; }
+#app-root .course-detail-hero { display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:stretch;gap:16px;padding:16px;border-radius:18px; }
+#app-root .course-detail-hero>.course-cover { min-width:0;min-height:190px;height:100%;border-radius:14px;overflow:hidden; }
+#app-root .course-detail-copy { min-width:0;display:flex;flex-direction:column;align-items:flex-start; }
+#app-root .course-detail-kicker { color:#9bd9aa;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase; }
+#app-root .course-detail-hero h2 { margin:7px 0;font-size:clamp(1.15rem,2.5vw,1.65rem);line-height:1.15;letter-spacing:-.035em;overflow-wrap:anywhere; }
+#app-root .course-detail-copy>p { color:#b2c5b7;font-size:.75rem;line-height:1.5; }
+#app-root .course-detail-commerce { display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px; }
+#app-root .course-detail-actions { width:100%;display:flex;gap:8px;margin-top:auto;padding-top:14px; }
+#app-root .course-detail-cta { width:100%;min-height:46px;border-radius:13px;font-size:.82rem;font-weight:800; }
+#app-root .course-enrolled-pill { display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid #8bd6a244;border-radius:12px;background:#183323;color:#c7f0d1;font-size:.72rem;font-weight:750; }
+#app-root .course-detail-progress { width:100%;display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:12px;color:#a9bbae;font-size:.68rem; }
+#app-root .course-detail-progress>div { grid-column:1/-1;height:6px;overflow:hidden;border-radius:99px;background:#ffffff18; }
+#app-root .course-detail-progress i { display:block;height:100%;border-radius:inherit;background:#72c889; }
+#app-root .course-detail-section { min-width:0;gap:9px;padding:14px;border-radius:15px; }
+#app-root .course-detail-section-head h3 { margin-top:4px; }
+#app-root .course-module summary { min-height:56px;cursor:pointer; }
+#app-root .course-topic-block { margin:7px 8px;padding:9px 6px; }
+#app-root .course-resource-link { min-height:44px; }
+@media(max-width:600px) {
+  #app-root .course-detail-view { gap:10px;padding-bottom:14px; }
+  #app-root .course-detail-hero { grid-template-columns:1fr;gap:12px;padding:12px;border-radius:16px; }
+  #app-root .course-detail-hero>.course-cover { height:auto;min-height:0;aspect-ratio:16/7; }
+  #app-root .course-detail-hero>.course-cover img,
+  #app-root .course-detail-hero>.course-cover .course-cover-art { width:100%;height:100%;object-fit:cover; }
+  #app-root .course-detail-copy { gap:0; }
+  #app-root .course-detail-hero h2 { max-width:22ch;font-size:1.28rem;line-height:1.16; }
+  #app-root .course-detail-copy>p { font-size:.72rem;line-height:1.45; }
+  #app-root .course-detail-badges { gap:5px;margin-top:9px; }
+  #app-root .course-detail-badges span { padding:4px 7px;font-size:.58rem; }
+  #app-root .course-detail-commerce { margin-top:8px; }
+  #app-root .course-detail-actions { padding-top:10px; }
+  #app-root .course-detail-cta { min-height:48px;font-size:.84rem; }
+  #app-root .course-detail-section { padding:12px; }
+  #app-root .course-detail-section h3 { font-size:.9rem; }
+  #app-root .course-detail-section>p,
+  #app-root .course-detail-section li { font-size:.71rem; }
+  #app-root .course-module summary { min-height:54px;padding:9px 10px; }
+  #app-root .course-module summary strong { font-size:.73rem;line-height:1.3; }
+  #app-root .course-module summary small { font-size:.6rem; }
+  #app-root .course-topic-title strong { font-size:.72rem; }
+  #app-root .course-lesson-row { padding:9px; }
+  #app-root .course-resource-link { min-height:46px;padding:9px; }
+  #app-root .course-resource-link strong { font-size:.68rem; }
+}
+@media(max-width:360px) {
+  #app-root .course-detail-hero { padding:10px; }
+  #app-root .course-detail-badges span { font-size:.55rem; }
+  #app-root .course-detail-section { padding:10px; }
+}
