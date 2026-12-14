@@ -16,7 +16,7 @@ The Cloudflare production Worker is configured by `wrangler.jsonc`; its entry po
 
 The five navigation destinations are Home, Learning, Chat, Dashboard and Profile. Daily Check-in and AI Tutor are modes inside Chat. Dashboard contains Overview, Planning and Progress tabs.
 
-The Worker serves the built static app and authenticated `/api/*` routes. It does not depend on Vercel at runtime. Vercel requires API entry files at the project-root `api/` path, so `api/` contains four tiny compatibility shims that delegate to the implementation in `student-app/api/`. Shared server helpers live in `student-app/lib/`. Cloudflare production does not invoke the Vercel shims.
+The Worker serves the built static app and authenticated `/api/*` routes. Free voice calls use Android device speech plus the Worker Gemini → Groq → verified Workers AI cascade; no paid realtime voice provider is required. It does not depend on Vercel at runtime. Vercel requires API entry files at the project-root `api/` path, so `api/` contains four tiny compatibility shims that delegate to the implementation in `student-app/api/`. Shared server helpers live in `student-app/lib/`. Cloudflare production does not invoke the Vercel shims.
 
 ## Landing page
 
@@ -55,12 +55,10 @@ The public Supabase connection values are declared in `wrangler.jsonc` under `va
 Only configure the following as Worker runtime values under **Workers & Pages → asikon → Settings → Variables and Secrets**:
 
 - `SUPABASE_SERVICE_ROLE_KEY` — Secret; server-side only.
-- `OPENAI_API_KEY` — Secret; server-side only.
-- `OPENAI_MODEL` — optional variable; defaults to `gpt-4.1-mini`.
 - `FREE_LLM_PROVIDER` — optional variable; defaults to the existing Workers AI mode.
 - `GEMINI_API_KEY` and `GROQ_API_KEY` — optional Worker Secrets for the Gemini → Groq → Workers AI mode.
 
-Never commit service-role, OpenAI, Gemini or Groq secrets or expose them to browser code. The Worker config endpoint must return `configured: true` without returning server secrets.
+Never commit service-role, Gemini or Groq secrets or expose them to browser code. The Worker config endpoint must return `configured: true` without returning server secrets.
 
 ## Supabase Auth setup and release safety
 
