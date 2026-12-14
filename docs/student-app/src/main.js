@@ -600,7 +600,7 @@ function library() {
   }).join("");
   if (libraryCourse) {
     return '<section class="page library-page"><div class="library-page-heading"><div><span class="course-catalog-eyebrow">YOUR LEARNING SPACE</span><h2>Course details</h2></div>' + button("Back to Library", "library-back") + '</div>' +
-      renderLibraryCourseDetail(data, { locale: catalogLocale, courseId: libraryCourse }, esc) + '</section>';
+      renderLibraryCourseDetail(data, { locale: catalogLocale, courseId: libraryCourse, userId: user?.id }, esc) + '</section>';
   }
   return '<section class="page library-page">' +
     '<section class="library-hero"><div><span class="course-catalog-eyebrow">YOUR PERSONAL LEARNING SPACE</span><h2>My Library</h2><p>Your enrolled courses, personal study paths, saved resources and private documents — all together.</p></div><div class="library-hero-mark" aria-hidden="true"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt=""></div></section>' +
