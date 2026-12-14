@@ -227,10 +227,10 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
       ? '<span class="course-enrolled-pill">' + (locale === "bn" ? "আপনার লাইব্রেরিতে আছে" : "In your Library") + '</span>'
       : '<button type="button" class="primary course-detail-cta" data-action="open-library-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "লাইব্রেরিতে খুলুন" : "Open in Library") + '</button>')
     : course.status === "published" && current === 0
-      ? '<button type="button" class="primary course-detail-cta" data-action="enroll-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "এখনই ফ্রিতে এনরোল করুন" : "Enroll for free") + '</button>'
+      ? '<button type="button" class="primary course-detail-cta" data-action="enroll-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "এখনই এনরোল করুন" : "Enroll Now") + '</button>'
       : course.status === "published"
         ? '<button type="button" class="course-detail-cta disabled" disabled>' + (locale === "bn" ? "পেমেন্ট শিগগির চালু হবে" : "Checkout coming soon") + '</button>'
-        : '<span class="course-enrolled-pill coming">' + (locale === "bn" ? "শিগগির আসছে" : "Coming soon") + '</span>';
+        : '<button type="button" class="course-detail-cta disabled" disabled aria-disabled="true">' + (locale === "bn" ? "এনরোলমেন্ট শিগগির চালু হবে" : "Enroll Now · Coming Soon") + '</button>';
   const cover = courseCoverMarkup(course, data, locale, escape);
   const backAction = context === "library" ? "library-back" : "catalog-back";
   const backLabel = context === "library"
