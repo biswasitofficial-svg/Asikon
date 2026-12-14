@@ -167,7 +167,7 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.ok(window.document.querySelector(".course-detail-page"));
   assert.match(window.document.body.textContent, /Your first program/);
   assert.match(window.document.body.textContent, /Python Documentation/);
-  assert.match(window.document.body.textContent, /Enroll for free/);
+  assert.match(window.document.body.textContent, /Enroll Now/);
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
@@ -279,6 +279,10 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.match(window.document.body.textContent, /enrollment is not open yet/);
   assert.match(window.document.body.textContent, /Curriculum is being prepared/);
   assert.equal(window.document.querySelector('[data-action="enroll-course"]'), null);
+  const comingSoonEnroll = window.document.querySelector(".course-detail-cta.disabled");
+  assert.ok(comingSoonEnroll);
+  assert.equal(comingSoonEnroll.disabled, true);
+  assert.match(comingSoonEnroll.textContent, /Enroll Now.*Coming Soon/);
 });
 
 
