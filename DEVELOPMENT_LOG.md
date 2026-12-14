@@ -1,3 +1,12 @@
+## 2026-12-14 — Fix missing Computer Engineering featured course and Upcoming spacing
+
+- Live Supabase inspection showed there was no `fundamentals-of-computer-engineering` course row; the UI filter therefore had nothing to feature.
+- Add an idempotent catalog seed migration for the bilingual free pilot course as a public planned/coming-soon record in the existing Academic Computer Science category. The migration does not overwrite an existing course or learner data.
+- Expand the featured slug matcher to include the singular slug variant for compatibility.
+- Add clear top spacing, divider and heading rhythm to the Upcoming Courses section, with mobile-specific spacing.
+- Add a UI regression test asserting the pilot course appears above other upcoming courses.
+- No production database migration or deployment is performed until the reviewed change is merged.
+
 ## 2026-12-14 08:35:49 UTC / 2026-12-14 14:35:49 Asia/Dhaka — Feature the Computer Fundamentals pilot above upcoming courses
 
 - **User request:** Put the Google Drive-backed Fundamentals of Computer Engineering / Computer Fundamentals course first in the Learning catalog, and group the remaining courses below an Upcoming Courses heading.
