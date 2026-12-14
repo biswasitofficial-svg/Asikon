@@ -183,7 +183,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     window.onAsikonCallSpeechDone=null;
   }
   function listen() {
-    if(closed||callState!=='active'||muted||busy)return;
+    if(closed||callState!=='active'||muted||busy||document.hidden)return;
     setStatus('active',say('Listening. Speak naturally.','শুনছি। স্বাভাবিকভাবে কথা বলুন।'));
     const bridge=window.AsikonAndroid;
     if(bridge?.listenTutor) {
@@ -210,7 +210,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     } catch {recognition=null;showManual(say('Could not start speech recognition. Type your reply.','কথা শোনা শুরু করা যায়নি। উত্তর লিখুন।'));}
   }
   function speak(text) {
-    if(closed||callState!=='active')return;
+    if(closed||callState!=='active'||document.hidden)return;
     const message=String(text||'').trim().slice(0,900);
     if(!message){listen();return;}
     stopRecognition();
@@ -421,6 +421,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
   }
 
   function disposeCall() {
+    if(turn>0)write(draftKey,draft);
     closed=true;clearInterval(timer);timer=null;stopSpeech();
     if(nativeCallActive){window.AsikonAndroid?.callEnded?.();nativeCallActive=false;}
     if(permissionPending){window.AsikonAndroid?.stopTutorSpeech?.();permissionPending=false;}
