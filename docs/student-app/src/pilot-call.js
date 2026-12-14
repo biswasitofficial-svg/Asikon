@@ -312,7 +312,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     if(left===0)finishCall(say('Your 15-minute study call has ended. Review your summary.','আপনার ১৫ মিনিটের কল শেষ হয়েছে। সারাংশ দেখে নিন।'));
   }
   function beginNativeCall() {
-    if(starting||closed||callState==='active')return;
+    if(starting||closed||callState==='active'||callState==='ended')return;
     starting=true;setStatus('connecting',say('Starting your free voice call…','আপনার ফ্রি ভয়েস কল শুরু হচ্ছে…'));
     Promise.resolve(client.rpc('asikon_start_guided_call',{p_request:callId})).then(reserved=>{
       if(reserved?.error)throw reserved.error;
@@ -334,7 +334,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
     }).finally(()=>{starting=false;});
   }
   function requestMicrophoneAndStart() {
-    if(closed||starting||callState==='active')return;
+    if(closed||starting||callState==='active'||callState==='ended')return;
     const bridge=window.AsikonAndroid;
     if(bridge?.hasMicrophonePermission&&!bridge.hasMicrophonePermission()&&bridge.requestCallMicrophone) {
       permissionPending=true;setStatus('connecting',say('Please allow microphone access to start the call.','কল শুরু করতে মাইক্রোফোন ব্যবহারের অনুমতি দিন।'));
@@ -379,6 +379,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
   }
   function finishCall(message) {
     if(callState==='ended')return;
+    permissionPending=false;
     clearInterval(timer);timer=null;stopSpeech();
     if(nativeCallActive){window.AsikonAndroid?.callEnded?.();nativeCallActive=false;}
     localStorage.removeItem(ticketKey);
@@ -438,7 +439,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
   dialog.addEventListener('cancel',event=>{event.preventDefault();closeScreen();});
   renderShell();
   window.onAsikonCallPermission=granted=>{
-    if(closed||!permissionPending)return;
+    if(closed||!permissionPending||callState==='ended')return;
     permissionPending=false;
     if(granted)beginNativeCall();
     else setStatus('error',say('Microphone permission was denied. Allow it in Android Settings to make a voice call.','মাইক্রোফোনের অনুমতি দেওয়া হয়নি। কল করতে Android Settings থেকে অনুমতি দিন।'));
