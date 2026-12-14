@@ -2039,12 +2039,16 @@ root.addEventListener("click", (event) => {
       }
       const alreadyEnrolled = (data.course_enrollments || []).some((item) => item.course_id === course.id && item.status !== "cancelled");
       if (!alreadyEnrolled) {
-        checked(await client.from("asikon_course_enrollments").upsert({
+        const enrollment = checked(await client.from("asikon_course_enrollments").upsert({
           user_id: user.id,
           course_id: course.id,
           status: "active",
           progress_percent: 0,
-        }, { onConflict: "user_id,course_id" }));
+        }, { onConflict: "user_id,course_id" }).select().single());
+        data.course_enrollments = [
+          ...(data.course_enrollments || []).filter(item => item.course_id !== course.id),
+          enrollment,
+        ];
       }
       routeCache.clear();
       libraryCourse = course.id;
