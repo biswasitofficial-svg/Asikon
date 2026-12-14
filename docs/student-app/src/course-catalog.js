@@ -373,14 +373,18 @@ function renderLearningLoopPreview(course, data, locale, escape, enrollment, use
       moduleTitle: localized(data.course_module_localizations, "module_id", module.id, locale, "title", titleFromSlug(module.slug)),
     })));
   const key = "asikon-learning-loop:" + String(userId || "guest") + ":" + course.id;
+  const persisted = (data.course_learning_states || []).find((row) => row.course_id === course.id) || null;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch {}
-  const level = ["beginner","intermediate","advanced"].includes(saved.level) ? saved.level : "beginner";
+  const levelValue = persisted?.learner_level || saved.level;
+  const level = ["beginner","intermediate","advanced"].includes(levelValue) ? levelValue : "beginner";
+  const checkedState = persisted?.daily_checklist?.date === new Date().toISOString().slice(0,10)
+    ? (persisted.daily_checklist.checked || {}) : (saved.checked || {});
   const selected = topics.slice(0, 5);
-  const completed = selected.filter((topic) => saved.checked?.[topic.id]).length;
+  const completed = selected.filter((topic) => checkedState[topic.id]).length;
   const levelLabel = bn ? {beginner:"শুরুর স্তর",intermediate:"মধ্যম স্তর",advanced:"উন্নত স্তর"}[level] : {beginner:"Beginner",intermediate:"Intermediate",advanced:"Advanced"}[level];
   const checklist = selected.length
-    ? selected.map((topic,index) => '<label class="loop-task"><input type="checkbox" data-loop-task="' + escape(topic.id) + '" ' + (saved.checked?.[topic.id] ? "checked" : "") + '><span><strong>' + escape(topic.title) + '</strong><small>' + escape(topic.moduleTitle) + ' · ' + (bn ? "পড়ুন ও অনুশীলন করুন" : "Learn and practise") + '</small></span></label>').join("")
+    ? selected.map((topic,index) => '<label class="loop-task"><input type="checkbox" data-loop-task="' + escape(topic.id) + '" ' + (checkedState[topic.id] ? "checked" : "") + '><span><strong>' + escape(topic.title) + '</strong><small>' + escape(topic.moduleTitle) + ' · ' + (bn ? "পড়ুন ও অনুশীলন করুন" : "Learn and practise") + '</small></span></label>').join("")
     : '<p class="course-empty-note">' + (bn ? "রোডম্যাপ তৈরি করতে আগে কোর্সের টপিক প্রকাশ করুন।" : "Publish course topics to generate your roadmap.") + '</p>';
   const progress = selected.length ? Math.round(completed / selected.length * 100) : 0;
   const resources = (data.learning_resources || []).filter((resource) => resource.course_id === course.id && resource.status === "published").slice(0,4);
