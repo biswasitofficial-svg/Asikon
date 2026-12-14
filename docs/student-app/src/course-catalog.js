@@ -301,6 +301,7 @@ export function renderCatalogPage(data, state, escape) {
   // Keep the Google Drive pilot course first without changing catalog records.
   const isPilotCourse = (course) => [
     "fundamentals-of-computer-engineering",
+    "fundamental-of-computer-engineering",
     "computer-fundamentals",
   ].includes(String(course.slug || "").toLowerCase());
   const featuredCourses = visibleCourses.filter(isPilotCourse);
