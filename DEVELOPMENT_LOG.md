@@ -1,3 +1,10 @@
+## 2026-12-14T07:32:00Z / 2026-12-14 13:32:00 Asia/Dhaka — Fix enrollment integration test fixture
+
+- **Finding:** The latest CI run failed because the Supabase test double implemented `upsert()` but not the real client's chained `.select().single()` response. The production enrollment handler correctly awaits the returned enrollment row; the mock threw before navigation, leaving the test at `#learn`.
+- **Fix:** Updated the test fixture to implement the Supabase upsert/select/single chain and return the inserted enrollment row. This exercises the real enrollment-to-Library handler rather than weakening the assertion.
+- **Affected path:** `tests/course_catalog_ui.test.mjs`.
+- **Verification:** New full GitHub Actions run required; prior run `49234159126` failed at the fixture mismatch. No production deployment or merge.
+
 ## 2026-12-14T07:18:00Z / 2026-12-14 13:18:00 Asia/Dhaka — Route enrollment into Library and polish mobile course details
 
 - **User request:** After enrollment, open the course in Library; clean and optimize the course-details page for mobile.
