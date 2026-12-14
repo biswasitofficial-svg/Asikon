@@ -104,7 +104,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions=[],attempts=[]
           '<div class="call-active-controls" data-active hidden>' +
             '<button type="button" class="call-control-button call-mute-button" data-call-mute aria-pressed="false"><span class="call-control-icon">🎙</span><span data-mute-label>'+say('Mute','মিউট')+'</span></button>' +
             '<button type="button" class="call-control-button call-speaker-button" data-call-speaker aria-pressed="true"><span class="call-control-icon">🔊</span><span data-speaker-label>'+say('Speaker','স্পিকার')+'</span></button>' +
-            '<button type="button" class="call-control-button call-end-button" data-call-end><span class="call-control-icon">✕</span><span>'+say('End call','কল শেষ')+'</span></button>' +
+            '<button type="button" class="call-control-button call-end-button" data-call-end data-end><span class="call-control-icon">✕</span><span>'+say('End call','কল শেষ')+'</span></button>' +
           '</div>' +
           '<div class="call-manual-reply" data-manual hidden>' +
             '<label>'+say('Voice input is unavailable. Type your reply instead.','ভয়েস ইনপুট পাওয়া যাচ্ছে না। এখানে উত্তর লিখুন।')+'<textarea data-answer-input maxlength="900"></textarea></label>' +
