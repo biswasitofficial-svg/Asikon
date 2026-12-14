@@ -1523,7 +1523,6 @@ async function saveCourseLearningState(courseId, patch = {}) {
   if (!row.next_day_plan.length && row.roadmap.length) {
     row.next_day_plan = row.roadmap.filter(item => item.day === 1).map(item => item.topic_id);
   }
-  };
   const saved = checked(await client.from("asikon_course_learning_states")
     .upsert(row, { onConflict: "user_id,course_id" }).select().single());
   data.course_learning_states = [
@@ -2514,16 +2513,22 @@ root.addEventListener("change", (event) => {
     perform(async () => {
       const existing = (data.course_learning_states || []).find(row => row.course_id === courseId);
       const today = localDate(data.profile.timezone);
+      const roadmap = existing?.roadmap?.length
+        ? existing.roadmap
+        : (data.course_topics || []).filter(topic => topic.course_id === courseId)
+          .sort((a,b) => a.sort_order - b.sort_order)
+          .map((topic,index) => ({ topic_id: topic.id, day: Math.floor(index / 3) + 1 }));
       const todayItems = existing?.daily_checklist?.date === today && Array.isArray(existing.daily_checklist.items)
         ? existing.daily_checklist.items
-        : (existing?.next_day_plan?.length ? existing.next_day_plan : (existing?.roadmap || []).filter(item => item.day === 1).map(item => item.topic_id));
+        : (existing?.next_day_plan?.length ? existing.next_day_plan : roadmap.filter(item => item.day === 1).map(item => item.topic_id));
       const checked = existing?.daily_checklist?.date === today
         ? { ...(existing.daily_checklist.checked || {}) } : {};
       checked[topicId] = checkedValue;
       const allDone = todayItems.length > 0 && todayItems.every(id => checked[id]);
+      const currentDay = roadmap.find(item => item.topic_id === todayItems[0])?.day || 1;
       const nextDay = allDone
-        ? (existing?.roadmap || []).filter(item => item.day === ((existing?.roadmap || []).find(r => r.topic_id === todayItems[0])?.day || 1) + 1).map(item => item.topic_id)
-        : (existing?.next_day_plan || todayItems);
+        ? roadmap.filter(item => item.day === currentDay + 1).map(item => item.topic_id)
+        : (existing?.next_day_plan?.length ? existing.next_day_plan : todayItems);
       await saveCourseLearningState(courseId, {
         daily_checklist: { date: today, checked, items: todayItems },
         next_day_plan: nextDay,
