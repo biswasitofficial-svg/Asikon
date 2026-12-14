@@ -1,3 +1,12 @@
+## 2026-12-14T06:51:15Z / 2026-12-14 12:51:15 Asia/Dhaka — Persist the course learning-loop state
+
+- **User request:** Continue the Asikon learning flow beyond the UI preview.
+- **Branch:** `feature/asikon-learning-loop-ui`; PR #59 remains open and based on the Course Catalog v2 branch. No merge or production deploy.
+- **Changes:** Added an additive, Asikon-prefixed, learner-owned table for per-course level, roadmap, daily checklist, check-in history and next-day plan. The Learning/Library snapshot now reads the state, and learner level/checklist changes are saved to Supabase under owner-only RLS, restricted to active enrollments. The roadmap groups published course topics into daily sets of three; completing a day's checklist queues the next set. The course workspace links to the existing text tutor in Chat; voice remains paused.
+- **Files:** `supabase/migrations/20261214130000_asikon_course_learning_loop.sql`, `docs/student-app/src/cloud.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `DEVELOPMENT_LOG.md`.
+- **Verification:** GitHub Actions pending after this commit. The migration is prepared only; it has not been applied to Supabase. Local Node tests/build were not run in this environment.
+- **Limitations:** Level selection is learner-selected, not an automatically scored diagnostic. The roadmap is deterministic from the published course topic order, not AI-generated. The existing Chat tutor is linked but its text session is not yet course-scoped or timed to 15 minutes. Voice calls remain paused. No production deployment or database migration was performed.
+
 ## 2026-12-14T06:41:37Z / 2026-12-14 12:41:37 Asia/Dhaka — Add the learning-loop pilot UI to enrolled course workspace
 
 - **User request:** Implement the Asikon self-learning journey in the app UI, beginning with the first pilot course, Fundamentals of Computer Engineering.
