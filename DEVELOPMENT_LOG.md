@@ -1,3 +1,10 @@
+## 2026-12-14T07:18:00Z / 2026-12-14 13:18:00 Asia/Dhaka — Route enrollment into Library and polish mobile course details
+
+- **User request:** After enrollment, open the course in Library; clean and optimize the course-details page for mobile.
+- **Changes:** On successful free enrollment, the returned enrollment row is now immediately merged into the in-memory catalog snapshot before navigating to Library, so the newly enrolled course is available without relying on a stale cached snapshot. The existing route continues to open that course's Library detail view; the Library back action returns to the enrolled-course list.
+- **Mobile UI:** Added a compact responsive detail hero, tighter typography and spacing, full-width touch-friendly enrollment CTA, readable curriculum accordions and resource links, and small-screen adjustments down to 360px.
+- **Verification:** Existing catalog regression test already covers clicking Enroll, landing on Library, and returning to the Library course list. CI is pending for the latest commits. No production deployment or merge.
+
 ## 2026-12-14T06:57:23Z / 2026-12-14 12:57:23 Asia/Dhaka — Correct learning-loop synced-state copy and text check-in CTA
 
 - **Finding:** The new account-state regression test confirmed that the learner level and checklist restore correctly. It exposed stale preview copy and a disabled voice placeholder still present in the rendered panel.
