@@ -2,7 +2,7 @@
 -- Existing enrollments, course catalog rows and learner records are preserved.
 CREATE TABLE IF NOT EXISTS public.asikon_course_learning_states (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES public.asikon_profiles(id) ON DELETE CASCADE,
   course_id uuid NOT NULL REFERENCES public.asikon_platform_courses(id) ON DELETE RESTRICT,
   learner_level text NOT NULL DEFAULT 'beginner'
     CHECK (learner_level IN ('beginner','intermediate','advanced')),
