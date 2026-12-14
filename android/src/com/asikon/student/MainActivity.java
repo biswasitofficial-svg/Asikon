@@ -173,7 +173,7 @@ public final class MainActivity extends Activity {
   }
   @JavascriptInterface public void stopCallAudio(){if(trusted)runOnUiThread(()->{pendingLanguage=null;tutorSpeech.stop();});}
   @JavascriptInterface public void setCallSpeakerEnabled(boolean enabled){if(trusted)runOnUiThread(()->setVoiceAudioRoute(enabled));}
-  @JavascriptInterface public void callStarted(){if(trusted)runOnUiThread(()->{saveKeepScreenOn();setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,900000);});}
+  @JavascriptInterface public void callStarted(){if(trusted)runOnUiThread(()->{saveKeepScreenOn();setVoiceSystemBars(true);setVoiceAudioRoute(true);handler.removeCallbacks(hardStop);handler.postDelayed(hardStop,960000);});}
   @JavascriptInterface public void callEnded(){if(trusted)runOnUiThread(()->{handler.removeCallbacks(hardStop);tutorSpeech.stop();restoreVoiceAudioRoute();setVoiceSystemBars(false);restoreKeepScreenOn();});}
 
   @JavascriptInterface public String schedule(String time,String timezone,String owner){
