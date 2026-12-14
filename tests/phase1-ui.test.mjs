@@ -373,8 +373,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
   await click('[data-action="voice-checkin"]');
   assert.ok(window.document.querySelector('#voice-checkin-dialog[open]'));
+  assert.ok(window.document.querySelector('#voice-checkin-dialog .call-page'),'Voice call opens in a dedicated full-screen call view');
+  const voiceConsent=window.document.querySelector('[data-provider-consent]');
+  voiceConsent.checked=true;
+  voiceConsent.dispatchEvent(new window.Event('change',{bubbles:true}));
   await click('[data-start]');
-  const answer=window.document.querySelector('[data-pilot-body] textarea');
+  const answer=window.document.querySelector('[data-pilot-body] [data-answer-input]');
   answer.value='I can add fractions';answer.dispatchEvent(new window.Event('input'));
   await click('[data-answer]');
   assert.match(window.document.querySelector('[data-question]').textContent,/1\/2/);
