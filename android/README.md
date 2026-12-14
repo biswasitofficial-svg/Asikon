@@ -6,10 +6,11 @@ This application opens `https://asikon.asikon.workers.dev/` and uses the same Su
 1. Install the development APK on a controlled test device, sign in, and open Profile.
 2. Select check-in time/timezone and enable **Android daily voice invitations**. Save preferences.
 3. Allow notifications. Exact-alarm permission improves timing; approximate alarms are used otherwise.
-4. Answer the daily invitation, review voice-processing information, and explicitly start the conversation. Decline dismisses today's invitation.
-5. Keep Asikon visible during the session. End at any time or after the 15-minute limit. Review/edit and explicitly approve the summary before saving it.
+4. On the first voice call, review and accept the free voice/AI disclosure, then allow Android microphone permission. Android remembers microphone permission until you revoke it; Asikon remembers the separate AI-provider consent for that signed-in student until it is revoked.
+5. On later calls, tapping the phone icon opens the full-screen call and starts automatically when consent and microphone permission are already available. Speak naturally; Asikon listens one turn at a time, replies using free AI providers and speaks through the device voice. Mute, speaker and End Call controls are available.
+6. Keep Asikon visible during the session. Calls end at 15 minutes or when you choose End Call. Review/edit and explicitly approve the study summary before it is saved.
 
-Only approved summaries persist. Audio goes directly to the configured voice provider and is not recorded by Asikon. Do not enroll real research participants without the approved study/provider/retention disclosures. An invitation is an Android notification, not a telephone-number call. Android battery limits and force-stop can prevent or delay reminders.
+Asikon does not record or upload raw microphone audio. Android SpeechRecognizer (which may use an on-device or system speech service) transcribes the student's speech; only the transcript, topic and prompt are sent to the Cloudflare Worker for Gemini → Groq → verified Cloudflare Workers AI fallback. Android TextToSpeech speaks the reply. Gemini's free tier may use submitted content to improve Google products; this is disclosed before opt-in. Only student-approved summaries persist. An invitation is an Android notification, not a telephone-number call. Android battery limits, force-stop and background restrictions can interrupt a session.
 
 Saving updated preferences reschedules local alarms. Sign-out/pause cancels local invitations. Schedules are device-local and restored after reboot; enable invitations on the one device intended to receive them.
 
@@ -23,9 +24,7 @@ bash android/build.sh
 
 Output: `android/dist/Asikon.apk` (ignored by Git). `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS` and optional `ECJ_JAR` support an existing toolchain. By default the script uses a private local development signing key. For controlled upgrades set `APK_KEYSTORE` and `APK_KEY_ALIAS` and preserve that key; do not commit it.
 
-The free tutor uses device speech and the authenticated Supabase practice bank. Free-form model replies require the student Worker’s AI binding, service-role secret and server setting `ASIKON_FREE_AI_VERIFIED=true` after confirming a Workers Free account. Guided chat works with the publishable key and signed-in session. The UTC limits are 20 chat messages and one 15-minute call per student per day. Reopening an interrupted call on its original device resumes the remaining time.
-
-Guided voice follow-ups use the authenticated Cloudflare-only `/api/voice-turn` endpoint. Android `SpeechRecognizer` and `TextToSpeech` provide the microphone input and spoken prompts; a separate unchecked-by-default consent allows the transcribed topic/question/answer to be sent to Gemini first, Groq next, and verified Cloudflare Workers AI as a final fallback. The app does not record or store raw audio. Students can leave consent off and continue with typed guided practice. Provider keys remain Cloudflare Worker Secrets; never add them to the APK or repository.
+The free voice call uses Android `SpeechRecognizer` and `TextToSpeech` with the authenticated Cloudflare-only `/api/voice-turn` endpoint. The Worker uses Gemini first, Groq second and verified Cloudflare Workers AI as fallback; no OpenAI Realtime or other paid voice API is required. Provider keys remain Cloudflare Worker Secrets and must never be added to the APK or repository. `SUPABASE_SERVICE_ROLE_KEY` is required for server-side AI request finalization; `ASIKON_FREE_AI_VERIFIED=true` enables the verified Workers AI fallback. The server-side call-turn quota and 15-minute call limit remain in force. Speech is turn-based, not full-duplex streaming, and requires the app to remain in the foreground.
 
 ## Public download URL
 
