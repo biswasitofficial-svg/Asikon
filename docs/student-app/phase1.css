@@ -7614,3 +7614,59 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .course-detail-page .course-detail-hero h2 { font-size:1.35rem; }
   #app-root .course-detail-page .course-detail-cta { width:100%; min-height:50px; }
 }
+
+
+/* Connected course learning loop */
+.course-learning-loop{display:grid;gap:18px;margin-top:26px}
+.course-learning-topic,.course-quiz-runner,.course-viva-card,.course-homework-card,.course-assessment-history{border:1px solid var(--line,#dbe2ea);border-radius:16px;padding:16px;background:var(--surface,#fff);display:grid;gap:14px}
+.course-learning-topic-head,.course-quiz-runner-head,.course-viva-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.course-learning-topic h4,.course-quiz-runner h4,.course-viva-card h4,.course-homework-card h4{margin:4px 0;font-size:1rem}
+.course-mastery-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--surface-soft,#f4f7fa)}
+.course-mastery-score{display:grid;gap:3px;min-width:100px}
+.course-mastery-score strong{font-size:1.65rem;line-height:1.1}
+.course-mastery-score span,.course-mastery-details span{font-size:.82rem;color:var(--muted,#64748b)}
+.course-mastery-details{display:flex;flex:1;flex-wrap:wrap;gap:8px 16px}
+.course-insufficient-evidence{font-size:.88rem;color:var(--muted,#64748b);margin:0}
+.course-quiz-card{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border:1px solid var(--line,#dbe2ea);border-radius:12px}
+.course-quiz-card p{margin:4px 0;color:var(--muted,#64748b);font-size:.85rem}
+.course-quiz-clock{display:grid;gap:4px;text-align:right;padding:8px 12px;border-radius:12px;background:var(--surface-soft,#f4f7fa)}
+.course-quiz-clock span{font-size:.75rem;color:var(--muted,#64748b)}
+.course-quiz-clock strong{font-variant-numeric:tabular-nums;font-size:1.2rem}
+.course-quiz-clock strong.expired{color:var(--danger,#b42318)}
+.course-mcq-question{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line,#dbe2ea)}
+.course-mcq-question h4{font-weight:600}
+.course-mcq-options{display:grid;gap:8px}
+.course-mcq-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line,#dbe2ea);border-radius:10px;cursor:pointer}
+.course-mcq-option:has(input:checked){border-color:var(--accent,#2563eb);background:var(--accent-soft,#eff6ff)}
+.course-mcq-option input{width:auto;flex:0 0 auto}
+.course-mcq-result{padding:10px 12px;border-radius:10px;background:var(--surface-soft,#f4f7fa)}
+.course-mcq-result.correct{border-left:3px solid var(--success,#16803d)}
+.course-mcq-result.incorrect{border-left:3px solid var(--danger,#b42318)}
+.course-mcq-result p{margin:4px 0 0}
+.course-mcq-actions,.course-quiz-finish{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.course-viva-card{background:var(--surface-soft,#f8fafc)}
+.course-demo-badge{font-size:.72rem;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:5px 9px;background:#fff4d6;color:#805500;white-space:nowrap}
+.course-viva-objective,.course-viva-prompt{margin:0;line-height:1.6}
+.course-viva-prompt{font-weight:650;padding:12px;border-radius:10px;background:var(--surface,#fff)}
+.course-viva-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.course-viva-controls label,.course-viva-card>label{display:grid;gap:5px;flex:1;min-width:150px}
+.course-viva-controls button,.course-viva-card button:not([type=submit]),.course-homework-card button{border:1px solid var(--line,#dbe2ea);border-radius:10px;padding:9px 12px;background:var(--surface,#fff)}
+.course-viva-status{margin:0;font-size:.85rem;color:var(--muted,#64748b)}
+.course-viva-transcript textarea{width:100%;min-height:110px}
+.course-viva-confirm{display:flex!important;align-items:center;gap:8px!important}
+.course-viva-confirm input{width:auto}
+.course-demo-disclosure{font-size:.8rem;line-height:1.55;color:var(--muted,#64748b);margin:0}
+.course-homework-section{display:grid;gap:12px}
+.course-homework-card{gap:8px}
+.course-homework-meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted,#64748b);font-size:.78rem}
+.course-homework-status{text-transform:capitalize}
+.course-assessment-history{font-size:.85rem}
+.course-assessment-history p{margin:0;padding:6px 0;border-bottom:1px solid var(--line,#dbe2ea)}
+@media(max-width:640px){
+ .course-quiz-card{align-items:stretch;flex-direction:column}
+ .course-quiz-card button{width:100%}
+ .course-quiz-runner-head{align-items:center}
+ .course-viva-controls>*{flex:1 1 100%}
+ .course-viva-controls button{width:100%}
+ .course-mastery-card{align-items:flex-start;flex-direction:column}
+}
