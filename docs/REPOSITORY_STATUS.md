@@ -1,7 +1,8 @@
 # Asikon — repository audit and implementation status
 
 **Audit date:** 2026-12-15  
-**Audited main:** `0135bad30c8cb82996de7fef465bb2acc2ddd7c5`  
+**Current main:** `3080a5dd6cc234c8b35e0806516d53d1b353f84e`  
+**Initial audit baseline:** `0135bad30c8cb82996de7fef465bb2acc2ddd7c5`  
 **Report branch:** `chore/repository-status-reconciliation`  
 **GitHub report PR:** [#64](https://github.com/biswasitofficial-svg/Asikon/pull/64)
 
@@ -9,16 +10,17 @@ This is the Phase 0 · Task 0.1 audit. It is a report-only change. No applicatio
 
 ## 1. Current repository baseline
 
-- The repository's latest `main` commit is `0135bad` (2026-12-15).
-- Latest main-branch GitHub Actions run [49248323111](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49248323111) passed the full test suite, production build, output verification, source syntax checks, Vercel routing/cache regression and production-startup smoke tests (2 passed, 0 failed).
-- The main commit also has a separate Vercel status failure pointing to the Free-plan build-rate limit. This is not a failure of the Asikon GitHub Actions suite; the student application is deployed on Cloudflare.
+- The repository's current `main` commit is `3080a5d` (2026-12-15).
+- Main-branch GitHub Actions run [49548487630](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49548487630) passed the full npm test suite, production build/output verification, syntax checks, routing/cache regression, production startup and Playwright Chromium browser tests.
+- Cloudflare deployment run [49548487508](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49548487508) successfully published commit `3080a5d` to `https://asikon.asikon.workers.dev`. Its post-deploy smoke test confirmed the exact release commit, HTML shell, JavaScript bundle and public Supabase configuration, with no server-side secret fields exposed.
+- The student application is deployed on Cloudflare; the separate public landing page remains on Vercel.
 - The current local Windows working-tree status cannot be read through GitHub. Do not assume the user's local folder is clean or discard local changes.
 - The in-repository product specification is `docs/SELF_LEARNING_PLATFORM_MASTER_PROMPT.md`; the active engineering instructions are `AGENTS.md`; the architecture, app and deployment guides are `docs/README.md`, `docs/STUDENT_APP.md` and `docs/DEPLOYMENT.md`. The full historical development record is `DEVELOPMENT_LOG.md`.
 - The separate seven-hour demo plan is the owner-provided `Asikon_7_Hour_Demo_Build_Plan_BN.pdf`. Its gate order is course selection → Today task → server-scored MCQ/evidence → voice viva → confirmed oral answer → feedback → one next-day homework task → reload and second-run verification.
 
 ## 2. Pull request inventory
 
-There are **62 PRs**: **42 merged**, **12 closed without merge**, and **8 currently open**. All seven feature PR heads have successful GitHub Actions/Cloudflare preview checks. The latest documentation-only PR #64 commit has successful app-and-research and Vercel preview checks; no Cloudflare runtime change is included. A green CI result does not remove merge conflicts or prove real-device/runtime acceptance.
+There are **63 PRs**: **43 merged**, **12 closed without merge**, and **8 currently open**. PR #65 added remote Chromium browser checks and a post-deployment production smoke test; it passed CI, merged, and deployed successfully. The seven open feature PR heads have successful checks; PR #64 remains the open documentation report PR. All seven feature PR heads have successful GitHub Actions/Cloudflare preview checks. The latest documentation-only PR #64 commit has successful app-and-research and Vercel preview checks; no Cloudflare runtime change is included. A green CI result does not remove merge conflicts or prove real-device/runtime acceptance.
 
 | PR | Branch → base | GitHub merge state | CI | Meaningful overlap | Recommendation |
 |---|---|---|---|---|---|
@@ -43,7 +45,7 @@ There are **62 PRs**: **42 merged**, **12 closed without merge**, and **8 curren
 
 ## 3. Merged and historical work
 
-The 42 merged PRs provide the existing student workspace/authentication foundation, navigation and chat, Home/Dashboard/Profile, separate Cloudflare student app and Vercel landing source, catalog foundation and Learning UI, AI provider fallback, consent-gated free voice-turn endpoint, featured pilot course, course detail and free enrollment-to-Library flow.
+The 43 merged PRs provide the existing student workspace/authentication foundation, navigation and chat, Home/Dashboard/Profile, separate Cloudflare student app and Vercel landing source, catalog foundation and Learning UI, AI provider fallback, consent-gated free voice-turn endpoint, featured pilot course, course detail and free enrollment-to-Library flow. PR #65 adds GitHub-hosted Playwright Chromium tests and a live Cloudflare post-deploy verifier.
 
 The 12 already-closed, unmerged PRs remain in GitHub history. Do not delete their branches or remove code solely because a PR is old. Reuse a historical patch only after checking the current source paths, tests, build allow-list, deployment boundary and research references.
 
@@ -74,12 +76,12 @@ The same authenticated student, selected course, topic and Asia/Dhaka study date
 2. **The current practice bank is not a course-scoped public-catalog assessment bank.** The existing practice submit RPC expects the student's personal topic. A server-validated, owner/course/topic mapping is needed before a public catalog topic can safely reuse the MCQ evidence path.
 3. **The guided review's next task is not yet outcome-adaptive.** `asikon_save_guided_review` stores the learner-approved `p_task` for the next day; it does not derive the task from a verified `correct / partial / incorrect / uncertain` oral rubric.
 4. **Voice implementations are split.** Main currently contains a WebRTC/OpenAI Realtime `VoiceCheckin` and a separate free turn-based `pilot-call.js` path. PR #58 proposes consolidating around the free Android speech path. The seven-hour plan's local faster-whisper CPU INT8 adapter is not present in the current main app.
-5. **The pilot course is not ready for live enrollment.** The Fundamentals of Computer Engineering seed is marked planned/Coming Soon; the catalog UI correctly disables enrollment for planned courses. The existing `Python Foundations`/ `student-a` fixture in `tests/course_catalog_ui.test.mjs` proves catalog enrollment UI only; it is test data, not a live course or test account, and has no viva assessment attached.
+5. **The production catalog currently has no enrollment-enabled course.** A read-only production query found 124 public courses, all `planned`, and zero `published`. `fundamentals-of-computer-engineering` is planned with zero course topics; `programming-fundamentals` is planned with three topics. The catalog UI correctly disables enrollment for planned courses. The `Python Foundations`/`student-a` fixture in `tests/course_catalog_ui.test.mjs` is test data, not a live course or account, and has no viva assessment attached.
 6. **Physical-device and real-account evidence is missing.** CI cannot prove microphone behavior, Bangla speech recognition, provider connectivity, real Supabase persistence or second-account isolation on a phone.
 
 ### Proposed isolated demo fixture (not created)
 
-- Course: **Fundamentals of Computer Engineering** (existing pilot course identity; publish only in a local/test fixture, never production for this demo).
+- Course: **Fundamentals of Computer Engineering** (existing pilot course identity; seed and verify it in an isolated test/preview environment first. Do not publish unfinished curriculum to production).
 - Test student: **`student-a`** (synthetic test identity only; not a real account).
 - Topic: **Binary Number Systems** (test-only topic).
 - Use a test-only MCQ and two reviewed viva prompts; never seed them into production or label fixtures as live voice.
@@ -97,7 +99,7 @@ The same authenticated student, selected course, topic and Asia/Dhaka study date
 
 ## 7. Safe execution order
 
-1. Finish this read-only baseline gate, including the user's local Git status and any unavailable phone failure output.
+1. Remote CI and deployment smoke automation is complete. Do not ask the owner to run local commands; local uncommitted files cannot be inspected remotely, so keep all work confined to explicit GitHub branches and preserve production/main.
 2. Reconcile the #63 tutor-save change and verify it with an authenticated test account; do not replay its production migration.
 3. Verify #51's catalog migration and canonical data preservation in a local/test database; then reconcile #59 on the correct base.
 4. Build the demo's course-topic → MCQ evidence → viva rubric → adaptive homework link using the existing schema/routes where possible; add only the smallest additive test-backed change.
@@ -107,7 +109,7 @@ The same authenticated student, selected course, topic and Asia/Dhaka study date
 
 ## 8. Safety and current gate
 
-- No merge, production deployment, production migration, secret change, branch deletion or bulk source cleanup was performed by this audit.
-- No local Git status can be inferred from GitHub. No local test command was run in this connected session; the main CI evidence is linked above.
+- PR #65 was merged only after all required checks passed. Cloudflare production deployment then succeeded, and the live smoke check verified release identity, app shell, bundle and public config. No production database migration, secret change, branch deletion or bulk source cleanup was performed.
+- The owner does not run local commands; CI is now the authoritative automated build/test path. GitHub still cannot reveal uncommitted changes on the owner's PC, so no local working-tree state is claimed.
 - The physical-device voice failure cause remains unconfirmed. PR #63 documents two reproducible persistence edge cases (late completion after expiry and Unicode-safe response/storage mismatch); its targeted tests passed, but the authenticated live test remains pending.
-- Do not proceed to the next numbered implementation task until the local working-tree status and baseline gate are confirmed.
+- Remaining release gates: publish and populate a reviewed demo course in an isolated test/preview environment; connect a cloud browser for authenticated account/course/voice testing; verify Bangla/English speech and saved homework on a physical Android device. The production course catalog has no published course yet.
