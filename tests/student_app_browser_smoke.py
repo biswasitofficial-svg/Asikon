@@ -81,8 +81,7 @@ try:
         print("PASS: Chromium loaded the production bundle without browser errors.")
         print("PASS: sign-in, account creation and password-reset screens.")
         print("PASS: mobile (390px) and desktop (1440px) layout without horizontal overflow.")
-finally:
-    if browser:
         browser.close()
+finally:
     server.shutdown()
     server.server_close()
