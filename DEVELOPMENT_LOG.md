@@ -1,3 +1,10 @@
+## 2026-12-15 13:10:42.056 UTC / 2026-12-15 19:10:42 Asia/Dhaka — Chromium smoke-test lifecycle fix
+
+- **Observed CI run:** [49547500372](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547500372). Pinning to Ubuntu 24.04 fixed browser installation: Chromium 141 downloaded successfully. The real browser test then passed sign-in, sign-up, password-reset, mobile/desktop overflow and browser-error assertions.
+- **Failure cause:** the test closed the browser after leaving the `sync_playwright()` context, so cleanup raised `Event loop is closed` after all UI assertions had passed.
+- **Correction:** close Chromium inside the active Playwright context; the HTTP test server still shuts down in the outer `finally`.
+- **Status:** fresh CI run required. No application code or production environment changed; no deployment occurred.
+
 ## 2026-12-15 13:09:02.490 UTC / 2026-12-15 19:09:02 Asia/Dhaka — Playwright runner compatibility fix
 
 - **Observed CI run:** [49547252078](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547252078) — the 6 production-smoke unit tests passed and the 2 existing production-startup tests passed; the browser-install step failed before the Chromium UI test could start.
