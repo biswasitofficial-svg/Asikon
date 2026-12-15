@@ -1,3 +1,12 @@
+## 2026-12-15 15:52:21 UTC — Free daily-call timezone correction
+
+- Added `20261215170000_asikon_guided_call_local_day.sql` as a new migration; no applied migration was edited.
+- Daily guided-call reservation now uses the student's `asikon_profiles.timezone` (including Asia/Dhaka) rather than UTC calendar dates.
+- Historical call rows are preserved. A stable row id is added, existing local dates are backfilled, and duplicate legacy local-day rows remain in the table with a null claim date rather than being deleted.
+- Identical request retries return the original call start; a second distinct request on the same student-local day is rejected. The unique local-day index protects concurrent tabs.
+- Added PGlite regression coverage for historical backfill, saved history count, Asia/Dhaka local-date calculation, retry idempotency and daily-call rejection.
+- Production was not modified. CI verification is pending.
+
 ## 2026-12-15 15:22:34 UTC / 2026-12-15 21:22:34 Asia/Dhaka — Tutor reply persistence recovery
 
 - **Implementation branch:** `work/learning-loop-foundation`, created from the current `main` commit `4b066351a17aff7265f1c7440f9b2b0851758a65`. Main and Production remain unchanged.
