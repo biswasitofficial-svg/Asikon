@@ -1,3 +1,11 @@
+## 2026-12-15 22:55 Asia/Dhaka — CI corrections and voice workspace integration
+
+- Added a browser-side control fix so the “Read prompt aloud” button is handled by the delegated course-learning event listener.
+- Corrected the homework date assertion to compare calendar-date values consistently across PostgreSQL and JavaScript Date representations.
+- Corrected the oral-only mastery expectation: oral evidence is retained and shown as `insufficient_evidence` until the required MCQ + viva threshold is met; lesson completion alone does not create mastery.
+- Hardened the guided-call local-day migration by explicitly granting the privileged `postgres` owner access to the private reservation table and assigning the guided-call reservation/turn RPCs to that owner. Authenticated students still receive no direct table access.
+- Latest free CI run is pending; previous runs exposed the issues above. No production database changes were made.
+
 ## 2026-12-15 16:07:25 UTC — Course assessment test harness and first CI correction
 
 - Added an isolated PGlite integration suite for complete course publication gates, server-authoritative MCQ scoring, autosave recovery, synchronized server deadlines, one active quiz per student, multiple-tab answer conflict protection, quiz/question deletion snapshots, post-deletion finalization, confirmed oral transcripts, all four rubric outcomes, Dhaka next-day homework, retry idempotency, mastery evidence and second-student isolation.
