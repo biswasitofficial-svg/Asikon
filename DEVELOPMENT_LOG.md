@@ -1,3 +1,9 @@
+## 2026-12-15 23:04 Asia/Dhaka — Private call-turn least-privilege correction
+
+- The guided-call reservation migration test still identified the legacy turn-reservation RPC as the only failing operation. The RPC updates `asikon_private.guided_calls` directly.
+- Changed that specific RPC to SECURITY INVOKER and granted only column-level read access plus update access to the `turns` field, protected by row-level policies restricting access to the authenticated student's own call. The daily reservation RPC remains SECURITY DEFINER and private-table writes remain server-controlled.
+- Re-running the complete free CI suite against the new migration. No production migration was applied.
+
 ## 2026-12-15 23:00 Asia/Dhaka — Guided-call RPC ownership follow-up
 
 - The latest PGlite run confirmed the homework date and oral-evidence assertions now pass, but the legacy guided-call turn RPC still encountered private-table permission denial.
