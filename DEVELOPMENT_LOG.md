@@ -1,3 +1,13 @@
+## 2026-12-15 13:12:44.110 UTC / 2026-12-15 19:12:44 Asia/Dhaka — Remote QA pipeline passed; production catalog read-only check
+
+- **Successful CI:** [GitHub Actions run 49547812762](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547812762), commit `44a83b7a7b924c463e0a665b18429c283f1975f3`, completed successfully.
+- **Full verification:** `npm test`, production build, output verification, source syntax checks, serverless API syntax checks, Vercel routing/cache regression, and production startup tests passed.
+- **Production-smoke regression:** 8/8 tests passed (6 deployment-verifier cases plus the 2 existing production-startup tests).
+- **Real Chromium browser:** Playwright 1.56.0 installed successfully on Ubuntu 24.04; the built Asikon app passed signed-out, sign-up and password-reset UI checks at 390px and 1440px, with no browser JavaScript errors, failed local assets or horizontal overflow.
+- **Build verification:** Cloudflare app bundle and Vercel landing bundle output checks passed (32 and 45 required files respectively). Vercel preview status also passed.
+- **Production Supabase read-only audit:** project `howlgoylhbuorzlojpaj` reports `ACTIVE_HEALTHY`; the production migration ledger includes `20261215103641_asikon_tutor_save_guard`. The expected catalog, enrollment, personal topic, question, attempt and task tables exist. The catalog currently has 124 public courses, all with status `planned`; there are zero published courses. `fundamentals-of-computer-engineering` is planned with zero course topics; `programming-fundamentals` is planned with three topics. No learner records were queried or changed.
+- **Remaining release gate:** PR #65 is still unmerged. The new live Worker commit-identity and `/api/config` smoke check will run only after main-branch Cloudflare deployment. No production deployment or database write was performed by this CI run.
+
 ## 2026-12-15 13:10:42.056 UTC / 2026-12-15 19:10:42 Asia/Dhaka — Chromium smoke-test lifecycle fix
 
 - **Observed CI run:** [49547500372](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547500372). Pinning to Ubuntu 24.04 fixed browser installation: Chromium 141 downloaded successfully. The real browser test then passed sign-in, sign-up, password-reset, mobile/desktop overflow and browser-error assertions.
