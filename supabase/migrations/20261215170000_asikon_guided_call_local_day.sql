@@ -139,6 +139,9 @@ GRANT EXECUTE ON FUNCTION public.asikon_start_guided_call(uuid) TO authenticated
 -- legacy function, without granting authenticated users direct table access.
 ALTER FUNCTION public.asikon_start_guided_call(uuid) SECURITY DEFINER;
 ALTER FUNCTION public.asikon_start_guided_call(uuid) OWNER TO postgres;
+-- The existing turn-reservation RPC also updates this private table.
+ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) SECURITY DEFINER;
+ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) OWNER TO postgres;
 
 COMMENT ON COLUMN asikon_private.guided_calls.call_day IS
   'Legacy UTC day retained for historical compatibility; daily limits use local_date.';
