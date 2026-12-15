@@ -308,7 +308,7 @@ declare
   topic_id uuid;
 begin
   if owner_id is null then raise exception 'Sign in required'; end if;
-  if p_locale not in ('en','bn') then raise exception 'Invalid course language'; end if;
+  if coalesce(p_locale,'') not in ('en','bn') then raise exception 'Invalid course language'; end if;
   if not exists(
     select 1 from public.asikon_course_enrollments e
     join public.asikon_platform_courses c on c.id=e.course_id
@@ -465,6 +465,7 @@ create or replace function public.asikon_save_guided_review(p_call uuid,p_topic 
 returns void language plpgsql security definer set search_path='' as $$
 declare
   study_day date;
+  call_started timestamptz;
   owner_id uuid := auth.uid();
   topic_title text;
   attempt_correct boolean;
@@ -474,11 +475,11 @@ declare
   task_outcome text;
 begin
   select c.started_at,(c.started_at at time zone p.timezone)::date
-    into strict call_started,study_day
+    into call_started,study_day
     from asikon_private.guided_calls c
     join public.asikon_profiles p on p.id=c.user_id
     where c.user_id=owner_id and c.request_id=p_call;
-  if study_day is null then raise exception 'Call unavailable'; end if;
+  if not found or study_day is null then raise exception 'Call unavailable'; end if;
   if p_topic is not null then
     select title into topic_title from public.asikon_topics where id=p_topic and user_id=owner_id;
     if not found then raise exception 'Topic unavailable'; end if;
