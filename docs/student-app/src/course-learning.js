@@ -74,8 +74,9 @@ function vivaForm(prompt, course, topic, locale, escape) {
     '<div class="course-viva-controls"><label>' + label(locale,"Answer language","উত্তরের ভাষা") +
     '<select name="language" data-viva-language><option value="en"' + (defaultLanguage === "en" ? " selected" : "") +
     '>English</option><option value="bn"' + (defaultLanguage === "bn" ? " selected" : "") + '>বাংলা</option></select></label>' +
+    '<button type="button" data-course-viva-read>' + label(locale,"Read prompt aloud","প্রশ্নটি শুনুন") + '</button>' +
     '<button type="button" data-course-viva-start>' + label(locale,"Start microphone","মাইক্রোফোন চালু") + '</button>' +
-    '<button type="button" data-course-viva-stop disabled>' + label(locale,"Stop / pause","থামান / বিরতি") + '</button>' +
+    '<button type="button" data-course-viva-stop disabled>' + label(locale,"Mute / pause mic","মাইক বন্ধ / বিরতি") + '</button>' +
     '<button type="button" data-course-viva-hangup disabled>' + label(locale,"Hang up","বন্ধ করুন") + '</button></div>' +
     '<p class="course-viva-status" data-viva-status role="status">' +
     label(locale,"Microphone has not started. You can type a transcript for an Assisted Demo.","মাইক্রোফোন চালু হয়নি। Assisted Demo-এর জন্য ট্রান্সক্রিপ্ট লিখতে পারেন।") +
@@ -145,8 +146,7 @@ export function renderCourseLearningWorkspace(data, course, locale, escape) {
     const topicQuizzes = quizzes.filter(q => q.topic_id === topic.id);
     const topicPrompts = prompts.filter(p => p.topic_id === topic.id);
     const topicAttempts = attempts.filter(a => a.topic_id === topic.id);
-    const topicHomework = homework.filter(h => h.topic_id === topic.id);
-    const masteryRow = mastery.find(m => m.topic_id === topic.id);
+      const masteryRow = mastery.find(m => m.topic_id === topic.id);
     const quizMarkup = topicQuizzes.map(quiz => {
       const quizSessions = sessions.filter(s => s.quiz_id_snapshot === quiz.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
       const active = quizSessions.find(s => s.status === "in_progress");
@@ -322,6 +322,24 @@ function handleClick(event) {
       notify("Assessment saved: " + Number(result.score || 0) + "/" + Number(result.total_points_snapshot || 0) + ".");
       await refresh();return;
     }
+    if(node.hasAttribute("data-course-viva-read")){
+      const form=node.closest("[data-course-viva-form]");
+      const prompt=form?.querySelector(".course-viva-prompt")?.textContent || "";
+      if(!prompt) return;
+      stopRecognition("abort");
+      if("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined"){
+        window.speechSynthesis.cancel();
+        const language=form.querySelector("[data-viva-language]")?.value || "en";
+        const utterance=new SpeechSynthesisUtterance(prompt);
+        utterance.lang=language==="bn" ? "bn-BD" : "en-US";
+        utterance.onend=()=>setStatus(form,"Prompt playback finished. Start the microphone when you are ready.");
+        window.speechSynthesis.speak(utterance);
+        setStatus(form,"Reading the prompt aloud. Microphone capture is paused during playback.");
+      } else {
+        setStatus(form,"Text-to-speech is not supported in this browser.");
+      }
+      return;
+    }
     if(node.hasAttribute("data-course-viva-start")){
       const form=node.closest("[data-course-viva-form]");
       if(form) startRecognition(form);
@@ -336,6 +354,7 @@ function handleClick(event) {
     if(node.hasAttribute("data-course-viva-hangup")){
       const form=node.closest("[data-course-viva-form]");
       stopRecognition("abort");
+      if("speechSynthesis" in window) window.speechSynthesis.cancel();
       if(form) setStatus(form,"Voice session ended. Review the transcript before submitting.");
       return;
     }
