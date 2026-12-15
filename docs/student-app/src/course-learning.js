@@ -90,10 +90,9 @@ function vivaForm(prompt, course, topic, locale, escape) {
     '<select name="confidence"><option value="">—</option><option value="1">1 · ' + label(locale,"Low","কম") +
     '</option><option value="2">2</option><option value="3">3 · ' + label(locale,"Medium","মাঝারি") +
     '</option><option value="4">4</option><option value="5">5 · ' + label(locale,"High","বেশি") + '</option></select></label>' +
-    orphanHistory +
     '<p class="course-demo-disclosure">' + label(locale,
-      "Assisted Demo: browser speech recognition captures your words; a transparent topic keyword rubric scores the confirmed transcript. No paid AI grader or fabricated speech is used.",
-      "Assisted Demo: ব্রাউজারের speech recognition আপনার কথা লিখে নেয়; নিশ্চিত করা ট্রান্সক্রিপ্ট একটি স্বচ্ছ topic keyword rubric দিয়ে মূল্যায়ন করে। কোনো paid AI grader বা বানানো বক্তব্য ব্যবহার করা হয় না।") +
+      "Assisted Demo: browser speech recognition captures your words; local browser text-to-speech can read the prompt. A transparent topic keyword rubric scores the confirmed transcript. ASIKON does not store audio, but the browser speech provider may process it. No paid AI grader or fabricated speech is used.",
+      "Assisted Demo: ব্রাউজারের speech recognition আপনার কথা লিখে নেয়; browser text-to-speech প্রশ্ন পড়ে শোনাতে পারে। নিশ্চিত করা ট্রান্সক্রিপ্ট স্বচ্ছ keyword rubric দিয়ে মূল্যায়ন হয়। ASIKON অডিও সংরক্ষণ করে না, তবে ব্রাউজারের speech provider অডিও প্রক্রিয়া করতে পারে। কোনো paid AI grader বা বানানো বক্তব্য ব্যবহার হয় না।") +
     '</p><button type="submit" class="primary">' + label(locale,"Evaluate and generate homework","মূল্যায়ন করুন ও হোমওয়ার্ক তৈরি করুন") + '</button></form>';
 }
 
@@ -195,6 +194,7 @@ export function renderCourseLearningWorkspace(data, course, locale, escape) {
     label(locale,"Next-day homework","পরবর্তী দিনের হোমওয়ার্ক") + '</h3></div><span class="course-module-count">' +
     plannedHomework.length + ' ' + label(locale,"pending","বাকি") + '</span></div>' +
     homeworkMarkup(homework,locale,escape) + '</section>' +
+    orphanHistory +
     '<p class="course-demo-disclosure">' + label(locale,
       "Assessment records are saved to your authenticated account. Mastery is calculated only from MCQ and oral evidence; lesson completion does not award mastery.",
       "মূল্যায়নের তথ্য আপনার লগইন করা অ্যাকাউন্টে সংরক্ষিত হয়। দক্ষতা শুধু MCQ ও মৌখিক প্রমাণ থেকে হিসাব হয়; লেসন শেষ করলেই দক্ষতা দেওয়া হয় না।") +
