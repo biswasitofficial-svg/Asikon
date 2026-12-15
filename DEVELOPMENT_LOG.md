@@ -1,3 +1,9 @@
+## 2026-12-15 23:00 Asia/Dhaka — Guided-call RPC ownership follow-up
+
+- The latest PGlite run confirmed the homework date and oral-evidence assertions now pass, but the legacy guided-call turn RPC still encountered private-table permission denial.
+- Replaced hard-coded ownership assumptions with a migration-time lookup of the actual `guided_calls` table owner, then assigned both SECURITY DEFINER call RPCs to that owner. Authenticated direct table privileges remain revoked.
+- A fresh free GitHub Actions run is pending for this ownership correction. Production remains unchanged.
+
 ## 2026-12-15 22:55 Asia/Dhaka — CI corrections and voice workspace integration
 
 - Added a browser-side control fix so the “Read prompt aloud” button is handled by the delegated course-learning event listener.
