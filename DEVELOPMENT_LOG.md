@@ -1,3 +1,15 @@
+## 2026-12-15 13:07:20.295 UTC / 2026-12-15 19:07:20 Asia/Dhaka — Remote QA and post-deployment verification automation prepared
+
+- **Owner instruction:** The owner does not want to run PowerShell, Git, npm, or local test commands. From this point, use GitHub Actions, connected hosting/database services and cloud browser tooling wherever supported; do not ask the owner to operate a local development environment.
+- **Branch:** `automation/production-browser-smoke`, based on main `0135bad30c8cb82996de7fef465bb2acc2ddd7c5`.
+- **New production smoke verifier:** `docs/production-smoke.mjs` waits for the exact GitHub commit to be served by the Cloudflare Worker, then checks `release.json`, the HTML app mount, the built `phase1.js` asset, and the public `/api/config` response. It rejects an unconfigured Supabase endpoint or server-side secret fields in the public response and never prints the publishable key.
+- **Regression coverage:** `tests/production_smoke.test.mjs` covers success, stale-release retry, missing Supabase configuration, accidental secret-field exposure, broken app shell, HTTPS and commit identity.
+- **Real browser smoke test:** `tests/student_app_browser_smoke.py` uses Playwright Chromium against the built production bundle at mobile and desktop widths, and exercises signed-out, account creation and password-reset screens while checking browser errors and local asset failures.
+- **CI wiring:** `docs/package.json` adds production-smoke unit tests to `test:production-startup`; `.github/workflows/phase1-checks.yml` installs Playwright Chromium and runs the real browser smoke test; `.github/workflows/cloudflare-deploy.yml` runs the live production smoke verifier only after Wrangler deployment completes.
+- **Release safety:** Production still deploys only from `main`. The feature branch has not been merged or published. No production database migration, secret, account record or runtime variable was changed.
+- **Verification status:** Awaiting GitHub Actions on the pull request. No local shell command or local test result is claimed. After the PR checks pass and the owner-authorized merge triggers Cloudflare deployment, the workflow must pass the live release-identity and endpoint checks before publication is marked successful.
+- **Browser limitation:** Authenticated, real-student Course → MCQ → Voice → Homework testing requires a connected cloud browser profile and an approved disposable test account. TinyFish was identified as a suitable cloud browser service and connection was suggested; it is not yet connected, so no authenticated browser journey is claimed.
+
 ## 2026-12-14 — Dedicated course details page and enrollment-to-Library flow
 
 - Learning course cards now navigate to a dedicated `#course/<course-id>` route rather than rendering course details inside the catalog list.
