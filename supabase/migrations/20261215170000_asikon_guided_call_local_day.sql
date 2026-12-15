@@ -55,6 +55,9 @@ SET local_date = CASE WHEN ranked.day_rank = 1 THEN ranked.local_day ELSE NULL E
 FROM ranked
 WHERE ranked.id = g.id;
 
+-- Grant schema name resolution only; private table privileges remain revoked.
+GRANT USAGE ON SCHEMA asikon_private TO authenticated;
+
 CREATE UNIQUE INDEX IF NOT EXISTS guided_calls_user_local_date_key
   ON asikon_private.guided_calls(user_id, local_date)
   WHERE local_date IS NOT NULL;
