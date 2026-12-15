@@ -55,14 +55,27 @@ SET local_date = CASE WHEN ranked.day_rank = 1 THEN ranked.local_day ELSE NULL E
 FROM ranked
 WHERE ranked.id = g.id;
 
--- Normalize the private reservation table owner for SECURITY DEFINER RPCs.
-ALTER TABLE asikon_private.guided_calls OWNER TO postgres;
+-- Make both SECURITY DEFINER RPCs execute as the actual owner of their
+-- private reservation table. This is robust across Supabase migration roles
+-- and keeps direct authenticated table privileges revoked.
+DO $$
+DECLARE
+  v_table_owner name;
+BEGIN
+  SELECT r.rolname INTO v_table_owner
+  FROM pg_class c
+  JOIN pg_roles r ON r.oid = c.relowner
+  WHERE c.oid = 'asikon_private.guided_calls'::regclass;
 
--- Grant schema name resolution only; private table privileges remain revoked.
+  EXECUTE format('ALTER FUNCTION public.asikon_start_guided_call(uuid) SECURITY DEFINER');
+  EXECUTE format('ALTER FUNCTION public.asikon_start_guided_call(uuid) OWNER TO %I', v_table_owner);
+  EXECUTE format('ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) SECURITY DEFINER');
+  EXECUTE format('ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) OWNER TO %I', v_table_owner);
+END
+$$;
+
+-- Schema name resolution only; authenticated users still have no direct table grants.
 GRANT USAGE ON SCHEMA asikon_private TO authenticated;
--- Only the privileged database owner receives direct access; authenticated
--- students still have no direct SELECT/INSERT/UPDATE privileges on this table.
-GRANT SELECT, INSERT, UPDATE ON TABLE asikon_private.guided_calls TO postgres;
 
 CREATE UNIQUE INDEX IF NOT EXISTS guided_calls_user_local_date_key
   ON asikon_private.guided_calls(user_id, local_date)
