@@ -135,6 +135,10 @@ $$;
 
 REVOKE ALL ON FUNCTION public.asikon_start_guided_call(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.asikon_start_guided_call(uuid) TO authenticated;
+-- Keep the reservation RPC's execution context explicit after replacing the
+-- legacy function, without granting authenticated users direct table access.
+ALTER FUNCTION public.asikon_start_guided_call(uuid) SECURITY DEFINER;
+ALTER FUNCTION public.asikon_start_guided_call(uuid) OWNER TO postgres;
 
 COMMENT ON COLUMN asikon_private.guided_calls.call_day IS
   'Legacy UTC day retained for historical compatibility; daily limits use local_date.';
