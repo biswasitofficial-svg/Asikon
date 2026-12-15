@@ -57,6 +57,17 @@ jobs:
       - name: Production bundle startup smoke tests
         run: npm run test:production-startup
         working-directory: docs
+      - name: Set up Python for real-browser smoke tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Real Chromium student-app browser smoke tests
+        run: python ../tests/student_app_browser_smoke.py
+        working-directory: docs
       - name: Check browser source syntax
         run: node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs
         working-directory: docs
