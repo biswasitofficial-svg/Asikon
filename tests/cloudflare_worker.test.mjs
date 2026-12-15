@@ -175,13 +175,14 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
   const userId = "11111111-1111-4111-8111-111111111111";
   const sessionId = "22222222-2222-4222-8222-222222222222";
   const requestId = "33333333-3333-4333-8333-333333333333";
-  let providerBody;
+  let providerBody, savedReply;
+  const expected = "numerator and denominator".padEnd(7999,"x") + "🙂";
   t.mock.method(globalThis, "fetch", async (url, options = {}) => {
     const target = new URL(String(url));
     if (target.hostname === "generativelanguage.googleapis.com") {
       providerBody = JSON.parse(options.body);
       return Response.json({
-        candidates: [{content: {parts: [{text: "Let's compare the numerator and denominator."}]}}],
+        candidates: [{content: {parts: [{text: expected + "extra"}]}}],
       });
     }
     if (target.pathname === "/auth/v1/user") {
@@ -211,7 +212,8 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
       return Response.json([{title: "Practice fractions", reason: "Compare numerator and denominator."}]);
     }
     if (target.pathname.endsWith("/rpc/asikon_finish_ai_request")) {
-      return Response.json(true);
+      savedReply = JSON.parse(options.body).p_reply;
+      return new Response(null,{status:204});
     }
     assert.fail("Unexpected request: " + target.href);
   });
@@ -232,7 +234,8 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
   });
 
   assert.equal(response.status, 200);
-  assert.match((await response.json()).reply, /numerator and denominator/);
+  assert.equal(savedReply === expected, true, "preserve 8000 Unicode characters");
+  assert.equal((await response.json()).reply, savedReply);
   assert.ok(providerBody);
   const serialized = JSON.stringify(providerBody);
   for (const privateValue of [

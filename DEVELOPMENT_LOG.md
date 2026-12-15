@@ -1,3 +1,11 @@
+## 2026-12-15 10:37:07 UTC / 2026-12-15 16:37:07 Asia/Dhaka — Tutor reply persistence
+
+- Based on [0135bad](https://github.com/biswasitofficial-svg/Asikon/commit/0135bad30c8cb82996de7fef465bb2acc2ddd7c5). A late completion could silently succeed after expiry. [Migration](supabase/migrations/20261215103641_asikon_tutor_save_guard.sql) rejects incompatible completions while preserving identical retries and failure cleanup. [Worker](docs/student-app/worker.mjs) now returns the exact 8,000-code-point maximum sent for storage, including supplementary characters.
+- [Database tests](tests/phase1.test.mjs) apply the migration twice and check expiry, retry and a single saved reply. [Worker tests](tests/cloudflare_worker.test.mjs) compare a mocked 204 write to the HTTP reply. `node --test tests/phase1.test.mjs tests/cloudflare_worker.test.mjs` failed before the fix. `node --test --test-isolation=none tests/phase1.test.mjs tests/cloudflare_worker.test.mjs` reproduced both failures and then passed 30/30 after the fix.
+- Passed `npm --prefix docs ci`, `npm --prefix docs test`, `npm --prefix docs run build`, `npm --prefix docs run verify:build` (32 files) and `git diff --check`.
+- Owner-authorized production Supabase `apply_migration(name=asikon_tutor_save_guard)` succeeded. Aligned the filename to the returned history version 20261215103641. Verified the guard in pg_get_functiondef, service_role execution, no anon/authenticated execution, and zero pending rows. Do not reapply this migration on production.
+- Worker change prepared locally. No production Worker deployment. No authenticated model reply verified. The observed failures are not attributed to the reproduced edge cases without evidence.
+
 ## 2026-12-14 — Dedicated course details page and enrollment-to-Library flow
 
 - Learning course cards now navigate to a dedicated `#course/<course-id>` route rather than rendering course details inside the catalog list.
