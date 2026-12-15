@@ -55,6 +55,9 @@ SET local_date = CASE WHEN ranked.day_rank = 1 THEN ranked.local_day ELSE NULL E
 FROM ranked
 WHERE ranked.id = g.id;
 
+-- Normalize the private reservation table owner for SECURITY DEFINER RPCs.
+ALTER TABLE asikon_private.guided_calls OWNER TO postgres;
+
 -- Grant schema name resolution only; private table privileges remain revoked.
 GRANT USAGE ON SCHEMA asikon_private TO authenticated;
 -- Only the privileged database owner receives direct access; authenticated
