@@ -1,3 +1,12 @@
+## 2026-12-15 15:22:34 UTC / 2026-12-15 21:22:34 Asia/Dhaka — Tutor reply persistence recovery
+
+- **Implementation branch:** `work/learning-loop-foundation`, created from the current `main` commit `4b066351a17aff7265f1c7440f9b2b0851758a65`. Main and Production remain unchanged.
+- **Worker correction:** normalize the generated tutor reply to a maximum of 8,000 Unicode code points before both database finalization and HTTP response. This makes the persisted text exactly match the returned text and avoids cutting supplementary characters in half.
+- **Database source recovery:** restore the byte-identical `20261215103641_asikon_tutor_save_guard.sql` source from PR #63. This version is already applied on Production; the file is included for source control and isolated PGlite regression tests only. It must not be replayed against Production.
+- **Regression coverage added:** apply the guard twice in PGlite; reject late finalization after expiry; accept identical completion retries; reject conflicting completion retries; assert exactly one persisted assistant reply; and verify the Worker returns the exact 8,000-code-point text accepted by the database, including an emoji at the boundary.
+- **Verification status:** GitHub Actions has not yet run for this branch. CI, build and browser checks are pending after a draft PR is opened. No Supabase branch or Production database write was created by this change.
+- **Remaining limitation:** this is the first persistence hardening slice only. Course-to-assessment mapping, rubric-based oral evaluation, evidence-based mastery and adaptive homework remain to be implemented and tested.
+
 ## 2026-12-15 13:15:03 UTC / 2026-12-15 19:15:03 Asia/Dhaka — Production publish and live smoke check passed
 
 - **Merge:** PR #65 was squash-merged after all PR checks passed. Main commit: `3080a5dd6cc234c8b35e0806516d53d1b353f84e`.
