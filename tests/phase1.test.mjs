@@ -110,6 +110,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   );
   // Keep one pre-migration call to verify that the timezone backfill preserves history.
   const oldCall = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  await db.exec("reset role");
   await query(
     "insert into asikon_private.guided_calls(user_id,call_day,request_id,started_at) values($1,(now() at time zone 'UTC')::date - 2,$2,now()-interval '2 days')",
     [first, oldCall],
@@ -119,6 +120,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   assert.equal(legacyCall.rows.length,1);
   assert.equal(legacyCall.rows[0].local_date,legacyCall.rows[0].expected);
   assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,1);
+  await asUser(first);
   assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
   const topic = (await query("select * from public.asikon_topics")).rows[0].id;
   const attempt = "33333333-3333-4333-8333-333333333333";
