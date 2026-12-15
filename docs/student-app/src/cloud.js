@@ -126,7 +126,23 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   const summary = checked(await client.rpc("asikon_home_summary"));
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
-  if (route === "home") return { ...base, ...summary, tasks: summary.home_summary.next_tasks, _route: route };
+  if (route === "home") {
+    const voiceContextNames = ["courses","topics","attempts","notes","practice_questions","call_preferences"];
+    const voiceEntries = await Promise.all(voiceContextNames.map(async name => {
+      const query = client.from("asikon_" + name).select("*");
+      const rows = checked(await (name === "practice_questions"
+        ? query.range(0,limit-1)
+        : query.order("created_at",{ascending:false}).range(0,limit-1)));
+      return [name,rows];
+    }));
+    return {
+      ...base,
+      ...summary,
+      ...Object.fromEntries(voiceEntries),
+      tasks: summary.home_summary.next_tasks,
+      _route: route,
+    };
+  }
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");
