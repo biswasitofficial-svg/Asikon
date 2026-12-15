@@ -251,7 +251,9 @@ test("confirmed spoken transcript receives rubric feedback and next-day Dhaka ho
 
   await q("update public.asikon_course_enrollments set progress_percent=100 where user_id=$1 and course_id=$2",[ids.student,ids.course]);
   const oralOnlyMastery=await q("select * from public.asikon_course_topic_mastery($1)",[ids.course]);
-  assert.equal(oralOnlyMastery.rows.length,0,"lesson progress and oral-only evidence do not create mastery");
+  assert.equal(oralOnlyMastery.rows.length,1,"oral evidence is recorded even before mastery threshold");
+  assert.equal(oralOnlyMastery.rows[0].mastery_score,null);
+  assert.equal(oralOnlyMastery.rows[0].mastery_status,"insufficient_evidence");
 
   const quizSession=await q("select * from public.asikon_course_quiz_start($1,$2)",[ids.session1,ids.quiz]);
   assert.equal(quizSession.rows.length,1);
