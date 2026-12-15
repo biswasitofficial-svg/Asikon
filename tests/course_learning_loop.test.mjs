@@ -247,7 +247,7 @@ test("confirmed spoken transcript receives rubric feedback and next-day Dhaka ho
   assert.equal(homework.rows.length,4);
   assert.deepEqual(homework.rows.map(x=>x.status),["superseded","superseded","superseded","planned"]);
   assert.notEqual(homework.rows[0].title,homework.rows[3].title);
-  assert.equal(homework.rows[3].due_date,due.rows[0].due.toISOString().slice(0,10));
+  assert.equal(new Date(homework.rows[3].due_date).toISOString().slice(0,10),due.rows[0].due.toISOString().slice(0,10));
 
   await q("update public.asikon_course_enrollments set progress_percent=100 where user_id=$1 and course_id=$2",[ids.student,ids.course]);
   const oralOnlyMastery=await q("select * from public.asikon_course_topic_mastery($1)",[ids.course]);
