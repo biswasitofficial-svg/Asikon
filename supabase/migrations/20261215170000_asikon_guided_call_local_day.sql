@@ -69,13 +69,26 @@ BEGIN
 
   EXECUTE format('ALTER FUNCTION public.asikon_start_guided_call(uuid) SECURITY DEFINER');
   EXECUTE format('ALTER FUNCTION public.asikon_start_guided_call(uuid) OWNER TO %I', v_table_owner);
-  EXECUTE format('ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) SECURITY DEFINER');
-  EXECUTE format('ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) OWNER TO %I', v_table_owner);
+  EXECUTE format('ALTER FUNCTION public.asikon_reserve_call_turn(uuid,uuid) SECURITY INVOKER');
 END
 $$;
 
 -- Schema name resolution only; authenticated users still have no direct table grants.
 GRANT USAGE ON SCHEMA asikon_private TO authenticated;
+
+-- The call-turn RPC is deliberately SECURITY INVOKER. Restrict direct table
+-- access to a student's own call and only the fields needed to append turn IDs.
+ALTER TABLE asikon_private.guided_calls ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS guided_calls_student_own_turns ON asikon_private.guided_calls;
+CREATE POLICY guided_calls_student_own_turns
+  ON asikon_private.guided_calls
+  FOR UPDATE TO authenticated
+  USING (user_id = (SELECT auth.uid()))
+  WITH CHECK (user_id = (SELECT auth.uid()));
+GRANT SELECT (user_id, request_id, started_at, turns)
+  ON asikon_private.guided_calls TO authenticated;
+GRANT UPDATE (turns)
+  ON asikon_private.guided_calls TO authenticated;
 
 CREATE UNIQUE INDEX IF NOT EXISTS guided_calls_user_local_date_key
   ON asikon_private.guided_calls(user_id, local_date)
