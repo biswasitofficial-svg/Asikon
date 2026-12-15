@@ -1,3 +1,10 @@
+## 2026-12-15 13:09:02.490 UTC / 2026-12-15 19:09:02 Asia/Dhaka — Playwright runner compatibility fix
+
+- **Observed CI run:** [49547252078](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547252078) — the 6 production-smoke unit tests passed and the 2 existing production-startup tests passed; the browser-install step failed before the Chromium UI test could start.
+- **Cause from runner log:** GitHub's `ubuntu-latest` resolved to Ubuntu 26.04, which Playwright 1.56 does not support for Chromium dependency installation.
+- **Correction:** pin the Asikon checks job to `ubuntu-24.04` and update `actions/setup-python` to v6. The application code and test assertions are unchanged.
+- **Status:** a fresh PR CI run is required to verify the supported runner, Chromium installation and browser test. No production deployment or merge occurred.
+
 ## 2026-12-15 13:07:20.295 UTC / 2026-12-15 19:07:20 Asia/Dhaka — Remote QA and post-deployment verification automation prepared
 
 - **Owner instruction:** The owner does not want to run PowerShell, Git, npm, or local test commands. From this point, use GitHub Actions, connected hosting/database services and cloud browser tooling wherever supported; do not ask the owner to operate a local development environment.
