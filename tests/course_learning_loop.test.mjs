@@ -162,9 +162,8 @@ test("server MCQ scoring, autosave, timer, multi-tab protection and quiz deletio
   const secondSession=await start(ids.session2);
   await q("select * from public.asikon_course_quiz_save_draft($1,$2,'A')",[ids.session2,ids.question1]);
   await q("select * from public.asikon_course_quiz_submit_answer($1,$2,'A')",[ids.session2,ids.question1]);
-  await q("update public.asikon_course_quiz_sessions set started_at=now()-interval '2 minutes',deadline_at=now()-interval '1 minute' where id=$1",[ids.session2]);
-
   await db.exec("reset role");
+  await q("update public.asikon_course_quiz_sessions set started_at=now()-interval '2 minutes',deadline_at=now()-interval '1 minute' where id=$1",[ids.session2]);
   await q("update public.asikon_platform_courses set status='archived',archived_at=now() where id=$1",[ids.course]);
   await q("delete from public.asikon_course_quizzes where id=$1",[ids.quiz]);
 
@@ -206,11 +205,11 @@ test("confirmed spoken transcript receives rubric feedback and next-day Dhaka ho
   await q("insert into public.asikon_course_enrollments(user_id,course_id,status,progress_percent) values($1,$2,'active',0)",[ids.student,ids.course]);
 
   const submit=(request,transcript,source="web_speech_api")=>q(
-    "select public.asikon_course_viva_submit($1,$2,$3,$4,$5,'en',$6,true,4) as result",
+    "select public.asikon_course_viva_submit($1,$2,$3,$4,$5,'en',$6,true,4::smallint) as result",
     [request,ids.course,ids.topic,ids.prompt,transcript,source],
   );
   await assert.rejects(
-    q("select public.asikon_course_viva_submit($1,$2,$3,$4,$5,'en','web_speech_api',false,4)",[
+    q("select public.asikon_course_viva_submit($1,$2,$3,$4,$5,'en','web_speech_api',false,4::smallint)",[
       ids.viva1,ids.course,ids.topic,ids.prompt,"Binary uses base 2 and place value with zero and one.",
     ]),
     /Confirm the recognized transcript/,
@@ -233,7 +232,7 @@ test("confirmed spoken transcript receives rubric feedback and next-day Dhaka ho
   assert.equal((await q("select count(*)::int as n from public.asikon_course_homework")).rows[0].n,1);
   await assert.rejects(submit(ids.viva1,"A different transcript for the same request key"),/request conflict/i);
 
-  const partial=(await submit(ids.viva2,"Binary uses zero and one, and each bit has a power of two.")).rows[0].result;
+  const partial=(await submit(ids.viva2,"Binary uses zero and one.")).rows[0].result;
   assert.equal(partial.attempt.outcome,"partial");
   assert.notEqual(partial.homework.title,correct.homework.title);
 
