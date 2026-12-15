@@ -445,8 +445,10 @@ BEGIN
   IF char_length(btrim(p_transcript)) < v_rubric.min_transcript_chars THEN
     v_outcome:='uncertain'; v_score:=NULL;
   ELSE
+    -- Required concepts determine the base score; partial concepts add a small bonus.
+    -- A complete answer can still earn 100 even when no optional term is used.
     v_score:=round(100.0*(cardinality(v_required_hits)+(0.5*cardinality(v_partial_hits)))
-      / greatest(1,cardinality(v_rubric.required_terms)+(0.5*cardinality(v_rubric.partial_terms))),2);
+      / greatest(1,cardinality(v_rubric.required_terms)),2);
     v_score:=least(100,greatest(0,v_score));
     v_outcome:=CASE WHEN v_score>=75 THEN 'correct' WHEN v_score>=40 THEN 'partial' ELSE 'incorrect' END;
   END IF;
