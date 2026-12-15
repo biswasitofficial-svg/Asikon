@@ -1,3 +1,10 @@
+## 2026-12-15 16:07:25 UTC — Course assessment test harness and first CI correction
+
+- Added an isolated PGlite integration suite for complete course publication gates, server-authoritative MCQ scoring, autosave recovery, synchronized server deadlines, one active quiz per student, multiple-tab answer conflict protection, quiz/question deletion snapshots, post-deletion finalization, confirmed oral transcripts, all four rubric outcomes, Dhaka next-day homework, retry idempotency, mastery evidence and second-student isolation.
+- Added the suite to the free GitHub Actions database test command.
+- First CI run caught a test-fixture privilege mistake: the legacy call backfill fixture was inserted while the test connection was still set to the authenticated role. The fixture now resets to the migration owner before private-schema setup, then re-authenticates the student. This is a test-only correction; no production data or schema was changed.
+- Verification remains pending after the corrected push.
+
 ## 2026-12-15 15:52:21 UTC — Free daily-call timezone correction
 
 - Added `20261215170000_asikon_guided_call_local_day.sql` as a new migration; no applied migration was edited.
