@@ -3,6 +3,7 @@ import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-lear
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderCatalogCourseDetail, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { bindCourseLearning, syncCourseLearningTimers } from "./course-learning.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -75,6 +76,11 @@ let learnTab = "courses",
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+bindCourseLearning(root, {
+  notify,
+  refresh: refreshCourseLearning,
+  getLocale: () => catalogLocale,
+});
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -1476,6 +1482,7 @@ function render() {
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
   if (previousView !== route) window.scrollTo(0, 0);
   syncFocusTimer();
+  syncCourseLearningTimers(root);
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -1505,6 +1512,10 @@ async function reload() {
   catch(error){if(!data)cloudError=true;throw error;}
   if(version!==revision)return;
   commitSnapshot(next);
+}
+async function refreshCourseLearning() {
+  await reload();
+  render();
 }
 async function sessionMessages() {
   messages = selectedSession
