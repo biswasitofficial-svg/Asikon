@@ -85,6 +85,11 @@ CREATE POLICY guided_calls_student_own_turns
   FOR UPDATE TO authenticated
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS guided_calls_student_own_read ON asikon_private.guided_calls;
+CREATE POLICY guided_calls_student_own_read
+  ON asikon_private.guided_calls
+  FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()));
 GRANT SELECT (user_id, request_id, started_at, turns)
   ON asikon_private.guided_calls TO authenticated;
 GRANT UPDATE (turns)
