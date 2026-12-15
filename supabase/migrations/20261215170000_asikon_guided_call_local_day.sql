@@ -57,6 +57,9 @@ WHERE ranked.id = g.id;
 
 -- Grant schema name resolution only; private table privileges remain revoked.
 GRANT USAGE ON SCHEMA asikon_private TO authenticated;
+-- Only the privileged database owner receives direct access; authenticated
+-- students still have no direct SELECT/INSERT/UPDATE privileges on this table.
+GRANT SELECT, INSERT, UPDATE ON TABLE asikon_private.guided_calls TO postgres;
 
 CREATE UNIQUE INDEX IF NOT EXISTS guided_calls_user_local_date_key
   ON asikon_private.guided_calls(user_id, local_date)
