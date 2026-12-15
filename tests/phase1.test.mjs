@@ -118,7 +118,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await db.exec(await readFile(new URL("../supabase/migrations/20261215170000_asikon_guided_call_local_day.sql",import.meta.url),"utf8"));
   const legacyCall = await query("select local_date, (started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[oldCall]);
   assert.equal(legacyCall.rows.length,1);
-  assert.equal(legacyCall.rows[0].local_date,legacyCall.rows[0].expected);
+  assert.equal(String(legacyCall.rows[0].local_date),String(legacyCall.rows[0].expected));
   assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,1);
   await asUser(first);
   assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
