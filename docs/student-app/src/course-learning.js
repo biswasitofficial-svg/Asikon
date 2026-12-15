@@ -89,6 +89,7 @@ function vivaForm(prompt, course, topic, locale, escape) {
     '<select name="confidence"><option value="">—</option><option value="1">1 · ' + label(locale,"Low","কম") +
     '</option><option value="2">2</option><option value="3">3 · ' + label(locale,"Medium","মাঝারি") +
     '</option><option value="4">4</option><option value="5">5 · ' + label(locale,"High","বেশি") + '</option></select></label>' +
+    orphanHistory +
     '<p class="course-demo-disclosure">' + label(locale,
       "Assisted Demo: browser speech recognition captures your words; a transparent topic keyword rubric scores the confirmed transcript. No paid AI grader or fabricated speech is used.",
       "Assisted Demo: ব্রাউজারের speech recognition আপনার কথা লিখে নেয়; নিশ্চিত করা ট্রান্সক্রিপ্ট একটি স্বচ্ছ topic keyword rubric দিয়ে মূল্যায়ন করে। কোনো paid AI grader বা বানানো বক্তব্য ব্যবহার করা হয় না।") +
@@ -143,7 +144,6 @@ export function renderCourseLearningWorkspace(data, course, locale, escape) {
   const topicMarkup = topics.map(topic => {
     const topicQuizzes = quizzes.filter(q => q.topic_id === topic.id);
     const topicPrompts = prompts.filter(p => p.topic_id === topic.id);
-    const topicSessions = sessions.filter(s => s.topic_id === topic.id || (s.topic_id === null && s.topic_title_snapshot === (mastery.find(m=>m.topic_id===topic.id)?.topic_title || "")));
     const topicAttempts = attempts.filter(a => a.topic_id === topic.id);
     const topicHomework = homework.filter(h => h.topic_id === topic.id);
     const masteryRow = mastery.find(m => m.topic_id === topic.id);
@@ -175,6 +175,15 @@ export function renderCourseLearningWorkspace(data, course, locale, escape) {
       '</article>';
   }).join("");
   const plannedHomework = homework.filter(h=>h.status==="planned");
+  const currentTopicIds = new Set(topics.map(t=>t.id));
+  const orphanSessions = sessions.filter(s=>!s.topic_id || !currentTopicIds.has(s.topic_id));
+  const orphanAttempts = attempts.filter(a=>!a.topic_id || !currentTopicIds.has(a.topic_id));
+  const orphanHistory = orphanSessions.length || orphanAttempts.length
+    ? '<section class="course-assessment-history"><h3>' + label(locale,"Saved assessment history","সংরক্ষিত মূল্যায়নের ইতিহাস") + '</h3>' +
+      orphanSessions.map(s=>'<p>' + escape(s.quiz_title_snapshot) + ' · ' + escape(s.topic_title_snapshot) + ' · ' +
+        escape(s.status) + (s.score===null ? '' : ' · ' + Number(s.score) + '/' + Number(s.total_points_snapshot)) + '</p>').join("") +
+      orphanAttempts.map(a=>'<p>' + escape(a.topic_title_snapshot) + ' · ' + escape(a.outcome) + ' · ' + escape(a.feedback) + '</p>').join("") +
+      '</section>' : '';
   return '<section class="course-learning-loop"><div class="course-detail-section-head"><div><span class="course-catalog-eyebrow">' +
     label(locale,"CONNECTED LEARNING WORKFLOW","সংযুক্ত শেখার ধাপ") + '</span><h3>' +
     label(locale,"Assess, understand and improve","মূল্যায়ন, বোঝা ও উন্নতি") + '</h3><p>' +
@@ -319,8 +328,9 @@ function handleClick(event) {
       return;
     }
     if(node.hasAttribute("data-course-viva-stop")){
+      const form=node.closest("[data-course-viva-form]");
       stopRecognition("stop");
-      if(activeVivaForm) setStatus(activeVivaForm,"Microphone paused.");
+      if(form) setStatus(form,"Microphone paused. Review the transcript or resume capture.");
       return;
     }
     if(node.hasAttribute("data-course-viva-hangup")){
@@ -343,11 +353,12 @@ function handleChange(event) {
   event.stopImmediatePropagation();
   const status=input.closest(".course-mcq-question")?.querySelector("[data-quiz-save-status]");
   if(status) status.textContent="Saving…";
-  checked(client.rpc("asikon_course_quiz_save_draft",{
+  client.rpc("asikon_course_quiz_save_draft",{
     p_session:input.dataset.sessionId,
     p_question:input.dataset.questionId,
     p_answer:input.value,
-  })).then(()=>{
+  }).then(result=>{
+    checked(result);
     if(status) status.textContent="Draft saved";
     const submit=input.closest(".course-mcq-question")?.querySelector("[data-course-quiz-submit]");
     if(submit) submit.disabled=false;
