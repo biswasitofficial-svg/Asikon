@@ -294,7 +294,7 @@ function notify(message) {
   if (typeof context.notify === "function") context.notify(message);
 }
 function handleClick(event) {
-  const node=event.target.closest("[data-course-quiz-start],[data-course-quiz-submit],[data-course-quiz-finalize],[data-course-viva-start],[data-course-viva-stop],[data-course-viva-hangup],[data-course-homework-complete]");
+  const node=event.target.closest("[data-course-quiz-start],[data-course-quiz-submit],[data-course-quiz-finalize],[data-course-viva-read],[data-course-viva-start],[data-course-viva-stop],[data-course-viva-hangup],[data-course-homework-complete]");
   if(!node || !boundRoot?.contains(node)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
