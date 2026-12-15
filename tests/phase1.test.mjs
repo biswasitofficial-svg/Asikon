@@ -108,6 +108,17 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query(
     `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
   );
+  // Keep one pre-migration call to verify that the timezone backfill preserves history.
+  const oldCall = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  await query(
+    "insert into asikon_private.guided_calls(user_id,call_day,request_id,started_at) values($1,(now() at time zone 'UTC')::date - 2,$2,now()-interval '2 days')",
+    [first, oldCall],
+  );
+  await db.exec(await readFile(new URL("../supabase/migrations/20261215170000_asikon_guided_call_local_day.sql",import.meta.url),"utf8"));
+  const legacyCall = await query("select local_date, (started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[oldCall]);
+  assert.equal(legacyCall.rows.length,1);
+  assert.equal(legacyCall.rows[0].local_date,legacyCall.rows[0].expected);
+  assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,1);
   assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
   const topic = (await query("select * from public.asikon_topics")).rows[0].id;
   const attempt = "33333333-3333-4333-8333-333333333333";
@@ -297,7 +308,11 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(first);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
   assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
-  await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/already used/);
+  const newCall = await query("select local_date,(started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[request]);
+  assert.equal(newCall.rows.length,1);
+  assert.equal(newCall.rows[0].local_date,newCall.rows[0].expected);
+  assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,2);
+  await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/Daily call already used/);
   const callTurn=()=>query("select public.asikon_reserve_call_turn($1,$1) as ok",[request]);
   assert.equal((await callTurn()).rows[0].ok,true);
   assert.equal((await callTurn()).rows[0].ok,false);
