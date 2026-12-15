@@ -1,3 +1,39 @@
+## 2026-12-15 13:12:44.110 UTC / 2026-12-15 19:12:44 Asia/Dhaka — Remote QA pipeline passed; production catalog read-only check
+
+- **Successful CI:** [GitHub Actions run 49547812762](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547812762), commit `44a83b7a7b924c463e0a665b18429c283f1975f3`, completed successfully.
+- **Full verification:** `npm test`, production build, output verification, source syntax checks, serverless API syntax checks, Vercel routing/cache regression, and production startup tests passed.
+- **Production-smoke regression:** 8/8 tests passed (6 deployment-verifier cases plus the 2 existing production-startup tests).
+- **Real Chromium browser:** Playwright 1.56.0 installed successfully on Ubuntu 24.04; the built Asikon app passed signed-out, sign-up and password-reset UI checks at 390px and 1440px, with no browser JavaScript errors, failed local assets or horizontal overflow.
+- **Build verification:** Cloudflare app bundle and Vercel landing bundle output checks passed (32 and 45 required files respectively). Vercel preview status also passed.
+- **Production Supabase read-only audit:** project `howlgoylhbuorzlojpaj` reports `ACTIVE_HEALTHY`; the production migration ledger includes `20261215103641_asikon_tutor_save_guard`. The expected catalog, enrollment, personal topic, question, attempt and task tables exist. The catalog currently has 124 public courses, all with status `planned`; there are zero published courses. `fundamentals-of-computer-engineering` is planned with zero course topics; `programming-fundamentals` is planned with three topics. No learner records were queried or changed.
+- **Remaining release gate:** PR #65 is still unmerged. The new live Worker commit-identity and `/api/config` smoke check will run only after main-branch Cloudflare deployment. No production deployment or database write was performed by this CI run.
+
+## 2026-12-15 13:10:42.056 UTC / 2026-12-15 19:10:42 Asia/Dhaka — Chromium smoke-test lifecycle fix
+
+- **Observed CI run:** [49547500372](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547500372). Pinning to Ubuntu 24.04 fixed browser installation: Chromium 141 downloaded successfully. The real browser test then passed sign-in, sign-up, password-reset, mobile/desktop overflow and browser-error assertions.
+- **Failure cause:** the test closed the browser after leaving the `sync_playwright()` context, so cleanup raised `Event loop is closed` after all UI assertions had passed.
+- **Correction:** close Chromium inside the active Playwright context; the HTTP test server still shuts down in the outer `finally`.
+- **Status:** fresh CI run required. No application code or production environment changed; no deployment occurred.
+
+## 2026-12-15 13:09:02.490 UTC / 2026-12-15 19:09:02 Asia/Dhaka — Playwright runner compatibility fix
+
+- **Observed CI run:** [49547252078](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547252078) — the 6 production-smoke unit tests passed and the 2 existing production-startup tests passed; the browser-install step failed before the Chromium UI test could start.
+- **Cause from runner log:** GitHub's `ubuntu-latest` resolved to Ubuntu 26.04, which Playwright 1.56 does not support for Chromium dependency installation.
+- **Correction:** pin the Asikon checks job to `ubuntu-24.04` and update `actions/setup-python` to v6. The application code and test assertions are unchanged.
+- **Status:** a fresh PR CI run is required to verify the supported runner, Chromium installation and browser test. No production deployment or merge occurred.
+
+## 2026-12-15 13:07:20.295 UTC / 2026-12-15 19:07:20 Asia/Dhaka — Remote QA and post-deployment verification automation prepared
+
+- **Owner instruction:** The owner does not want to run PowerShell, Git, npm, or local test commands. From this point, use GitHub Actions, connected hosting/database services and cloud browser tooling wherever supported; do not ask the owner to operate a local development environment.
+- **Branch:** `automation/production-browser-smoke`, based on main `0135bad30c8cb82996de7fef465bb2acc2ddd7c5`.
+- **New production smoke verifier:** `docs/production-smoke.mjs` waits for the exact GitHub commit to be served by the Cloudflare Worker, then checks `release.json`, the HTML app mount, the built `phase1.js` asset, and the public `/api/config` response. It rejects an unconfigured Supabase endpoint or server-side secret fields in the public response and never prints the publishable key.
+- **Regression coverage:** `tests/production_smoke.test.mjs` covers success, stale-release retry, missing Supabase configuration, accidental secret-field exposure, broken app shell, HTTPS and commit identity.
+- **Real browser smoke test:** `tests/student_app_browser_smoke.py` uses Playwright Chromium against the built production bundle at mobile and desktop widths, and exercises signed-out, account creation and password-reset screens while checking browser errors and local asset failures.
+- **CI wiring:** `docs/package.json` adds production-smoke unit tests to `test:production-startup`; `.github/workflows/phase1-checks.yml` installs Playwright Chromium and runs the real browser smoke test; `.github/workflows/cloudflare-deploy.yml` runs the live production smoke verifier only after Wrangler deployment completes.
+- **Release safety:** Production still deploys only from `main`. The feature branch has not been merged or published. No production database migration, secret, account record or runtime variable was changed.
+- **Verification status:** Awaiting GitHub Actions on the pull request. No local shell command or local test result is claimed. After the PR checks pass and the owner-authorized merge triggers Cloudflare deployment, the workflow must pass the live release-identity and endpoint checks before publication is marked successful.
+- **Browser limitation:** Authenticated, real-student Course → MCQ → Voice → Homework testing requires a connected cloud browser profile and an approved disposable test account. TinyFish was identified as a suitable cloud browser service and connection was suggested; it is not yet connected, so no authenticated browser journey is claimed.
+
 ## 2026-12-14 — Dedicated course details page and enrollment-to-Library flow
 
 - Learning course cards now navigate to a dedicated `#course/<course-id>` route rather than rendering course details inside the catalog list.

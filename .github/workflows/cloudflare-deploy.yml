@@ -57,3 +57,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify the deployed Worker serves this commit
+        run: node production-smoke.mjs
+        working-directory: docs
+        env:
+          ASIKON_BASE_URL: https://asikon.asikon.workers.dev
+          ASIKON_EXPECTED_COMMIT: ${{ github.sha }}
+          ASIKON_SMOKE_ATTEMPTS: "12"
+          ASIKON_SMOKE_DELAY_MS: "5000"
