@@ -108,18 +108,23 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query(
     `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
   );
-  // Keep one pre-migration call to verify that the timezone backfill preserves history.
+  // Seed a pre-migration call for the second student using the old public RPC.
+  // The new migration must backfill its Dhaka local day without deleting the call.
   const oldCall = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  await db.exec("reset role");
+  await asUser(second);
   await query(
-    "insert into asikon_private.guided_calls(user_id,call_day,request_id,started_at) values($1,(now() at time zone 'UTC')::date - 2,$2,now()-interval '2 days')",
-    [first, oldCall],
+    `select public.asikon_onboard_student('Student Two','Physics','Motion',null,'Asia/Dhaka',20,'18:00',false)`,
   );
+  const oldCallStart = (await query("select public.asikon_start_guided_call($1) as started",[oldCall])).rows[0].started;
+  await db.exec("reset role");
   await db.exec(await readFile(new URL("../supabase/migrations/20261215170000_asikon_guided_call_local_day.sql",import.meta.url),"utf8"));
-  const legacyCall = await query("select local_date, (started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[oldCall]);
-  assert.equal(legacyCall.rows.length,1);
-  assert.equal(String(legacyCall.rows[0].local_date),String(legacyCall.rows[0].expected));
-  assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,1);
+  await asUser(second);
+  const legacyRetry = (await query("select public.asikon_start_guided_call($1) as started",[oldCall])).rows[0].started;
+  assert.equal(String(legacyRetry),String(oldCallStart));
+  await assert.rejects(
+    query("select public.asikon_start_guided_call(gen_random_uuid())"),
+    /Daily call already used/,
+  );
   await asUser(first);
   assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
   const topic = (await query("select * from public.asikon_topics")).rows[0].id;
@@ -207,9 +212,6 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query(`select public.asikon_import_legacy('["Old demo note"]'::jsonb)`);
   assert.equal((await query("select * from public.asikon_notes")).rows.length, 1);
   await asUser(second);
-  await query(
-    `select public.asikon_onboard_student('Student Two','Physics','Motion',null,'UTC',20,'18:00',false)`,
-  );
   assert.equal((await query("select * from public.asikon_attempts")).rows.length, 0);
   assert.equal((await query("select * from public.asikon_notes")).rows.length, 0);
   await assert.rejects(
