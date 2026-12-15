@@ -1,3 +1,13 @@
+## 2026-12-15 13:15:03 UTC / 2026-12-15 19:15:03 Asia/Dhaka — Production publish and live smoke check passed
+
+- **Merge:** PR #65 was squash-merged after all PR checks passed. Main commit: `3080a5dd6cc234c8b35e0806516d53d1b353f84e`.
+- **Cloudflare deployment:** [Run 49548487508](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49548487508) completed successfully. The Student App is live at https://asikon.asikon.workers.dev.
+- **Published release:** version `phase2-12`, build `629c863c871e`, commit `3080a5dd6cc234c8b35e0806516d53d1b353f84e`.
+- **Live verification:** the post-deploy smoke test confirmed the exact commit in `/release.json`, HTML app mount, current `phase1.js` bundle, configured public Supabase URL/key, and no server-side secret fields in `/api/config`.
+- **Main CI:** [Run 49548487630](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49548487630) completed successfully after merge.
+- **Database safety:** no production migration, learner data, Supabase secret or runtime variable was changed. The migration ledger was inspected read-only; `20261215103641_asikon_tutor_save_guard` remains applied and must not be replayed.
+- **Remaining limitation:** this publish verifies the unauthenticated app shell and public config only. It does not prove real account login, course enrollment, live AI voice, Bangla microphone recognition or next-day homework on a physical phone. The production catalog currently has 124 planned courses and no published courses.
+
 ## 2026-12-15 13:12:44.110 UTC / 2026-12-15 19:12:44 Asia/Dhaka — Remote QA pipeline passed; production catalog read-only check
 
 - **Successful CI:** [GitHub Actions run 49547812762](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49547812762), commit `44a83b7a7b924c463e0a665b18429c283f1975f3`, completed successfully.
@@ -33,6 +43,19 @@
 - **Release safety:** Production still deploys only from `main`. The feature branch has not been merged or published. No production database migration, secret, account record or runtime variable was changed.
 - **Verification status:** Awaiting GitHub Actions on the pull request. No local shell command or local test result is claimed. After the PR checks pass and the owner-authorized merge triggers Cloudflare deployment, the workflow must pass the live release-identity and endpoint checks before publication is marked successful.
 - **Browser limitation:** Authenticated, real-student Course → MCQ → Voice → Homework testing requires a connected cloud browser profile and an approved disposable test account. TinyFish was identified as a suitable cloud browser service and connection was suggested; it is not yet connected, so no authenticated browser journey is claimed.
+
+
+## 2026-12-15 12:50:26.457 UTC / 2026-12-15 18:50:26 Asia/Dhaka — Phase 0 Task 0.1 repository and request audit
+
+- **Scope:** read-only baseline and GitHub request reconciliation. Read `AGENTS.md`, `docs/README.md`, `docs/STUDENT_APP.md`, `docs/DEPLOYMENT.md`, `docs/SELF_LEARNING_PLATFORM_MASTER_PROMPT.md`, `docs/IMPLEMENTATION_CHECKLIST.md`, and the last 200 lines of this log. Inspected the current main tree, student catalog/practice/voice paths, relevant migrations and regression tests.
+- **Baseline:** remote `main` is `0135bad30c8cb82996de7fef465bb2acc2ddd7c5`. GitHub Actions main run [49248323111](https://github.com/biswasitofficial-svg/Asikon/actions/runs/49248323111) passed the full test/build/verify pipeline and production-startup smoke tests (2 passed, 0 failed). The separate Vercel status points to the Free-plan build-rate limit; it is not a failure of the Asikon Actions suite.
+- **PR inventory:** 62 PRs total: 42 merged, 12 closed without merge and 8 open. All seven feature PR heads have green GitHub Actions/Cloudflare preview checks; the latest docs-only PR #64 head has successful app-and-research and Vercel preview checks. Mergeability, base branches, changed-file overlaps and remaining acceptance gates are documented in [`docs/REPOSITORY_STATUS.md`](docs/REPOSITORY_STATUS.md).
+- **Owner guardrail correction:** reopened #33 and #52 after an earlier audit had closed them. They remain open/deferred; no PR is being closed, merged or deleted in this workflow.
+- **Demo integration finding:** public catalog `course_topics` are separate from personal `asikon_topics`. Current `openPilotDialog()` uses `currentTopic()` from personal topics and the personal `practice_key`; the existing guided review creates a next-day task from the learner-approved `p_task`, not from a verified oral rubric. The required course→MCQ→viva→adaptive homework chain is therefore not yet complete.
+- **Demo candidate:** use the existing Fundamentals of Computer Engineering pilot identity in a local/test fixture, synthetic student `student-a`, and test-only Binary Number Systems topic. The live pilot course remains planned/Coming Soon; no production enrollment or learner record was created.
+- **Prior persistence failures:** PR #63 documents and fixes two reproduced edge cases: stale tutor completion after request expiry and Unicode-safe response/storage mismatch. Its 30 targeted tests and current PR checks passed. Authenticated live reply/persistence and the physical-phone voice failure remain unverified.
+- **Files changed in this report PR:** `docs/REPOSITORY_STATUS.md` and this `DEVELOPMENT_LOG.md` only. No app source, tests, migration, secret, runtime configuration, production data or local working tree was changed. No local test command is claimed.
+- **Remaining baseline limitation:** GitHub cannot expose the user's local Windows `git status` or uncommitted changes. Obtain that output before the next numbered implementation task. Physical-device voice logs are also unavailable; do not label fixture/transcript fallback as live voice.
 
 ## 2026-12-14 — Dedicated course details page and enrollment-to-Library flow
 
