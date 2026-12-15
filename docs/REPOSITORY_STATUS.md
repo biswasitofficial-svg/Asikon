@@ -18,7 +18,7 @@ This is the Phase 0 · Task 0.1 audit. It is a report-only change. No applicatio
 
 ## 2. Pull request inventory
 
-There are **62 PRs**: **42 merged**, **12 closed without merge**, and **8 currently open**. All eight open PR heads have successful GitHub Actions/Cloudflare preview checks in the audited snapshots. A green CI result does not remove merge conflicts or prove real-device/runtime acceptance.
+There are **62 PRs**: **42 merged**, **12 closed without merge**, and **8 currently open**. All seven feature PR heads have successful GitHub Actions/Cloudflare preview checks. The latest documentation-only PR #64 commit has successful app-and-research and Vercel preview checks; no Cloudflare runtime change is included. A green CI result does not remove merge conflicts or prove real-device/runtime acceptance.
 
 | PR | Branch → base | GitHub merge state | CI | Meaningful overlap | Recommendation |
 |---|---|---|---|---|---|
