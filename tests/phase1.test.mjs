@@ -90,6 +90,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery"]) {
     await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
   }
+  const guard = await readFile(new URL("../supabase/migrations/20261215103641_asikon_tutor_save_guard.sql",import.meta.url),"utf8");
+  await db.exec(guard);
+  await db.exec(guard);
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
@@ -276,9 +279,22 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     "pending requests older than ten minutes are lazily failed and excluded from quota");
   await db.exec("reset role");
   assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  const finish = reply => query("select public.asikon_finish_ai_request($1,$2,$3,true)", [first,request,reply]);
+  await db.exec("set role service_role");
+  await assert.rejects(finish("Late reply"), /no longer pending/);
   await asUser(first);
   assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new");
   assert.equal((await query("select * from public.asikon_messages")).rows.length,1);
+  await db.exec("reset role; set role service_role");
+  await finish("Saved reply");
+  await finish("Saved reply");
+  await assert.rejects(finish("Conflicting reply"), /no longer pending/);
+  await db.exec("reset role");
+  const saved = await query(`select r.status, m.content from asikon_private.ai_requests r
+    join public.asikon_messages m using (user_id,session_id)
+    where r.request_id=$1 and m.role='assistant' and m.content=r.reply`,[request]);
+  assert.deepEqual(saved.rows,[{status:"completed",content:"Saved reply"}]);
+  await asUser(first);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
   assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
   await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/already used/);

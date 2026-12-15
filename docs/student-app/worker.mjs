@@ -335,13 +335,15 @@ async function handleAiChat(request, env) {
         ? "গাইডেড অনুশীলন · "+subject+"। একটি উদাহরণ দিন এবং কোন ধাপে আটকে গেছেন বলুন। অনুশীলন ট্যাবে উত্তর যাচাই ও ইঙ্গিত পাবেন।"
         : "Guided practice · "+subject+". Explain one example and identify the step you found difficult. Open Guided practice for a scored question and hint.";
     }
+    // Match PostgreSQL char_length and return exactly the text sent for storage.
+    reply = Array.from(reply).slice(0, 8000).join("");
     await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
       admin: true,
       method: "POST",
       body: {
         p_user: user.id,
         p_request: requestId,
-        p_reply: reply.slice(0, 8000),
+        p_reply: reply,
         p_success: true,
       },
     });
