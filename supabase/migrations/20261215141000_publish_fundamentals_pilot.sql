@@ -6,6 +6,9 @@ declare
   lesson_count integer;
   en_count integer;
   bn_count integer;
+  topic_locale_count integer;
+  lesson_locale_count integer;
+  practice_count integer;
 begin
   select id into target_course
   from public.asikon_platform_courses
@@ -20,8 +23,20 @@ begin
   from public.asikon_course_localizations where course_id=target_course and locale='en';
   select count(*) into bn_count
   from public.asikon_course_localizations where course_id=target_course and locale='bn';
+  select count(*) into topic_locale_count
+  from public.asikon_course_topic_localizations l
+  join public.asikon_course_topics t on t.id=l.topic_id
+  where t.course_id=target_course;
+  select count(*) into lesson_locale_count
+  from public.asikon_course_lesson_localizations l
+  join public.asikon_course_lessons lesson on lesson.id=l.lesson_id
+  where lesson.course_id=target_course;
+  select count(*) into practice_count
+  from public.asikon_practice_questions
+  where id in ('computer-fundamentals-1','computer-fundamentals-2','binary-numbers-1','binary-numbers-2','logic-gates-1','logic-gates-2');
 
-  if topic_count<3 or lesson_count<3 or en_count<>1 or bn_count<>1 then
+  if topic_count<3 or lesson_count<3 or en_count<>1 or bn_count<>1
+    or topic_locale_count<6 or lesson_locale_count<6 or practice_count<6 then
     raise exception 'Pilot curriculum is incomplete; course remains unpublished';
   end if;
 
