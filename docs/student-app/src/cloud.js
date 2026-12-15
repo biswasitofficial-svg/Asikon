@@ -66,6 +66,18 @@ const courseCatalogTables = [
   ["learning_resources", "created_at"],
   ["learning_resource_localizations", null],
 ];
+const optionalCourseCatalogTables = [
+  ["course_quizzes", "created_at"],
+  ["course_quiz_questions", "sort_order"],
+  ["course_viva_prompts", "created_at"],
+];
+const optionalCourseLearningRecords = [
+  ["course_quiz_sessions", "created_at"],
+  ["course_quiz_drafts", "updated_at"],
+  ["course_quiz_answers", "submitted_at"],
+  ["course_viva_attempts", "created_at"],
+  ["course_homework", "created_at"],
+];
 const emptyCourseCatalog = {
   _catalogAvailable: false,
   course_categories: [],
@@ -82,14 +94,35 @@ const emptyCourseCatalog = {
   course_lesson_localizations: [],
   learning_resources: [],
   learning_resource_localizations: [],
+  course_quizzes: [],
+  course_quiz_questions: [],
+  course_viva_prompts: [],
+  course_quiz_sessions: [],
+  course_quiz_drafts: [],
+  course_quiz_answers: [],
+  course_viva_attempts: [],
+  course_homework: [],
+  course_topic_mastery: [],
   course_catalog_stats: [],
 };
 function missingCourseCatalogTable(error) {
   return error?.code === "PGRST205" || error?.code === "42P01"
     || /could not find the table|relation .* does not exist/i.test(error?.message || "");
 }
+function missingCourseLearningFunction(error) {
+  return error?.code === "PGRST202" || error?.code === "42883"
+    || /could not find the function|function .* does not exist/i.test(error?.message || "");
+}
+async function optionalRows(name, order, limit) {
+  let query = client.from("asikon_" + name).select("*");
+  if (order) query = query.order(order, { ascending: false });
+  const result = await query.range(0, Math.max(0, limit - 1));
+  if (result.error && missingCourseCatalogTable(result.error)) return [];
+  if (result.error) throw result.error;
+  return result.data || [];
+}
 async function loadCourseCatalog(limit = 200) {
-  const [results, statsResult] = await Promise.all([
+  const [results, statsResult, optional] = await Promise.all([
     Promise.all(courseCatalogTables.map(async ([name, order]) => {
       let query = client.from("asikon_" + name).select("*");
       if (order) query = query.order(order, { ascending: name !== "learning_resources" });
@@ -97,17 +130,19 @@ async function loadCourseCatalog(limit = 200) {
       return [name, await query.range(0, pageSize - 1)];
     })),
     client.from("asikon_course_catalog_stats").select("*"),
+    Promise.all(optionalCourseCatalogTables.map(async ([name, order]) => [
+      name, await optionalRows(name, order, Math.min(Math.max(limit,100),1000)),
+    ])),
   ]);
   const missing = results.find(([, result]) => result.error && missingCourseCatalogTable(result.error));
   if (missing) return emptyCourseCatalog;
   const failed = results.find(([, result]) => result.error);
   if (failed) throw failed[1].error;
-  // Engagement counters are supplementary; never block the Learning page if
-  // this optional aggregate endpoint is temporarily unavailable.
   if (statsResult.error) console.warn("Course catalog statistics are temporarily unavailable.", statsResult.error);
   return {
     _catalogAvailable: true,
     ...Object.fromEntries(results.map(([name, result]) => [name, result.data || []])),
+    ...Object.fromEntries(optional),
     course_catalog_stats: statsResult.error ? [] : (statsResult.data || []),
   };
 }
@@ -134,6 +169,13 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
     return [name, rows];
   }));
   const records = { ...base, ...Object.fromEntries(entries) };
+  const learningRoute = ["learn","course","library","profile"].includes(route);
+  if (learningRoute) {
+    const optional = await Promise.all(optionalCourseLearningRecords.map(async ([name,order]) => [
+      name, await optionalRows(name,order,Math.min(Math.max(limit,100),1000)),
+    ]));
+    Object.assign(records,Object.fromEntries(optional));
+  }
   let profile = summary.profile;
   if (profile && ["profile", "settings"].includes(route)) {
     const images = await Promise.all(["avatar", "cover"].map(async kind => {
@@ -146,7 +188,19 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
     profile = { ...profile, ...Object.fromEntries(images) };
   }
   const catalog = ["learn","course","library","profile"].includes(route) ? await loadCourseCatalog(limit) : {};
-  return { ...records, ...catalog, profile, home_summary: summary.home_summary, _route: route,
+  let courseTopicMastery = [];
+  if (learningRoute) {
+    const courseIds = [...new Set((records.course_enrollments || [])
+      .filter(row => row.status === "active").map(row => row.course_id))];
+    const masteryResults = await Promise.all(courseIds.map(async courseId => {
+      const result = await client.rpc("asikon_course_topic_mastery", { p_course: courseId });
+      if (result.error && missingCourseLearningFunction(result.error)) return [];
+      if (result.error) throw result.error;
+      return (result.data || []).map(row => ({ ...row, course_id: courseId }));
+    }));
+    courseTopicMastery = masteryResults.flat();
+  }
+  return { ...records, ...catalog, course_topic_mastery: courseTopicMastery, profile, home_summary: summary.home_summary, _route: route,
     _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
 export async function rpc(name, args = {}) {
