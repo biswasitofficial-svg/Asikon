@@ -1536,6 +1536,7 @@ async function refreshAiStatus({force = false} = {}) {
   const requestedUser = user.id;
   aiStatusUser = requestedUser;
   aiStatus = "checking";
+  aiProvider = "";
   callModelAvailable = false;
   chatRemaining = null;
   let session = null;
@@ -2367,6 +2368,7 @@ root.addEventListener("click", (event) => {
       messages = [];
       aiStatusUser = "";
       aiStatus = "checking";
+      aiProvider = "";
       activeCheckin = null;
       revision++;
       render();
@@ -2488,7 +2490,7 @@ root.addEventListener("input", (event) => {
   if (mic) mic.hidden = hasText;
   if (send) send.hidden = !hasText;
   input.style.height = "auto";
-  input.style.height = 48 + "px";
+  input.style.height = Math.min(120, Math.max(48, input.scrollHeight)) + "px";
 });
 root.addEventListener("keydown", (event) => {
   if (event.target.matches("#global-search-input") && event.key === "Enter" && !event.isComposing) {
@@ -2989,6 +2991,7 @@ async function start() {
       messages = [];
       aiStatusUser = "";
       aiStatus = "checking";
+      aiProvider = "";
       selectedSession = "";
       activeCheckin = null;
       revision++;
