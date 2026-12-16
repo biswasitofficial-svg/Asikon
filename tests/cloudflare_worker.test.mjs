@@ -84,6 +84,34 @@ test("requires a signed-in user for student operations", async () => {
   assert.deepEqual(await response.json(), { error: "Please sign in." });
 });
 
+test("AI status reports only the configured free provider chain without exposing credentials", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user")) {
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    }
+    assert.match(String(url), /rpc\\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
+  });
+  const env = {
+    ...publicEnv,
+    FREE_LLM_PROVIDER:"gemini-groq",
+    ASIKON_FREE_AI_VERIFIED:"true",
+    GEMINI_API_KEY:"private-gemini-test",
+    GROQ_API_KEY:"private-groq-test",
+    AI:{run:async()=>({response:"test"})},
+  };
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini → Groq → Cloudflare Workers AI");
+  assert.equal(JSON.stringify(body).includes("private-gemini-test"),false);
+  assert.equal(JSON.stringify(body).includes("private-groq-test"),false);
+});
+
 test("enforces methods for API endpoints", async () => {
   const response = await worker.fetch(
     new Request("https://asikon.test/api/student"),
