@@ -165,6 +165,61 @@ async function handleStudent(request, env) {
   }
 }
 
+
+function bytesToBase64(bytes) { let binary=""; for(const b of bytes) binary+=String.fromCharCode(b); return btoa(binary); }
+function base64ToBytes(value) { return Uint8Array.from(atob(value),c=>c.charCodeAt(0)); }
+async function credentialCryptoKey(env) {
+  if(!env.AI_KEY_ENCRYPTION_SECRET || env.AI_KEY_ENCRYPTION_SECRET.length<32) throw fail("AI key encryption is not configured on the server.",503);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(env.AI_KEY_ENCRYPTION_SECRET));
+  return crypto.subtle.importKey("raw",digest,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+}
+async function encryptUserKey(value,env) {
+  const key=await credentialCryptoKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));
+  return {ciphertext:bytesToBase64(new Uint8Array(encrypted)),iv:bytesToBase64(iv)};
+}
+async function decryptUserKey(record,env) {
+  const key=await credentialCryptoKey(env);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(record.iv)},key,base64ToBytes(record.ciphertext));
+  return new TextDecoder().decode(plain);
+}
+async function getUserAiConfig(token,env) {
+  const record=await cloud("/rest/v1/rpc/asikon_get_ai_credential",env,{token,method:"POST",body:{}});
+  if(!record?.ciphertext) return null;
+  return {provider:record.provider,model:record.model,apiKey:await decryptUserKey(record,env)};
+}
+async function handleAiSettings(request,env) {
+  try {
+    const {token}=await authenticate(request,env);
+    if(request.method==="GET") {
+      const record=await cloud("/rest/v1/rpc/asikon_get_ai_credential",env,{token,method:"POST",body:{}});
+      return json({configured:Boolean(record?.ciphertext),provider:record?.provider||null,model:record?.model||null,updated_at:record?.updated_at||null,masked:record?.ciphertext?"••••••••••••":null});
+    }
+    if(request.method==="DELETE") {
+      await cloud("/rest/v1/rpc/asikon_delete_ai_credential",env,{token,method:"POST",body:{}});
+      return json({deleted:true});
+    }
+    if(request.method!=="POST") return json({error:"Method not allowed."},405);
+    const body=await payload(request);
+    const provider=String(body.provider||""),model=String(body.model||"").trim(),apiKey=String(body.api_key||"").trim();
+    const validModels={gemini:/^gemini-[a-z0-9.-]{2,100}$/i,openai:/^(gpt-[a-z0-9.-]{2,100}|o[1-9](?:-[a-z0-9.-]+)?)$/i,groq:/^[a-z0-9][a-z0-9._/-]{2,119}$/i};
+    if(!validModels[provider]||!validModels[provider].test(model)||apiKey.length<12||apiKey.length>512) return json({error:"Choose a supported provider/model and enter a valid API key."},400);
+    const encrypted=await encryptUserKey(apiKey,env);
+    await cloud("/rest/v1/rpc/asikon_save_ai_credential",env,{token,method:"POST",body:{p_provider:provider,p_model:model,p_ciphertext:encrypted.ciphertext,p_iv:encrypted.iv}});
+    return json({saved:true,provider,model});
+  } catch(error) { return errorResponse(error); }
+}
+async function handleAiSettingsTest(request,env) {
+  try {
+    if(request.method!=="POST") return json({error:"Method not allowed."},405);
+    const {token,user}=await authenticate(request,env);
+    const credential=await getUserAiConfig(token,env);
+    if(!credential) return json({error:"Save an API key before testing the connection."},400);
+    const generated=await generateTutorReply({env:{USER_AI_API_KEY:credential.apiKey,USER_AI_PROVIDER:credential.provider,USER_AI_MODEL:credential.model,ASIKON_FREE_AI_VERIFIED:"false"},systemPrompt:"Reply with exactly: Asikon connection successful.",input:{test:true},identity:user,maxTokens:40});
+    return json({connected:true,provider:credential.provider,model:credential.model,reply:generated.response});
+  } catch(error) { return json({connected:false,error:"Connection failed. Check the provider, model and API key."},400); }
+}
+
 async function handleAiChat(request, env) {
   let reserved = false;
   let userId;
@@ -179,16 +234,16 @@ async function handleAiChat(request, env) {
     userId = user.id;
     userToken = token;
 
-    const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
+    const userAiConfig = await getUserAiConfig(token,env).catch(() => null);\n    const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
-    const providerAvailable = workersAiAvailable || geminiGroqAvailable;
+    const providerAvailable = Boolean(userAiConfig) || workersAiAvailable || geminiGroqAvailable;
     // Tutor request reservation and finalization are scoped to auth.uid()
     // in security-definer RPCs, so chat must not depend on a server-role secret.
     const useModel = providerAvailable;
     const providerChain = [
       ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
-      ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
+      ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),\n      ...(userAiConfig ? [userAiConfig.provider+" (your key)"] : []),
       ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
     ];
     const missingConfiguration = [
@@ -542,7 +597,7 @@ async function handleApi(request, env) {
   if (pathname === "/api/voice-session") return handleVoice(request, env);
   if (pathname === "/api/config") return handleConfig(request, env);
   if (pathname === "/api/student") return handleStudent(request, env);
-  if (pathname === "/api/ai-chat") return handleAiChat(request, env);
+  if (pathname === "/api/ai-chat") return handleAiChat(request, env);\n  if (pathname === "/api/ai-settings") return handleAiSettings(request, env);\n  if (pathname === "/api/ai-settings/test") return handleAiSettingsTest(request, env);
   return json({ error: "API route not found." }, 404);
 }
 
