@@ -75,7 +75,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $auth_uid$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $auth_uid$;
-    create function auth.role() returns text language sql stable as $auth_role$ select current_user::text $auth_role$;
+    create function auth.role() returns text language sql stable as $auth_role$ select current_setting('role',true) $auth_role$;
     grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
     insert into auth.users values('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');`);
   await db.exec(
