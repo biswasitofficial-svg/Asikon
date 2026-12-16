@@ -182,7 +182,20 @@ async function handleAiChat(request, env) {
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
-    const useModel = Boolean(env.SUPABASE_SERVICE_ROLE_KEY) && (workersAiAvailable || geminiGroqAvailable);
+    const providerAvailable = workersAiAvailable || geminiGroqAvailable;
+    let serviceRoleReady = Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
+    let serviceRoleInvalid = false;
+    if (env.SUPABASE_SERVICE_ROLE_KEY && request.method === "GET") {
+      try {
+        // Verify the configured privileged API key against this Supabase project.
+        // Presence alone is not proof that an opaque sb_secret key is valid.
+        await cloud("/rest/v1/", env, {admin:true});
+      } catch {
+        serviceRoleReady = false;
+        serviceRoleInvalid = true;
+      }
+    }
+    const useModel = serviceRoleReady && providerAvailable;
     const providerChain = [
       ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
       ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
@@ -190,7 +203,8 @@ async function handleAiChat(request, env) {
     ];
     const missingConfiguration = [
       ...(!env.SUPABASE_SERVICE_ROLE_KEY ? ["supabase-service-role-secret"] : []),
-      ...(!workersAiAvailable && !geminiGroqAvailable ? ["free-model-provider"] : []),
+      ...(serviceRoleInvalid ? ["supabase-service-role-secret-invalid"] : []),
+      ...(!providerAvailable ? ["free-model-provider"] : []),
     ];
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
@@ -210,6 +224,17 @@ async function handleAiChat(request, env) {
       });
     }
 
+
+    if (request.method === "POST" && env.SUPABASE_SERVICE_ROLE_KEY && providerAvailable) {
+      try {
+        await cloud("/rest/v1/", env, {admin:true});
+      } catch {
+        return json({
+          error:"The AI database credential is invalid. Update SUPABASE_SERVICE_ROLE_KEY in the Cloudflare Worker secrets.",
+          code:"invalid-service-role-key",
+        },503);
+      }
+    }
 
     const body = await payload(request);
     if (body.action === "call-turn") {
