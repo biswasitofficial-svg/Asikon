@@ -45,9 +45,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
-  const lastAttempt=attempts.filter(a=>a.topic_id===topicId).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0];
-  const startIndex=Math.max(0,questions.findIndex(q=>q.id===lastAttempt?.question_id));
-  let questionIndex=lastAttempt?.correct ? startIndex+1 : startIndex;
+  let questionIndex=pilotIndex(topicId,questions,attempts);
   const practice=()=>questions[questionIndex%questions.length];
   const body=dialog.querySelector('[data-pilot-body]');
   const stopSpeech=()=>{if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
@@ -113,7 +111,6 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     day=localDate(zone,new Date(reserved.data));deadline=Date.parse(reserved.data)+900000;write(ticketKey,{id:callId,until:deadline});
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
-    const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
     body.innerHTML='<time></time><p data-question></p><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button data-read>'+say('Listen','শুনুন')+'</button><button data-talk '+(providerConsent?'':'disabled')+'>'+say('Speak','বলুন')+'</button><button data-answer>'+say('Submit answer','উত্তর দিন')+'</button><button data-end>'+say('End and review','শেষ করে সারাংশ দেখুন')+'</button><output role="status"></output>';
     const field=body.querySelector('textarea'), q=body.querySelector('[data-question]'), output=body.querySelector('output');
     let scored=false, requestId, pendingAnswer, wrap=false,turn=0;
@@ -179,4 +176,169 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   body.querySelector('[data-try]').onclick=()=>listen(body.querySelector('input'));
   body.querySelector('[data-play]').onclick=()=>speak(body.querySelector('input').value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
   body.querySelector('[data-start]').onclick=()=>{stopSpeech();return session();};
+}
+
+const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
+function pilotIndex(topicId,questions,attempts){
+  const lastAttempt=attempts.filter(a=>a.topic_id===topicId).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0];
+  const startIndex=Math.max(0,questions.findIndex(q=>q.id===lastAttempt?.question_id));
+  return lastAttempt?.correct ? startIndex+1 : startIndex;
+}
+
+export function todayPrompt(topic, rows=[], attempts=[], selected) {
+  if (!topic?.practice_key) return;
+  const questions=rows.filter(q=>q.practice_key===topic.practice_key);
+  if (!questions.length) return;
+  const q=questions.find(q=>q.id===selected) ||
+    questions[pilotIndex(topic.id,questions,attempts)%questions.length];
+  return {id:q.id,text:questionBn[q.id] || q.prompt};
+}
+
+// One local turn. Never enqueue audio in the pilot's text sync queue.
+export function openTurn(prompt) {
+  if (document.querySelector('[data-today-call]')) return;
+  stopPilot();
+  const dialog=document.createElement('dialog');
+  dialog.dataset.todayCall='';
+  dialog.setAttribute('aria-label','বাংলা ভাইভা');
+  dialog.style.cssText='width:min(92vw,390px);border:none;border-radius:24px;background:#10293b;color:white;text-align:center;padding:26px';
+  dialog.innerHTML=`<small>ASIKON · বাংলা ভাইভা</small>
+    <h2 aria-live="polite">Incoming call</h2><time>00:00</time>
+    <p lang="bn"></p>
+    <label>এই প্রশ্নের বাংলা রেকর্ডিং বেছে নিন
+      <input style="display:block;width:100%;margin:16px 0" type="file" accept="audio/*"></label>
+    <div role="status">উত্তর শুধু এই ডিভাইসে শুনতে পারবেন। বন্ধ করলে মুছে যাবে।</div>
+    <audio controls hidden style="max-width:100%"></audio>
+    <footer style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+      <button disabled>Accept</button><button hidden>Mute</button>
+      <button hidden>Finish answer</button><button style="background:#b52440;color:white">Hang up</button>
+    </footer>`;
+  document.body.append(dialog);
+  const el=s=>dialog.querySelector(s);
+  const [accept,mute,finish,end]=dialog.querySelectorAll('button');
+  const file=el('input'), player=new Audio(), review=el('audio');
+  el('p').textContent=prompt.text;
+  let stream,ctx,rec,interval,ticker,inputURL,outputURL,closed=false,ended=false;
+  let muted=false, speech=0, quiet=0, active=0;
+  const state=(name,msg)=>{
+    el('h2').textContent=name;
+    el('[role=status]').textContent=msg;
+  };
+  function release() {
+    clearInterval(interval);
+    clearInterval(ticker);
+    player.onended=player.onerror=null;
+    player.pause();
+    if(rec?.state==='recording') rec.stop();
+    stream?.getTracks().forEach(t=>t.stop());
+    if(ctx && ctx.state!=='closed') ctx.close().catch(()=>{});
+    if(inputURL) URL.revokeObjectURL(inputURL);
+  }
+  function close() {
+    if(closed) return;
+    closed=true;
+    release();
+    review.pause();
+    if(outputURL) URL.revokeObjectURL(outputURL);
+    window.removeEventListener('hashchange',close);
+    window.removeEventListener('pagehide',close);
+    document.removeEventListener('visibilitychange',hidden);
+    dialog.close();
+    dialog.remove();
+  }
+  const hidden=()=>{if(document.hidden && accept.hidden && !ended) close();};
+  window.addEventListener('hashchange',close);
+  window.addEventListener('pagehide',close);
+  document.addEventListener('visibilitychange',hidden);
+  end.onclick=dialog.oncancel=dialog.onclose=close;
+  file.onchange=()=>{accept.disabled=!file.files.length;};
+  function result(msg,blob) {
+    if(closed || ended) return;
+    ended=true;
+    release();
+    mute.hidden=finish.hidden=true;
+    end.textContent='Close';
+    state(blob?'done':'Call stopped',msg);
+    if(blob) {
+      review.src=outputURL=URL.createObjectURL(blob);
+      review.hidden=false;
+    }
+  }
+  function listen() {
+    if(closed || ended) return;
+    try {
+      const analyser=ctx.createAnalyser();
+      analyser.fftSize=1024;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const samples=new Float32Array(analyser.fftSize);
+      const parts=[];
+      rec=new MediaRecorder(stream);
+      rec.ondataavailable=e=>{if(e.data.size) parts.push(e.data);};
+      rec.onerror=()=>result('রেকর্ডিং ব্যর্থ হয়েছে।');
+      rec.onstop=()=>{
+        if(closed || ended) return;
+        const audio=new Blob(parts,{type:rec.mimeType});
+        if(speech<350 || !audio.size) return result('উত্তর শোনা যায়নি।');
+        result('রেকর্ড করা উত্তরটি শুনে যাচাই করুন।',audio);
+      };
+      const track=stream.getAudioTracks()[0];
+      track.enabled=true;
+      track.onended=()=>result('মাইক্রোফোন সংযোগ বিচ্ছিন্ন হয়েছে।');
+      rec.start();
+      state('listening','এখন উত্তর দিন।');
+      mute.hidden=finish.hidden=false;
+      mute.onclick=()=>{
+        muted=!muted;
+        track.enabled=!muted;
+        quiet=0;
+        mute.textContent=muted?'Unmute':'Mute';
+        mute.setAttribute('aria-pressed',String(muted));
+        state('listening',muted?'মাইক বন্ধ আছে।':'এখন উত্তর দিন।');
+      };
+      finish.onclick=()=>{
+        clearInterval(interval);
+        mute.hidden=finish.hidden=true;
+        state('checking','রেকর্ডিং পরীক্ষা হচ্ছে…');
+        track.enabled=false;
+        rec.stop();
+      };
+      interval=setInterval(()=>{
+        if(muted) return;
+        analyser.getFloatTimeDomainData(samples);
+        let power=0;
+        for(const x of samples) power+=x*x;
+        active+=50;
+        if(power/samples.length>0.000225) {speech+=50;quiet=0;}
+        else quiet+=50;
+        if((speech>=350 && quiet>=1800) || active>=60000 || (speech<350 && active>=12000)) finish.click();
+      },50);
+    } catch {result('এই ডিভাইসে রেকর্ডিং চালু করা যায়নি।');}
+  }
+  accept.onclick=async()=>{
+    accept.hidden=el('label').hidden=true;
+    state('connecting','মাইক্রোফোনের অনুমতি দিন।');
+    const start=performance.now();
+    ticker=setInterval(()=>{
+      const t=Math.floor((performance.now()-start)/1000);
+      el('time').textContent=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
+      if(t>=120 && !ended) result('কলের সময় শেষ।');
+    },250);
+    try {
+      ctx=new AudioContext();
+      await ctx.resume();
+      if(closed || ended) return;
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      if(closed || ended) {stream.getTracks().forEach(t=>t.stop());return;}
+      stream.getAudioTracks()[0].enabled=false;
+      player.src=inputURL=URL.createObjectURL(file.files[0]);
+      player.onerror=()=>result('প্রশ্নের অডিও চালানো যায়নি।');
+      player.onended=()=>setTimeout(listen,300);
+      await player.play();
+      if(!closed && !ended) state('speaking','প্রশ্নটি শুনুন।');
+    } catch(e) {
+      result(stream?'প্রশ্নের অডিও চালানো যায়নি।':e.name==='NotAllowedError'?'মাইক্রোফোনের অনুমতি দিন, তারপর আবার কল খুলুন।':'মাইক্রোফোন চালু করা যায়নি।');
+    }
+  };
+  dispose=close;
+  dialog.showModal();
 }
