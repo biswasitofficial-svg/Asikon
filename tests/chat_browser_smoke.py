@@ -111,6 +111,17 @@ def main():
                 if path == "/rest/v1/rpc/asikon_home_summary":
                     json_response(route, {"profile": PROFILE, "home_summary": {"next_tasks": []}})
                     return
+                if path == "/rest/v1/rpc/asikon_onboard_student":
+                    payload = request.post_data_json or {}
+                    PROFILE.update({
+                        "name": payload.get("p_name", PROFILE["name"]),
+                        "timezone": payload.get("p_timezone", PROFILE["timezone"]),
+                        "daily_minutes": payload.get("p_minutes", PROFILE["daily_minutes"]),
+                        "checkin_time": payload.get("p_time", PROFILE["checkin_time"]),
+                        "research_consent": bool(payload.get("p_research", False)),
+                    })
+                    json_response(route, {"id": USER_ID})
+                    return
                 if path.startswith("/rest/v1/asikon_conversation_sessions"):
                     query = parse_qs(parsed.query)
                     if method == "GET":
@@ -239,14 +250,16 @@ def main():
             page.get_by_label("Email").fill("learner@example.test")
             page.get_by_label("Password").fill("BrowserSmokePass123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
-            try:
-                expect(page.locator("#nav-chat")).to_be_visible(timeout=20000)
-            except AssertionError:
-                print("DEBUG login page text:", page.locator("body").inner_text()[:5000])
-                print("DEBUG login browser errors:", errors)
-                print("DEBUG login failed requests:", failed_requests)
-                print("DEBUG login recent requests:", requests_seen[-40:])
-                raise
+            expect(page.get_by_role("heading", name="Your learning starts here.")).to_be_visible(timeout=20000)
+            page.get_by_label("Your name").fill(PROFILE["name"])
+            page.get_by_label("First course").fill("Mathematics")
+            page.get_by_label("First topic").fill("Fractions")
+            page.get_by_label("Daily study minutes").fill("30")
+            page.get_by_label("Timezone").fill("Asia/Dhaka")
+            page.get_by_label("Daily check-in time").fill("19:00")
+            page.locator('input[name="consent"]').check()
+            page.get_by_role("button", name="Create my learning space").click()
+            expect(page.locator("#nav-chat")).to_be_visible(timeout=20000)
             page.locator("#nav-chat").click()
             try:
                 expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
