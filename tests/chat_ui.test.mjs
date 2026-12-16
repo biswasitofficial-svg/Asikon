@@ -77,3 +77,13 @@ test("Chat history search includes message content and ignores stale asynchronou
   assert.match(main, /version !== chatHistorySearchVersion/);
   assert.match(main, /messageMatches\.has\(session\.id\)/);
 });
+
+
+test("AI provider settings are reachable from Settings and support secure provider switching", () => {
+  assert.match(main, /settingsRow\("AI Models & API Keys", "Connect, test or change your personal AI provider", "key", "ai-models"\)/);
+  assert.match(main, /if \(target === "ai-models"\) \{ settingsView = "ai-models"; await loadAiKeyStatus\(\); \}/);
+  assert.match(main, /data-form="ai-key"/);
+  assert.match(main, /Your key is encrypted on the server and never shown again/);
+  assert.match(main, /await aiSettingsRequest\("\/api\/ai-settings",\{method:"POST",body:JSON\.stringify\(\{provider,model,api_key\}\)\}\)/);
+  assert.match(main, /await refreshAiStatus\(\)/);
+});
