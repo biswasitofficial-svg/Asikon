@@ -317,7 +317,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await db.exec("reset role");
   const newCall = await query("select local_date,(started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[request]);
   assert.equal(newCall.rows.length,1);
-  assert.equal(newCall.rows[0].local_date,newCall.rows[0].expected);
+  assert.equal(newCall.rows[0].local_date.toISOString(),newCall.rows[0].expected.toISOString());
   assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,2);
   await asUser(first);
   await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/Daily call already used/);
