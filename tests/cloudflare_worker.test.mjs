@@ -386,7 +386,7 @@ test("gemini-groq chat returns guided-practice fallback and logs provider failur
     reply: "Guided practice · Fractions. Explain one example and identify the step you found difficult. Open Guided practice for a scored question and hint.",
   });
   assert.equal(warnings.length, 1);
-  assert.equal(warnings[0][0], "[Asikon] Free tutor providers failed:");
+  assert.equal(warnings[0][0], "[Asikon] Tutor providers failed:");
   assert.deepEqual(warnings[0][1], [
     {provider: "gemini", message: "Gemini returned HTTP 503."},
     {provider: "groq", message: "Groq returned HTTP 503."},
