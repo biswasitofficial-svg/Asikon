@@ -230,7 +230,14 @@ def main():
             page.get_by_label("Email").fill("learner@example.test")
             page.get_by_label("Password").fill("BrowserSmokePass123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
-            expect(page.locator("#nav-chat")).to_be_visible(timeout=20000)
+            try:
+                expect(page.locator("#nav-chat")).to_be_visible(timeout=20000)
+            except AssertionError:
+                print("DEBUG login page text:", page.locator("body").inner_text()[:5000])
+                print("DEBUG login browser errors:", errors)
+                print("DEBUG login failed requests:", failed_requests)
+                print("DEBUG login recent requests:", requests_seen[-40:])
+                raise
             page.locator("#nav-chat").click()
             try:
                 expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
