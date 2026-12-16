@@ -89,7 +89,7 @@ test("AI status reports only the configured free provider chain without exposing
     if (String(url).endsWith("/auth/v1/user")) {
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
     }
-    assert.match(String(url), /rpc\\/asikon_chat_allowance$/);
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
     return Response.json({remaining:20});
   });
   const env = {
