@@ -185,7 +185,7 @@ async function handleAiChat(request, env) {
     const providerAvailable = workersAiAvailable || geminiGroqAvailable;
     let serviceRoleReady = Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
     let serviceRoleInvalid = false;
-    if (env.SUPABASE_SERVICE_ROLE_KEY && request.method === "GET") {
+    if (env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("sb_secret_") && request.method === "GET") {
       try {
         // Verify the configured privileged API key against this Supabase project.
         // Presence alone is not proof that an opaque sb_secret key is valid.
@@ -225,7 +225,7 @@ async function handleAiChat(request, env) {
     }
 
 
-    if (request.method === "POST" && env.SUPABASE_SERVICE_ROLE_KEY && providerAvailable) {
+    if (request.method === "POST" && env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("sb_secret_") && providerAvailable) {
       try {
         await cloud("/rest/v1/", env, {admin:true});
       } catch {
