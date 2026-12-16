@@ -1259,6 +1259,7 @@ function settings() {
       settingsRow("AI tutor & chat history", "Continue conversations with Asikon", "chats-circle", "route:chat:tutor"),
       settingsRow("Daily check-in", "Reflect and plan your next learning step", "calendar-check", "route:chat:checkin"),
       settingsRow("Voice check-in", "Speak with Asikon AI about your study session", "phone", "voice"),
+      settingsRow("AI Models & API Keys", "Connect, test or change your personal AI provider", "key", "ai-models"),
       settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
     ]) +
     group("Notifications & preferences", [
