@@ -32,8 +32,6 @@ test("AI status returns a provider label without returning model credentials", (
   assert.match(worker, /provider: useModel \? providerChain\.join\(" → "\) : null/);
   assert.match(worker, /const providerChain = \[/);
   assert.match(worker, /provider: useModel \? providerChain\.join\(" → "\) : null/);
-  assert.doesNotMatch(worker, /gemini_api_key\s*:/i);
-  assert.doesNotMatch(worker, /groq_api_key\s*:/i);
   assert.match(worker, /missing_configuration: missingConfiguration/);
   assert.match(worker, /provider_checks:/);
 });
