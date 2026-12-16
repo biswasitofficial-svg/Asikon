@@ -7511,7 +7511,7 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   box-shadow: none !important;
 }
 
-#app-root .pilot-call { width:min(100%,32rem); max-height:90dvh; overflow:auto; box-sizing:border-box; padding:24px; border:1px solid #373737; border-radius:24px; color:#f2f5f3; background:#191919; }
+.pilot-call { width:min(100%,32rem); max-height:90dvh; overflow:auto; box-sizing:border-box; padding:24px; border:1px solid #373737; border-radius:24px; color:#f2f5f3; background:#191919; }
 .pilot-call::backdrop { background:#000a; }
 .pilot-call label,.pilot-call output,.pilot-call pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0; }
 .pilot-call textarea,.pilot-call input,.pilot-call select { width:100%; box-sizing:border-box; }
@@ -7817,16 +7817,16 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .chat-history-action:hover { background:#303030; color:#fff; }
 #app-root .chat-history-action.is-danger:hover { color:#ff8e8e; }
 #app-root .chat-history-empty { padding:12px 14px; color:#969696; font-size:.84rem; }
-#app-root .pilot-call {
+.pilot-call {
   width:min(94vw,480px); max-width:480px; max-height:min(92dvh,820px);
   padding:28px 22px; border:1px solid #373737; border-radius:28px;
   background:linear-gradient(160deg,#202020,#0b0b0b 72%); color:#f7f7f7;
   box-shadow:0 28px 100px #000b;
 }
-#app-root .pilot-call::backdrop { background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
-#app-root .pilot-call h2 { font-size:1.45rem; letter-spacing:-.03em; }
-#app-root .pilot-call button { min-height:44px; padding:10px 16px; border:1px solid #414141; border-radius:14px; background:#292929; color:#fff; }
-#app-root .pilot-call button[data-pilot-close] { background:#383838; }
+.pilot-call::backdrop { background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
+.pilot-call h2 { font-size:1.45rem; letter-spacing:-.03em; }
+.pilot-call button { min-height:44px; padding:10px 16px; border:1px solid #414141; border-radius:14px; background:#292929; color:#fff; }
+.pilot-call button[data-pilot-close] { background:#383838; }
 @media(max-width:760px) {
   #app-root .simple-chat-shell .ai-tutor-panel { min-height:calc(100dvh - 110px)!important; padding:0 12px 142px!important; }
   #app-root .simple-chat-shell .ai-chat-room { min-height:calc(100dvh - 132px)!important; }
