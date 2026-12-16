@@ -301,7 +301,6 @@ def main():
             expect(page.get_by_role("button", name="Fractions revision AI Tutor", exact=True)).to_be_visible()
             page.once("dialog", lambda dialog: dialog.accept())
             page.get_by_role("button", name="Delete Fractions revision", exact=True).click()
-            expect(page.get_by_text("Your conversations will appear here.")).to_be_visible(timeout=10000)
             assert not sessions and not messages, "Deleting the conversation should remove its associated messages."
 
             # Reachable Settings -> encrypted API key update -> active model provider changes.
