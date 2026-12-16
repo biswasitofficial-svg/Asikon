@@ -400,7 +400,7 @@ function shell(content, ready = true) {
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
-  const navigation = user && data?.profile && !hideNavigation && !isAiChat ? mainNavigation : "";
+  const navigation = user && data?.profile && !hideNavigation ? mainNavigation : "";
   const chatComposerSlot = user && data?.profile && isAiChat ? chatComposer : "";
   const profileButton = user && data?.profile && route !== "profile"
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
