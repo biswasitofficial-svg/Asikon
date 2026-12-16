@@ -1930,7 +1930,8 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "security-refresh") { await loadSecurityFactors(); render(); return; }
-    if (action === "ai-settings-refresh") { await loadAiKeyStatus(); return; }\n    if (action === "ai-settings-test") { const result=await aiSettingsRequest("/api/ai-settings/test",{method:"POST",body:"{}"}); notify("Connected to "+result.provider+" · "+result.model); return; }
+    if (action === "ai-settings-refresh") { await loadAiKeyStatus(); return; }
+    if (action === "ai-settings-test") { const result=await aiSettingsRequest("/api/ai-settings/test",{method:"POST",body:"{}"}); notify("Connected to "+result.provider+" · "+result.model); return; }
     if (action === "ai-settings-delete") { if(!window.confirm("Remove your saved AI API key?"))return; await aiSettingsRequest("/api/ai-settings",{method:"DELETE",body:"{}"}); await loadAiKeyStatus(); notify("Personal API key removed."); return; }
     if (action === "security-enroll") {
       const result = checked(await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Asikon authenticator" }));
