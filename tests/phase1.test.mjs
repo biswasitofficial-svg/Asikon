@@ -265,8 +265,10 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(second);
   assert.equal((await query("select * from public.asikon_conversation_sessions where id=$1",[session])).rows.length,0);
   assert.equal((await query("select * from public.asikon_messages where session_id=$1",[session])).rows.length,0);
-  await assert.rejects(query("update public.asikon_conversation_sessions set title='stolen' where id=$1",[session]),/0 rows|permission denied/i);
-  await assert.rejects(query("delete from public.asikon_conversation_sessions where id=$1",[session]),/0 rows|permission denied/i);
+  assert.equal((await query("update public.asikon_conversation_sessions set title='stolen' where id=$1",[session])).affectedRows,0,
+    "RLS must prevent a different student from renaming this conversation");
+  assert.equal((await query("delete from public.asikon_conversation_sessions where id=$1",[session])).affectedRows,0,
+    "RLS must prevent a different student from deleting this conversation");
   await asUser(first);
   assert.equal(
     (
