@@ -10,7 +10,7 @@ test("AI Tutor uses one fixed composer instead of overlapping the main bottom na
   assert.match(main, /const navigation = user && data\?\.profile && !hideNavigation && !isAiChat \? mainNavigation : "";/);
   assert.match(main, /const chatComposerSlot = user && data\?\.profile && isAiChat \? chatComposer : "";/);
   assert.match(styles, /\.chat-composer-nav \{ z-index:30/);
-  assert.match(styles, /\.simple-chat-shell main \{ height:calc\(100dvh/);
+  assert.match(styles, /\.simple-chat-shell main \{ height:100dvh/);
 });
 
 test("AI Tutor exposes accessible connection state and a bilingual identity", () => {
