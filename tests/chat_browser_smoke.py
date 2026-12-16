@@ -275,7 +275,7 @@ def main():
             # New conversation -> send -> recover from an injected save failure -> retry.
             page.get_by_role("button", name="Open navigation menu").click()
             page.get_by_role("button", name="Start a new chat").last.click()
-            composer = page.get_by_label("Message Asikon")
+            composer = page.locator("#ai-message")
             composer.fill("Explain fractions with an example.")
             page.get_by_role("button", name="Send message").click()
             retry = page.get_by_role("button", name="Retry")
@@ -320,7 +320,7 @@ def main():
             expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=10000)
             page.get_by_role("button", name="Open navigation menu").click()
             page.get_by_role("button", name="Start a new chat").last.click()
-            page.get_by_label("Message Asikon").fill("What does a denominator mean?")
+            page.locator("#ai-message").fill("What does a denominator mean?")
             page.get_by_role("button", name="Send message").click()
             expect(page.get_by_text("Connected · OpenAI (your key)", exact=False)).to_be_visible(timeout=15000)
             assert personal_provider["provider"] == "openai" and personal_provider["model"] == "gpt-4o-mini"
