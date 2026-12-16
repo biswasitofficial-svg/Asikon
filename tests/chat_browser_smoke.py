@@ -77,12 +77,26 @@ def main():
                 if method == "OPTIONS":
                     json_response(route, {})
                     return
+                if path == "/auth/v1/token":
+                    json_response(route, {
+                        "access_token": TOKEN, "token_type": "bearer", "expires_in": 3600,
+                        "expires_at": 1893456000, "refresh_token": "test-refresh-token",
+                        "user": {
+                            "id": USER_ID, "aud": "authenticated", "role": "authenticated",
+                            "email": "learner@example.test", "email_confirmed_at": "2026-01-01T00:00:00Z",
+                            "app_metadata": {"provider": "email", "providers": ["email"]},
+                            "user_metadata": {"name": PROFILE["name"]},
+                            "created_at": "2026-01-01T00:00:00Z",
+                        },
+                    })
+                    return
                 if path == "/auth/v1/user":
                     json_response(route, {
                         "id": USER_ID, "aud": "authenticated", "role": "authenticated",
                         "email": "learner@example.test", "email_confirmed_at": "2026-01-01T00:00:00Z",
+                        "app_metadata": {"provider": "email", "providers": ["email"]},
                         "user_metadata": {"name": PROFILE["name"]},
-                        "created_at": "2026-01-01T00:00:00Z",
+                        "factors": [], "created_at": "2026-01-01T00:00:00Z",
                     })
                     return
                 if path == "/rest/v1/rpc/asikon_home_summary":
@@ -211,22 +225,12 @@ def main():
                     "created_at": "2026-01-01T00:00:00Z",
                 },
             }
-            page.add_init_script(
-                "localStorage.setItem('sb-example-project-auth-token', " +
-                json.dumps(json.dumps(session)) + ");"
-            )
-            page.goto(base + "#chat", wait_until="domcontentloaded")
-            try:
-                expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
-            except AssertionError:
-                print("DEBUG current URL:", page.url)
-                print("DEBUG page text:", page.locator("body").inner_text()[:5000])
-                print("DEBUG browser errors:", errors)
-                print("DEBUG failed requests:", failed_requests)
-                print("DEBUG recent requests:", requests_seen[-30:])
-                print("DEBUG local auth storage:", page.evaluate("Object.keys(localStorage).filter(k => k.includes('auth-token'))"))
-                print("DEBUG root HTML:", page.locator("#app-root").inner_html()[:3000] if page.locator("#app-root").count() else "no app root")
-                raise
+            page.goto(base, wait_until="domcontentloaded")
+            expect(page.get_by_role("heading", name="Welcome back.")).to_be_visible(timeout=20000)
+            page.get_by_label("Email").fill("learner@example.test")
+            page.get_by_label("Password").fill("BrowserSmokePass123!")
+            page.get_by_role("button", name="Sign in", exact=True).click()
+            expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
             expect(page.get_by_text("Connected · Test AI provider", exact=False)).to_be_visible(timeout=15000)
 
             # New conversation -> send -> recover from an injected save failure -> retry.
