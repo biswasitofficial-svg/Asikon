@@ -1,4 +1,4 @@
-import {todayPrompt,openTurn,pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
+import {prepareTurn,todayPrompt,openTurn,pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
@@ -1815,7 +1815,14 @@ root.addEventListener("click", (event) => {
   perform(async () => {
     const action = node.dataset.action;
     if (action === "today-turn") {
-      if (user && todayQuestion && node.dataset.id === String(todayQuestion.id)) openTurn(todayQuestion);
+      const prompt=todayQuestion;
+      if (user && prompt && node.dataset.id === String(prompt.id)) {
+        openTurn(prompt,alive=>prepareTurn(prompt,client,async body=>{
+          const {data,error}=await client.functions.invoke("asikon-ai?route=voice-turn",{body});
+          if(error) throw error;
+          return data;
+        },alive));
+      }
       return;
     }
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
