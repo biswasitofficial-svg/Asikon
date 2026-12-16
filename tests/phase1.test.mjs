@@ -93,6 +93,8 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   const guard = await readFile(new URL("../supabase/migrations/20261215103641_asikon_tutor_save_guard.sql",import.meta.url),"utf8");
   await db.exec(guard);
   await db.exec(guard);
+  await db.exec(await readFile(new URL("../supabase/migrations/20261216110000_asikon_authenticated_tutor_finalize.sql",import.meta.url),"utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261216140000_asikon_chat_access_hardening.sql",import.meta.url),"utf8"));
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
@@ -254,6 +256,17 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     )
   ).rows[0].id;
   const request = "55555555-5555-4555-8555-555555555555";
+  // Chat sessions are owner-manageable; messages are client read-only.
+  await assert.rejects(
+    query("insert into public.asikon_messages(user_id,session_id,role,content) values($1,$2,'user','client-forged')",[first,session]),
+    /permission denied/,
+  );
+  await asUser(second);
+  assert.equal((await query("select * from public.asikon_conversation_sessions where id=$1",[session])).rows.length,0);
+  assert.equal((await query("select * from public.asikon_messages where session_id=$1",[session])).rows.length,0);
+  await assert.rejects(query("update public.asikon_conversation_sessions set title='stolen' where id=$1",[session]),/0 rows|permission denied/i);
+  await assert.rejects(query("delete from public.asikon_conversation_sessions where id=$1",[session]),/0 rows|permission denied/i);
+  await asUser(first);
   assert.equal(
     (
       await query(
