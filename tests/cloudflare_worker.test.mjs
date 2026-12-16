@@ -109,7 +109,7 @@ test("AI status reports only the configured free provider chain without exposing
   assert.equal(body.mode,"ai");
   assert.equal(body.provider,"Gemini → Groq → Cloudflare Workers AI");
   assert.deepEqual(body.missing_configuration,[]);
-  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,cloudflare_workers_ai:true,supabase_service_role:true});
+  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,cloudflare_workers_ai:true});
   assert.equal(JSON.stringify(body).includes("private-gemini-test"),false);
   assert.equal(JSON.stringify(body).includes("private-groq-test"),false);
 });
@@ -459,7 +459,7 @@ test("AI chat status reports ready only when a real model provider is configured
   assert.equal(body.reason,null);
   assert.deepEqual(body.missing_configuration,[]);
   assert.equal(body.provider_checks.gemini,true);
-  assert.equal(body.provider_checks.supabase_service_role,true);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat status reports guided-only when the selected provider has no usable key", async t => {
@@ -504,49 +504,23 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
   assert.equal(body.provider_checks.cloudflare_workers_ai,true);
 });
 
-test("AI status rejects an opaque Supabase secret key with an invalid checksum", async t => {
+test("AI chat does not depend on a server-role secret when a free provider is configured", async t => {
   t.mock.method(globalThis, "fetch", async url => {
-    const target = new URL(String(url));
-    if (target.pathname === "/auth/v1/user")
+    if (String(url).endsWith("/auth/v1/user"))
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
-    if (target.pathname === "/rest/v1/")
-      return Response.json({message:"Invalid API key"},{status:401});
-    assert.match(target.pathname, /rpc\/asikon_chat_allowance$/);
+    assert.match(String(url), /rpc\\/asikon_chat_allowance$/);
     return Response.json({remaining:20});
   });
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:"sb_secret_bad_checksum",FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   const body = await response.json();
-  assert.equal(body.configured,false);
-  assert.equal(body.mode,"guided-only");
-  assert.equal(body.reason,"supabase-service-role-secret-invalid");
-  assert.deepEqual(body.missing_configuration,["supabase-service-role-secret-invalid"]);
-  assert.equal(body.provider_checks.supabase_service_role,false);
-});
-
-test("AI chat refuses to reserve a message when its opaque Supabase secret key is invalid", async t => {
-  const paths=[];
-  t.mock.method(globalThis, "fetch", async url => {
-    const target = new URL(String(url));
-    paths.push(target.pathname);
-    if (target.pathname === "/auth/v1/user")
-      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
-    if (target.pathname === "/rest/v1/")
-      return Response.json({message:"Invalid API key"},{status:401});
-    assert.fail("No chat reservation or model call should occur with an invalid admin key.");
-  });
-  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
-    method:"POST",
-    headers:{authorization:"Bearer test","Content-Type":"application/json"},
-    body:JSON.stringify({session_id:crypto.randomUUID(),request_id:crypto.randomUUID(),content:"Hello"}),
-  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:"sb_secret_bad_checksum",FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
-  assert.equal(response.status,503);
-  assert.deepEqual(await response.json(),{
-    error:"The AI database credential is invalid. Update SUPABASE_SERVICE_ROLE_KEY in the Cloudflare Worker secrets.",
-    code:"invalid-service-role-key",
-  });
-  assert.deepEqual(paths,["/auth/v1/user","/rest/v1/"]);
+  assert.equal(response.status,200);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.gemini,true);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat GET returns the same status contract for sign-in, email and server errors", async t => {
@@ -655,7 +629,6 @@ test("failed tutor reply finalization marks the request failed and returns an ac
     calls.push({path:target.pathname,method:options.method||"GET",headers:options.headers||{},body:options.body});
     if (target.pathname === "/auth/v1/user")
       return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
-    if (target.pathname === "/rest/v1/") return Response.json([]);
     if (target.pathname.endsWith("/rpc/asikon_begin_ai_request"))
       return Response.json({status:"new"});
     if (target.pathname.endsWith("/asikon_conversation_sessions"))
@@ -676,7 +649,6 @@ test("failed tutor reply finalization marks the request failed and returns an ac
     body:JSON.stringify({session_id:sessionId,request_id:requestId,content:"Explain fractions."}),
   }),{
     ...publicEnv,
-    SUPABASE_SERVICE_ROLE_KEY:"sb_secret_test_key",
     ASIKON_FREE_AI_VERIFIED:"true",
     AI:{run:async()=>({response:"A tutor reply."})},
   });
@@ -688,9 +660,11 @@ test("failed tutor reply finalization marks the request failed and returns an ac
   const finishes = calls.filter(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
   const fail = calls.find(call=>call.path.endsWith("/rpc/asikon_fail_ai_request"));
   assert.equal(finishes.length,2,"the Worker retries finalization with p_success=false");
-  assert.ok(fail,"the user-scoped fallback is attempted if admin finalization also fails");
-  assert.equal(finishes[0].headers.apikey,"sb_secret_test_key");
-  assert.equal(finishes[0].headers.Authorization,undefined);
+  assert.ok(fail,"the user-scoped fallback is attempted if finalization fails");
+  assert.equal(finishes[0].headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(finishes[0].headers.Authorization,"Bearer student-session-token");
+  assert.equal(finishes[1].headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(finishes[1].headers.Authorization,"Bearer student-session-token");
   assert.deepEqual(JSON.parse(finishes[1].body),{
     p_user:userId,
     p_request:requestId,
