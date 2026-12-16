@@ -95,7 +95,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await db.exec(guard);
   await db.exec(guard);
   await db.exec(await readFile(new URL("../supabase/migrations/20261216110000_asikon_authenticated_tutor_finalize.sql",import.meta.url),"utf8"));
-  await db.exec(await readFile(new URL("../supabase/migrations/20261216140000_asikon_chat_access_hardening.sql",import.meta.url),"utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261216163450_asikon_chat_access_hardening.sql",import.meta.url),"utf8"));
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
