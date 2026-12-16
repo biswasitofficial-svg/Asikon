@@ -183,27 +183,15 @@ async function handleAiChat(request, env) {
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
     const providerAvailable = workersAiAvailable || geminiGroqAvailable;
-    let serviceRoleReady = Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
-    let serviceRoleInvalid = false;
-    if (env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("sb_secret_") && request.method === "GET") {
-      try {
-        // Verify the configured privileged API key against this Supabase project.
-        // Presence alone is not proof that an opaque sb_secret key is valid.
-        await cloud("/rest/v1/", env, {admin:true});
-      } catch {
-        serviceRoleReady = false;
-        serviceRoleInvalid = true;
-      }
-    }
-    const useModel = serviceRoleReady && providerAvailable;
+    // Tutor request reservation and finalization are scoped to auth.uid()
+    // in security-definer RPCs, so chat must not depend on a server-role secret.
+    const useModel = providerAvailable;
     const providerChain = [
       ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
       ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
       ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
     ];
     const missingConfiguration = [
-      ...(!env.SUPABASE_SERVICE_ROLE_KEY ? ["supabase-service-role-secret"] : []),
-      ...(serviceRoleInvalid ? ["supabase-service-role-secret-invalid"] : []),
       ...(!providerAvailable ? ["free-model-provider"] : []),
     ];
     if (request.method === "GET") {
@@ -219,22 +207,10 @@ async function handleAiChat(request, env) {
           gemini: Boolean(useGeminiGroq && env.GEMINI_API_KEY),
           groq: Boolean(useGeminiGroq && env.GROQ_API_KEY),
           cloudflare_workers_ai: workersAiAvailable,
-          supabase_service_role: serviceRoleReady,
         },
       });
     }
 
-
-    if (request.method === "POST" && env.SUPABASE_SERVICE_ROLE_KEY?.startsWith("sb_secret_") && providerAvailable) {
-      try {
-        await cloud("/rest/v1/", env, {admin:true});
-      } catch {
-        return json({
-          error:"The AI database credential is invalid. Update SUPABASE_SERVICE_ROLE_KEY in the Cloudflare Worker secrets.",
-          code:"invalid-service-role-key",
-        },503);
-      }
-    }
 
     const body = await payload(request);
     if (body.action === "call-turn") {
@@ -284,7 +260,7 @@ async function handleAiChat(request, env) {
       return json({ error: "Send a study question of up to 1500 characters." }, 400);
     }
 
-    const rpcName = useModel && env.SUPABASE_SERVICE_ROLE_KEY ? "asikon_begin_ai_request" : "asikon_guided_chat";
+    const rpcName = useModel ? "asikon_begin_ai_request" : "asikon_guided_chat";
     const reservation = await cloud("/rest/v1/rpc/"+rpcName, env, {
       token,
       method: "POST",
@@ -381,7 +357,7 @@ async function handleAiChat(request, env) {
     // Return exactly the same bounded text that is committed to the database.
     reply = Array.from(reply).slice(0, 8000).join("");
     await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
-      admin: true,
+      token,
       method: "POST",
       body: {
         p_user: user.id,
@@ -398,7 +374,7 @@ async function handleAiChat(request, env) {
         // Retry finalization as a failed request first. This uses the same
         // privileged RPC but never creates an assistant message.
         await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
-          admin: true,
+          token: userToken,
           method: "POST",
           body: {
             p_user: userId,
