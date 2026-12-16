@@ -188,6 +188,10 @@ async function handleAiChat(request, env) {
       ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
       ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
     ];
+    const missingConfiguration = [
+      ...(!env.SUPABASE_SERVICE_ROLE_KEY ? ["supabase-service-role-secret"] : []),
+      ...(!workersAiAvailable && !geminiGroqAvailable ? ["free-model-provider"] : []),
+    ];
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
       return json({
@@ -195,7 +199,14 @@ async function handleAiChat(request, env) {
         configured: useModel,
         mode: useModel ? "ai" : "guided-only",
         provider: useModel ? providerChain.join(" → ") : null,
-        reason: useModel ? null : "no-model-provider",
+        reason: useModel ? null : missingConfiguration[0] || "no-model-provider",
+        missing_configuration: missingConfiguration,
+        provider_checks: {
+          gemini: Boolean(useGeminiGroq && env.GEMINI_API_KEY),
+          groq: Boolean(useGeminiGroq && env.GROQ_API_KEY),
+          cloudflare_workers_ai: workersAiAvailable,
+          supabase_service_role: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
+        },
       });
     }
 
