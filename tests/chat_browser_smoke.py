@@ -230,7 +230,15 @@ def main():
             page.get_by_label("Email").fill("learner@example.test")
             page.get_by_label("Password").fill("BrowserSmokePass123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
-            expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
+            try:
+                expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
+            except AssertionError:
+                print("DEBUG post-login page text:", page.locator("body").inner_text()[:5000])
+                print("DEBUG post-login browser errors:", errors)
+                print("DEBUG post-login failed requests:", failed_requests)
+                print("DEBUG post-login recent requests:", requests_seen[-40:])
+                print("DEBUG post-login auth storage:", page.evaluate("Object.keys(localStorage).filter(k => k.includes('auth-token'))"))
+                raise
             expect(page.get_by_text("Connected · Test AI provider", exact=False)).to_be_visible(timeout=15000)
 
             # New conversation -> send -> recover from an injected save failure -> retry.
