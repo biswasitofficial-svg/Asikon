@@ -450,7 +450,7 @@ test("AI chat status reports ready only when a real model provider is configured
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(), {
-    remaining:19,configured:true,mode:"ai",reason:null,
+    remaining:19,configured:true,mode:"ai",provider:"Gemini",reason:null,
   });
 });
 
@@ -466,7 +466,7 @@ test("AI chat status reports guided-only when the selected provider has no usabl
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq"});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+    remaining:20,configured:false,mode:"guided-only",provider:null,reason:"no-model-provider",
   });
 });
 
@@ -481,7 +481,7 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"ok"})}});
   assert.deepEqual(await response.json(), {
-    remaining:18,configured:true,mode:"ai",reason:null,
+    remaining:18,configured:true,mode:"ai",provider:"Cloudflare Workers AI",reason:null,
   });
 });
 
