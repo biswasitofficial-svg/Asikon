@@ -56,6 +56,7 @@ let learnTab = "courses",
   chatMode = "tutor",
   aiStatus = "checking",
   aiProvider = "",
+  aiMissingConfiguration = [],
   chatRemaining = null,
   callModelAvailable = false,
   aiStatusUser = "",
@@ -722,7 +723,11 @@ function aiChatPanel() {
   const statusText = {
     checking: "Checking AI availability…",
     ready: "Asikon AI is ready",
-    "guided-only": "Guided practice mode (AI not configured)",
+    "guided-only": aiMissingConfiguration.includes("supabase-service-role-secret")
+      ? "AI setup incomplete: Supabase service-role secret is missing"
+      : aiMissingConfiguration.includes("free-model-provider")
+        ? "AI setup incomplete: no free model provider is configured"
+        : "Guided practice mode (AI not configured)",
     "verify-email": "Verify your email",
     "sign-in": "Please sign in again",
     "server-error": "Server error — retry",
@@ -1558,6 +1563,7 @@ async function refreshAiStatus({force = false} = {}) {
       if (user?.id !== requestedUser) return;
       chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
       aiProvider = typeof result.provider === "string" ? result.provider : "";
+      aiMissingConfiguration = Array.isArray(result.missing_configuration) ? result.missing_configuration : [];
       if (!response.ok) {
         if (result.reason === "verify-email" || response.status === 403) aiStatus = "verify-email";
         else if (result.reason === "sign-in" || response.status === 401) aiStatus = "sign-in";
@@ -1604,6 +1610,7 @@ async function changeUser(session) {
   aiStatusUser = "";
   aiStatus = "checking";
   aiProvider = "";
+  aiMissingConfiguration = [];
   data = null;
   detailLimit = 200;
   cloudError = false;
