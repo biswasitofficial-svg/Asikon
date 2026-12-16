@@ -243,9 +243,9 @@ async function handleAiChat(request, env) {
     // in security-definer RPCs, so chat must not depend on a server-role secret.
     const useModel = providerAvailable;
     const providerChain = [
+      ...(userAiConfig ? [userAiConfig.provider+" (your key)"] : []),
       ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
       ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
-      ...(userAiConfig ? [userAiConfig.provider+" (your key)"] : []),
       ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
     ];
     const missingConfiguration = [
@@ -263,6 +263,7 @@ async function handleAiChat(request, env) {
         provider_checks: {
           gemini: Boolean(useGeminiGroq && env.GEMINI_API_KEY),
           groq: Boolean(useGeminiGroq && env.GROQ_API_KEY),
+          personal_api: Boolean(userAiConfig),
           cloudflare_workers_ai: workersAiAvailable,
         },
       });
