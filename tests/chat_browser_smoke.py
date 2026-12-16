@@ -320,7 +320,7 @@ def main():
             assert not sessions and not messages, "Deleting the conversation should remove its associated messages."
 
             # Reachable Settings -> encrypted API key update -> active model provider changes.
-            page.get_by_role("button", name="Open navigation menu").click()
+            # The chat drawer is still open, so open Settings directly from it.
             page.get_by_role("button", name="Open settings").click()
             page.get_by_role("button", name="AI Models & API Keys", exact=False).click()
             expect(page.get_by_role("heading", name="AI Models & API Keys")).to_be_visible(timeout=10000)
