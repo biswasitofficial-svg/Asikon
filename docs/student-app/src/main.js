@@ -55,6 +55,7 @@ let learnTab = "courses",
   profileTab = "overview",
   chatMode = "tutor",
   aiStatus = "checking",
+  aiProvider = "",
   chatRemaining = null,
   callModelAvailable = false,
   aiStatusUser = "",
@@ -399,7 +400,7 @@ function shell(content, ready = true) {
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
-  const navigation = user && data?.profile && !hideNavigation ? mainNavigation : "";
+  const navigation = user && data?.profile && !hideNavigation && !isAiChat ? mainNavigation : "";
   const chatComposerSlot = user && data?.profile && isAiChat ? chatComposer : "";
   const profileButton = user && data?.profile && route !== "profile"
     ? button('<span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span>', "go", 'data-route="profile" aria-label="Open profile"', "profile-icon")
@@ -727,13 +728,14 @@ function aiChatPanel() {
     "server-error": "Server error — retry",
   }[aiStatus] || "Server error — retry";
   const statusMarkup = aiStatus === "ready"
-    ? '<p class="small" role="status">Asikon AI is ready · '+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>'
+    ? '<p class="small chat-service-status is-ready" role="status"><span class="chat-status-dot" aria-hidden="true"></span>Connected · '+esc(aiProvider || "Free AI provider")+' · '+(chatRemaining ?? "—")+' of 20 messages left</p>'
     : '<p class="chat-service-status" role="status">' + esc(statusText) + '</p>' +
       (["verify-email","sign-in","server-error"].includes(aiStatus)
         ? button("Retry","retry-ai-status",'aria-label="Retry AI status check"',"quiet")
         : "");
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
-    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
+    '<header class="ai-tutor-heading"><span class="ai-avatar" aria-hidden="true">✦</span><div><strong>Asikon AI Tutor</strong><small>Personal learning assistant · English & বাংলা</small></div><span class="ai-connection-pill" data-ai-connection="' + (aiStatus === "ready" ? "connected" : aiStatus) + '"><i aria-hidden="true"></i>' + (aiStatus === "ready" ? "Online" : aiStatus === "checking" ? "Connecting" : "Offline") + '</span></header>' +
+    '<div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + '</div>' +
     statusMarkup + '</article>' +
     practiceLink + '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
@@ -1554,6 +1556,7 @@ async function refreshAiStatus({force = false} = {}) {
       const result = await response.json().catch(() => ({}));
       if (user?.id !== requestedUser) return;
       chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
+      aiProvider = typeof result.provider === "string" ? result.provider : "";
       if (!response.ok) {
         if (result.reason === "verify-email" || response.status === 403) aiStatus = "verify-email";
         else if (result.reason === "sign-in" || response.status === 401) aiStatus = "sign-in";
@@ -1599,6 +1602,7 @@ async function changeUser(session) {
   }
   aiStatusUser = "";
   aiStatus = "checking";
+  aiProvider = "";
   data = null;
   detailLimit = 200;
   cloudError = false;
