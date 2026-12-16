@@ -61,3 +61,19 @@ test("Chat messages expose a copy action and the chat workspace has responsive c
   assert.match(styles, /\.simple-chat-shell \.user-message \.message-content/);
   assert.match(styles, /\.pilot-call::backdrop/);
 });
+
+
+test("Chat history groups by calendar day in the learner's configured timezone", () => {
+  assert.match(main, /function chatHistoryDayKey\(value, timeZone = "UTC"\)/);
+  assert.match(main, /function chatHistoryDayOffset\(value, now = Date\.now\(\), timeZone = "UTC"\)/);
+  assert.match(main, /const timeZone = data\?\.profile\?\.timezone \|\| "UTC"/);
+  assert.match(main, /age\(item\) >= 1 && age\(item\) <= 7/);
+});
+
+test("Chat history search includes message content and ignores stale asynchronous results", () => {
+  assert.match(main, /\.from\("asikon_messages"\)/);
+  assert.match(main, /\.select\("session_id"\)/);
+  assert.match(main, /\.ilike\("content",/);
+  assert.match(main, /version !== chatHistorySearchVersion/);
+  assert.match(main, /messageMatches\.has\(session\.id\)/);
+});
