@@ -1,4 +1,4 @@
-import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
+import {todayPrompt,openTurn,pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
@@ -463,11 +463,15 @@ function practiceOptions() {
 function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
+let todayQuestion;
 function home() {
   const p = data.profile, today = localDate(p.timezone);
   const summary = data.home_summary || {};
   const todayTasks = summary.today_tasks || data.tasks.filter(t => t.due_date === today);
   const tasks = (summary.next_tasks || data.tasks.filter(t => t.status !== "completed" && t.due_date <= today).sort((a,b) => a.due_date.localeCompare(b.due_date))).slice(0,3);
+  const taskTopic = todayTasks.find(t => t.topic_id && t.status !== "completed")?.topic_id;
+  const topic = data.topics?.find(t => t.id === taskTopic) || data.topics?.find(t => t.id === selectedTopic) || data.topics?.[0];
+  todayQuestion = todayPrompt(topic, data.practice_questions, data.attempts, questionId);
   const latest = data.checkins.find(c => c.local_date === today);
   const done = summary.today_completed ?? todayTasks.filter(t => t.status === "completed").length;
   const total = summary.today_total ?? todayTasks.length;
@@ -482,6 +486,7 @@ function home() {
   const visibleUpdates = announcements.filter(n => { try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; } });
   return '<section class="page home-overview">' +
     '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Daily check-in' : tasks[0] ? esc(tasks[0].title) : 'Plan your next session') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
+    (todayQuestion ? '<section class="card stack"><h2>Today · বাংলা ভাইভা</h2><p>'+esc(todayQuestion.text)+'</p>'+button("একটি প্রশ্নের কল","today-turn",'data-id="'+esc(todayQuestion.id)+'"',"primary")+'</section>' : '') +
     '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
     '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
     '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
@@ -1809,6 +1814,10 @@ root.addEventListener("click", (event) => {
   }
   perform(async () => {
     const action = node.dataset.action;
+    if (action === "today-turn") {
+      if (user && todayQuestion && node.dataset.id === String(todayQuestion.id)) openTurn(todayQuestion);
+      return;
+    }
     if (action === "open-dashboard") { dashboardTab = node.dataset.tab; navigate("dashboard"); return; }
     if (action === "open-menu" || action === "chat-menu") {
       const dialog = document.getElementById("asikon-menu");
