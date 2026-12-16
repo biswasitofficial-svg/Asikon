@@ -1179,7 +1179,7 @@ async function loadAiKeyStatus() {
   aiKeyStatus={loading:true};render();
   try {
     const session=checked(await client.auth.getSession()).session;
-    const response=await fetch("/api/ai-settings",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+    const response=await fetch(client.supabaseUrl+"/functions/v1/asikon-ai?route=ai-settings",{headers:{apikey:client.supabaseKey,Authorization:"Bearer "+session.access_token},cache:"no-store"});
     const body=await response.json();if(!response.ok)throw new Error(body.error||"AI settings could not load.");
     aiKeyStatus=body;
   } catch(error) { aiKeyStatus={loading:false,error:error.message}; }
@@ -1187,7 +1187,7 @@ async function loadAiKeyStatus() {
 }
 async function aiSettingsRequest(path,options={}) {
   const session=checked(await client.auth.getSession()).session;
-  const response=await fetch(path,{...options,headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
+  const response=await fetch(client.supabaseUrl+"/functions/v1/asikon-ai?route="+encodeURIComponent(path.replace("/api/","")),{...options,headers:{apikey:client.supabaseKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
   const body=await response.json();if(!response.ok)throw new Error(body.error||"AI settings request failed.");return body;
 }
 function settings() {
