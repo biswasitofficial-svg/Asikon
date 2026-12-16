@@ -109,7 +109,7 @@ test("AI status reports only the configured free provider chain without exposing
   assert.equal(body.mode,"ai");
   assert.equal(body.provider,"Gemini → Groq → Cloudflare Workers AI");
   assert.deepEqual(body.missing_configuration,[]);
-  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,cloudflare_workers_ai:true});
+  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,personal_api:false,cloudflare_workers_ai:true});
   assert.equal(JSON.stringify(body).includes("private-gemini-test"),false);
   assert.equal(JSON.stringify(body).includes("private-groq-test"),false);
 });
