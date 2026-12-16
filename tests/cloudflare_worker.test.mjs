@@ -508,7 +508,7 @@ test("AI chat does not depend on a server-role secret when a free provider is co
   t.mock.method(globalThis, "fetch", async url => {
     if (String(url).endsWith("/auth/v1/user"))
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
-    assert.match(String(url), /rpc\\/asikon_chat_allowance$/);
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
     return Response.json({remaining:20});
   });
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
