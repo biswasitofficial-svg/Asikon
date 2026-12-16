@@ -300,7 +300,9 @@ def main():
             page.get_by_role("button", name="Open navigation menu").click()
             expect(page.get_by_role("button", name="Fractions revision AI Tutor", exact=True)).to_be_visible()
             page.once("dialog", lambda dialog: dialog.accept())
-            page.get_by_role("button", name="Delete Fractions revision", exact=True).click()
+            delete_action = page.locator('button[data-action="delete-session"]')
+            expect(delete_action).to_be_visible()
+            delete_action.click()
             if sessions or messages:
                 print("DEBUG deletion sessions:", sessions)
                 print("DEBUG deletion messages:", messages)
