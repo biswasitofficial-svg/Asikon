@@ -7725,3 +7725,114 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .chat-composer-toolbar { grid-template-columns:38px 22px minmax(0,1fr) 38px 42px; gap:2px; }
   #app-root .bottom-chat-composer .chat-composer-icon { width:38px!important; min-width:38px!important; height:38px!important; min-height:38px!important; }
 }
+
+
+/* ASIKON AI Tutor — focused, ChatGPT-inspired conversation workspace. */
+#app-root .simple-chat-shell .ai-tutor-panel {
+  display:flex!important; flex-direction:column!important; align-items:center!important;
+  width:100%!important; min-height:calc(100dvh - 118px)!important; gap:0!important;
+  padding:0 18px 150px!important;
+}
+#app-root .simple-chat-shell .ai-chat-room {
+  display:flex!important; flex-direction:column!important; width:min(100%,860px)!important;
+  min-height:calc(100dvh - 170px)!important; max-width:860px!important;
+  border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important;
+}
+#app-root .simple-chat-shell .ai-tutor-heading {
+  position:sticky; top:0; z-index:12; display:flex; align-items:center; gap:12px;
+  width:100%; min-height:64px; padding:10px 4px!important;
+  background:rgba(8,8,8,.92)!important; border:0!important; backdrop-filter:blur(18px);
+}
+#app-root .simple-chat-shell .ai-tutor-heading > div { display:grid; gap:3px; }
+#app-root .simple-chat-shell .ai-tutor-heading strong { font-size:1rem; letter-spacing:-.02em; }
+#app-root .simple-chat-shell .ai-tutor-heading small { color:#a6a6a6; font-size:.76rem; }
+#app-root .simple-chat-shell .ai-connection-pill { margin-left:auto; }
+#app-root .simple-chat-shell .conversation {
+  flex:1 1 auto!important; width:100%!important; max-width:860px!important;
+  min-height:300px!important; max-height:none!important; margin:0 auto!important;
+  padding:28px clamp(4px,2vw,22px) 34px!important; border:0!important;
+  border-radius:0!important; background:transparent!important; overflow:visible!important;
+}
+#app-root .simple-chat-shell .conversation-empty {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  min-height:min(56vh,520px); max-width:560px; margin:0 auto; text-align:center;
+}
+#app-root .simple-chat-shell .conversation-empty > span {
+  display:grid; place-items:center; width:76px; height:76px; margin-bottom:22px;
+  border-radius:24px; background:#242424!important; color:#fff!important; box-shadow:none!important;
+}
+#app-root .simple-chat-shell .conversation-empty > span .icon { font-size:2rem; }
+#app-root .simple-chat-shell .conversation-empty strong { font-size:clamp(1.35rem,4vw,1.8rem); font-weight:700; letter-spacing:-.035em; }
+#app-root .simple-chat-shell .conversation-empty p { max-width:430px; color:#a5a5a5!important; font-size:1rem; line-height:1.65; }
+#app-root .simple-chat-shell .message-row { display:flex!important; width:100%; margin:0 auto 24px!important; }
+#app-root .simple-chat-shell .user-message { justify-content:flex-end; }
+#app-root .simple-chat-shell .assistant-message { justify-content:flex-start; }
+#app-root .simple-chat-shell .message-content { position:relative; max-width:min(84%,760px); min-width:0; }
+#app-root .simple-chat-shell .user-message .message-content {
+  padding:12px 17px; border:1px solid #333!important; border-radius:22px 22px 6px 22px;
+  background:#292929!important; color:#f5f5f5!important;
+}
+#app-root .simple-chat-shell .assistant-message .message-content {
+  width:100%; max-width:100%; padding:3px 2px; border:0!important;
+  background:transparent!important; color:#f0f0f0!important; box-shadow:none!important;
+}
+#app-root .simple-chat-shell .chat-text { font-size:1rem; line-height:1.75; overflow-wrap:anywhere; }
+#app-root .simple-chat-shell .chat-code-card { margin:14px 0; border:1px solid #333!important; border-radius:16px; background:#111!important; }
+#app-root .simple-chat-shell .chat-message-tools {
+  display:flex; justify-content:flex-start; gap:6px; margin-top:8px; opacity:.72;
+}
+#app-root .simple-chat-shell .chat-message-tool {
+  min-height:30px; padding:4px 9px; border:1px solid #303030; border-radius:9px;
+  background:#151515; color:#bdbdbd; font-size:.75rem;
+}
+#app-root .simple-chat-shell .chat-message-tool:active { background:#303030; color:#fff; }
+#app-root .simple-chat-shell .user-message .chat-message-tools { justify-content:flex-end; }
+#app-root .simple-chat-shell .chat-service-status { width:min(100%,860px); margin:0 auto 6px; color:#aaa!important; font-size:.78rem; }
+#app-root .simple-chat-shell .ai-disclosure { width:min(100%,860px); margin:0 auto 8px; color:#858585!important; text-align:center; font-size:.72rem; }
+#app-root .chat-history-search { display:block; padding:8px 14px 12px; }
+#app-root .chat-history-search input {
+  width:100%; min-height:42px; padding:9px 12px; border:1px solid #343434!important;
+  border-radius:12px!important; background:#171717!important; color:#f4f4f4!important;
+  font-size:.88rem;
+}
+#app-root .chat-history-group { display:grid; gap:4px; margin:10px 0 18px; }
+#app-root .chat-history-group h3 {
+  margin:0; padding:7px 14px; color:#929292; font-size:.72rem;
+  font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+}
+#app-root .chat-history-row { display:flex; align-items:center; gap:4px; padding:2px 8px; border-radius:12px; }
+#app-root .chat-history-row:hover { background:#1b1b1b; }
+#app-root .chat-history-item {
+  display:grid; flex:1 1 auto; min-width:0; gap:3px; padding:9px 7px;
+  border:0; border-radius:9px; background:transparent; color:#eee; text-align:left;
+}
+#app-root .chat-history-item[aria-current="true"] { background:#252525; }
+#app-root .chat-history-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.87rem; }
+#app-root .chat-history-meta { color:#858585; font-size:.7rem; }
+#app-root .chat-history-actions { display:flex; flex:none; gap:2px; }
+#app-root .chat-history-action {
+  min-height:32px; padding:4px 7px; border:0; border-radius:8px;
+  background:transparent; color:#aaa; font-size:.7rem;
+}
+#app-root .chat-history-action:hover { background:#303030; color:#fff; }
+#app-root .chat-history-action.is-danger:hover { color:#ff8e8e; }
+#app-root .chat-history-empty { padding:12px 14px; color:#969696; font-size:.84rem; }
+#app-root .pilot-call {
+  width:min(94vw,480px); max-width:480px; max-height:min(92dvh,820px);
+  padding:28px 22px; border:1px solid #373737; border-radius:28px;
+  background:linear-gradient(160deg,#202020,#0b0b0b 72%); color:#f7f7f7;
+  box-shadow:0 28px 100px #000b;
+}
+#app-root .pilot-call::backdrop { background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
+#app-root .pilot-call h2 { font-size:1.45rem; letter-spacing:-.03em; }
+#app-root .pilot-call button { min-height:44px; padding:10px 16px; border:1px solid #414141; border-radius:14px; background:#292929; color:#fff; }
+#app-root .pilot-call button[data-pilot-close] { background:#383838; }
+@media(max-width:760px) {
+  #app-root .simple-chat-shell .ai-tutor-panel { min-height:calc(100dvh - 110px)!important; padding:0 12px 142px!important; }
+  #app-root .simple-chat-shell .ai-chat-room { min-height:calc(100dvh - 132px)!important; }
+  #app-root .simple-chat-shell .conversation { padding:22px 4px 24px!important; }
+  #app-root .simple-chat-shell .message-content { max-width:92%; }
+  #app-root .simple-chat-shell .assistant-message .message-content { max-width:100%; }
+  #app-root .chat-history-actions { gap:0; }
+  #app-root .chat-history-action { min-height:38px; padding-inline:6px; }
+}
