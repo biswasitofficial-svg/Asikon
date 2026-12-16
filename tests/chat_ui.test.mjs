@@ -35,3 +35,8 @@ test("AI status returns a provider label without returning model credentials", (
   assert.match(worker, /missing_configuration: missingConfiguration/);
   assert.match(worker, /provider_checks:/);
 });
+
+test("AI Tutor explains when the Supabase secret key is invalid", () => {
+  assert.match(main, /supabase-service-role-secret-invalid/);
+  assert.match(main, /AI database key is invalid — update the Cloudflare Worker secret/);
+});
