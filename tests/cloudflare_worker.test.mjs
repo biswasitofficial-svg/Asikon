@@ -451,9 +451,15 @@ test("AI chat status reports ready only when a real model provider is configured
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(), {
-    remaining:19,configured:true,mode:"ai",provider:"Gemini",reason:null,
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,19);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.gemini,true);
+  assert.equal(body.provider_checks.supabase_service_role,true);
 });
 
 test("AI chat status reports guided-only when the selected provider has no usable key", async t => {
@@ -467,9 +473,15 @@ test("AI chat status reports guided-only when the selected provider has no usabl
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq"});
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",provider:null,reason:"no-model-provider",
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,20);
+  assert.equal(body.configured,false);
+  assert.equal(body.mode,"guided-only");
+  assert.equal(body.provider,null);
+  assert.equal(body.reason,"free-model-provider");
+  assert.deepEqual(body.missing_configuration,["free-model-provider"]);
+  assert.equal(body.provider_checks.gemini,false);
+  assert.equal(body.provider_checks.supabase_service_role,true);
 });
 
 test("AI chat status recognises the explicitly verified Workers AI binding", async t => {
@@ -482,9 +494,14 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"ok"})}});
-  assert.deepEqual(await response.json(), {
-    remaining:18,configured:true,mode:"ai",provider:"Cloudflare Workers AI",reason:null,
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,18);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Cloudflare Workers AI");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.cloudflare_workers_ai,true);
 });
 
 test("AI chat GET returns the same status contract for sign-in, email and server errors", async t => {
@@ -525,9 +542,14 @@ test("AI status stays guided-only when provider keys exist but the server reserv
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
     headers:{authorization:"Bearer test"},
   }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
-  assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",provider:null,reason:"no-model-provider",
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,20);
+  assert.equal(body.configured,false);
+  assert.equal(body.mode,"guided-only");
+  assert.equal(body.provider,null);
+  assert.equal(body.reason,"supabase-service-role-secret");
+  assert.deepEqual(body.missing_configuration,["supabase-service-role-secret"]);
+  assert.equal(body.provider_checks.supabase_service_role,false);
 });
 
 
