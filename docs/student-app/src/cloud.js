@@ -209,13 +209,16 @@ export async function rpc(name, args = {}) {
 export async function server(path, body, method = "POST") {
   const session = checked(await client.auth.getSession()).session;
   if (!session) throw new Error("Please sign in again.");
-  const response = await fetch("/api/" + path, {
+  const aiRoutes = new Set(["ai-chat","ai-settings","ai-settings/test","voice-session","voice-turn"]);
+  if (!aiRoutes.has(path)) throw new Error("Unsupported backend route.");
+  const response = await fetch(client.supabaseUrl + "/functions/v1/asikon-ai?route=" + encodeURIComponent(path), {
     method,
     headers: {
+      apikey: client.supabaseKey,
       Authorization: `Bearer ${session.access_token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: ["GET","HEAD"].includes(method) ? undefined : JSON.stringify(body || {}),
     cache: "no-store",
     signal: AbortSignal.timeout(45000),
   });
