@@ -74,7 +74,7 @@ def main():
             requests_seen = []
             failed_requests = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("request", lambda request: requests_seen.append(request.url))
+            page.on("request", lambda request: requests_seen.append(request.method + " " + request.url))
             page.on("requestfailed", lambda request: failed_requests.append(request.url + " :: " + str(request.failure)))
 
             def route_api(route):
