@@ -8,6 +8,12 @@ let quizTimer = null;
 
 const isBangla = (locale) => locale === "bn";
 const label = (locale, en, bn) => isBangla(locale) ? bn : en;
+function localized(rows, key, id, locale, field, fallback = "") {
+  const preferred = (rows || []).find(row => row[key] === id && row.locale === locale);
+  const alternate = (rows || []).find(row => row[key] === id && row.locale === "en");
+  const any = (rows || []).find(row => row[key] === id);
+  return preferred?.[field] || alternate?.[field] || any?.[field] || fallback;
+}
 const safeDate = (value) => {
   if (!value) return "";
   const date = new Date(value);
