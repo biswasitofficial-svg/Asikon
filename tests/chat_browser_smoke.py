@@ -290,7 +290,7 @@ def main():
             page.reload(wait_until="domcontentloaded")
             expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
             page.get_by_role("button", name="Open navigation menu").click()
-            page.get_by_role("button", name="Explain fractions with an example.").click()
+            page.get_by_role("button", name="Explain fractions with an example. AI Tutor", exact=True).click()
             expect(page.get_by_text("The denominator tells us how many equal parts make the whole.")).to_be_visible(timeout=15000)
 
             # Rename and delete are owner-scoped UI actions.
@@ -298,9 +298,9 @@ def main():
             page.once("dialog", lambda dialog: dialog.accept("Fractions revision"))
             page.get_by_role("button", name="Rename Explain fractions with an example.").click()
             page.get_by_role("button", name="Open navigation menu").click()
-            expect(page.get_by_role("button", name="Fractions revision")).to_be_visible()
+            expect(page.get_by_role("button", name="Fractions revision AI Tutor", exact=True)).to_be_visible()
             page.once("dialog", lambda dialog: dialog.accept())
-            page.get_by_role("button", name="Delete Fractions revision").click()
+            page.get_by_role("button", name="Delete Fractions revision", exact=True).click()
             expect(page.get_by_text("Your conversations will appear here.")).to_be_visible(timeout=10000)
             assert not sessions and not messages, "Deleting the conversation should remove its associated messages."
 
