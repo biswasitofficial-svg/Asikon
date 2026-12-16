@@ -504,6 +504,51 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
   assert.equal(body.provider_checks.cloudflare_workers_ai,true);
 });
 
+test("AI status rejects an opaque Supabase secret key with an invalid checksum", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    const target = new URL(String(url));
+    if (target.pathname === "/auth/v1/user")
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    if (target.pathname === "/rest/v1/")
+      return Response.json({message:"Invalid API key"},{status:401});
+    assert.match(target.pathname,/rpc\\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:"sb_secret_bad_checksum",FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
+  const body = await response.json();
+  assert.equal(body.configured,false);
+  assert.equal(body.mode,"guided-only");
+  assert.equal(body.reason,"supabase-service-role-secret-invalid");
+  assert.deepEqual(body.missing_configuration,["supabase-service-role-secret-invalid"]);
+  assert.equal(body.provider_checks.supabase_service_role,false);
+});
+
+test("AI chat refuses to reserve a message when its opaque Supabase secret key is invalid", async t => {
+  const paths=[];
+  t.mock.method(globalThis, "fetch", async url => {
+    const target = new URL(String(url));
+    paths.push(target.pathname);
+    if (target.pathname === "/auth/v1/user")
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    if (target.pathname === "/rest/v1/")
+      return Response.json({message:"Invalid API key"},{status:401});
+    assert.fail("No chat reservation or model call should occur with an invalid admin key.");
+  });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    method:"POST",
+    headers:{authorization:"Bearer test","Content-Type":"application/json"},
+    body:JSON.stringify({session_id:crypto.randomUUID(),request_id:crypto.randomUUID(),content:"Hello"}),
+  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:"sb_secret_bad_checksum",FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{
+    error:"The AI database credential is invalid. Update SUPABASE_SERVICE_ROLE_KEY in the Cloudflare Worker secrets.",
+    code:"invalid-service-role-key",
+  });
+  assert.deepEqual(paths,["/auth/v1/user","/rest/v1/"]);
+});
+
 test("AI chat GET returns the same status contract for sign-in, email and server errors", async t => {
   const request = headers => worker.fetch(new Request("https://asikon.test/api/ai-chat", {headers}), publicEnv);
   const missing = await request({});
