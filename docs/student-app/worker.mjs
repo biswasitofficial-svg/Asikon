@@ -234,7 +234,8 @@ async function handleAiChat(request, env) {
     userId = user.id;
     userToken = token;
 
-    const userAiConfig = await getUserAiConfig(token,env).catch(() => null);\n    const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
+    const userAiConfig = await getUserAiConfig(token,env).catch(() => null);
+    const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
     const providerAvailable = Boolean(userAiConfig) || workersAiAvailable || geminiGroqAvailable;
@@ -243,7 +244,8 @@ async function handleAiChat(request, env) {
     const useModel = providerAvailable;
     const providerChain = [
       ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
-      ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),\n      ...(userAiConfig ? [userAiConfig.provider+" (your key)"] : []),
+      ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
+      ...(userAiConfig ? [userAiConfig.provider+" (your key)"] : []),
       ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
     ];
     const missingConfiguration = [
@@ -597,7 +599,9 @@ async function handleApi(request, env) {
   if (pathname === "/api/voice-session") return handleVoice(request, env);
   if (pathname === "/api/config") return handleConfig(request, env);
   if (pathname === "/api/student") return handleStudent(request, env);
-  if (pathname === "/api/ai-chat") return handleAiChat(request, env);\n  if (pathname === "/api/ai-settings") return handleAiSettings(request, env);\n  if (pathname === "/api/ai-settings/test") return handleAiSettingsTest(request, env);
+  if (pathname === "/api/ai-chat") return handleAiChat(request, env);
+  if (pathname === "/api/ai-settings") return handleAiSettings(request, env);
+  if (pathname === "/api/ai-settings/test") return handleAiSettingsTest(request, env);
   return json({ error: "API route not found." }, 404);
 }
 
