@@ -63,7 +63,11 @@ def main():
             browser = playwright.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=1)
             errors = []
+            requests_seen = []
+            failed_requests = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("request", lambda request: requests_seen.append(request.url))
+            page.on("requestfailed", lambda request: failed_requests.append(request.url + " :: " + str(request.failure)))
 
             def route_api(route):
                 request = route.request
@@ -218,7 +222,10 @@ def main():
                 print("DEBUG current URL:", page.url)
                 print("DEBUG page text:", page.locator("body").inner_text()[:5000])
                 print("DEBUG browser errors:", errors)
+                print("DEBUG failed requests:", failed_requests)
+                print("DEBUG recent requests:", requests_seen[-30:])
                 print("DEBUG local auth storage:", page.evaluate("Object.keys(localStorage).filter(k => k.includes('auth-token'))"))
+                print("DEBUG root HTML:", page.locator("#app-root").inner_html()[:3000] if page.locator("#app-root").count() else "no app root")
                 raise
             expect(page.get_by_text("Connected · Test AI provider", exact=False)).to_be_visible(timeout=15000)
 
