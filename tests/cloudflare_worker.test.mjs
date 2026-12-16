@@ -655,6 +655,7 @@ test("failed tutor reply finalization marks the request failed and returns an ac
     calls.push({path:target.pathname,method:options.method||"GET",headers:options.headers||{},body:options.body});
     if (target.pathname === "/auth/v1/user")
       return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
+    if (target.pathname === "/rest/v1/") return Response.json([]);
     if (target.pathname.endsWith("/rpc/asikon_begin_ai_request"))
       return Response.json({status:"new"});
     if (target.pathname.endsWith("/asikon_conversation_sessions"))
