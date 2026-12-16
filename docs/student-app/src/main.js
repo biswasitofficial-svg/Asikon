@@ -66,6 +66,8 @@ let learnTab = "courses",
   chatFailure = null,
   searchQuery = "",
   chatHistoryQuery = "",
+  chatHistoryMessageSessionIds = [],
+  chatHistorySearchVersion = 0,
   settingsQuery = "",
   settingsView = "home",
   aiKeyStatus = null,
@@ -967,19 +969,37 @@ function more() {
     '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
 }
 
+function chatHistoryDayKey(value, timeZone = "UTC") {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {timeZone, year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(date);
+  return parts.filter(part => ["year","month","day"].includes(part.type)).map(part => part.value).join("-");
+}
+function chatHistoryDayOffset(value, now = Date.now(), timeZone = "UTC") {
+  const key = chatHistoryDayKey(value, timeZone);
+  const today = chatHistoryDayKey(now, timeZone);
+  if (!key || !today) return Infinity;
+  const [y,m,d] = key.split("-").map(Number);
+  const [ty,tm,td] = today.split("-").map(Number);
+  return Math.round((Date.UTC(ty,tm-1,td)-Date.UTC(y,m-1,d))/86400000);
+}
 function menuHistoryItems() {
   const sessions = [...(data?.conversation_sessions || [])]
     .sort((a, b) => Date.parse(b.updated_at || b.created_at || 0) - Date.parse(a.updated_at || a.created_at || 0));
   const query = chatHistoryQuery.trim().toLocaleLowerCase();
+  const messageMatches = new Set(chatHistoryMessageSessionIds || []);
   const filtered = sessions.filter(session => !query ||
     String(session.title || "").toLocaleLowerCase().includes(query) ||
-    (session.mode || "tutor").toLocaleLowerCase().includes(query));
-  if (!filtered.length) return '<p class="chat-history-empty">' + (query ? 'No conversations match your search.' : 'Your conversations will appear here.') + '</p>';
+    (session.mode || "tutor").toLocaleLowerCase().includes(query) ||
+    messageMatches.has(session.id));
+  if (!filtered.length) return '<p class="chat-history-empty">' + (query ? 'No conversations or messages match your search.' : 'Your conversations will appear here.') + '</p>';
   const now = Date.now();
+  const timeZone = data?.profile?.timezone || "UTC";
+  const age = item => chatHistoryDayOffset(item.updated_at || item.created_at, now, timeZone);
   const groups = [
-    ["Today", filtered.filter(item => now - Date.parse(item.updated_at || item.created_at || 0) < 86400000)],
-    ["Previous 7 days", filtered.filter(item => { const age=now-Date.parse(item.updated_at || item.created_at || 0); return age>=86400000 && age<7*86400000; })],
-    ["Older", filtered.filter(item => now-Date.parse(item.updated_at || item.created_at || 0)>=7*86400000)],
+    ["Today", filtered.filter(item => age(item) === 0)],
+    ["Previous 7 days", filtered.filter(item => age(item) >= 1 && age(item) <= 7)],
+    ["Older", filtered.filter(item => age(item) > 7 || !Number.isFinite(age(item)))],
   ];
   return groups.filter(([,items])=>items.length).map(([label,items]) =>
     '<section class="chat-history-group"><h3>' + label + '</h3>' + items.map(session => {
@@ -1704,11 +1724,30 @@ async function perform(action) {
 }
 
 let menuTouchStart = null;
-root.addEventListener("input", event => {
+root.addEventListener("input", async event => {
   if (event.target?.id !== "chat-history-search") return;
   chatHistoryQuery = event.target.value || "";
+  const query = chatHistoryQuery.trim().slice(0, 80);
+  const version = ++chatHistorySearchVersion;
+  chatHistoryMessageSessionIds = [];
   const list = root.querySelector(".app-menu-history-list");
   if (list) list.innerHTML = menuHistoryItems();
+  if (query.length >= 2) {
+    try {
+      const matches = checked(await client.from("asikon_messages")
+        .select("session_id")
+        .ilike("content", "%" + query.replace(/[,%()]/g, "") + "%")
+        .limit(100));
+      if (version !== chatHistorySearchVersion || query !== chatHistoryQuery.trim().slice(0, 80)) return;
+      chatHistoryMessageSessionIds = [...new Set((matches || []).map(row => row.session_id).filter(Boolean))];
+    } catch {
+      if (version !== chatHistorySearchVersion) return;
+      chatHistoryMessageSessionIds = [];
+    }
+  }
+  if (version !== chatHistorySearchVersion) return;
+  const currentList = root.querySelector(".app-menu-history-list");
+  if (currentList) currentList.innerHTML = menuHistoryItems();
 });
 root.addEventListener("touchstart", (event) => {
   const touch = event.touches?.[0];
@@ -2356,6 +2395,8 @@ root.addEventListener("click", (event) => {
     if (action === "new-session") {
       chatMode = "tutor";
       chatHistoryQuery = "";
+      chatHistoryMessageSessionIds = [];
+      chatHistorySearchVersion++;
       selectedSession = "";
       messages = [];
       chatFailure = null;
