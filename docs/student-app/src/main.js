@@ -1235,6 +1235,7 @@ async function aiSettingsRequest(path,options={}) {
 }
 function settings() {
   if (settingsView === "security") return securitySettings();
+  if (settingsView === "ai-models") return aiModelSettings();
   const p = data.profile;
   const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
