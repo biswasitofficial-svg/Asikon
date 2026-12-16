@@ -6,9 +6,10 @@ const main = await readFile(new URL("../docs/student-app/src/main.js", import.me
 const styles = await readFile(new URL("../docs/student-app/phase1.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../docs/student-app/worker.mjs", import.meta.url), "utf8");
 
-test("AI Tutor uses one fixed composer instead of overlapping the main bottom navigation", () => {
-  assert.match(main, /const navigation = user && data\?\.profile && !hideNavigation && !isAiChat \? mainNavigation : "";/);
+test("AI Tutor keeps the four-item navigation visible below a separate fixed composer", () => {
+  assert.match(main, /const navigation = user && data\?\.profile && !hideNavigation \? mainNavigation : "";/););
   assert.match(main, /const chatComposerSlot = user && data\?\.profile && isAiChat \? chatComposer : "";/);
+  assert.match(styles, /\.simple-chat-shell \.bottom-nav:not\(\.chat-composer-nav\) \{ z-index:20/);
   assert.match(styles, /\.chat-composer-nav \{ z-index:30/);
   assert.match(styles, /\.simple-chat-shell main \{ height:100dvh/);
 });
