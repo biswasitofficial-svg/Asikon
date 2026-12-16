@@ -511,7 +511,7 @@ test("AI status rejects an opaque Supabase secret key with an invalid checksum",
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
     if (target.pathname === "/rest/v1/")
       return Response.json({message:"Invalid API key"},{status:401});
-    assert.match(target.pathname,/rpc\\/asikon_chat_allowance$/);
+    assert.match(target.pathname, /rpc\/asikon_chat_allowance$/);
     return Response.json({remaining:20});
   });
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
