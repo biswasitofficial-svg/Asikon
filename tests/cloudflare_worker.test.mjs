@@ -550,7 +550,7 @@ test("AI chat GET reports a server error when the allowance RPC cannot be read",
 });
 
 
-test("AI status stays guided-only when provider keys exist but the server reservation secret is missing", async t => {
+test("AI chat remains available without a server-role secret when the student-scoped RPC is enabled", async t => {
   t.mock.method(globalThis, "fetch", async url => {
     if (String(url).endsWith("/auth/v1/user"))
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
@@ -563,11 +563,11 @@ test("AI status stays guided-only when provider keys exist but the server reserv
   }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   const body = await response.json();
   assert.equal(body.remaining,20);
-  assert.equal(body.configured,false);
-  assert.equal(body.mode,"guided-only");
-  assert.equal(body.provider,null);
-  assert.equal(body.reason,"supabase-service-role-secret");
-  assert.deepEqual(body.missing_configuration,["supabase-service-role-secret"]);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
   assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
