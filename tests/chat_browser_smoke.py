@@ -212,7 +212,14 @@ def main():
                 json.dumps(json.dumps(session)) + ");"
             )
             page.goto(base + "#chat", wait_until="domcontentloaded")
-            expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
+            try:
+                expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
+            except AssertionError:
+                print("DEBUG current URL:", page.url)
+                print("DEBUG page text:", page.locator("body").inner_text()[:5000])
+                print("DEBUG browser errors:", errors)
+                print("DEBUG local auth storage:", page.evaluate("Object.keys(localStorage).filter(k => k.includes('auth-token'))"))
+                raise
             expect(page.get_by_text("Connected · Test AI provider", exact=False)).to_be_visible(timeout=15000)
 
             # New conversation -> send -> recover from an injected save failure -> retry.
