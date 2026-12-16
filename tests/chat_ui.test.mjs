@@ -46,15 +46,15 @@ test("Chat history is searchable, grouped, and supports owner-scoped rename/dele
   assert.match(main, /id="chat-history-search"/);
   assert.match(main, /function menuHistoryItems\(\)/);
   assert.match(main, /Previous 7 days/);
-  assert.match(main, /data-action="rename-session"/);
-  assert.match(main, /data-action="delete-session"/);
+  assert.match(main, /button\("Rename", "rename-session"/);
+  assert.match(main, /button\("Delete", "delete-session"/);
   assert.match(main, /asikon_conversation_sessions"\)\.update\(\{title:clean\}\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
   assert.match(main, /asikon_conversation_sessions"\)\.delete\(\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
   assert.match(main, /Delete this conversation and its messages\?/);
 });
 
 test("Chat messages expose a copy action and the chat workspace has responsive conversation styling", () => {
-  assert.match(main, /data-action="copy-message"/);
+  assert.match(main, /button\("Copy", "copy-message"/);
   assert.match(main, /navigator\.clipboard\.writeText\(message\.content\)/);
   assert.match(styles, /\.chat-history-search input/);
   assert.match(styles, /\.simple-chat-shell \.assistant-message \.message-content/);
