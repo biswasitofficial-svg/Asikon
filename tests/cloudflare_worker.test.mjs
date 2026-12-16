@@ -481,7 +481,7 @@ test("AI chat status reports guided-only when the selected provider has no usabl
   assert.equal(body.reason,"free-model-provider");
   assert.deepEqual(body.missing_configuration,["free-model-provider"]);
   assert.equal(body.provider_checks.gemini,false);
-  assert.equal(body.provider_checks.supabase_service_role,true);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat status recognises the explicitly verified Workers AI binding", async t => {
@@ -568,7 +568,7 @@ test("AI status stays guided-only when provider keys exist but the server reserv
   assert.equal(body.provider,null);
   assert.equal(body.reason,"supabase-service-role-secret");
   assert.deepEqual(body.missing_configuration,["supabase-service-role-secret"]);
-  assert.equal(body.provider_checks.supabase_service_role,false);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 
