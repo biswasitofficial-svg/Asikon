@@ -580,7 +580,7 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
   await pause(100);
   assert.equal(requestCount,5,"A new signed-in user should trigger a fresh status check");
   await click("#nav-chat");
-  assert.match(window.document.body.textContent,/Asikon AI is ready/);
+  assert.match(window.document.body.textContent,/Connected ·/);
   assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
 });
 
