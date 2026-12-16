@@ -2287,7 +2287,7 @@ root.addEventListener("click", (event) => {
       if (!session) throw new Error("Conversation not found.");
       const title = window.prompt("Rename conversation", session.title || "New conversation");
       if (title === null) return;
-      const clean = title.trim().replace(/\\s+/g, " ").slice(0, 80);
+      const clean = title.trim().replace(/\s+/g, " ").slice(0, 80);
       if (!clean) throw new Error("Enter a conversation name.");
       checked(await client.from("asikon_conversation_sessions").update({title:clean}).eq("id",session.id).eq("user_id",user.id).select("id").single());
       await reload(); render(); notify("Conversation renamed."); return;
