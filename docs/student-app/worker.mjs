@@ -183,12 +183,18 @@ async function handleAiChat(request, env) {
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
     const useModel = Boolean(env.SUPABASE_SERVICE_ROLE_KEY) && (workersAiAvailable || geminiGroqAvailable);
+    const providerChain = [
+      ...(useGeminiGroq && env.GEMINI_API_KEY ? ["Gemini"] : []),
+      ...(useGeminiGroq && env.GROQ_API_KEY ? ["Groq"] : []),
+      ...(workersAiAvailable ? ["Cloudflare Workers AI"] : []),
+    ];
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
       return json({
         ...allowance,
         configured: useModel,
         mode: useModel ? "ai" : "guided-only",
+        provider: useModel ? providerChain.join(" → ") : null,
         reason: useModel ? null : "no-model-provider",
       });
     }
