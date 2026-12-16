@@ -723,11 +723,13 @@ function aiChatPanel() {
   const statusText = {
     checking: "Checking AI availability…",
     ready: "Asikon AI is ready",
-    "guided-only": aiMissingConfiguration.includes("supabase-service-role-secret")
-      ? "AI setup incomplete: Supabase service-role secret is missing"
-      : aiMissingConfiguration.includes("free-model-provider")
-        ? "AI setup incomplete: no free model provider is configured"
-        : "Guided practice mode (AI not configured)",
+    "guided-only": aiMissingConfiguration.includes("supabase-service-role-secret-invalid")
+      ? "AI database key is invalid — update the Cloudflare Worker secret"
+      : aiMissingConfiguration.includes("supabase-service-role-secret")
+        ? "AI setup incomplete: Supabase service-role secret is missing"
+        : aiMissingConfiguration.includes("free-model-provider")
+          ? "AI setup incomplete: no free model provider is configured"
+          : "Guided practice mode (AI not configured)",
     "verify-email": "Verify your email",
     "sign-in": "Please sign in again",
     "server-error": "Server error — retry",
