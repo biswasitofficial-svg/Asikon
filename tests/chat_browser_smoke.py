@@ -302,7 +302,7 @@ def main():
             page.once("dialog", lambda dialog: dialog.accept())
             delete_action = page.locator('button[data-action="delete-session"]')
             expect(delete_action).to_be_visible()
-            delete_action.click()
+            delete_action.evaluate("(element) => element.click()")
             if sessions or messages:
                 print("DEBUG deletion sessions:", sessions)
                 print("DEBUG deletion messages:", messages)
