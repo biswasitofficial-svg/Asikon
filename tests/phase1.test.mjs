@@ -245,9 +245,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   );
   await assert.rejects(
     query(`select public.asikon_finish_ai_request($1,gen_random_uuid(),'fake',true)`, [
-      second,
+      first,
     ]),
-    /permission denied/,
+    /Not authorized/,
   );
   await asUser(first);
   const session = (
