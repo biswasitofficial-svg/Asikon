@@ -524,7 +524,7 @@ test("AI status stays guided-only when provider keys exist but the server reserv
     headers:{authorization:"Bearer test"},
   }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+    remaining:20,configured:false,mode:"guided-only",provider:null,reason:"no-model-provider",
   });
 });
 
