@@ -65,6 +65,7 @@ let learnTab = "courses",
   messages = [],
   chatFailure = null,
   searchQuery = "",
+  chatHistoryQuery = "",
   settingsQuery = "",
   settingsView = "home",\n  aiKeyStatus = null,
   securityFactors = [],
@@ -711,7 +712,10 @@ function renderChatMessage(message) {
       button("Retry", "retry-ai-message", 'data-request-id="' + esc(message.id) + '"', "quiet") +
       '</div>'
     : "";
-  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + '</div></article>';
+  const tools = '<div class="chat-message-tools">' +
+    button("Copy", "copy-message", 'data-message-id="' + esc(message.id) + '" aria-label="Copy message"', "chat-message-tool") +
+    '</div>';
+  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + tools + '</div></article>';
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
@@ -964,12 +968,29 @@ function more() {
 
 function menuHistoryItems() {
   const sessions = [...(data?.conversation_sessions || [])]
-    .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
-  if (!sessions.length) return '<p class="chat-history-empty">Your conversations will appear here.</p>';
-  return sessions.map(session => {
-    const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
-    return '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" data-search="' + esc(String(session.title || "").toLocaleLowerCase()) + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>';
-  }).join("");
+    .sort((a, b) => Date.parse(b.updated_at || b.created_at || 0) - Date.parse(a.updated_at || a.created_at || 0));
+  const query = chatHistoryQuery.trim().toLocaleLowerCase();
+  const filtered = sessions.filter(session => !query ||
+    String(session.title || "").toLocaleLowerCase().includes(query) ||
+    (session.mode || "tutor").toLocaleLowerCase().includes(query));
+  if (!filtered.length) return '<p class="chat-history-empty">' + (query ? 'No conversations match your search.' : 'Your conversations will appear here.') + '</p>';
+  const now = Date.now();
+  const groups = [
+    ["Today", filtered.filter(item => now - Date.parse(item.updated_at || item.created_at || 0) < 86400000)],
+    ["Previous 7 days", filtered.filter(item => { const age=now-Date.parse(item.updated_at || item.created_at || 0); return age>=86400000 && age<7*86400000; })],
+    ["Older", filtered.filter(item => now-Date.parse(item.updated_at || item.created_at || 0)>=7*86400000)],
+  ];
+  return groups.filter(([,items])=>items.length).map(([label,items]) =>
+    '<section class="chat-history-group"><h3>' + label + '</h3>' + items.map(session => {
+      const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
+      return '<div class="chat-history-row">' +
+        '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>' +
+        '<div class="chat-history-actions">' +
+          button("Rename", "rename-session", 'data-id="' + esc(session.id) + '" aria-label="Rename ' + esc(session.title || "conversation") + '"', "chat-history-action") +
+          button("Delete", "delete-session", 'data-id="' + esc(session.id) + '" aria-label="Delete ' + esc(session.title || "conversation") + '"', "chat-history-action is-danger") +
+        '</div></div>';
+    }).join("") + '</section>'
+  ).join("");
 }
 function menuDialog() {
   const sessions = data?.conversation_sessions || [];
@@ -990,6 +1011,7 @@ function menuDialog() {
       '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn" ' + (currentRoute === "learn" ? 'aria-current="page"' : '') + '><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
       '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
       '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + (sessions.length === 1 ? ' conversation' : ' conversations') + '</span></div>' +
+        '<label class="chat-history-search"><span class="sr-only">Search conversations</span><input id="chat-history-search" type="search" value="' + esc(chatHistoryQuery) + '" placeholder="Search chats" autocomplete="off"></label>' +
         '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
         '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>' + options + '</select>' +
       '</section></div>' +
@@ -1681,6 +1703,12 @@ async function perform(action) {
 }
 
 let menuTouchStart = null;
+root.addEventListener("input", event => {
+  if (event.target?.id !== "chat-history-search") return;
+  chatHistoryQuery = event.target.value || "";
+  const list = root.querySelector(".app-menu-history-list");
+  if (list) list.innerHTML = menuHistoryItems();
+});
 root.addEventListener("touchstart", (event) => {
   const touch = event.touches?.[0];
   if (!touch) return;
@@ -2254,6 +2282,31 @@ root.addEventListener("click", (event) => {
       navigate(route);
       return;
     }
+    if (action === "rename-session") {
+      const session = (data.conversation_sessions || []).find(item => item.id === node.dataset.id);
+      if (!session) throw new Error("Conversation not found.");
+      const title = window.prompt("Rename conversation", session.title || "New conversation");
+      if (title === null) return;
+      const clean = title.trim().replace(/\\s+/g, " ").slice(0, 80);
+      if (!clean) throw new Error("Enter a conversation name.");
+      checked(await client.from("asikon_conversation_sessions").update({title:clean}).eq("id",session.id).eq("user_id",user.id).select("id").single());
+      await reload(); render(); notify("Conversation renamed."); return;
+    }
+    if (action === "delete-session") {
+      const session = (data.conversation_sessions || []).find(item => item.id === node.dataset.id);
+      if (!session) throw new Error("Conversation not found.");
+      if (!window.confirm("Delete this conversation and its messages? This cannot be undone.")) return;
+      checked(await client.from("asikon_conversation_sessions").delete().eq("id",session.id).eq("user_id",user.id).select("id").single());
+      if (selectedSession === session.id) { selectedSession=""; messages=[]; chatFailure=null; }
+      await reload(); render(); notify("Conversation deleted."); return;
+    }
+    if (action === "copy-message") {
+      const message = messages.find(item => item.id === node.dataset.messageId);
+      if (!message) throw new Error("Message not found.");
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(message.content);
+      notify("Message copied."); return;
+    }
     if (action === "open-session") {
       chatMode = node.dataset.mode || "tutor";
       selectedSession = node.dataset.id;
@@ -2297,6 +2350,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "new-session") {
       chatMode = "tutor";
+      chatHistoryQuery = "";
       selectedSession = "";
       messages = [];
       chatFailure = null;
