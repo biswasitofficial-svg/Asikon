@@ -301,6 +301,10 @@ def main():
             expect(page.get_by_role("button", name="Fractions revision AI Tutor", exact=True)).to_be_visible()
             page.once("dialog", lambda dialog: dialog.accept())
             page.get_by_role("button", name="Delete Fractions revision", exact=True).click()
+            if sessions or messages:
+                print("DEBUG deletion sessions:", sessions)
+                print("DEBUG deletion messages:", messages)
+                print("DEBUG deletion requests:", [url for url in requests_seen if "asikon_conversation_sessions" in url or "asikon_messages" in url][-20:])
             assert not sessions and not messages, "Deleting the conversation should remove its associated messages."
 
             # Reachable Settings -> encrypted API key update -> active model provider changes.
