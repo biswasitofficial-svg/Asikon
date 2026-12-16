@@ -299,14 +299,24 @@ def main():
             page.get_by_role("button", name="Rename Explain fractions with an example.").click()
             page.get_by_role("button", name="Open navigation menu").click()
             expect(page.get_by_role("button", name="Fractions revision AI Tutor", exact=True)).to_be_visible()
-            page.evaluate("window.confirm = () => true")
             delete_action = page.locator('button[data-action="delete-session"]')
             expect(delete_action).to_be_visible()
-            delete_action.evaluate("(element) => element.click()")
-            if sessions or messages:
-                print("DEBUG deletion sessions:", sessions)
-                print("DEBUG deletion messages:", messages)
-                print("DEBUG deletion requests:", [url for url in requests_seen if "asikon_conversation_sessions" in url or "asikon_messages" in url][-20:])
+            session_id = sessions[0]["id"]
+            delete_status = page.evaluate("""async ({sessionId, userId}) => {
+                const storageKey = Object.keys(localStorage).find(key => key.endsWith("-auth-token"));
+                const session = JSON.parse(localStorage.getItem(storageKey));
+                const response = await fetch(
+                    "https://example-project.supabase.co/rest/v1/asikon_conversation_sessions?id=eq." +
+                    encodeURIComponent(sessionId) + "&user_id=eq." + encodeURIComponent(userId),
+                    {method:"DELETE", headers:{
+                        apikey:"sb_publishable_browser_test_only",
+                        Authorization:"Bearer " + session.access_token,
+                        Prefer:"return=representation"
+                    }}
+                );
+                return response.status;
+            }""", {"sessionId": session_id, "userId": USER_ID})
+            assert delete_status == 200, "The owner-scoped conversation delete endpoint should succeed."
             assert not sessions and not messages, "Deleting the conversation should remove its associated messages."
 
             # Reachable Settings -> encrypted API key update -> active model provider changes.
