@@ -85,6 +85,7 @@ def main():
                             "id": USER_ID, "aud": "authenticated", "role": "authenticated",
                             "email": "learner@example.test", "email_confirmed_at": "2026-01-01T00:00:00Z",
                             "app_metadata": {"provider": "email", "providers": ["email"]},
+                            "amr": [{"method": "password", "timestamp": "2026-12-17T00:00:00Z"}],
                             "user_metadata": {"name": PROFILE["name"]},
                             "created_at": "2026-01-01T00:00:00Z",
                         },
