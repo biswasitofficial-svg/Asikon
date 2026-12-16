@@ -219,7 +219,7 @@ async function handleAiChat(request, env) {
           gemini: Boolean(useGeminiGroq && env.GEMINI_API_KEY),
           groq: Boolean(useGeminiGroq && env.GROQ_API_KEY),
           cloudflare_workers_ai: workersAiAvailable,
-          supabase_service_role: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
+          supabase_service_role: serviceRoleReady,
         },
       });
     }
