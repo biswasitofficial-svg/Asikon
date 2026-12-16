@@ -312,12 +312,12 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(first);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
   assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
-  const newCall = await query("select local_date,(started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[request]);
-  assert.equal(newCall.rows.length,1);
-  assert.equal(newCall.rows[0].local_date,newCall.rows[0].expected);
   // Inspect private reservation rows only as the test service role; authenticated
   // students intentionally have no table-wide SELECT grant on this private table.
   await db.exec("reset role; set role service_role");
+  const newCall = await query("select local_date,(started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[request]);
+  assert.equal(newCall.rows.length,1);
+  assert.equal(newCall.rows[0].local_date,newCall.rows[0].expected);
   assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,2);
   await asUser(first);
   await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/Daily call already used/);
