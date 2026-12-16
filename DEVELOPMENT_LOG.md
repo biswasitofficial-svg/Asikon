@@ -622,3 +622,14 @@ The Home/voice/teacher-support implementation retained experimental risk predict
 
 - Preserved the latest two-row chat composer layout, removed its outer border and input focus outline, and kept the charcoal surface with subtle elevation. Improved focus feedback on composer actions without adding a ring to the text field. Search inputs now use the same borderless charcoal treatment.
 - `npm run build`, `npm run verify:build` (31 required files present), and `git diff --check` passed. Physical Android keyboard validation remains pending.
+
+
+## 2026-12-16 — AI Tutor chat UI and free model connection status
+
+- Reworked the AI Tutor screen into a full-height conversation layout with one fixed composer; the primary bottom navigation is hidden while the AI Tutor composer is active to prevent overlap.
+- Added a bilingual tutor identity header, accessible live connection indicator, provider-chain status text, safe-area spacing and bounded multiline composer resizing.
+- Extended the authenticated `GET /api/ai-chat` status response to report the configured free provider chain (Gemini, Groq and/or Cloudflare Workers AI) without exposing credentials.
+- Kept the existing free provider routing and server-side secret handling. No paid text model was introduced.
+- Corrected deployment documentation so OpenAI credentials are described as belonging to the separately gated paid realtime voice feature, not the free text tutor.
+- Added focused chat UI and worker provider-status regression tests.
+- Runtime limitation: GitHub integration cannot inspect Cloudflare Worker Secret values. The actual authenticated model availability must be confirmed in the deployed Preview using the chat's connection status; do not claim live model connectivity until that check succeeds.
