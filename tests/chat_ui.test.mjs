@@ -40,3 +40,24 @@ test("AI Tutor explains when the Supabase secret key is invalid", () => {
   assert.match(main, /supabase-service-role-secret-invalid/);
   assert.match(main, /AI database key is invalid — update the Cloudflare Worker secret/);
 });
+
+
+test("Chat history is searchable, grouped, and supports owner-scoped rename/delete", () => {
+  assert.match(main, /id="chat-history-search"/);
+  assert.match(main, /function menuHistoryItems\(\)/);
+  assert.match(main, /Previous 7 days/);
+  assert.match(main, /data-action="rename-session"/);
+  assert.match(main, /data-action="delete-session"/);
+  assert.match(main, /asikon_conversation_sessions"\)\.update\(\{title:clean\}\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
+  assert.match(main, /asikon_conversation_sessions"\)\.delete\(\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
+  assert.match(main, /Delete this conversation and its messages\?/);
+});
+
+test("Chat messages expose a copy action and the chat workspace has responsive conversation styling", () => {
+  assert.match(main, /data-action="copy-message"/);
+  assert.match(main, /navigator\.clipboard\.writeText\(message\.content\)/);
+  assert.match(styles, /\.chat-history-search input/);
+  assert.match(styles, /\.simple-chat-shell \.assistant-message \.message-content/);
+  assert.match(styles, /\.simple-chat-shell \.user-message \.message-content/);
+  assert.match(styles, /\.pilot-call::backdrop/);
+});
