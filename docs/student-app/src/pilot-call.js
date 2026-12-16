@@ -186,16 +186,47 @@ function pilotIndex(topicId,questions,attempts){
 }
 
 export function todayPrompt(topic, rows=[], attempts=[], selected) {
-  if (!topic?.practice_key) return;
-  const questions=rows.filter(q=>q.practice_key===topic.practice_key);
-  if (!questions.length) return;
+  if (!topic?.course_id || !topic.id) return;
+  const questions=rows.filter(q=>topic.practice_key && q.practice_key===topic.practice_key);
+  const latest=attempts.filter(a=>a.topic_id===topic.id)
+    .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0];
   const q=questions.find(q=>q.id===selected) ||
     questions[pilotIndex(topic.id,questions,attempts)%questions.length];
-  return {id:q.id,text:questionBn[q.id] || q.prompt};
+  return {id:q?.id || 'intro',course:topic.course_id,topicId:topic.id,
+    text:topic.title,seed:q?.prompt || topic.title,latest,
+    previous:questions.find(item=>item.id===latest?.question_id)?.prompt};
+}
+
+export async function prepareTurn(prompt,client,ask,alive) {
+  const folder=prompt.course+'/'+prompt.topicId;
+  const bucket=client.storage.from('asikon-viva-demos');
+  const name=prompt.id+'.mp3';
+  if(!prompt.latest || prompt.latest.question_id!==prompt.id) {
+    const list=await bucket.list(folder,{search:name});
+    if(list.error) throw list.error;
+    if(!alive()) return;
+    if(list.data.some(item=>item.name===name)){
+      const demo=await bucket.download(folder+'/'+name);
+      if(demo.error || !demo.data?.size) throw Error('Missing demo');
+      return {audio:demo.data};
+    }
+  }
+  const call=crypto.randomUUID();
+  const ticket=await client.rpc('asikon_start_guided_call',{p_request:call});
+  if(ticket.error || !ticket.data) throw Error('Call unavailable');
+  if(!alive()) return;
+  const prior=prompt.latest;
+  const result=await ask({consent:true,call_id:call,request_id:crypto.randomUUID(),
+    language:'bn',topic:prompt.text.slice(0,900),question:prompt.seed.slice(0,900),
+    answer:prior ? JSON.stringify({previous:prompt.previous,answer:prior.answer,correct:prior.correct}).slice(0,900)
+      : 'No prior attempt. First oral question on this topic.'});
+  const text=result?.question?.trim().split('?')[0].trim();
+  if(!text || !/[অ-৿]/.test(text) || text.length>800) throw Error('No Bangla question');
+  return {text:text+'?'};
 }
 
 // One local turn. Never enqueue audio in the pilot's text sync queue.
-export function openTurn(prompt) {
+export function openTurn(prompt,prepare) {
   if (document.querySelector('[data-today-call]')) return;
   stopPilot();
   const dialog=document.createElement('dialog');
@@ -205,18 +236,16 @@ export function openTurn(prompt) {
   dialog.innerHTML=`<small>ASIKON · বাংলা ভাইভা</small>
     <h2 aria-live="polite">Incoming call</h2><time>00:00</time>
     <p lang="bn"></p>
-    <label>এই প্রশ্নের বাংলা রেকর্ডিং বেছে নিন
-      <input style="display:block;width:100%;margin:16px 0" type="file" accept="audio/*"></label>
-    <div role="status">উত্তর শুধু এই ডিভাইসে শুনতে পারবেন। বন্ধ করলে মুছে যাবে।</div>
+    <div role="status">কোর্সের ডেমো বা AI প্রশ্ন শুনুন। কল গ্রহণ করলে টপিক ও আগের অনুশীলনের উত্তর AI-তে পাঠানো হতে পারে। এই কলের অডিও উত্তর ডিভাইসেই থাকবে।</div>
     <audio controls hidden style="max-width:100%"></audio>
     <footer style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px">
-      <button disabled>Accept</button><button hidden>Mute</button>
+      <button>Accept</button><button hidden>Mute</button>
       <button hidden>Finish answer</button><button style="background:#b52440;color:white">Hang up</button>
     </footer>`;
   document.body.append(dialog);
   const el=s=>dialog.querySelector(s);
   const [accept,mute,finish,end]=dialog.querySelectorAll('button');
-  const file=el('input'), player=new Audio(), review=el('audio');
+  const player=new Audio(), review=el('audio');
   el('p').textContent=prompt.text;
   let stream,ctx,rec,interval,ticker,inputURL,outputURL,closed=false,ended=false;
   let muted=false, speech=0, quiet=0, active=0;
@@ -224,7 +253,9 @@ export function openTurn(prompt) {
     el('h2').textContent=name;
     el('[role=status]').textContent=msg;
   };
+  let utterance;
   function release() {
+    if(utterance){utterance.onend=utterance.onerror=null;window.speechSynthesis.cancel();}
     clearInterval(interval);
     clearInterval(ticker);
     player.onended=player.onerror=null;
@@ -251,7 +282,7 @@ export function openTurn(prompt) {
   window.addEventListener('pagehide',close);
   document.addEventListener('visibilitychange',hidden);
   end.onclick=dialog.oncancel=dialog.onclose=close;
-  file.onchange=()=>{accept.disabled=!file.files.length;};
+
   function result(msg,blob) {
     if(closed || ended) return;
     ended=true;
@@ -315,7 +346,7 @@ export function openTurn(prompt) {
     } catch {result('এই ডিভাইসে রেকর্ডিং চালু করা যায়নি।');}
   }
   accept.onclick=async()=>{
-    accept.hidden=el('label').hidden=true;
+    accept.hidden=true;
     state('connecting','মাইক্রোফোনের অনুমতি দিন।');
     const start=performance.now();
     ticker=setInterval(()=>{
@@ -330,11 +361,29 @@ export function openTurn(prompt) {
       stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
       if(closed || ended) {stream.getTracks().forEach(t=>t.stop());return;}
       stream.getAudioTracks()[0].enabled=false;
-      player.src=inputURL=URL.createObjectURL(file.files[0]);
-      player.onerror=()=>result('প্রশ্নের অডিও চালানো যায়নি।');
-      player.onended=()=>setTimeout(listen,300);
-      await player.play();
-      if(!closed && !ended) state('speaking','প্রশ্নটি শুনুন।');
+      state('connecting','কোর্সের প্রশ্ন প্রস্তুত হচ্ছে…');
+      const question=await prepare(()=>!closed && !ended).catch(()=>null);
+      if(closed || ended) return;
+      if(!question) return result('কোর্সের ডেমো বা AI প্রশ্ন পাওয়া যায়নি।');
+      const afterPlayback=()=>setTimeout(listen,300);
+      state('speaking','প্রশ্নটি শুনুন।');
+      if(question.audio){
+        player.src=inputURL=URL.createObjectURL(question.audio);
+        player.onerror=()=>result('প্রশ্নের অডিও চালানো যায়নি।');
+        player.onended=afterPlayback;
+        await player.play();
+      } else {
+        el('p').textContent=question.text;
+        const engine=window.speechSynthesis;
+        const voice=engine?.getVoices().find(v=>/^bn(-|$)/i.test(v.lang));
+        if(!voice) return result('এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি।');
+        utterance=new SpeechSynthesisUtterance(question.text);
+        utterance.voice=voice;
+        utterance.lang=voice.lang;
+        utterance.onend=afterPlayback;
+        utterance.onerror=()=>result('বাংলা প্রশ্নটি শোনানো যায়নি।');
+        engine.speak(utterance);
+      }
     } catch(e) {
       result(stream?'প্রশ্নের অডিও চালানো যায়নি।':e.name==='NotAllowedError'?'মাইক্রোফোনের অনুমতি দিন, তারপর আবার কল খুলুন।':'মাইক্রোফোন চালু করা যায়নি।');
     }
