@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 import json
+import base64
 import threading
 import uuid
 
@@ -20,7 +21,14 @@ if not (DIST / "index.html").is_file():
 
 USER_ID = "11111111-1111-4111-8111-111111111111"
 SESSION_ID = "22222222-2222-4222-8222-222222222222"
-TOKEN = "asikon-browser-smoke-token"
+JWT_PAYLOAD = {
+    "sub": USER_ID, "aud": "authenticated", "role": "authenticated",
+    "email": "learner@example.test", "exp": 1893456000, "iat": 1797465600,
+    "aal": "aal1", "amr": [{"method": "password", "timestamp": 1797465600}],
+}
+TOKEN = "eyJhbGciOiJub25lIn0." + base64.urlsafe_b64encode(
+    json.dumps(JWT_PAYLOAD, separators=(",", ":")).encode()
+).decode().rstrip("=") + ".browser-smoke-signature"
 PROFILE = {
     "id": USER_ID, "name": "Browser Test Learner", "institution": "Test University",
     "department": "Computer Science", "programme": "BSc", "semester": "1",
