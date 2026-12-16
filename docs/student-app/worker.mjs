@@ -548,9 +548,10 @@ async function handleVoice(request, env) {
     if (!["GET", "POST", "PATCH"].includes(request.method)) return json({error:"Method not allowed."}, 405);
     const {token, user} = await authenticate(request, env);
     userId = user.id;
-    const personalConfig = await getUserAiConfig(token,env).catch(() => null);
+    const paidVoiceEnabled = env.ASIKON_PAID_VOICE === "enabled";
+    const personalConfig = paidVoiceEnabled ? await getUserAiConfig(token,env).catch(() => null) : null;
     const voiceApiKey = personalConfig?.provider === "openai" ? personalConfig.apiKey : env.OPENAI_API_KEY;
-    const configured = env.ASIKON_PAID_VOICE === "enabled" && Boolean(voiceApiKey && env.SUPABASE_SERVICE_ROLE_KEY);
+    const configured = paidVoiceEnabled && Boolean(voiceApiKey && env.SUPABASE_SERVICE_ROLE_KEY);
     if (request.method === "GET") return json({configured, max_seconds:900, provider:personalConfig?.provider === "openai" ? "your OpenAI key" : (configured ? "platform OpenAI" : null)});
     const body = await payload(request);
     if (request.method === "PATCH") {
