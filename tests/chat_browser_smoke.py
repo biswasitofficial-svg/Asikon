@@ -230,6 +230,8 @@ def main():
             page.get_by_label("Email").fill("learner@example.test")
             page.get_by_label("Password").fill("BrowserSmokePass123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
+            expect(page.locator("#nav-chat")).to_be_visible(timeout=20000)
+            page.locator("#nav-chat").click()
             try:
                 expect(page.get_by_text("Asikon AI Tutor")).to_be_visible(timeout=20000)
             except AssertionError:
