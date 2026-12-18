@@ -103,7 +103,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
   window.testCloud={
     checked:result=>{if(result.error)throw result.error;return result.data;},
-    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;const copy=structuredClone(state);if(copy.profile?.avatar_path)copy.profile.avatar_url='https://signed.test/'+copy.profile.avatar_path;return {...copy,_route:options?.route};},allRows:async name=>state[name],
+    connect:async()=>true,snapshot:async(options)=>{await firstSnapshot;snapshotLoads.push(options?.route);if(routeGate?.route===options?.route)await routeGate.promise;const copy=structuredClone(state);if(copy.profile?.avatar_path)copy.profile.avatar_url='https://signed.test/'+copy.profile.avatar_path;return {...copy,_route:options?.route,...(options?.route==="calls"?{home_call_reports:[{source_key:"guided-2026-12-14",content:"Reviewed fractions",created_at:"2026-12-14T12:30:00Z"}]}:{})};},allRows:async name=>state[name],
     client:{
       rpc:async(name,args)=>{
         if(name==='asikon_start_guided_call')return {data:new Date().toISOString()};
@@ -189,7 +189,18 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('.home-overview'));
   assert.equal(window.document.querySelector('.home-overview').firstElementChild.querySelector('h2').textContent,'Daily Call');
   assert.ok(window.document.querySelector('#home-tasks'));
-  assert.ok(window.document.querySelector('#home-reports'));
+  assert.equal(window.document.querySelector('.home-call-hero [data-route="settings"]'),null);
+  assert.equal(window.document.querySelector('.home-progress-highlight progress').max,100);
+  assert.ok(window.document.querySelector('.home-progress-footer [data-tab="progress"]'));
+  await click('a.home-call-history-link');
+  assert.equal(window.location.hash,'#calls');
+  assert.match(window.document.querySelector('.call-history-list').textContent,/Reviewed fractions/);
+  assert.ok(window.document.querySelector('.page-call-settings [data-pilot-pref="lang"]'));
+  assert.equal(window.document.querySelectorAll('.page-call-settings').length,1);
+  const reminderForm=window.document.querySelector('[data-form="call-reminder"]');
+  assert.equal(reminderForm.elements.checkin_time.value,'19:00');
+  assert.ok(window.document.querySelector('#nav-home[aria-current="page"]'));
+  await click('a.call-history-back');
   assert.equal(window.document.querySelector('#nav-dashboard'),null);
   await click('.home-call-hero [data-action="open-voice"]');
   const homeCall=window.document.querySelector('#voice-checkin-dialog[open]');

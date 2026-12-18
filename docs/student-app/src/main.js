@@ -141,6 +141,7 @@ const icons = {
 };
 const title = {
   home: "Home",
+  calls: "Call history",
   learn: "Learning",
   course: "Course details",
   library: "Library",
@@ -375,7 +376,7 @@ function shell(content, ready = true) {
   const savedMotion = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
   const reducedMotion = savedMotion === "reduce" || (savedMotion === null && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeNav = route === "dashboard" ? "home" : ["library", "course"].includes(route) ? "learn" : ["profile", "more", "search", "settings"].includes(route)
+  const activeNav = ["dashboard","calls"].includes(route) ? "home" : ["library", "course"].includes(route) ? "learn" : ["profile", "more", "search", "settings"].includes(route)
     ? "more"
     : ["home", "learn", "chat"].includes(route) ? route : "home";
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
@@ -469,13 +470,38 @@ function practiceOptions() {
 function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
+function approvedCallReports() {
+  return (data.home_call_reports ?? data.notes ?? []).filter(note => /^guided-\d{4}-\d{2}-\d{2}(?::|$)/.test(note.source_key || ""));
+}
+function reportsMarkup(reports) {
+  return reports.map(note => '<details class="home-report"><summary><span>Call report · ' +
+    esc(note.source_key.slice(7,17)) + '</span><span class="small">' +
+    (note.created_at ? esc(dateLabel(note.created_at)) : "") + '</span></summary><p>' + esc(note.content) + '</p></details>').join("");
+}
+function calls() {
+  const reports = approvedCallReports(), p = data.profile;
+  const missing = data._route && data._route !== "calls";
+  const reportContent = missing ? '<p class="empty-state" role="status">Loading call reports…</p>' :
+    data.home_reports_unavailable ? empty("Call reports could not load.") + button("Retry","reload") :
+      reportsMarkup(reports) || empty("No saved call reports yet. Approved reports appear here after a call.");
+  return '<section class="page call-history-page"><a class="quiet call-history-back" href="#home">← Back to Home</a>' +
+    '<section class="card call-history-list" aria-labelledby="call-reports-heading"><div class="section-head"><h2 id="call-reports-heading">Call reports</h2></div>' + reportContent +
+      (data._route === "calls" && data._hasMore ? button("Load older call reports","load-history") : '') + '</section>' +
+    '<section class="card page-call-settings" aria-labelledby="call-settings-title"><h2 id="call-settings-title">Call settings</h2>' +
+    '<p class="small">' + (p.reminder_enabled ? 'Daily reminder · ' + esc(p.checkin_time.slice(0,5)) + ' · ' + esc(p.timezone) : 'Daily reminders are paused.') + '</p>' +
+    '<div class="page-call-settings-controls">' + pilotSettings(user.id) + '</div>' +
+    '<form class="stack call-reminder-form" data-form="call-reminder">' + field("Reminder time · " + esc(p.timezone), "checkin_time", p.checkin_time.slice(0,5), "time", "required") +
+    '<label class="check-label"><input type="checkbox" name="reminder_enabled" ' + (p.reminder_enabled ? "checked" : "") +
+    '> Show daily reminders</label><button class="primary" type="submit">Save reminder</button></form></section></section>';
+}
 function home(showDetails = false) {
   const p = data.profile, today = localDate(p.timezone);
   const summary = data.home_summary || {};
   const todayTasks = data.home_today_tasks ?? data.tasks.filter(task => task.due_date === today);
   const done = summary.today_completed ?? todayTasks.filter(task => task.status === "completed").length;
   const total = summary.today_total ?? todayTasks.length;
-  const reports = (data.home_call_reports ?? data.notes ?? []).filter(note => /^guided-\d{4}-\d{2}-\d{2}(?::|$)/.test(note.source_key || ""));
+  const percentage = total ? Math.min(100,Math.max(0,Math.round(100*done/total))) : 0;
+  const reports = approvedCallReports();
   const approvedToday = reports.some(note => note.source_key.slice(7,17) === today);
   const due = !approvedToday && reminderDue(p, null, 0);
   const upcoming = summary.upcoming || data.tasks.filter(task => task.status !== "completed" && task.due_date > today).slice(0,3);
@@ -484,13 +510,14 @@ function home(showDetails = false) {
     try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; }
   });
   return '<section class="page home-overview home-daily">' +
-    '<article class="card home-checkin home-call-hero" aria-labelledby="home-call-title"><div class="section-head"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Study routine</p><span class="home-call-status">' + (approvedToday ? 'Report saved today' : due ? 'Ready now' : 'Up to 15 min') + '</span></div><h2 id="home-call-title">Daily Call</h2><p>' + (approvedToday ? 'Your approved report is below.' : 'Talk through what you understood and what to practise next.') + '</p><p class="home-call-schedule">' + (p.reminder_enabled ? 'Scheduled for ' + esc(p.checkin_time.slice(0,5)) + ' · ' + esc(p.timezone) : 'Reminders paused · you can still start a call') + '</p><div class="task-actions">' + (approvedToday ? button("View call report","home-reports","","primary home-call-primary") : button(chatIcon("phone") + ' Start Daily Call',"open-voice","","primary home-call-primary")) + button("Call settings","go",'data-route="settings"',"quiet") + '</div></article>' +
+    '<article class="card home-checkin home-call-hero" aria-labelledby="home-call-title"><div class="section-head"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Study routine</p><span class="home-call-status">' + (approvedToday ? 'Report saved today' : due ? 'Ready now' : 'Up to 15 min') + '</span></div><h2 id="home-call-title">Daily Call</h2><p>' + (approvedToday ? 'Your approved report is ready in Call history.' : 'Talk through what you understood and what to practise next.') + '</p><p class="home-call-schedule">' + (p.reminder_enabled ? 'Scheduled for ' + esc(p.checkin_time.slice(0,5)) + ' · ' + esc(p.timezone) : 'Reminders paused · you can still start a call') + '</p><div class="task-actions">' +
+    (approvedToday ? '' : button(chatIcon("phone") + ' Start Daily Call',"open-voice","","primary home-call-primary")) +
+    '<a class="home-call-history-link' + (approvedToday ? ' is-primary' : '') + '" href="#calls">View all call reports <span aria-hidden="true">→</span></a></div></article>' +
+    '<section class="card home-progress home-progress-highlight" aria-labelledby="home-progress-title"><div class="section-head"><div><p class="eyebrow">YOUR STUDY TODAY</p><h2 id="home-progress-title">Today’s progress</h2></div><strong class="home-progress-value">' + percentage + '%</strong></div><div class="home-progress-body"><p>' + (total ? done + ' of ' + total + ' tasks complete' : 'No tasks planned today') + '</p><progress value="' + percentage + '" max="100" aria-label="Today’s task progress"></progress><p class="small">' + (summary.weekly_active_days ?? activeDays()) + ' active days this week · ' + (summary.today_focus_minutes ?? 0) + ' focus minutes today</p></div>' +
+    '<div class="home-progress-footer">' + button('See learning progress <span aria-hidden="true">→</span>',"open-dashboard",'data-tab="progress"',"quiet home-progress-link") + '</div></section>' +
     '<section class="home-section" id="home-tasks" aria-labelledby="home-tasks-title"><div class="section-head"><h2 id="home-tasks-title">Today’s tasks</h2><span class="tag">' + done + '/' + total + ' done</span></div>' +
       (todayTasks.length ? todayTasks.map(taskMarkup).join("") : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
       (todayTasks.length < total ? button("See full study plan","open-dashboard",'data-tab="planning"') : button("Build today’s plan","plan")) + '</section>' +
-    '<section class="card home-reports" id="home-reports" tabindex="-1" aria-labelledby="home-reports-title"><div class="section-head"><h2 id="home-reports-title">Call reports</h2></div>' +
-      (reports.length ? reports.map(note => '<details class="home-report"><summary>Call report · ' + esc(note.source_key.slice(7,17)) + ' <span class="small">' + (note.created_at ? esc(dateLabel(note.created_at)) : "") + '</span></summary><p>' + esc(note.content) + '</p></details>').join("") : empty(data.home_reports_unavailable ? 'Call reports could not load. Try again shortly.' : 'Your approved summary will appear here after a call.')) + '</section>' +
-    '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><p class="small">' + (summary.weekly_active_days ?? activeDays()) + ' active days this week · ' + (summary.today_focus_minutes ?? 0) + ' focus minutes today</p>' + button("See learning progress","open-dashboard",'data-tab="progress"') + '</section>' +
     '<section class="card" aria-label="Upcoming tasks"><div class="section-head"><h2>Upcoming tasks</h2>' + button("Study plan","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(task => '<div class="home-upcoming"><div><strong>' + esc(task.title) + '</strong><p class="small">' + esc(task.due_date) + ' · ' + task.minutes + ' min</p></div></div>').join("") : empty('No upcoming tasks yet.')) + '</section>' +
     '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p>' : '<p class="small">No teacher review yet.</p>') + '</section>' +
     (showDetails ? '<section id="home-study-details" tabindex="-1" aria-label="Study details">' + dashboard() + '</section>' : '') +
@@ -1466,7 +1493,7 @@ function render() {
   }
   const previousView = root.dataset.viewRoute;
   const previousSection = root.dataset.homeSection;
-  shell({ home, learn, course, library, chat, dashboard: () => home(true), more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  shell({ home, learn, course, library, chat, calls, dashboard: () => home(true), more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings", "calls"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute = route;
   root.dataset.homeSection = route === "dashboard" ? dashboardTab : "";
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
@@ -1703,12 +1730,6 @@ function handleFastNavigationAction(node) {
   if (action === "open-voice") {
     voiceReturnHome = ["home","dashboard"].includes(routeName(location.hash));
     voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true;
-  }
-  if (action === "home-reports") {
-    const reports = document.getElementById("home-reports");
-    reports?.scrollIntoView?.({block:"start"});
-    reports?.focus({preventScroll:true});
-    return true;
   }
   if (action === "home-shortcut") {
     const target = node.dataset.target;
@@ -2884,6 +2905,14 @@ root.addEventListener("submit", (event) => {
       if(values.approved!=="on") throw Error("Review and approve the summary.");
       await voice.save(values.summary);voiceModalOpen=false;
       await reload();render();notify("Your approved voice summary is saved.");return;
+    }
+    if (kind === "call-reminder") {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(values.checkin_time || "")) throw Error("Choose a valid reminder time.");
+      checked(await client.from("asikon_profiles").update({
+        checkin_time: values.checkin_time,
+        reminder_enabled: values.reminder_enabled === "on",
+      }).eq("id", user.id));
+      await reload();render();notify("Call reminder saved.");return;
     }
     if (kind === "profile") {
       validateTimezone(values.timezone);

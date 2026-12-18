@@ -128,9 +128,9 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
   let homeSections = {};
-  const reportLimit = Math.min(100, Math.max(20, Math.floor(limit / 10)));
+  const reportLimit = route === "calls" ? Math.min(1000,Math.max(20,Math.floor(limit / 10))) : 1;
   const todayLimit = Math.min(Math.max(limit,20),1000);
-  if (route === "home" || route === "dashboard") {
+  if (["home","dashboard","calls"].includes(route)) {
     const quiet = async request => {
       try { return checked(await request()); } catch { return null; }
     };
@@ -138,17 +138,18 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
     const today = localDate(summary.profile.timezone);
     const [reports, todayTasks] = await Promise.all([
       quiet(() => client.from("asikon_notes").select("source_key,content,created_at")
-        .eq("user_id",uid).like("source_key","guided-%").order("created_at",{ascending:false}).range(0,reportLimit-1)),
-      quiet(() => client.from("asikon_tasks").select("*").eq("user_id",uid).eq("due_date",today)
+        .eq("user_id",uid).like("source_key","guided-____-__-__%").order(route === "calls" ? "created_at" : "source_key",{ascending:false}).range(0,reportLimit-1)),
+      route === "calls" ? null : quiet(() => client.from("asikon_tasks").select("*").eq("user_id",uid).eq("due_date",today)
         .order("created_at",{ascending:true}).range(0,todayLimit-1)),
     ]);
     homeSections = { home_call_reports: reports ?? [], home_reports_unavailable: reports === null,
       home_today_tasks: todayTasks ?? (summary.home_summary.next_tasks || []).filter(task => task.due_date === today) };
   }
+  if (route === "calls") return { ...base, ...summary, ...homeSections, _route: route,
+    _hasMore: homeSections.home_call_reports.length === reportLimit && reportLimit < 1000 };
   if (route === "home") return { ...base, ...summary, ...homeSections,
     tasks: summary.home_summary.next_tasks, _route: route,
-    _hasMore: ((summary.home_summary.today_total ?? 0) > homeSections.home_today_tasks.length && homeSections.home_today_tasks.length >= todayLimit && todayLimit < 1000) ||
-      (homeSections.home_call_reports.length === reportLimit && reportLimit < 100) };
+    _hasMore: (summary.home_summary.today_total ?? 0) > homeSections.home_today_tasks.length && homeSections.home_today_tasks.length >= todayLimit && todayLimit < 1000 };
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");

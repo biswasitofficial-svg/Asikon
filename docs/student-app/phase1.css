@@ -7940,3 +7940,30 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 
 /* The header uses the same mark without the installed icon’s opaque tile. */
 #app-root .asikon-logo.asikon-logo-transparent { border-radius:0;background:transparent;filter:brightness(0) invert(1); }
+
+/* The Home call card stays simple; reports and settings get their own screen. */
+#app-root .home-call-history-link {display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;max-width:100%;padding:8px 14px;border:1px solid var(--brand-tint);border-radius:12px;color:var(--brand-paper)!important;text-decoration:none}
+#app-root .home-call-history-link.is-primary {background:var(--brand-paper);color:var(--brand-blue)!important}
+#app-root .home-call-history-link:not(.is-primary):hover {background:#ffffff18}
+#app-root .home-progress.home-progress-highlight {border:1px solid var(--brand-line)!important;background:linear-gradient(150deg,#202d59,var(--app-surface))!important;padding:clamp(16px,4vw,26px)}
+#app-root .home-progress-highlight .section-head {align-items:center;gap:10px}
+#app-root .home-progress-highlight .home-progress-value {font-size:clamp(1.85rem,8vw,2.75rem);font-weight:800;line-height:1;color:var(--brand-tint);font-variant-numeric:tabular-nums}
+#app-root .home-progress-highlight .home-progress-body>p:first-child {color:var(--brand-paper)!important;font-weight:650;margin:10px 0 7px}
+#app-root .home-progress-highlight progress {display:block;width:100%;height:12px;appearance:none;border-radius:999px;border:1px solid var(--brand-line);background:#101a3d;overflow:hidden}
+#app-root .home-progress-highlight progress::-webkit-progress-bar {background:#101a3d}
+#app-root .home-progress-highlight progress::-webkit-progress-value {background:var(--brand-tint);border-radius:999px}
+#app-root .home-progress-highlight progress::-moz-progress-bar {background:var(--brand-tint);border-radius:999px}
+#app-root .home-progress-footer {border-top:1px solid var(--app-border);margin-top:12px;padding-top:8px}
+#app-root .home-progress-footer .home-progress-link {width:100%;display:flex;align-items:center;justify-content:space-between;text-align:start;min-height:44px;color:var(--brand-tint)!important;background:transparent!important;border:0!important}
+#app-root .home-progress-footer .home-progress-link:hover {background:#ffffff12!important}
+#app-root .call-history-page {display:grid;gap:14px}
+#app-root .call-history-page .call-history-back {justify-self:start;display:inline-flex;align-items:center;min-height:44px}
+#app-root .call-history-page :is(.call-history-list,.page-call-settings) {border:1px solid var(--app-border);background:var(--app-surface)!important}
+#app-root .call-history-page .home-report {border-top:1px solid var(--app-border)}
+#app-root .call-history-page .home-report summary {min-height:48px}
+#app-root .call-history-page .home-report summary .small {display:inline-block;margin-inline-start:8px;color:var(--app-muted)}
+#app-root .page-call-settings-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:12px;align-items:end}
+#app-root .page-call-settings-controls :is(button,select) {min-height:44px}
+@media (max-width:390px) {
+  #app-root .home-call-history-link {width:100%}
+}
