@@ -261,3 +261,55 @@ test("Android native playback waits for the matching completion before starting 
     for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }
 });
+
+for (const local of [true,false]) {
+  test("Android playback failure uses "+(local?"only the matching local voice":"the isolated speaker test when all voices are remote or mismatched"),async()=>{
+    const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+    const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+    Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+    let token, starts=0, beeps=0;
+    const spoken=[];
+    const remote={lang:"en-US",localService:false},wrongLanguage={lang:"bn-BD",localService:true},matching={lang:"en-GB",localService:true};
+    try{
+      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+      window.speechSynthesis={getVoices:()=>local?[remote,wrongLanguage,matching]:[remote,wrongLanguage],cancel(){},speak(u){spoken.push(u);}};
+      window.AudioContext=class {
+        currentTime=1;destination={};
+        resume(){return Promise.resolve();}
+        close(){return Promise.resolve();}
+        createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+        createOscillator(){return {frequency:{value:0},connect(){},start(){beeps++;},stop(){this.onended();}};}
+      };
+      window.AsikonAndroid={speakTutorTurn(question,lang,id){token=id;return true;},listenTutor(){starts++;return true;},stopTutorSpeech(){}};
+      const dialog=document.querySelector("dialog");
+      bindPilot(dialog,{id:"native-fallback",zone:"Asia/Dhaka",topic:"Operating systems",topicId:null,questions:[],attempts:[],notes:[],
+        client:{rpc:async()=>({data:new Date().toISOString()})},onClose:()=>{}});
+      dialog.querySelector("[data-provider-consent]").checked=true;
+      await dialog.querySelector("[data-start]").onclick();
+      const completed=window.onTutorPlayback;
+      completed(token,false);
+      completed(token,true);
+      assert.equal(starts,0,"neither a failed playback nor a stale callback may trigger the microphone");
+      const testSound=dialog.querySelector("[data-test-sound]");
+      if(local){
+        assert.equal(spoken.length,1);
+        assert.equal(spoken[0].voice,matching);
+        assert.match(spoken[0].text,/Operating systems/);
+        assert.equal(testSound.hidden,true);
+        spoken[0].onend();
+        assert.equal(starts,1);
+      }else{
+        assert.equal(spoken.length,0,"never fall back to a remote engine or a mismatched locale");
+        assert.match(dialog.querySelector("output").textContent,/Android could not read/);
+        assert.equal(testSound.hidden,false);
+        await testSound.onclick();
+        assert.equal(beeps,1);
+        assert.equal(starts,0,"speaker test never opens the microphone");
+        assert.match(dialog.querySelector("output").textContent,/If you heard the beep/);
+      }
+    }finally{
+      stopPilot();dom.window.close();
+      for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+    }
+  });
+}

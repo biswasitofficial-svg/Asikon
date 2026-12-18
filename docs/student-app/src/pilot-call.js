@@ -51,7 +51,7 @@ export function stopPilot(){dispose();dispose=()=>{};}
 export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose,startTimeoutMs=12000}) {
   stopPilot();
   dialog.classList.remove('pilot-call-fullscreen','pilot-call-starting');
-  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController,playbackTimer;
+  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController,playbackTimer,diagnosticAudio;
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
@@ -60,7 +60,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   let questionIndex=lastAttempt?.correct ? startIndex+1 : startIndex;
   const practice=()=>questions[questionIndex%questions.length];
   const body=dialog.querySelector('[data-pilot-body]');
-  const stopSpeech=()=>{clearTimeout(playbackTimer);speechTurn++;window.onTutorSpeech=null;window.onTutorSpeechError=null;window.onTutorPlayback=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
+  const stopSpeech=()=>{clearTimeout(playbackTimer);if(diagnosticAudio){diagnosticAudio.close().catch(()=>{});diagnosticAudio=null;}speechTurn++;window.onTutorSpeech=null;window.onTutorSpeechError=null;window.onTutorPlayback=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
   const hidden=()=>{if(document.hidden){stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();}};
   document.addEventListener('visibilitychange',hidden);
   dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;startController?.abort();clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
@@ -80,40 +80,58 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const report=()=>{if(!after&&alive()&&body.querySelector('output'))body.querySelector('output').textContent=say('Voice unavailable. Read the question on screen.','ভয়েস শোনা যাচ্ছে না। স্ক্রিনে প্রশ্নটি পড়ুন।');};
     const engine=window.speechSynthesis;
     const Utterance=window.SpeechSynthesisUtterance;
-    // Updated Android uses native playback with an exact utterance completion token.
-    // Installed older builds continue to use browser speech for automatic turns.
-    if(after&&window.AsikonAndroid?.speakTutorTurn){
-      const token=String(turn);
-      window.onTutorPlayback=(completed,success)=>{
-        if(completed!==token||!alive())return;
-        clearTimeout(playbackTimer);window.onTutorPlayback=null;
-        after(success?null:'native-playback');
+    const maxPlaybackMs=Math.max(9000,message.length*110);
+    const browserSpeak=(localOnly=false,nativeReason=null)=>{
+      if(!alive())return;
+      let voices=[];
+      try{voices=engine?.getVoices?.()||[];}catch{/* Report unavailable below. */}
+      const voice=voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang && (!localOnly || v.localService===true));
+      // The Android fallback is device-local only. Do not select a remote voice
+      // or a mismatched language after the device engine fails.
+      if(!engine||!Utterance||(localOnly&&!voice)){
+        report();if(after)after(nativeReason||'unavailable');return;
+      }
+      let finished=false;
+      const done=reason=>{
+        if(finished)return;
+        finished=true;clearTimeout(playbackTimer);
+        if(!alive())return;
+        if(reason)report();
+        if(after)after(reason);
       };
       try{
-        if(window.AsikonAndroid.speakTutorTurn(message,langTag,token)){
-          playbackTimer=setTimeout(()=>{
-            if(!alive()||!window.onTutorPlayback)return;
-            window.onTutorPlayback=null;window.AsikonAndroid?.stopTutorSpeech?.();after('timeout');
-          },Math.max(9000,message.length*110));
-          return;
-        }
-      }catch{/* Fall back to browser playback if the bridge is unavailable. */}
-      window.onTutorPlayback=null;
+        const utterance=new Utterance(message);
+        utterance.lang=langTag;if(voice)utterance.voice=voice;
+        utterance.onend=()=>done(null);
+        utterance.onerror=e=>done(e.error||'playback');
+        playbackTimer=setTimeout(()=>{if(alive()){done('timeout');engine.cancel();}},maxPlaybackMs);
+        engine.speak(utterance);
+      }catch{done('playback');}
+    };
+    if(after&&window.AsikonAndroid?.speakTutorTurn){
+      const token=String(turn);
+      let settled=false;
+      const finishNative=(success,reason)=>{
+        if(settled||!alive())return;
+        settled=true;clearTimeout(playbackTimer);window.onTutorPlayback=null;
+        if(success){after(null);return;}
+        window.AsikonAndroid?.stopTutorSpeech?.();
+        browserSpeak(true,reason);
+      };
+      window.onTutorPlayback=(completed,success)=>{
+        if(completed===token)finishNative(success,'native-playback');
+      };
+      playbackTimer=setTimeout(()=>finishNative(false,'native-timeout'),maxPlaybackMs);
+      try{if(window.AsikonAndroid.speakTutorTurn(message,langTag,token)||settled)return;}
+      catch{/* Use a matching local voice if the bridge cannot start. */}
+      finishNative(false,'native-unavailable');
+      return;
     }
     if(!after){
       window.onTutorSpeech=value=>{if(!value)report();};
       if(window.AsikonAndroid?.speakTutor?.(message,langTag))return;
     }
-    if(!engine||!Utterance){report();if(after&&alive())after('unavailable');return;}
-    const voice=engine.getVoices?.().find(v=>v.lang.split('-')[0]===lang);
-    const utterance=new Utterance(message);utterance.lang=langTag;if(voice)utterance.voice=voice;
-    if(after){
-      let finished=false;
-      const done=reason=>{if(finished)return;finished=true;clearTimeout(playbackTimer);if(alive())after(reason);};
-      utterance.onend=()=>done(null);utterance.onerror=e=>done(e.error||'playback');
-      playbackTimer=setTimeout(()=>{if(alive()){done('timeout');engine.cancel();}},Math.max(9000,message.length*110));
-    }
-    try{engine.speak(utterance);}catch{clearTimeout(playbackTimer);report();if(after&&alive())after('playback');}
+    browserSpeak();
   }
   function listen(field,onAnswer=null,onFailure=null){
     if(!providerConsent||closed||document.hidden)return;
@@ -219,7 +237,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       '<div class="pilot-call-heading"><strong>Asikon</strong><span>'+say('Voice check-in','ভয়েস চেক-ইন')+'</span>' +
       '<time aria-label="'+say('Remaining call time','কলের বাকি সময়')+'"></time></div>' +
       '<p class="pilot-call-question" data-question aria-live="polite"></p><span class="pilot-call-orb" aria-hidden="true"></span>' +
-      '<output role="status"></output><button type="button" data-retry-audio class="pilot-call-replay" hidden>'+say('Play question','প্রশ্ন শুনুন')+'</button><button type="button" data-retry-mic class="pilot-call-replay" hidden>'+say('Retry microphone','আবার মাইক চেষ্টা করুন')+'</button></section>' +
+      '<output role="status"></output><button type="button" data-retry-audio class="pilot-call-replay" hidden>'+say('Play question','প্রশ্ন শুনুন')+'</button><button type="button" data-test-sound class="pilot-call-replay" hidden>'+say('Test speaker sound','স্পিকারের শব্দ পরীক্ষা')+'</button><button type="button" data-retry-mic class="pilot-call-replay" hidden>'+say('Retry microphone','আবার মাইক চেষ্টা করুন')+'</button></section>' +
       '<div class="pilot-call-controls">' +
       '<button type="button" class="pilot-call-action" data-talk '+(providerConsent?'':'disabled')+' aria-pressed="false" aria-label="'+say('Mute microphone','মাইক বন্ধ করুন')+'">'+callIcon('mic')+'<span>'+say('Mute','মাইক বন্ধ')+'</span></button>' +
       '<button type="button" class="pilot-call-action pilot-call-end" data-end aria-label="'+say('End and review','শেষ করে সারাংশ দেখুন')+'">'+callIcon('end')+'<span>'+say('End','শেষ')+'</span></button>' +
@@ -235,10 +253,11 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const talk=body.querySelector('[data-talk]');
     const retryMic=body.querySelector('[data-retry-mic]');
     const retryAudio=body.querySelector('[data-retry-audio]');
+    const testSound=body.querySelector('[data-test-sound]');
     const submit=body.querySelector('[data-answer]');
     let scored=false, requestId, pendingAnswer, wrap=false,turn=0,muted=false,lastState='';
     const quiet=()=>{stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();};
-    const setState=(state,label)=>{lastState=state;dialog.dataset.voiceState=state;output.textContent=label;retryMic.hidden=state!=='mic-error'&&state!=='audio-error';retryAudio.hidden=state!=='audio-error';};
+    const setState=(state,label)=>{lastState=state;dialog.dataset.voiceState=state;output.textContent=label;retryMic.hidden=state!=='mic-error'&&state!=='audio-error';retryAudio.hidden=state!=='audio-error';testSound.hidden=state!=='audio-error';};
     const startListening=(wrapAnswer=false)=>{
       if(!providerConsent||muted||closed||document.hidden||!field.isConnected||!answerPane.hidden||Date.now()>=deadline)return;
       setState('listening',say('Listening…','শুনছি…'));
@@ -254,6 +273,29 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     };
     retryMic.onclick=()=>startListening(wrap);
     retryAudio.onclick=()=>sayQuestion(wrap);
+    testSound.onclick=async()=>{
+      quiet();
+      const signal=speechTurn;
+      let audio;
+      try{
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        audio=diagnosticAudio=new Audio();
+        await audio.resume();
+        if(signal!==speechTurn||closed||document.hidden||!testSound.isConnected)return;
+        const tone=audio.createOscillator(), level=audio.createGain();
+        const time=audio.currentTime;
+        tone.frequency.value=520;
+        level.gain.setValueAtTime(.12,time);
+        level.gain.exponentialRampToValueAtTime(.001,time+.25);
+        tone.connect(level);level.connect(audio.destination);
+        tone.onended=()=>{if(diagnosticAudio===audio){diagnosticAudio=null;audio.close().catch(()=>{});}};
+        tone.start(time);tone.stop(time+.25);
+        output.textContent=say('If you heard the beep, your speaker works; the question voice failed.','বিপ শুনলে স্পিকার চলছে; সমস্যা প্রশ্নের ভয়েসে।');
+      }catch{
+        if(diagnosticAudio===audio&&audio){diagnosticAudio=null;audio.close().catch(()=>{});}
+        if(signal===speechTurn&&testSound.isConnected)output.textContent=say('Speaker test could not play.','স্পিকারের পরীক্ষার শব্দ চালানো যায়নি।');
+      }
+    };
     typeButton.onclick=()=>{
       const open=answerPane.hidden;showAnswer(open,open);
       if(open){quiet();setState('typing',say('Type your answer','উত্তর লিখুন'));}
@@ -276,7 +318,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       if(!providerConsent){setState('typing',say('Type your answer','উত্তর লিখুন'));return;}
       setState('speaking',say('Asikon is speaking…','Asikon বলছে…'));
       speak(q.textContent,reason=>{
-        if(reason){setState('audio-error',say('Question audio didn’t play. Play it again, or read it and retry the microphone.','প্রশ্নের অডিও চলেনি। আবার শুনুন, অথবা স্ক্রিনে পড়ে মাইক চেষ্টা করুন।'));return;}
+        if(reason){setState('audio-error',reason.startsWith('native-')?say('Android could not read the question and no matching local voice played it. Test speaker sound or read it and retry the microphone.','Android প্রশ্নটি পড়ে শোনাতে পারেনি। অন্য লোকাল ভয়েসেও বাজেনি। স্পিকারের শব্দ পরীক্ষা করুন, অথবা পড়ে মাইক চেষ্টা করুন।'):say('Question audio didn’t play. Play it again, test the speaker, or read it and retry the microphone.','প্রশ্নের অডিও চলেনি। আবার শুনুন, স্পিকার পরীক্ষা করুন, অথবা স্ক্রিনে পড়ে মাইক চেষ্টা করুন।'));return;}
         if(!answerPane.hidden)setState('typing',say('Type your answer','উত্তর লিখুন'));
         else if(muted)setState('muted',say('Microphone muted','মাইক বন্ধ'));
         else startListening(wrapAnswer);

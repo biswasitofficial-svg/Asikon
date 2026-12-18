@@ -1,3 +1,9 @@
+## 2026-12-18 14:21 UTC / 20:21 Asia/Dhaka — Android question-audio recovery and speaker test
+
+- The physical Samsung test opened the call and showed the question. Both automatic playback and pressing replay failed. No evidence yet establishes which Android engine or configuration caused the failure.
+- On native playback failure, the installed test APK can now retry the exact question using a matching device-local browser voice when one is exposed. No extra speech vendor or permissions are introduced. A short in-app speaker test separates output from speech synthesis; it never starts the microphone or submits an answer.
+- Changed `docs/student-app/src/pilot-call.js`, `docs/student-app/phase1.css`, and `tests/pilot_call.test.mjs`. Focused `node --test ../tests/pilot_call.test.mjs` passed 8/8, including native failure, wrong-language and remote-only voice rejection, speaker test, and mic gating. No new APK required for this update. Real Samsung playback and recognition are not yet verified.
+
 ## 2026-12-18 14:11 UTC / 20:11 Asia/Dhaka — Android-first voice check-in and full-screen polish
 
 - Android now reports completion for each native spoken question with a matching turn token. The web UI starts native mic recognition only after that confirmation, ignores mismatches and late callbacks, and gives separate playback, microphone permission, audio, network and language messages. No changes to audio providers, consent, storage or daily limits.
