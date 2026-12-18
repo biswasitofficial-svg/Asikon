@@ -1,3 +1,8 @@
+## 2026-12-18 13:42 UTC / 19:42 Asia/Dhaka — Let provider status finish before entering a key
+
+- The authenticated CI run reached Settings but timed out after clicking Save. The editor was interactive while its initial status request was replacing the form. Disable the fields and Save during that initial read, and explicitly test readiness before typing.
+- `node --check docs/student-app/src/main.js`, `git diff --check`, rebuild and the local authenticated Chromium flow passed. The browser uses fake credentials and mocked providers; CI retry remains required.
+
 ## 2026-12-18 13:37 UTC / 19:37 Asia/Dhaka — Chat Settings browser failure
 
 - Chromium reproduced the Settings crash: an older or incomplete profile without a consent timestamp caused a date-format error. `docs/student-app/src/main.js` now shows “Not available” for missing/invalid dates; `tests/chat_browser_smoke.py` checks that Settings actually renders for that profile.

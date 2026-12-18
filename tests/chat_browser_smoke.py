@@ -326,6 +326,7 @@ def main():
             expect(page.get_by_text("App data consent · Not available", exact=True)).to_be_visible()
             page.get_by_role("button", name="AI Models & API Keys", exact=False).click()
             expect(page.get_by_role("heading", name="AI Models & API Keys")).to_be_visible(timeout=10000)
+            expect(page.get_by_text("No personal API key saved", exact=True)).to_be_visible(timeout=10000)
             page.locator('form[data-form="ai-key"] select[name="provider"]').select_option("openai")
             page.locator('form[data-form="ai-key"] input[name="model"]').fill("gpt-4o-mini")
             page.locator('form[data-form="ai-key"] input[name="api_key"]').fill("sk-browser-test-key-never-real")
