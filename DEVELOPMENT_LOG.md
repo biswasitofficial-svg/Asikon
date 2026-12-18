@@ -1,3 +1,9 @@
+## 2026-12-18 18:07 UTC / 2026-12-19 00:07 Asia/Dhaka — Simplify the Chat header and composer
+
+- The Chat header shows only the white transparent mark, with an accessible Asikon label. The menu/call buttons and other app headers remain unchanged.
+- Removed the visible warning icon, kept an assistive description and live error messages. The plus is left, model centered, and the mic/send controls share one right slot. Touch buttons stay 44 px at narrow widths.
+- Added layout and DOM regressions. No voice, account data, APK or other route changes.
+
 ## 2026-12-18 18:01 UTC / 00:01 Asia/Dhaka — Compact Explore without creating catalog records
 
 - The top Learning bar is full width, with no secondary category tabs. Explore shows one deduplicated course list, a transparent search field and a filter dialog. Compact course rows retain cover, title, level/language, rating and the existing detail/enrollment entry.
