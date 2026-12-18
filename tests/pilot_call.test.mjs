@@ -62,3 +62,48 @@ test("guided check-in keeps typed answers available and gates speech input behin
     if(original.localStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=original.localStorage;
   }
 });
+
+test("active call shows the branded controls and keeps typing and ending available without voice consent", async () => {
+  const dom = new JSDOM(pilotDialog(), {url:"https://asikon.test"});
+  const original = {window:globalThis.window, document:globalThis.document, localStorage:globalThis.localStorage};
+  Object.assign(globalThis, {window:dom.window, document:dom.window.document, localStorage:dom.window.localStorage});
+  let listened = 0;
+  window.AsikonAndroid = {speakTutor:()=>true, listenTutor:()=>{listened++;return true;}, stopTutorSpeech(){}};
+  try {
+    const dialog = document.querySelector("dialog");
+    bindPilot(dialog,{id:"student-call-ui",zone:"Asia/Dhaka",topic:"A course topic",topicId:null,
+      questions:[],attempts:[],notes:[],client:{rpc:async name=>{
+        assert.equal(name,"asikon_start_guided_call");
+        return {data:new Date().toISOString()};
+      }},onClose:()=>{}});
+    const body = dialog.querySelector("[data-pilot-body]");
+    await body.querySelector("[data-start]").onclick();
+    assert.ok(body.querySelector(".pilot-call-stage"));
+    assert.ok(body.querySelector(".pilot-call-orb"));
+    assert.match(body.querySelector("time").textContent,/\d+:\d\d/);
+    const speak = body.querySelector("[data-talk]");
+    assert.equal(speak.disabled,true);
+    speak.click();
+    assert.equal(listened,0);
+    const type = body.querySelector("[data-type]");
+    const pane = body.querySelector("#pilot-call-answer");
+    type.click();
+    assert.equal(pane.hidden,true);
+    assert.equal(type.getAttribute("aria-expanded"),"false");
+    type.click();
+    assert.equal(pane.hidden,false);
+    const field = pane.querySelector("textarea");
+    assert.equal(document.activeElement,field);
+    field.value = "I can explain the main idea.";
+    body.querySelector("[data-end]").click();
+    assert.match(body.textContent,/Review your summary/);
+    assert.equal(body.querySelector("[data-field=learned]").value,field.value);
+  } finally {
+    stopPilot();
+    dom.window.close();
+    for(const [key,value] of Object.entries(original)) {
+      if(value===undefined) delete globalThis[key];
+      else globalThis[key]=value;
+    }
+  }
+});

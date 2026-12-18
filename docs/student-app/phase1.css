@@ -7614,3 +7614,66 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .course-detail-page .course-detail-hero h2 { font-size:1.35rem; }
   #app-root .course-detail-page .course-detail-cta { width:100%; min-height:50px; }
 }
+
+/* Asikon branded active call. The consent and review screens retain app theme. */
+#app-root .pilot-call:has(.pilot-call-stage) {
+  width: min(calc(100% - 1.25rem), 29rem);
+  max-height: min(94dvh, 52rem);
+  padding: clamp(.65rem, 3vw, 1.15rem);
+  background: #f5f9ff;
+  border: 1px solid #a5bed8;
+  color: #122750;
+  color-scheme: light;
+}
+#app-root .pilot-call:has(.pilot-call-stage) > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#app-root .pilot-call .pilot-call-stage {
+  display: grid; justify-items: center; gap: .7rem; padding: clamp(.9rem, 5vw, 1.75rem) 1rem .8rem;
+  text-align: center; border-radius: 1.2rem; color: #fff;
+  background: radial-gradient(ellipse at 45% 12%, #98e8fa 2%, #36a6e3 43%, transparent 70%), linear-gradient(165deg, #61c8f3 0%, #1246a0 65%, #181f62 100%);
+}
+#app-root .pilot-call .pilot-call-heading { color: #102a58; display: grid; gap: .1rem; }
+#app-root .pilot-call .pilot-call-heading strong { font-size: clamp(1.5rem, 6vw, 2rem); }
+#app-root .pilot-call .pilot-call-heading span { font-size: .85rem; font-weight: 650; }
+#app-root .pilot-call .pilot-call-heading time { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+#app-root .pilot-call .pilot-call-question {
+  margin: .25rem 0 0; max-width: 28ch; padding: .5rem .75rem;
+  border-radius: .75rem; background: #102a58; color: #fff; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+#app-root .pilot-call .pilot-call-orb {
+  width: clamp(3rem, 13vw, 4.75rem); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #befbff, #3fdafd 28%, #1974ee 61%, #1b2e98 84%);
+  box-shadow: 0 0 1.25rem #3ddcffad;
+}
+#app-root .pilot-call .pilot-call-replay {
+  margin: 0; padding: .3rem .75rem; border: 1px solid #b7eaff; border-radius: .65rem;
+  color: #fff; background: #153a7a; cursor: pointer;
+}
+#app-root .pilot-call .pilot-call-controls {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin: .65rem 0;
+  padding: .4rem; border-radius: 1rem; background: #fff; border: 1px solid #d1dfed;
+}
+#app-root .pilot-call .pilot-call-action {
+  display: grid; justify-items: center; align-content: center; gap: .25rem; min-width: 44px; min-height: 56px;
+  margin: 0; padding: .25rem 0; border: 1px solid transparent; border-radius: .8rem;
+  background: #eaf2fb; color: #183d68; font-size: .75rem; line-height: 1.2; text-align: center; cursor: pointer;
+}
+#app-root .pilot-call .pilot-call-action svg { width: 1.25rem; height: 1.25rem; pointer-events: none; }
+#app-root .pilot-call .pilot-call-end { color: #fff; background: #bc2840; }
+#app-root .pilot-call .pilot-call-action:disabled { opacity: .55; cursor: default; }
+#app-root .pilot-call .pilot-call-answer[hidden] { display: none; }
+#app-root .pilot-call .pilot-call-answer label { color: #122750; }
+#app-root .pilot-call .pilot-call-answer textarea {
+  min-height: 4rem; margin-block-start: .2rem; padding: .5rem; border-radius: .55rem;
+  border: 1px solid #708ca8; color: #122750; background: #fff;
+}
+#app-root .pilot-call:has(.pilot-call-stage) button:focus-visible,
+#app-root .pilot-call:has(.pilot-call-stage) textarea:focus-visible { outline: 3px solid #0a5fe2; outline-offset: 2px; }
+#app-root .pilot-call:has(.pilot-call-stage) output:empty { display: none; }
+
+/* Keep the active call's transcript legible under the global dark theme. */
+#app-root .pilot-call:has(.pilot-call-stage) .pilot-call-question { color: #fff !important; }
+#app-root .pilot-call:has(.pilot-call-stage) .pilot-call-answer textarea {
+  color: #122750 !important;
+  background: #fff !important;
+  border-color: #708ca8 !important;
+}
