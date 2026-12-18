@@ -55,7 +55,7 @@ assert.match(app,/function menuDialog\(/);
 
 assert.match(app,/function handleFastNavigationAction\(node\)/);
 assert.match(app,/if \(handleFastNavigationAction\(node\)\) return;/);
-assert.match(app,/if \(action === "menu-route"\)/);
+assert.doesNotMatch(app,/data-action="menu-route"/);
 assert.match(app,/if \(action === "open-search-result"\)/);
 
 assert.match(app,/function search\(/);
@@ -66,9 +66,9 @@ assert.match(app,/route === "chat" \? menuDialog\(\) : ""/);
 assert.match(app,/data-action="chat-menu"/);
 assert.match(app,/button\(chatIcon\("phone"\), "voice-checkin"/);
 assert.match(app,/chatIcon\("menu"\), "chat-menu"/);
-assert.match(app,/class="chat-header-title"><h1 class="route-title"><img class="asikon-logo asikon-logo-transparent" [^>]+>Asikon<\/h1><\/div>/);
-assert.match(app,/data-route="chat" aria-label="Open Chat"/);
-assert.match(app,/currentRoute === "chat"/);
+assert.match(app,/class="chat-header-title"><h1 class="route-title"><img class="asikon-logo asikon-logo-transparent" [^>]+alt="Asikon"><\/h1><\/div>/);
+assert.doesNotMatch(app,/data-route="chat" aria-label="Open Chat"/);
+assert.match(app,/Chat modes and conversation history/);
 assert.match(app,/class="chat-drawer-scroll"/);
 assert.match(css,/chat-drawer-scroll[\s\S]*overflow-y:auto/);
 assert.match(css,/chat-drawer-footer[\s\S]*flex:0 0 auto/);
@@ -145,10 +145,12 @@ console.log("Asikon original four-icon navigation, More drawer, Search/Settings,
 
 assert.match(app,/class="chat-composer-input-row"/);
 assert.match(app,/class="chat-composer-toolbar"/);
-assert.match(app,/class="chat-composer-caution"/);
+assert.doesNotMatch(app,/class="chat-composer-caution"/);
+assert.match(css,/\.chat-composer-toolbar \.chat-composer-plus \{grid-column:1;grid-row:1;justify-self:start\}/);
 assert.match(app,/class="chat-composer-model"/);
 assert.match(css,/background:#303030!important/);
-assert.match(css,/grid-template-columns:44px 28px minmax\(0,1fr\) 44px 44px/);
+assert.match(css,/\.chat-composer-toolbar\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
+assert.match(css,/\.chat-composer-toolbar :is\(\.chat-composer-mic,\.chat-composer-send\) \{grid-column:3;grid-row:1/);
 assert.match(css,/background:#3b82f6!important/);
 assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
 assert.match(css,/bottom:calc\(82px \+ env\(safe-area-inset-bottom\)\)!important/);

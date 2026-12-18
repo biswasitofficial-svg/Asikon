@@ -161,8 +161,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const click=async(selector)=>{const node=window.document.querySelector(selector);assert.ok(node,selector);node.click();await pause();};
   const go=async(route)=>{
     if(route==='home'){
-      if(window.document.querySelector('#nav-home')) await click('#nav-home');
-      else {await click('[data-action="chat-menu"]');await click('[data-action="menu-route"][data-route="home"]');}
+      await click('#nav-home');
       return;
     }
     if(route==='chat'){if(window.document.querySelector('#nav-chat'))await click('#nav-chat');return;}
@@ -311,10 +310,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('#asikon-menu[open]'));
   assert.ok(window.document.querySelector('#asikon-menu .chat-drawer'));
   assert.ok(window.document.querySelector('#asikon-menu #session-select'));
-  assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="home"]'));
-  assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="chat"]'));
-  assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="more"]'));
-  assert.ok(window.document.querySelector('[data-action="menu-route"][data-route="learn"]'));
+  assert.equal(window.document.querySelector('#asikon-menu [data-action="menu-route"]'),null);
   assert.ok(window.document.querySelector('.app-menu-history-list'));
   assert.ok(window.document.querySelector('#chat-drawer-scroll'),'Navigation and history should live inside the scrollable drawer region');
   assert.equal(window.document.querySelectorAll('.app-menu-history-list .chat-history-item').length,65,'Every loaded conversation should remain available in the menu');
@@ -407,6 +403,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(aiBottomBar?.classList.contains('chat-composer-nav'),'AI Tutor should replace the icon nav with the message bar');
   const aiComposer=window.document.querySelector('.bottom-chat-composer');
   assert.ok(aiComposer,'AI message composer should occupy the bottom navigation slot');
+  assert.equal(aiComposer.querySelector('.chat-composer-caution'),null);
+  assert.ok(aiComposer.querySelector('.chat-composer-toolbar').firstElementChild.classList.contains('chat-composer-plus'));
+  const chatBrand=window.document.querySelector('.chat-header-title h1');
+  assert.equal(chatBrand.textContent.trim(),'');
+  assert.equal(chatBrand.querySelector('img').alt,'Asikon');
   const aiBottomInput=aiComposer.querySelector('textarea[name="content"]');
   assert.ok(aiBottomInput,'AI message textarea should be available in the composer');
   assert.equal(aiBottomInput.disabled,false,'AI message input must remain editable when the AI service is offline');
