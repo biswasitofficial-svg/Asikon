@@ -1,3 +1,13 @@
+## 2026-12-18 17:43 UTC / 23:43 Asia/Dhaka — Transparent Asikon mark in app headers
+
+- Reused the original transparent PNG from inside the installed icon, leaving the original white icon tile and native/manifest assets unchanged. Home, Chat and the Chat drawer now use the mark with no painted backdrop. Build verification and the service worker include the new local asset.
+
+## 2026-12-18 17:39 UTC / 23:39 Asia/Dhaka — Use the Asikon icon palette across the student app
+
+- Sampled the primary #1234AA directly from the embedded artwork in the student app icon; used its #F7F7F7 off-white alongside tonal brand variants. The accent now covers student navigation, forms, Home, Explore, Library, Chat, voice, Profile, More and Settings without changing their behavior.
+- Preserved uploaded artwork and semantic error, warning and hang-up states. The neutral dark canvas and native splash stay unchanged.
+- WCAG contrast calculations for key tokens: primary 9.35:1, hover 6.70:1, accent text on dark card 8.59:1. Added regression checks in tests/student_navigation.test.mjs. Physical Android display not verified locally; no data or APK changes.
+
 ## 2026-12-18 16:49 UTC / 22:49 Asia/Dhaka — Name the course storefront Explore
 
 - The Learning entry opens Explore directly. External open resources keep their own Resources tab; resource, eBook and video shelves get their own covers. Existing internal route and resource links remain valid.

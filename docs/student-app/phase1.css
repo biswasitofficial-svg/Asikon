@@ -7451,17 +7451,23 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
 #app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"][aria-selected="true"] { background:#303030!important; color:#fff!important; }
 @media (prefers-reduced-motion:reduce) { #app-root .more-tile { transition:none!important; } }
 
-/* Asikon palette: black canvas, neutral surfaces and a restrained evergreen accent. */
+/* Asikon brand tokens. Royal blue and off-white are sampled from icon.svg. */
 #app-root {
   --app-canvas:var(--page-charcoal);
-  --app-surface:#232323;
-  --app-surface-raised:#2b2b2b;
-  --app-field:#2b2b2b;
-  --app-border:#373737;
-  --app-text:#f2f5f3;
-  --app-muted:#b5c1b9;
-  --app-accent:#176b49;
-  --app-highlight:#8ed1ad;
+  --brand-blue:#1234aa;
+  --brand-paper:#f7f7f7;
+  --brand-ink:#101a3d;
+  --brand-tint:#b5c4ff;
+  --brand-line:#637bbd;
+  --brand-hover:#294cc4;
+  --app-surface:#232838;
+  --app-surface-raised:#2a3045;
+  --app-field:#20263b;
+  --app-border:#424d6a;
+  --app-text:var(--brand-paper);
+  --app-muted:#c6cde1;
+  --app-accent:var(--brand-blue);
+  --app-highlight:var(--brand-tint);
   --app-accent-text:#ffffff;
   --asikon-surface:var(--app-surface);
   --asikon-raised:var(--app-surface-raised);
@@ -7473,21 +7479,21 @@ html.chat-keyboard-open #app-root .simple-chat-shell .conversation {
   border-color:var(--app-border)!important;
 }
 #app-root .home-overview .home-next { background:var(--app-surface)!important; border-color:var(--app-border)!important; }
-#app-root .more-page .more-tile:hover { background:#202a24!important; border-color:#486153!important; }
-#app-root .more-page .more-tile:active { background:#26332b!important; }
+#app-root .more-page .more-tile:hover { background:#293552!important; border-color:var(--brand-line)!important; }
+#app-root .more-page .more-tile:active { background:#303d61!important; }
 #app-root .more-page .more-tile:nth-child(n) .more-tile-icon { color:var(--app-text)!important; }
 #app-root :is(.chat-round-button,.profile-icon) { background:var(--app-surface-raised)!important; color:var(--app-text)!important; }
-#app-root .simple-chat-shell .conversation { background:var(--app-surface)!important; border-color:#252d28!important; }
+#app-root .simple-chat-shell .conversation { background:var(--app-surface)!important; border-color:var(--app-border)!important; }
 #app-root .bottom-nav:not(.chat-composer-nav) { background:var(--app-surface)!important; border-color:var(--app-border)!important; }
 #app-root .bottom-nav:not(.chat-composer-nav) .nav-icon { color:var(--app-muted)!important; }
-#app-root .bottom-nav:not(.chat-composer-nav) [aria-current="page"] .nav-icon { background:#34443a!important; color:var(--app-text)!important; }
+#app-root .bottom-nav:not(.chat-composer-nav) [aria-current="page"] .nav-icon { background:var(--brand-blue)!important; color:var(--app-text)!important; }
 #app-root :is(.page,.more-page,.profile-reference) [role="tablist"] { background:var(--app-surface)!important; border-color:var(--app-border)!important; }
 #app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"] { color:var(--app-muted)!important; }
-#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"][aria-selected="true"] { background:#30483a!important; color:var(--app-text)!important; }
+#app-root :is(.page,.more-page,.profile-reference) [role="tablist"] > [role="tab"][aria-selected="true"] { background:var(--brand-blue)!important; color:var(--app-text)!important; }
 #app-root :is(.bottom-chat-composer,.search-input-shell,.settings-search-shell) { background:var(--app-surface-raised)!important; }
-#app-root :is(.bottom-chat-composer,.search-input-shell,.settings-search-shell):focus-within { background:#29342d!important; }
+#app-root :is(.bottom-chat-composer,.search-input-shell,.settings-search-shell):focus-within { background:var(--app-field)!important; }
 #app-root .bottom-chat-composer .chat-composer-send { background:var(--app-accent)!important; color:var(--app-accent-text)!important; }
-#app-root .bottom-chat-composer .chat-composer-send:hover { background:#207c56!important; }
+#app-root .bottom-chat-composer .chat-composer-send:hover { background:var(--brand-hover)!important; }
 
 /* The viewport, scrolling page and fixed safe-area backing share one canvas. */
 :root { --page-charcoal: #191919; }
@@ -7866,3 +7872,71 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .course-enroll-dock .course-detail-cta {min-height:46px}
 .course-enroll-fly {position:fixed;transform:translate(-50%,-50%);z-index:2000;pointer-events:none;color:#15305b;background:#dceaff;border-radius:14px;display:grid;place-items:center;width:52px;height:66px;box-shadow:0 8px 24px #172a50aa}
 .course-enroll-fly .icon {width:24px;height:24px}
+
+/* Apply the icon palette to app-owned controls; semantic warning/error/success colors stay separate. */
+#app-root { --accent:var(--brand-tint); --accent-bright:var(--brand-tint); --accent-soft:var(--brand-tint); }
+#app-root :is(.page .primary,.settings-page .security-form .primary,.auth-page .auth-submit,
+  .course-marketplace .course-open-button,.course-detail-view .course-detail-cta.primary,
+  .pilot-call .pilot-ready-panel .pilot-start,.pilot-call .pilot-preview-play,
+  .simple-chat-shell .bottom-chat-composer .chat-composer-send):not(:disabled) {
+  background:var(--brand-blue)!important; color:var(--brand-paper)!important; border-color:var(--brand-line)!important;
+}
+#app-root :is(.page .primary,.course-marketplace .course-open-button,.pilot-call .pilot-start):not(:disabled):hover {
+  background:var(--brand-hover)!important;
+}
+#app-root .bottom-nav:not(.chat-composer-nav) [aria-current="page"] :is(.nav-icon,.nav-label) { color:var(--brand-paper)!important; }
+#app-root :is(.course-category-chip.active,.course-locale-switch .active,
+  .chat-drawer-nav-item[aria-current="page"],.chat-history-item[aria-current="true"],
+  .app-menu-dialog .chat-sidebar-item[aria-pressed="true"]) {
+  background:var(--brand-blue)!important; border-color:var(--brand-line)!important; color:var(--brand-paper)!important;
+}
+#app-root .page :is(.home-reports,.dashboard-content .card,.profile-panel,.profile-social-card,.course-catalog-card,
+  .library-course-card,.auth-panel .card,.settings-group .settings-list) {
+  background-color:var(--app-surface)!important; border-color:var(--app-border)!important;
+}
+#app-root .simple-chat-shell .user-message .message-content {
+  background:var(--brand-blue)!important; color:var(--brand-paper)!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer textarea:focus-visible {
+  outline-color:var(--brand-tint)!important; caret-color:var(--brand-paper);
+}
+#app-root .page :is(progress,input[type=checkbox],input[type=radio]) { accent-color:var(--brand-tint); }
+#app-root .page progress::-webkit-progress-value { background:var(--brand-blue); }
+#app-root .page progress::-moz-progress-bar { background:var(--brand-blue); }
+#app-root .home-daily .home-call-hero,
+#app-root .learning-page .course-catalog-heading,
+#app-root .learning-page .marketplace-shelf-cover,
+#app-root .library-page .library-hero {
+  background:linear-gradient(142deg,var(--brand-blue),var(--brand-ink) 80%)!important;
+  border-color:var(--brand-line)!important;
+}
+#app-root :is(.home-call-hero,.course-catalog-heading,.marketplace-shelf-cover,.library-hero) :is(h2,h3,p,.eyebrow,.course-catalog-eyebrow) {
+  color:var(--brand-paper)!important;
+}
+#app-root .home-daily .home-call-hero .home-call-primary {
+  background:var(--brand-paper)!important; color:var(--brand-blue)!important; border-color:var(--brand-paper)!important;
+}
+#app-root .profile-reference .profile-backdrop { background:linear-gradient(135deg,var(--brand-blue),var(--brand-ink)); }
+#app-root .course-detail-view .course-enroll-dock { background:var(--app-surface-raised); border-color:var(--brand-line); }
+#app-root .pilot-call .pilot-call-stage.pilot-call-ready {
+  background:radial-gradient(ellipse at 45% 0%,#3455c4,var(--brand-blue) 62%,var(--brand-ink));
+}
+#app-root .pilot-call .pilot-call-ready .pilot-call-heading { color:var(--brand-paper); }
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) {
+  --voice-surface:radial-gradient(ellipse at 50% 14%,#3455c4,transparent 60%),linear-gradient(166deg,var(--brand-ink),#0a102a);
+}
+#app-root .pilot-call .pilot-call-orb {
+  background:radial-gradient(circle at 37% 30%,#f0f3ff,#aebfff 24%,#4d6ff2 52%,var(--brand-blue) 76%);
+  box-shadow:0 0 30px #6989ff80;
+}
+#app-root .pilot-call .pilot-ready-panel input[type=checkbox] { accent-color:var(--brand-blue); }
+#app-root .pilot-call .pilot-preview-voice[aria-pressed="true"] {
+  border-color:var(--brand-blue);box-shadow:inset 0 0 0 1px var(--brand-blue);
+}
+#app-root .scheduled-call-invitation .primary { background:var(--brand-blue);border-color:var(--brand-line);color:var(--brand-paper); }
+@media (forced-colors:active) {
+  #app-root :is(.page,.simple-chat-shell,.pilot-call) :is(button,a,input,textarea):focus-visible {outline-color:Highlight!important}
+}
+
+/* The header uses the same mark without the installed icon’s opaque tile. */
+#app-root .asikon-logo.asikon-logo-transparent { border-radius:0;background:transparent;filter:drop-shadow(0 0 1px var(--brand-tint)); }
