@@ -1,3 +1,9 @@
+## 2026-12-18 14:45 UTC / 20:45 Asia/Dhaka — Natural Bangladeshi voice pilot (disabled)
+
+- The owner heard the fixed Bengali audio on Samsung but found it robotic. Prepared a server-only Microsoft Speech adapter for bn-BD Nabanita and a manually invoked, fixed-question preview. No live route, audio input, learner data, database, deployed settings or APK changed. No voice provider was contacted.
+- Run the pilot only with a configured free Speech resource and secrets supplied securely in the local environment: `ASIKON_AZURE_SPEECH_REGION`, `ASIKON_AZURE_SPEECH_KEY`. From the repository root, run `node docs/preview-bangla-voice.mjs /tmp/asikon-nabanita.mp3`. Inspect the sample before any live student integration. Never commit credentials.
+- `node --test tests/question_speech.test.mjs` passed 3/3 using network stubs: verify locale/voice and SSML escaping, reject invalid configuration without a request, and handle quota/invalid audio. Real synthesis and phone playback remain unverified pending a free-tier Speech resource.
+
 ## 2026-12-18 14:27 UTC / 20:27 Asia/Dhaka — App-hosted Bengali audio playback test
 
 - The owner reported hearing the in-call speaker test on a physical Samsung phone. Media output is functional; live question synthesis is still not verified.
