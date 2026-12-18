@@ -7669,3 +7669,11 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call:has(.pilot-call-stage) button:focus-visible,
 #app-root .pilot-call:has(.pilot-call-stage) textarea:focus-visible { outline: 3px solid #0a5fe2; outline-offset: 2px; }
 #app-root .pilot-call:has(.pilot-call-stage) output:empty { display: none; }
+
+/* Keep the active call's transcript legible under the global dark theme. */
+#app-root .pilot-call:has(.pilot-call-stage) .pilot-call-question { color: #fff !important; }
+#app-root .pilot-call:has(.pilot-call-stage) .pilot-call-answer textarea {
+  color: #122750 !important;
+  background: #fff !important;
+  border-color: #708ca8 !important;
+}

@@ -1,3 +1,9 @@
+## 2026-12-18 13:37 UTC / 19:37 Asia/Dhaka — Asikon blue guided call screen
+
+- Matched the exhibition reference inside the existing Study check-in: blue gradient and orb, real countdown, replay, Speak, End and Type answer. Preserved consent, the existing speech bridge, free tutor text, and reviewed sync; no new voice provider or migration.
+- Changed `docs/student-app/src/pilot-call.js`, `docs/student-app/phase1.css`, and `tests/pilot_call.test.mjs`. Scoped transcript contrast to the active call so dark-mode rules cannot make the input unreadable.
+- `node --test tests/pilot_call.test.mjs` passed 2/2. A 390 px Chromium fixture verified transcript, AI text passed to speech, legible answer field, no horizontal overflow, and End → review, using mocked speech and AI. GitHub Actions run 50305893398 passed before the contrast follow-up. No real Android microphone or production publish was verified.
+
 ## 2026-12-15 13:15:03 UTC / 2026-12-15 19:15:03 Asia/Dhaka — Production publish and live smoke check passed
 
 - **Merge:** PR #65 was squash-merged after all PR checks passed. Main commit: `3080a5dd6cc234c8b35e0806516d53d1b353f84e`.
