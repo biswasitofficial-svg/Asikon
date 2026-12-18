@@ -1,3 +1,9 @@
+## 2026-12-18 14:11 UTC / 20:11 Asia/Dhaka — Android-first voice check-in and full-screen polish
+
+- Android now reports completion for each native spoken question with a matching turn token. The web UI starts native mic recognition only after that confirmation, ignores mismatches and late callbacks, and gives separate playback, microphone permission, audio, network and language messages. No changes to audio providers, consent, storage or daily limits.
+- Restyled the active viewport with an edge-to-edge gradient, luminous orb and simpler controls. Keep the text answer hidden in voice mode; show explicit replay only if playback fails.
+- Changed Android manifest/bridge/speech sources, `docs/student-app/src/pilot-call.js`, `docs/student-app/phase1.css` and `tests/pilot_call.test.mjs`. Focused `node --test ../tests/pilot_call.test.mjs` passed 6/6; Chromium 320×640 and 390×844 checked UI and simulated browser playback/recognition. Android sources compiled and a locally signed verification build passed apksigner; its signer differs from the existing download. A release upgrade needs the original signing key, plus playback and microphone testing on a physical phone. Existing APK unchanged.
+
 ## 2026-12-18 13:58 UTC / 19:58 Asia/Dhaka — Start check-in feedback and guarded retry
 
 - The learner’s screenshot showed “Daily call already used” at the bottom of the start dialog. The daily production limit remains unchanged. Start now opens a full-screen connecting state immediately; a failed start returns to consent and displays the actionable reason directly below Start. A failed connection can be retried with the same reservation ID to avoid counting two calls.

@@ -7739,3 +7739,52 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call-starting .pilot-ready-panel > :not([data-start-status]):not([data-cancel-start]) { display: none; }
 #app-root .pilot-call [data-cancel-start][hidden] { display: none; }
 #app-root .pilot-call-starting .pilot-ready-panel { text-align: center; }
+
+/* Asikon voice room: a single edge-to-edge gradient, not a card in a popup. */
+#app-root .pilot-call.pilot-call-fullscreen:has(.pilot-call-stage:not(.pilot-call-ready)) {
+  --voice-surface: radial-gradient(ellipse at 25% 0%, #2c78a8, transparent 56%),
+    radial-gradient(ellipse at 80% 40%, #203d80, transparent 64%),
+    linear-gradient(174deg, #102b56 0%, #161d50 60%, #090f2b 100%);
+  background: var(--voice-surface); color: #f4f8ff; color-scheme: dark;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) {
+  min-height: 0; justify-content: space-between; gap: clamp(.35rem, 1.2dvh, .9rem);
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+  padding: clamp(.9rem, 4.2dvh, 2.7rem) .65rem .25rem;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) .pilot-call-heading {
+  color: #eff7ff; display: grid; justify-items: center; gap: .25rem;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) .pilot-call-heading strong {
+  color: #fff; font-size: clamp(1.35rem, 5vw, 1.85rem); letter-spacing: -.045em;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) .pilot-call-heading :is(span,time) {
+  color: #d0e5ff; font-variant-numeric: tabular-nums; font-size: .83rem;
+}
+#app-root .pilot-call-fullscreen .pilot-call-question {
+  color: #f6faff !important; margin: auto 0 0; text-align: center; font-weight: 600;
+  font-size: clamp(1.06rem, 4.9vw, 1.55rem); line-height: 1.35; overflow-wrap: anywhere;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) .pilot-call-orb {
+  width: clamp(4.1rem, 22vmin, 7.5rem); margin: .45rem 0 auto; aspect-ratio: 1;
+  border-radius: 50%; background: radial-gradient(circle at 38% 28%, #dcfeff, #65f1ff 17%, #2684f9 47%, #333fd2 70%, #14276f);
+  box-shadow: 0 0 18px #55affd90, 0 0 65px #4e6efb70, inset 0 -7px 18px #182d9360;
+}
+#app-root .pilot-call-fullscreen:is([data-voice-state="speaking"],[data-voice-state="listening"]) .pilot-call-orb {
+  animation: asikon-voice-breathe 2.2s ease-in-out infinite;
+}
+@keyframes asikon-voice-breathe {50%{transform:scale(1.075);filter:brightness(1.17);}}
+@media (prefers-reduced-motion: reduce) {
+  #app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) .pilot-call-orb { animation: none; }
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage:not(.pilot-call-ready) output { color:#d5e6ff !important; text-align:center; }
+#app-root .pilot-call-fullscreen .pilot-call-controls { width:min(100%, 19rem); align-self:center; margin:.45rem 0 .25rem;
+  background: transparent; border: 0; padding: .3rem 0; }
+#app-root .pilot-call-fullscreen [data-pilot-body]:has(.pilot-call-stage:not(.pilot-call-ready)) .pilot-call-action {
+  width: min(100%, 3.9rem); min-height: 3.65rem; background: #e8f3ff1a;
+  color: #f3f7ff; border: 1px solid #e8f3ff33; box-shadow: none;
+}
+#app-root .pilot-call-fullscreen [data-pilot-body]:has(.pilot-call-stage:not(.pilot-call-ready)) .pilot-call-end {
+  background: linear-gradient(160deg,#ff566b,#da2443); color: white; border: 1px solid #ff8194;
+}
+#app-root .pilot-call-fullscreen [data-retry-audio][hidden] { display: none; }
