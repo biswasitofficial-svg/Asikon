@@ -39,6 +39,7 @@ test("guided check-in keeps typed answers available and gates speech input behin
     const tryVoice = body.querySelector("[data-try]");
     const start = body.querySelector("[data-start]");
 
+    assert.ok(body.querySelector(".pilot-call-ready"),"opening the dialog immediately shows the branded entry");
     assert.equal(consent.checked,false);
     assert.equal(tryVoice.disabled,true);
     assert.equal(start.disabled,false,"typed guided practice remains available without provider consent");
@@ -54,6 +55,9 @@ test("guided check-in keeps typed answers available and gates speech input behin
     assert.equal(tryVoice.disabled,false);
     tryVoice.click();
     assert.equal(listenCalls,1);
+    window.onTutorSpeech("Audio preview text");
+    assert.equal(body.querySelector("[data-sample]").value,"Audio preview text");
+    assert.equal(consent.checked,true);
   } finally {
     stopPilot();
     dom.window.close();
