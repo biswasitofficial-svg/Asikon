@@ -1,3 +1,9 @@
+## 2026-12-18 14:27 UTC / 20:27 Asia/Dhaka — App-hosted Bengali audio playback test
+
+- The owner reported hearing the in-call speaker test on a physical Samsung phone. Media output is functional; live question synthesis is still not verified.
+- Add a distinct recovery control that plays a fixed 2.56-second Bengali sample (আপনি আজ কী শিখেছেন?) generated locally with eSpeak NG 1.52.0 and exported as MP3. It is a public Asikon asset with no private text, external API call, or paid service. It does not start capture, consume an answer turn, or replace the live question. Leaving the call cancels the sample.
+- Updated the call UI, build/verification asset manifest, and tests. Focused call tests passed 8/8, build and asset verification passed, and FFmpeg decoded the MP3. Playback intelligibility on the physical phone and server-generated live questions are still pending.
+
 ## 2026-12-18 14:21 UTC / 20:21 Asia/Dhaka — Android question-audio recovery and speaker test
 
 - The physical Samsung test opened the call and showed the question. Both automatic playback and pressing replay failed. No evidence yet establishes which Android engine or configuration caused the failure.

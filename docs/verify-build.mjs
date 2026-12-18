@@ -16,7 +16,7 @@ const baseRequired = [
   "assets/learning-medal-outline.svg", "assets/learning-medal-filled.svg",
   "assets/profile.svg", "assets/profile-instagram.svg", "assets/profile-tiktok.svg",
   "assets/profile-youtube.svg", "assets/profile-pinterest.svg",
-  "assets/bell.svg", "assets/like.svg", "assets/library.svg",
+  "assets/bell.svg", "assets/like.svg", "assets/library.svg", "assets/voice-test-bn.mp3",
 ];
 
 let hasStudentEntry = false;

@@ -267,12 +267,13 @@ for (const local of [true,false]) {
     const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
     const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
     Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
-    let token, starts=0, beeps=0;
+    let token, starts=0, beeps=0, sample;
     const spoken=[];
     const remote={lang:"en-US",localService:false},wrongLanguage={lang:"bn-BD",localService:true},matching={lang:"en-GB",localService:true};
     try{
       window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
       window.speechSynthesis={getVoices:()=>local?[remote,wrongLanguage,matching]:[remote,wrongLanguage],cancel(){},speak(u){spoken.push(u);}};
+      window.Audio=class {constructor(src){this.src=src;sample=this;}play(){return Promise.resolve();}pause(){this.paused=true;}};
       window.AudioContext=class {
         currentTime=1;destination={};
         resume(){return Promise.resolve();}
@@ -306,6 +307,12 @@ for (const local of [true,false]) {
         assert.equal(beeps,1);
         assert.equal(starts,0,"speaker test never opens the microphone");
         assert.match(dialog.querySelector("output").textContent,/If you heard the beep/);
+        await dialog.querySelector("[data-test-voice-sample]").onclick();
+        assert.equal(sample.src,"/assets/voice-test-bn.mp3");
+        assert.equal(starts,0);
+        sample.onended();
+        assert.equal(starts,0,"a prerecorded sample is not a lesson turn");
+        assert.match(dialog.querySelector("output").textContent,/sample ended/);
       }
     }finally{
       stopPilot();dom.window.close();
