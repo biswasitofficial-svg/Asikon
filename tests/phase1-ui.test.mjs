@@ -407,6 +407,11 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(aiBottomBar?.classList.contains('chat-composer-nav'),'AI Tutor should replace the icon nav with the message bar');
   const aiComposer=window.document.querySelector('.bottom-chat-composer');
   assert.ok(aiComposer,'AI message composer should occupy the bottom navigation slot');
+  assert.equal(aiComposer.querySelector('.chat-composer-caution'),null);
+  assert.ok(aiComposer.querySelector('.chat-composer-toolbar').firstElementChild.classList.contains('chat-composer-plus'));
+  const chatBrand=window.document.querySelector('.chat-header-title h1');
+  assert.equal(chatBrand.textContent.trim(),'');
+  assert.equal(chatBrand.querySelector('img').alt,'Asikon');
   const aiBottomInput=aiComposer.querySelector('textarea[name="content"]');
   assert.ok(aiBottomInput,'AI message textarea should be available in the composer');
   assert.equal(aiBottomInput.disabled,false,'AI message input must remain editable when the AI service is offline');
