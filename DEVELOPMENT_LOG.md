@@ -1,3 +1,9 @@
+## 2026-12-18 15:05 UTC / 21:05 Asia/Dhaka — Recover missing voice preview controls
+
+- The test learner confirmed the correct sign-in email but still did not see the voice picker after reopening. A separate API or cached app version can fail independently; the precise on-device cause was not verified.
+- The signed-in test learner can render the two public, prerecorded samples without waiting for the eligibility endpoint. The app checks the existing test UUID fingerprint or the confirmed test email fingerprint; unrelated accounts still require the existing server decision. This is UI visibility only, not authorization for private data, providers, quotas or live call voice.
+- Focused call and Worker checks passed 38/38, including a failed network eligibility check for the correct account and suppression for other/unverified accounts. Build and production asset verification passed. Physical playback still requires the learner's observation. No new APK or provider.
+
 ## 2026-12-18 14:56 UTC / 20:56 Asia/Dhaka — Meenu and Nila voice preview picker
 
 - Adds the owner-approved Bangla female voice names মীনু (Meenu) and নীলা (Nila) to the test learner's pre-call screen. The picker is enabled by the signed-in account's fingerprint according to the Worker configuration; other students see no picker. The browser remembers the selection per signed-in user on that device.
