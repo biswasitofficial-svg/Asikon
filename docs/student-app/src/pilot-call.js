@@ -51,7 +51,7 @@ export function stopPilot(){dispose();dispose=()=>{};}
 export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose,startTimeoutMs=12000}) {
   stopPilot();
   dialog.classList.remove('pilot-call-fullscreen','pilot-call-starting');
-  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController,playbackTimer,diagnosticAudio;
+  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController,playbackTimer,diagnosticAudio,diagnosticSample;
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
@@ -60,7 +60,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   let questionIndex=lastAttempt?.correct ? startIndex+1 : startIndex;
   const practice=()=>questions[questionIndex%questions.length];
   const body=dialog.querySelector('[data-pilot-body]');
-  const stopSpeech=()=>{clearTimeout(playbackTimer);if(diagnosticAudio){diagnosticAudio.close().catch(()=>{});diagnosticAudio=null;}speechTurn++;window.onTutorSpeech=null;window.onTutorSpeechError=null;window.onTutorPlayback=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
+  const stopSpeech=()=>{clearTimeout(playbackTimer);if(diagnosticSample){diagnosticSample.onended=null;diagnosticSample.onerror=null;diagnosticSample.pause();diagnosticSample=null;}if(diagnosticAudio){diagnosticAudio.close().catch(()=>{});diagnosticAudio=null;}speechTurn++;window.onTutorSpeech=null;window.onTutorSpeechError=null;window.onTutorPlayback=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
   const hidden=()=>{if(document.hidden){stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();}};
   document.addEventListener('visibilitychange',hidden);
   dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;startController?.abort();clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
@@ -237,7 +237,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       '<div class="pilot-call-heading"><strong>Asikon</strong><span>'+say('Voice check-in','ভয়েস চেক-ইন')+'</span>' +
       '<time aria-label="'+say('Remaining call time','কলের বাকি সময়')+'"></time></div>' +
       '<p class="pilot-call-question" data-question aria-live="polite"></p><span class="pilot-call-orb" aria-hidden="true"></span>' +
-      '<output role="status"></output><button type="button" data-retry-audio class="pilot-call-replay" hidden>'+say('Play question','প্রশ্ন শুনুন')+'</button><button type="button" data-test-sound class="pilot-call-replay" hidden>'+say('Test speaker sound','স্পিকারের শব্দ পরীক্ষা')+'</button><button type="button" data-retry-mic class="pilot-call-replay" hidden>'+say('Retry microphone','আবার মাইক চেষ্টা করুন')+'</button></section>' +
+      '<output role="status"></output><button type="button" data-retry-audio class="pilot-call-replay" hidden>'+say('Play question','প্রশ্ন শুনুন')+'</button><button type="button" data-test-sound class="pilot-call-replay" hidden>'+say('Test speaker sound','স্পিকারের শব্দ পরীক্ষা')+'</button><button type="button" data-test-voice-sample class="pilot-call-replay" hidden>'+say('Play Bangla audio sample','বাংলা নমুনা প্রশ্ন শুনুন')+'</button><button type="button" data-retry-mic class="pilot-call-replay" hidden>'+say('Retry microphone','আবার মাইক চেষ্টা করুন')+'</button></section>' +
       '<div class="pilot-call-controls">' +
       '<button type="button" class="pilot-call-action" data-talk '+(providerConsent?'':'disabled')+' aria-pressed="false" aria-label="'+say('Mute microphone','মাইক বন্ধ করুন')+'">'+callIcon('mic')+'<span>'+say('Mute','মাইক বন্ধ')+'</span></button>' +
       '<button type="button" class="pilot-call-action pilot-call-end" data-end aria-label="'+say('End and review','শেষ করে সারাংশ দেখুন')+'">'+callIcon('end')+'<span>'+say('End','শেষ')+'</span></button>' +
@@ -254,10 +254,11 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const retryMic=body.querySelector('[data-retry-mic]');
     const retryAudio=body.querySelector('[data-retry-audio]');
     const testSound=body.querySelector('[data-test-sound]');
+    const voiceSample=body.querySelector('[data-test-voice-sample]');
     const submit=body.querySelector('[data-answer]');
     let scored=false, requestId, pendingAnswer, wrap=false,turn=0,muted=false,lastState='';
     const quiet=()=>{stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();};
-    const setState=(state,label)=>{lastState=state;dialog.dataset.voiceState=state;output.textContent=label;retryMic.hidden=state!=='mic-error'&&state!=='audio-error';retryAudio.hidden=state!=='audio-error';testSound.hidden=state!=='audio-error';};
+    const setState=(state,label)=>{lastState=state;dialog.dataset.voiceState=state;output.textContent=label;retryMic.hidden=state!=='mic-error'&&state!=='audio-error';retryAudio.hidden=state!=='audio-error';testSound.hidden=state!=='audio-error';voiceSample.hidden=state!=='audio-error';};
     const startListening=(wrapAnswer=false)=>{
       if(!providerConsent||muted||closed||document.hidden||!field.isConnected||!answerPane.hidden||Date.now()>=deadline)return;
       setState('listening',say('Listening…','শুনছি…'));
@@ -295,6 +296,30 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
         if(diagnosticAudio===audio&&audio){diagnosticAudio=null;audio.close().catch(()=>{});}
         if(signal===speechTurn&&testSound.isConnected)output.textContent=say('Speaker test could not play.','স্পিকারের পরীক্ষার শব্দ চালানো যায়নি।');
       }
+    };
+    voiceSample.onclick=async()=>{
+      if(lastState!=='audio-error'||closed)return;
+      quiet();
+      const signal=speechTurn;
+      const alive=()=>signal===speechTurn&&!closed&&!document.hidden&&voiceSample.isConnected;
+      let failed=false;
+      const failure=()=>{
+        if(!alive()||failed)return;
+        failed=true;diagnosticSample=null;
+        output.textContent=say('Could not play the Bangla sample. Check the connection and retry.','বাংলা নমুনা বাজেনি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+      };
+      try{
+        // A fixed practice clip served by Asikon; never sends the current question or answer.
+        const sample=diagnosticSample=new window.Audio('/assets/voice-test-bn.mp3');
+        sample.onended=()=>{
+          if(!alive()||failed)return;
+          diagnosticSample=null;
+          output.textContent=say('Bangla sample ended. The microphone is still off.','বাংলা নমুনা শেষ। মাইক এখনও বন্ধ।');
+        };
+        sample.onerror=failure;
+        output.textContent=say('Playing a fixed Bangla sample. The microphone is off.','বাংলা নমুনা বাজছে। মাইক বন্ধ আছে।');
+        await sample.play();
+      }catch{failure();}
     };
     typeButton.onclick=()=>{
       const open=answerPane.hidden;showAnswer(open,open);

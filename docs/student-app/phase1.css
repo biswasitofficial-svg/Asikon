@@ -7788,4 +7788,5 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   background: linear-gradient(160deg,#ff566b,#da2443); color: white; border: 1px solid #ff8194;
 }
 #app-root .pilot-call-fullscreen [data-retry-audio][hidden],
-#app-root .pilot-call-fullscreen [data-test-sound][hidden] { display: none; }
+#app-root .pilot-call-fullscreen [data-test-sound][hidden],
+#app-root .pilot-call-fullscreen [data-test-voice-sample][hidden] { display: none; }
