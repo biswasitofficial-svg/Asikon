@@ -1,3 +1,13 @@
+## 2026-12-18 14:23 UTC / 2026-12-18 20:23 Asia/Dhaka — Align student app UI with the Asikon academic research poster
+
+- **User request:** restyle the Asikon application to follow the supplied academic poster reference.
+- **Design direction:** replace the dark green/charcoal and lime accent treatment with the poster's navy-blue and white identity, royal-blue accents, pale-blue content surfaces, clear academic typography, and calm high-contrast layouts. Apply consistently to the app shell, Home/Learning/Dashboard/Profile surfaces, navigation, AI Tutor conversation, history, composer and guided voice dialog.
+- **Implementation:** appended a scoped visual-system override to `docs/student-app/phase1.css`; updated `docs/student-app/index.html` theme-color and pre-render shell colors. Existing navigation, route structure, data flows, authentication, AI providers, voice behavior, and database schema are unchanged.
+- **Files:** `docs/student-app/phase1.css`, `docs/student-app/index.html`.
+- **Verification:** automated PR checks and a fresh production build have not yet run for this commit. Do not treat the style change as deployed or physically verified; inspect mobile and desktop screenshots after CI/preview is available.
+- **Safety:** no production deployment, database migration, learner-record access, secret change, or production configuration change.
+- **Branch:** `work/chatgpt-tutor-history-voice` (existing open PR #68); main remains unchanged.
+
 ## 2026-12-18 13:42 UTC / 19:42 Asia/Dhaka — Let provider status finish before entering a key
 
 - The authenticated CI run reached Settings but timed out after clicking Save. The editor was interactive while its initial status request was replacing the form. Disable the fields and Save during that initial read, and explicitly test readiness before typing.
