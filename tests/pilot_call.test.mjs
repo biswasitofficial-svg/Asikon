@@ -134,7 +134,14 @@ test("a consented call is fullscreen and listens after playback without showing 
     assert.equal(dialog.classList.contains("pilot-call-fullscreen"),true);
     assert.equal(body.querySelector("#pilot-call-answer").hidden,true);
     assert.equal(micStarts,0,"never open the mic while Asikon is speaking");
-    spoken[0].onend();
+    assert.equal(spoken[0].volume,0,"Start primes playback without audible output");
+    spoken[1].onerror({error:"not-allowed"});
+    assert.equal(micStarts,0,"playback failure is not mistaken for a completed question");
+    assert.equal(body.querySelector("[data-retry-audio]").hidden,false);
+    assert.match(body.querySelector("output").textContent,/audio didn’t play/);
+    body.querySelector("[data-retry-audio]").click();
+    assert.equal(spoken[2].text,spoken[1].text);
+    spoken[2].onend();
     assert.equal(micStarts,1,"the mic starts without another click");
     const recognized=window.onTutorSpeech;
     recognized("The sum is outside the range.");
@@ -142,9 +149,9 @@ test("a consented call is fullscreen and listens after playback without showing 
     await settle();
     assert.equal(turns.length,1,"one utterance produces only one turn");
     assert.equal(turns[0].answer,"The sum is outside the range.");
-    assert.equal(spoken[1].text,"Why does the sign change?");
+    assert.equal(spoken[3].text,"Why does the sign change?");
     assert.equal(micStarts,1);
-    spoken[1].onend();
+    spoken[3].onend();
     assert.equal(micStarts,2,"the next question also opens the mic only after playback");
     assert.equal(body.querySelector("#pilot-call-answer").hidden,true);
     const late=window.onTutorSpeech;
@@ -219,5 +226,38 @@ test("Start explains the daily call limit and handles an invalid reservation",as
   }finally{
     stopPilot();dom.window.close();
     for(const [k,v] of Object.entries(original)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+  }
+});
+
+test("Android native playback waits for the matching completion before starting the mic", async () => {
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  let token, starts=0;
+  try{
+    window.AsikonAndroid={
+      speakTutorTurn(question,language,id){assert.match(question,/Operating systems/);assert.equal(language,"en-US");token=id;return true;},
+      listenTutor(){starts++;return true;},stopTutorSpeech(){}
+    };
+    const dialog=document.querySelector("dialog");
+    bindPilot(dialog,{id:"native-first",zone:"Asia/Dhaka",topic:"Operating systems",topicId:null,questions:[],attempts:[],notes:[],
+      client:{rpc:async()=>({data:new Date().toISOString()})},onClose:()=>{}});
+    dialog.querySelector("[data-provider-consent]").checked=true;
+    await dialog.querySelector("[data-start]").onclick();
+    const completed=window.onTutorPlayback;
+    completed(String(Number(token)+1),true);
+    assert.equal(starts,0);
+    completed(token,true);
+    completed(token,true);
+    assert.equal(starts,1);
+    window.onTutorSpeechError("not-allowed");
+    assert.match(dialog.querySelector("output").textContent,/access is blocked/);
+    assert.equal(dialog.querySelector("#pilot-call-answer").hidden,true);
+    dialog.querySelector("[data-end]").click();
+    completed(token,true);
+    assert.equal(starts,1);
+  }finally{
+    stopPilot();dom.window.close();
+    for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }
 });

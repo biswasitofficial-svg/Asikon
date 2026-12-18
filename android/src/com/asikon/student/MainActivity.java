@@ -31,6 +31,9 @@ public final class MainActivity extends Activity {
  private void speechResult(String text) {
   if(trusted && browser!=null)browser.evaluateJavascript("window.onTutorSpeech&&window.onTutorSpeech("+org.json.JSONObject.quote(text)+")",null);
  }
+ private void speechError(String reason) {
+  if(trusted && browser!=null)browser.evaluateJavascript("if(window.onTutorSpeechError){window.onTutorSpeechError("+org.json.JSONObject.quote(reason)+")}else if(window.onTutorSpeech){window.onTutorSpeech('')}",null);
+ }
  private boolean incoming, trusted, voiceAudioRouteSaved, voiceSystemBarsSaved;
  private int previousAudioMode=AudioManager.MODE_NORMAL;
  private int previousStatusBarColor, previousNavigationBarColor;
@@ -42,7 +45,7 @@ public final class MainActivity extends Activity {
  };
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);incoming=getIntent().getBooleanExtra("incoming",false);
-  tutorSpeech=new TutorSpeech(this,this::speechResult);
+  tutorSpeech=new TutorSpeech(this,this::speechResult,this::speechError);
   browser=new WebView(this);setContentView(browser);
   browser.getSettings().setJavaScriptEnabled(true);browser.getSettings().setDomStorageEnabled(true);
   browser.getSettings().setAllowFileAccess(false);browser.getSettings().setAllowContentAccess(false);
@@ -126,7 +129,7 @@ public final class MainActivity extends Activity {
   if(request==3 && pendingLanguage!=null){
    String language=pendingLanguage;pendingLanguage=null;
    if(trusted && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)tutorSpeech.listen(language);
-   else speechResult("");
+   else speechError("not-allowed");
   }
   if(request==2&&microphone!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)microphone.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else microphone.deny();microphone=null;}
   if(request==1&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)requestExactAlarm();
@@ -140,6 +143,19 @@ public final class MainActivity extends Activity {
   @JavascriptInterface public boolean speakTutor(String text,String language){
    if(!trusted||text==null||language==null||text.length()>2000)return false;
    runOnUiThread(()->{if(trusted)tutorSpeech.speak(text,language);});return true;
+  }
+  @JavascriptInterface public boolean speakTutorTurn(String text,String language,String token){
+   if(!trusted || text==null || text.isEmpty() || text.length()>2000 ||
+      language==null || !language.matches("[A-Za-z]{2,3}(-[A-Za-z]{2})?") ||
+      token==null || !token.matches("[0-9]{1,12}"))return false;
+   runOnUiThread(()->{
+    if(!trusted)return;
+    tutorSpeech.speak(text,language,token,(finished,success)->{
+     if(trusted && browser!=null)browser.evaluateJavascript(
+       "window.onTutorPlayback&&window.onTutorPlayback("+org.json.JSONObject.quote(finished)+","+success+")",null);
+    });
+   });
+   return true;
   }
   @JavascriptInterface public boolean listenTutor(String language){
    if(!trusted||language==null||!android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this))return false;
