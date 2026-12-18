@@ -1,3 +1,8 @@
+## 2026-12-18 13:43 UTC / 19:43 Asia/Dhaka — Brand the first screen after tapping the phone
+
+- The user’s mobile screenshot showed the pre-call consent screen, which the original visual release left unchanged. `docs/student-app/src/pilot-call.js` and `docs/student-app/phase1.css` now show the blue Asikon entry immediately, keep Start near the top, and move optional history and audio testing into expandable sections. Consent remains off by default with a visible provider disclosure and detailed text. The sample mic targets the sample text field, not the checkbox.
+- `node --check`, `git diff --check`, the guided-call tests and a 390 px Chromium fixture verify visible Start with long prior history, optional history closed, consent, typed fallback, simulated transcript → AI text → read-back and End → review. Actual phone audio and the follow-up production release are not yet verified.
+
 ## 2026-12-18 13:37 UTC / 19:37 Asia/Dhaka — Asikon blue guided call screen
 
 - Matched the exhibition reference inside the existing Study check-in: blue gradient and orb, real countdown, replay, Speak, End and Type answer. Preserved consent, the existing speech bridge, free tutor text, and reviewed sync; no new voice provider or migration.

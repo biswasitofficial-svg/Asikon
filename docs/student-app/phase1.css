@@ -7677,3 +7677,29 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   background: #fff !important;
   border-color: #708ca8 !important;
 }
+
+/* Match the visible entry screen to the active call, not just after Start. */
+#app-root .pilot-call .pilot-call-ready { padding: 1rem; gap: .6rem; }
+#app-root .pilot-call .pilot-ready-panel { padding: .65rem .35rem .2rem; color: #122750; }
+#app-root .pilot-call .pilot-consent-toggle {
+  display: flex; align-items: center; gap: .65rem; margin: .2rem 0;
+  min-height: 44px; font-weight: 700; white-space: normal;
+}
+#app-root .pilot-call .pilot-consent-toggle input {
+  flex: 0 0 1.2rem; width: 1.2rem; height: 1.2rem; min-height: 0;
+  padding: 0; margin: 0; accent-color: #164fa4; appearance: auto;
+}
+#app-root .pilot-call .pilot-consent-summary, #app-root .pilot-call .pilot-typed-note {
+  color: #304863 !important; font-size: .82rem; line-height: 1.45; margin: .3rem 0 .5rem;
+}
+#app-root .pilot-call .pilot-start {
+  width: 100%; margin: .3rem 0 0; border: 0; border-radius: .7rem;
+  background: #174b9b; color: #fff; font-weight: 750; padding: .45rem .75rem;
+}
+#app-root .pilot-call .pilot-start:disabled { opacity: .65; }
+#app-root .pilot-call .pilot-ready-panel details { margin-top: .35rem; border-top: 1px solid #c9dae9; padding-top: .3rem; }
+#app-root .pilot-call .pilot-ready-panel summary { cursor: pointer; color: #183e76; font-size: .84rem; padding: .3rem 0; }
+#app-root .pilot-call .pilot-ready-panel pre, #app-root .pilot-call .pilot-ready-panel details p { color: #122750 !important; font-size: .82rem; }
+#app-root .pilot-call .pilot-ready-panel :is(label, .pilot-consent-toggle span) { color: #122750 !important; }
+#app-root .pilot-call .pilot-ready-panel input[data-sample] { background: #fff !important; color: #122750 !important; border-color: #708ca8 !important; }
+#app-root .pilot-call .pilot-ready-panel input:focus-visible { outline: 2px solid #0a5fe2 !important; outline-offset: 2px; }

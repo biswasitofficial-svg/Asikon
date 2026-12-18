@@ -82,13 +82,13 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   function listen(field){
     if(!providerConsent){body.querySelector('output').textContent=say('Voice input and AI follow-ups need your consent. You can type your answer instead.','ভয়েস ইনপুট ও AI follow-up ব্যবহারে আপনার সম্মতি দরকার। চাইলে উত্তর লিখতে পারেন।');return;}
     if(window.AsikonAndroid?.listenTutor){
-      window.onTutorSpeech=(value)=>{if(!field.isConnected||closed)return;if(!value){body.querySelector('output').textContent=say('Speech unavailable. Type your answer.','কথা শোনা যায়নি। উত্তর লিখুন।');return;}field.value=value.slice(0,field.maxLength);field.dispatchEvent(new Event('input'));};
+      window.onTutorSpeech=(value)=>{if(!field.isConnected||closed)return;if(!value){body.querySelector('output').textContent=say('Speech unavailable. Type your answer.','কথা শোনা যায়নি। উত্তর লিখুন।');return;}field.value=value.slice(0,field.maxLength);field.dispatchEvent(new window.Event('input'));};
       if(window.AsikonAndroid.listenTutor(langTag))return;
     }
     const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Engine){body.querySelector('output').textContent='Speech input unavailable. Type your answer.';return;}
     stopSpeech();const mic=recognition=new Engine();mic.lang=langTag;
-    mic.onresult=e=>{field.value=(field.value+' '+e.results[0][0].transcript).trim().slice(0,field.maxLength);field.dispatchEvent(new Event('input'));};
+    mic.onresult=e=>{field.value=(field.value+' '+e.results[0][0].transcript).trim().slice(0,field.maxLength);field.dispatchEvent(new window.Event('input'));};
     mic.onerror=()=>{body.querySelector('output').textContent='Microphone unavailable. Type your answer.';};
     try{mic.start();}catch{mic.onerror();}
   }
@@ -198,10 +198,22 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     timer=setInterval(tick,1000);tick();
   }
   const consentCopy=say("Optional voice and AI consent: your phone's speech-recognition service may process microphone audio. Asikon does not record or store raw audio. If enabled, your topic, question and transcribed answer may be sent to Gemini first, then Groq or verified Cloudflare Workers AI as fallback. Google may use content sent through Gemini's free tier to improve its products. Do not share sensitive personal information. Leave this unchecked to type answers and continue guided practice without AI follow-ups.","ঐচ্ছিক ভয়েস ও AI সম্মতি: আপনার ফোনের speech-recognition service মাইক্রোফোনের অডিও প্রক্রিয়া করতে পারে। Asikon কাঁচা অডিও রেকর্ড বা সংরক্ষণ করে না। সম্মতি দিলে আপনার বিষয়, প্রশ্ন ও কথার লিখিত রূপ প্রথমে Gemini-তে, প্রয়োজনে Groq বা যাচাইকৃত Cloudflare Workers AI-তে পাঠানো হতে পারে। Gemini-র ফ্রি টিয়ারে পাঠানো তথ্য Google তাদের পণ্য উন্নত করতে ব্যবহার করতে পারে। সংবেদনশীল ব্যক্তিগত তথ্য দেবেন না। সম্মতি না দিলেও লিখে উত্তর দিয়ে guided practice চালাতে পারবেন।");
-  body.innerHTML='<p>Guided practice · up to 15 minutes</p>'+(previous?'<p>Last approved check-in</p><pre>'+esc(previous)+'</pre>':'')+'<p>Use device speech and AI follow-ups only if you agree. You can type every answer; audio is not recorded or stored by Asikon.</p><label class="check-label"><input type="checkbox" data-provider-consent> '+esc(consentCopy)+'</label><label>Try a sentence<input maxlength="120"></label><button data-try disabled>Try voice</button><button data-play>Listen to sample</button><button data-start>Start check-in</button><output role="status"></output>';
+  const shortConsent=say(
+    "Your device may process mic audio. Asikon does not store raw audio. Your answer text, topic and question may go to Gemini, Groq or Cloudflare Workers AI; Google may use free-tier data to improve its products.",
+    "ফোন মাইকের অডিও প্রক্রিয়া করতে পারে। Asikon কাঁচা অডিও রাখে না। উত্তর, বিষয় ও প্রশ্ন Gemini, Groq বা Cloudflare Workers AI-তে যেতে পারে; Google ফ্রি টিয়ারের তথ্য পণ্য উন্নত করতে ব্যবহার করতে পারে।");
+  body.innerHTML='<section class="pilot-call-stage pilot-call-ready" aria-label="'+say('Ready for Asikon check-in','আসিকন চেক-ইনের জন্য প্রস্তুত')+'">'+
+    '<div class="pilot-call-heading"><strong>Asikon</strong><span>'+say('Voice check-in · up to 15 minutes','ভয়েস চেক-ইন · সর্বোচ্চ ১৫ মিনিট')+'</span></div><span class="pilot-call-orb" aria-hidden="true"></span></section>'+
+    '<div class="pilot-ready-panel"><label class="pilot-consent-toggle"><input type="checkbox" data-provider-consent><span>'+say('Enable microphone and AI follow-ups','মাইক্রোফোন ও AI-এর পরের প্রশ্ন চালু করুন')+'</span></label>'+
+    '<p class="pilot-consent-summary">'+shortConsent+'</p>'+
+    '<button type="button" class="pilot-start" data-start>'+say('Start check-in','চেক-ইন শুরু করুন')+'</button>'+
+    '<p class="pilot-typed-note">'+say('Leave unchecked to type instead.','লিখে উত্তর দিতে টিক দেওয়ার দরকার নেই।')+'</p>'+
+    '<details><summary>'+say('Privacy and providers','গোপনীয়তা ও সেবাদাতা')+'</summary><p>'+esc(consentCopy)+'</p></details>'+
+    (previous?'<details><summary>'+say('Last approved check-in','শেষ অনুমোদিত চেক-ইন')+'</summary><pre>'+esc(previous)+'</pre></details>':'')+
+    '<details><summary>'+say('Test your audio','অডিও পরীক্ষা করুন')+'</summary><label>'+say('Try a sentence','একটি বাক্য লিখুন')+'<input data-sample maxlength="120"></label><button type="button" data-try disabled>'+say('Try voice','কথা বলে দেখুন')+'</button><button type="button" data-play>'+say('Listen to sample','নমুনা শুনুন')+'</button></details></div><output role="status"></output>';
   const consentControl=body.querySelector('[data-provider-consent]');
+  const sample=body.querySelector('[data-sample]');
   consentControl.onchange=()=>{providerConsent=consentControl.checked;body.querySelector('[data-try]').disabled=!providerConsent;};
-  body.querySelector('[data-try]').onclick=()=>listen(body.querySelector('input'));
-  body.querySelector('[data-play]').onclick=()=>speak(body.querySelector('input').value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
+  body.querySelector('[data-try]').onclick=()=>listen(sample);
+  body.querySelector('[data-play]').onclick=()=>speak(sample.value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
   body.querySelector('[data-start]').onclick=()=>{stopSpeech();return session();};
 }
