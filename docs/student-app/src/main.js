@@ -389,11 +389,11 @@ function shell(content, ready = true) {
     '<form class="composer bottom-chat-composer" data-form="ai">' +
     '<div class="chat-composer-input-row">' +
       '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon"></textarea>' +
+      '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
     '</div>' +
     '<div class="chat-composer-toolbar">' +
       '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-      '<span class="chat-composer-caution" role="img" aria-label="AI responses may be inaccurate" title="AI responses may be inaccurate. Check important study information."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span>' +
       '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>Asikon AI</span></span>' +
       '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
       '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
@@ -713,7 +713,7 @@ function chat() {
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
-    '<div class="chat-header-title"><h1 class="route-title"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="">Asikon</h1></div>' +
+    '<div class="chat-header-title"><h1 class="route-title"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="Asikon"></h1></div>' +
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
