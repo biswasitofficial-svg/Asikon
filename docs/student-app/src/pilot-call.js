@@ -22,6 +22,14 @@ export function consumeTest(id) {
   if(!due || due>Date.now()) return false;
   localStorage.removeItem(key); return Date.now()-due<120000;
 }
+function callIcon(name) {
+  const paths = {
+    mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/>',
+    end:'<path d="M4 15c-1.7 0-2.4-2.1-1.1-3.2a14 14 0 0 1 18.2 0c1.3 1.1.6 3.2-1.1 3.2h-3.4l-1.1-2a10 10 0 0 0-7 0l-1.1 2H4Z"/>',
+    chat:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.6A8.5 8.5 0 1 1 21 11.5Z"/>',
+  };
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
+}
 export function pilotDialog() {
   return '<dialog id="voice-checkin-dialog" class="pilot-call" aria-labelledby="voice-title"><h2 id="voice-title">Study check-in</h2><div data-pilot-body></div><button type="button" data-pilot-close>Close</button></dialog>';
 }
@@ -114,8 +122,25 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
     const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
-    body.innerHTML='<time></time><p data-question></p><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button data-read>'+say('Listen','শুনুন')+'</button><button data-talk '+(providerConsent?'':'disabled')+'>'+say('Speak','বলুন')+'</button><button data-answer>'+say('Submit answer','উত্তর দিন')+'</button><button data-end>'+say('End and review','শেষ করে সারাংশ দেখুন')+'</button><output role="status"></output>';
+    body.innerHTML = '<section class="pilot-call-stage" aria-label="'+say('Active Asikon check-in','আসিকনের চলমান চেক-ইন')+'">' +
+      '<div class="pilot-call-heading"><strong>Asikon</strong><span>'+say('Voice check-in','ভয়েস চেক-ইন')+'</span>' +
+      '<time aria-label="'+say('Remaining call time','কলের বাকি সময়')+'"></time></div>' +
+      '<p class="pilot-call-question" data-question aria-live="polite"></p><span class="pilot-call-orb" aria-hidden="true"></span>' +
+      '<button type="button" class="pilot-call-replay" data-read>'+say('Play question again','প্রশ্নটি আবার শুনুন')+'</button></section>' +
+      '<div class="pilot-call-controls">' +
+      '<button type="button" class="pilot-call-action" data-talk '+(providerConsent?'':'disabled')+' aria-label="'+say('Speak','বলুন')+'">'+callIcon('mic')+'<span>'+say('Speak','বলুন')+'</span></button>' +
+      '<button type="button" class="pilot-call-action pilot-call-end" data-end aria-label="'+say('End and review','শেষ করে সারাংশ দেখুন')+'">'+callIcon('end')+'<span>'+say('End','শেষ')+'</span></button>' +
+      '<button type="button" class="pilot-call-action" data-type aria-controls="pilot-call-answer" aria-expanded="true">'+callIcon('chat')+'<span>'+say('Type answer','লিখুন')+'</span></button></div>' +
+      '<div id="pilot-call-answer" class="pilot-call-answer"><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button type="button" data-answer>'+say('Submit answer','উত্তর দিন')+'</button></div>' +
+      '<output role="status"></output>';
     const field=body.querySelector('textarea'), q=body.querySelector('[data-question]'), output=body.querySelector('output');
+    const typeButton=body.querySelector('[data-type]'), answerPane=body.querySelector('.pilot-call-answer');
+    function showAnswer(visible, focus=false) {
+      answerPane.hidden=!visible;
+      typeButton.setAttribute('aria-expanded', String(visible));
+      if(visible && focus) field.focus();
+    }
+    typeButton.onclick=()=>showAnswer(answerPane.hidden,answerPane.hidden);
     let scored=false, requestId, pendingAnswer, wrap=false,turn=0;
     const reflections=[
       say('Give an example from '+topic+'.','একটি উদাহরণ দিন: '+topic),
@@ -128,7 +153,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     if(Date.now()>=deadline){review();return;}
     ask(prompt);
     body.querySelector('[data-read]').onclick=()=>speak(q.textContent);
-    body.querySelector('[data-talk]').onclick=()=>listen(field);
+    body.querySelector('[data-talk]').onclick=()=>{showAnswer(true);listen(field);};
     const submit=body.querySelector('[data-answer]');
     submit.onclick=async()=>{
       const answer=field.value.trim();if(!answer||Date.now()>=deadline)return;
