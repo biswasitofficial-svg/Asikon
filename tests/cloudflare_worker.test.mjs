@@ -600,3 +600,25 @@ test("failed tutor reply finalization marks the request failed and returns an ac
   assert.equal(fail.headers.Authorization,"Bearer student-session-token");
   assert.deepEqual(JSON.parse(fail.body),{p_request:requestId});
 });
+
+test("Bangla voice preview is enabled only for the configured signed-in test account", async()=>{
+  const allowedId="fac917d3-5694-40c9-a7c9-336b04f5a492";
+  const otherId="3804a784-6a63-4bdd-89d6-9b0306c772c3";
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(allowedId));
+  const env={...publicEnv,ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256:Buffer.from(bytes).toString("hex")};
+  const saved=globalThis.fetch;
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(url,publicEnv.SUPABASE_URL+"/auth/v1/user");
+    assert.ok(["Bearer pilot","Bearer other"].includes(init.headers.Authorization));
+    return Response.json({id:init.headers.Authorization==="Bearer pilot"?allowedId:otherId,email_confirmed_at:"2026-01-01"});
+  };
+  try{
+    const req=(token)=>new Request("https://asikon.test/api/voice-preview",{headers:token?{Authorization:"Bearer "+token}:{}});
+    assert.equal((await worker.fetch(req(),env)).status,401);
+    assert.deepEqual(await (await worker.fetch(req("other"),env)).json(),{enabled:false});
+    assert.deepEqual(await (await worker.fetch(req("pilot"),publicEnv)).json(),{enabled:false});
+    const yes=await worker.fetch(req("pilot"),env);
+    assert.deepEqual(await yes.json(),{enabled:true});
+    assert.match(yes.headers.get("Cache-Control"),/no-store/);
+  }finally{globalThis.fetch=saved;}
+});

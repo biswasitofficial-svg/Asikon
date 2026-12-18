@@ -7790,3 +7790,11 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call-fullscreen [data-retry-audio][hidden],
 #app-root .pilot-call-fullscreen [data-test-sound][hidden],
 #app-root .pilot-call-fullscreen [data-test-voice-sample][hidden] { display: none; }
+
+#app-root .pilot-call .pilot-preview-picker:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  gap: .5rem; margin: .65rem 0; padding: .6rem; border: 1px solid #abc9ea; border-radius: .75rem;
+}
+#app-root .pilot-call .pilot-preview-picker :is(label,small,p) { grid-column: 1 / -1; color: #173a68; }
+#app-root .pilot-call .pilot-preview-picker :is(select,button) { min-height: 44px; }
+#app-root .pilot-call .pilot-preview-picker p:empty { display: none; }

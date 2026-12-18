@@ -320,3 +320,38 @@ for (const local of [true,false]) {
     }
   });
 }
+
+test("the authorized learner can change and preview Meenu and Nila before starting a call",async()=>{
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  const played=[], paused=[];
+  try{
+    window.Audio=class {constructor(src){this.src=src;}play(){played.push(this.src);return Promise.resolve();}pause(){paused.push(this.src);}};
+    window.AsikonAndroid={listenTutor(){assert.fail("a preview must not open the microphone");},stopTutorSpeech(){}};
+    const dialog=document.querySelector("dialog");
+    const opts={id:"voice-picker",zone:"Asia/Dhaka",topic:"Test",topicId:null,questions:[],attempts:[],notes:[],
+      client:{rpc:async()=>assert.fail("a preview must not reserve a call")},onClose:()=>{}};
+    const settle=()=>new Promise(resolve=>setImmediate(resolve));
+    bindPilot(dialog,{...opts,canPreview:async()=>({enabled:false})});
+    await settle();
+    assert.equal(dialog.querySelector("[data-voice-preview-picker]").hidden,true);
+    bindPilot(dialog,{...opts,canPreview:async()=>({enabled:true})});
+    await settle();
+    const picker=dialog.querySelector("[data-voice-preview-picker]"), select=picker.querySelector("select"), play=picker.querySelector("button");
+    assert.equal(picker.hidden,false);
+    assert.deepEqual(Array.from(select.options,o=>o.textContent),["মীনু","নীলা"]);
+    await play.onclick();
+    select.value="nila";select.onchange();
+    await play.onclick();
+    assert.deepEqual(played,["/assets/voice-preview-meenu.mp3","/assets/voice-preview-nila.mp3"]);
+    assert.deepEqual(paused,["/assets/voice-preview-meenu.mp3"]);
+    bindPilot(dialog,{...opts,canPreview:async()=>({enabled:true})});
+    await settle();
+    assert.equal(dialog.querySelector("#asikon-voice-preview-choice").value,"nila");
+    assert.deepEqual(paused,["/assets/voice-preview-meenu.mp3","/assets/voice-preview-nila.mp3"]);
+  }finally{
+    stopPilot();dom.window.close();
+    for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+  }
+});

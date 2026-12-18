@@ -17,7 +17,8 @@
     "SUPABASE_URL": "https://howlgoylhbuorzlojpaj.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Gb8Lskp1A1b3V9GEJxWneQ_s9_CidWu",
     "FREE_LLM_PROVIDER": "gemini-groq",
-    "ASIKON_FREE_AI_VERIFIED": "true"
+    "ASIKON_FREE_AI_VERIFIED": "true",
+    "ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256": "baf913be356647ed2fdb5cd2d46ac3e0c359aa560691c2f9801c339c277dfbf4"
   },
   "previews": {}
 }

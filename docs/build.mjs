@@ -36,7 +36,7 @@ const runtimeAssets = [
   "asikon-touch-180.png", "lucide-LICENSE.txt", "icons.css", "phosphor.woff2",
   "study.jpg", "home-outline.svg", "home-filled.svg",
   "learning-medal-outline.svg", "learning-medal-filled.svg", "profile.svg",
-  "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "voice-test-bn.mp3",
+  "bell.svg", "like.svg", "library.svg", "profile-instagram.svg", "voice-test-bn.mp3", "voice-preview-meenu.mp3", "voice-preview-nila.mp3",
   "profile-tiktok.svg", "profile-youtube.svg", "profile-pinterest.svg",
 ];
 

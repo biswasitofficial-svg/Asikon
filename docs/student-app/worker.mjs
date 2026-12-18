@@ -515,8 +515,25 @@ async function handleVoice(request, env) {
   }
 }
 
+async function handleVoicePreview(request, env) {
+  if (request.method !== "GET") return json({error:"Method not allowed."},405);
+  try {
+    const {user} = await authenticate(request, env);
+    const allowed = env.ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256;
+    if (typeof allowed !== "string" || !/^[a-f0-9]{64}$/.test(allowed) || !UUID.test(user?.id || "")) {
+      return json({enabled:false});
+    }
+    const account = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(user.id.toLowerCase()));
+    const hash = Array.from(new Uint8Array(account), n=>n.toString(16).padStart(2,"0")).join("");
+    return json({enabled:hash===allowed});
+  } catch(error) {
+    return errorResponse(error);
+  }
+}
+
 async function handleApi(request, env) {
   const pathname = new URL(request.url).pathname;
+  if (pathname === "/api/voice-preview") return handleVoicePreview(request, env);
   if (pathname === "/api/voice-turn") return handleVoiceTurn(request, env);
   if (pathname === "/api/voice-session") return handleVoice(request, env);
   if (pathname === "/api/config") return handleConfig(request, env);
