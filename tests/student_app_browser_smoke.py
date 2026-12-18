@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import subprocess
 import threading
 
 from playwright.sync_api import expect, sync_playwright
@@ -81,6 +82,31 @@ try:
         print("PASS: Chromium loaded the production bundle without browser errors.")
         print("PASS: sign-in, account creation and password-reset screens.")
         print("PASS: mobile (390px) and desktop (1440px) layout without horizontal overflow.")
+        # Render the actual Explore view with one synthetic public course, not a real learner account.
+        fixture = subprocess.run(
+            ["node", "--input-type=module", "-e", """
+import { renderCatalogPage } from './docs/student-app/src/course-catalog.js';
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const c={id:'fixture',slug:'engineering-foundations',level:'beginner',language_mode:'both',visibility:'public',status:'published'};
+console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
+            """],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        tabs = "".join(f'<button role="tab" aria-selected="{str(i == 0).lower()}">{label}</button>'
+                       for i, label in enumerate(("Explore", "For You", "Resources", "eBooks", "Videos")))
+        page.evaluate("""({fixture,tabs}) => {
+          document.querySelector('#app-root').innerHTML =
+            '<div class="shell"><main><section class="page learning-page"><div class="learning-primary-tabs"><nav role="tablist">' +
+            tabs + '</nav></div><div class="learn-panel">' + fixture + '</div></section></main></div>';
+        }""", {"fixture": fixture, "tabs": tabs})
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 720})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"Explore overflow at {width}px"
+            assert page.locator(".learning-primary-tabs [role=tab]").count() == 5
+            assert all(t.bounding_box()["height"] >= 44 for t in page.locator(".learning-primary-tabs [role=tab]").all()), "Explore tabs should have tap targets of at least 44 CSS px"
+            assert page.locator(".compact-course-grid .course-catalog-card").count() == 1
+            expect(page.get_by_role("button", name="Filter", exact=True)).to_be_visible()
+        print("PASS: compact Explore at 320px and 390px, with one full-width section bar.")
         browser.close()
 finally:
     server.shutdown()

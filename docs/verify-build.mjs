@@ -115,6 +115,8 @@ const bellIcon = await readFile(path.join(dist, "assets/bell.svg"), "utf8");
 const likeIcon = await readFile(path.join(dist, "assets/like.svg"), "utf8");
 assert.match(learningMedalOutline, /stroke=/);
 assert.match(learningMedalFilled, /fill=/);
+assert.match(learningMedalFilled, /14\.0733/);
+assert.doesNotMatch(learningMedalFilled, /14n0733/);
 assert.match(profileIcon, /<svg/);
 assert.match(bellIcon, /<svg/);
 assert.match(likeIcon, /<svg/);

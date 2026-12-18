@@ -620,7 +620,7 @@ function learn(){
  if(learnTab==="revision")content=revisionPanel();
  if(learnTab==="notes")content='<form class="card stack glass-card" data-form="note"><label>Related topic<select name="topic_id"><option value="">General</option>'+topicOptions()+'</select></label><label>Your note<textarea name="content" required maxlength="4000"></textarea></label><button class="primary">Save note</button></form>'+(data.notes.map(n=>card(n.origin==="legacy_demo"?"Imported demo note":"Study note",'<p class="preserve">'+esc(n.content)+'</p><p class="small">'+dateLabel(n.created_at)+'</p>')).join("")||empty("Your notes will appear here."));
 
- return '<section class="page learning-page">'+tabMarkup(tabs,learnTab,"learn-tab")+'<div class="learn-panel">'+content+'</div></section>';
+ return '<section class="page learning-page">'+'<div class="learning-primary-tabs">'+tabMarkup(tabs,learnTab,"learn-tab")+'</div><div class="learn-panel">'+content+'</div></section>';
 }
 function course() {
   const courseId = decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
@@ -1998,10 +1998,18 @@ root.addEventListener("click", (event) => {
       try { localStorage.setItem("asikon-course-locale:" + user.id, catalogLocale); } catch {}
       render(); return;
     }
-    if (action === "catalog-category") {
-      catalogCategory = node.dataset.id; catalogCourse = ""; catalogSearch = "";
-      catalogLevel = "all"; catalogLanguage = "all";
-      render(); return;
+    if (["catalog-show-filters","catalog-close-filters","catalog-show-add","catalog-close-add"].includes(action)) {
+      const panel = document.getElementById(action.endsWith("add") ? "catalog-add-dialog" : "catalog-filter-dialog");
+      if (action.startsWith("catalog-show") && panel && !panel.open) {
+        panel.querySelector("form")?.reset();
+        panel.showModal();
+      } else if (action.startsWith("catalog-close") && panel?.open) panel.close();
+      return;
+    }
+    if (action === "catalog-reset-filters") {
+      const form = node.closest("form");
+      if (form) { form.elements.category.value="";form.elements.level.value="all";form.elements.language.value="all"; }
+      return;
     }
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
@@ -2065,7 +2073,6 @@ root.addEventListener("click", (event) => {
     }
     if (action === "catalog-back") {
       catalogCourse = "";
-      catalogCategory = "";
       navigate("learn");
       return;
     }
@@ -2483,12 +2490,15 @@ root.addEventListener("input", (event) => {
   if(event.target.id==="course-catalog-search") {
     catalogSearch = event.target.value;
     const q = catalogSearch.trim().toLocaleLowerCase();
-    root.querySelectorAll("[data-catalog-search]").forEach((item) => {
-      const matches = (item.dataset.catalogSearch || "").includes(q);
-      const levelMatches = !item.dataset.level || catalogLevel === "all" || item.dataset.level === catalogLevel;
-      const languageMatches = !item.dataset.language || catalogLanguage === "all" || item.dataset.language === catalogLanguage;
-      item.hidden = !(matches && levelMatches && languageMatches);
+    let count = 0;
+    root.querySelectorAll(".compact-course-grid [data-catalog-search]").forEach(item=>{
+      item.hidden = !(item.dataset.catalogSearch || "").includes(q);
+      if (!item.hidden) count++;
     });
+    const status = root.querySelector(".course-catalog-result-count");
+    if (status) status.textContent = count + (catalogLocale==="bn" ? "টি কোর্স" : " courses");
+    const empty = root.querySelector("[data-catalog-empty]");
+    if (empty) empty.hidden = count>0;
     return;
   }
   if(event.target.id==="learn-search"){
@@ -2637,6 +2647,17 @@ root.addEventListener("submit", (event) => {
   const values = Object.fromEntries(new FormData(form));
   perform(async () => {
     const kind = form.dataset.form;
+    if (kind === "catalog-filters") {
+      catalogCategory = String(values.category || "");
+      catalogLevel = ["beginner","foundational","intermediate","advanced"].includes(values.level) ? values.level : "all";
+      catalogLanguage = ["en","bn","both"].includes(values.language) ? values.language : "all";
+      catalogLocale = values.locale==="bn" ? "bn" : "en";
+      try { localStorage.setItem("asikon-course-locale:" + user.id,catalogLocale); } catch {}
+      form.closest("dialog")?.close();
+      render();
+      root.querySelector('[data-action="catalog-show-filters"]')?.focus();
+      return;
+    }
     if (kind === "profile-support-checkin") {
       const checkin = supportCheckin(values);
       checked(await client.from("asikon_profiles").update({ support_checkin: checkin }).eq("id", user.id));
@@ -2791,13 +2812,18 @@ root.addEventListener("submit", (event) => {
       await reload();render();notify("Private document uploaded.");return;
     }
     if (kind === "course") {
+      const fromExplore = form.closest("#catalog-add-dialog");
+      const title = values.title.trim();
+      if (!title) throw new Error("Enter a course name.");
       await insert("courses", {
         user_id: user.id,
-        title: values.title.trim(),
+        title,
         priority: Number(values.priority),
       });
+      if (fromExplore?.open) fromExplore.close();
       await reload();
       render();
+      if (fromExplore) notify("Private course added to My Library.");
       return;
     }
     if (kind === "topic") {

@@ -1,3 +1,9 @@
+## 2026-12-18 18:01 UTC / 00:01 Asia/Dhaka — Compact Explore without creating catalog records
+
+- The top Learning bar is full width, with no secondary category tabs. Explore shows one deduplicated course list, a transparent search field and a filter dialog. Compact course rows retain cover, title, level/language, rating and the existing detail/enrollment entry.
+- Added a private Add course action using the existing learner-owned course flow. No seeds, public catalog records, enrollments or historical data were created or removed during this change. Repaired a malformed decimal in the filled Learning medal SVG.
+- Course UI tests cover filtering, search, deduplication, enrollment and private additions; build coverage checks the repaired SVG and the browser fixture checks 320px/390px widths. Remote release verification remains separate.
+
 ## 2026-12-18 17:50 UTC / 23:50 Asia/Dhaka — Put call history and settings on a dedicated screen
 
 - Home links to Call history without a duplicate settings button. The history screen reads the signed-in student's approved call reports in bounded batches and exposes call language, style, reminder testing and direct reminder-time settings. Existing data, historical reports and limits are retained.
