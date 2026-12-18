@@ -419,7 +419,7 @@ test("AI chat status reports ready only when a real model provider is configured
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(), {
-    remaining:19,configured:true,mode:"ai",reason:null,
+    remaining:19,configured:true,mode:"ai",model_options:[{id:"gemini",label:"gemini-3.8-flash"}],reason:null,
   });
 });
 
@@ -435,7 +435,7 @@ test("AI chat status reports guided-only when the selected provider has no usabl
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq"});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+    remaining:20,configured:false,mode:"guided-only",model_options:[],reason:"no-model-provider",
   });
 });
 
@@ -450,7 +450,7 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"ok"})}});
   assert.deepEqual(await response.json(), {
-    remaining:18,configured:true,mode:"ai",reason:null,
+    remaining:18,configured:true,mode:"ai",model_options:[{id:"workers-ai",label:"llama-3.1-8b-instruct"}],reason:null,
   });
 });
 
@@ -493,7 +493,7 @@ test("AI status stays guided-only when provider keys exist but the server reserv
     headers:{authorization:"Bearer test"},
   }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
+    remaining:20,configured:false,mode:"guided-only",model_options:[],reason:"no-model-provider",
   });
 });
 
@@ -682,4 +682,21 @@ test("temporary voice relay carries only one selected prompt to its authenticate
   const audio=await pending;assert.equal(audio.status,200);
   assert.deepEqual(new Uint8Array(await audio.arrayBuffer()),clip);
   assert.equal(relay.jobs.size,0);
+});
+
+test("A model outside the enabled list is rejected before using any chat allowance", async t=>{
+  const fetched=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    const path=new URL(String(url)).pathname;fetched.push(path);
+    if(path==="/auth/v1/user") return Response.json({id:"44444444-4444-4444-8444-444444444444",email_confirmed_at:"2026-01-01"});
+    assert.fail("No allowance or external API should be called for an unavailable model: "+path);
+  });
+  const result=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{
+    method:"POST",headers:{authorization:"Bearer test"},body:JSON.stringify({
+      session_id:"22222222-2222-4222-8222-222222222222",request_id:"33333333-3333-4333-8333-333333333333",content:"Fractions",model_preference:"groq",
+    })
+  }),{...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"test"});
+  assert.equal(result.status,400);
+  assert.equal((await result.json()).code,"selected-model-unavailable");
+  assert.deepEqual(fetched,["/auth/v1/user"]);
 });

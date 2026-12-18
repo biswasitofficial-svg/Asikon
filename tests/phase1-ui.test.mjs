@@ -404,7 +404,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const aiComposer=window.document.querySelector('.bottom-chat-composer');
   assert.ok(aiComposer,'AI message composer should occupy the bottom navigation slot');
   assert.equal(aiComposer.querySelector('.chat-composer-caution'),null);
-  assert.ok(aiComposer.querySelector('.chat-composer-toolbar').firstElementChild.classList.contains('chat-composer-plus'));
+  assert.ok(aiComposer.querySelector('.chat-composer-input-row').firstElementChild.classList.contains('chat-composer-plus'));
   const chatBrand=window.document.querySelector('.chat-header-title h1');
   assert.equal(chatBrand.textContent.trim(),'');
   assert.equal(chatBrand.querySelector('img').alt,'Asikon');
@@ -414,6 +414,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(aiBottomInput.placeholder,/Message Asikon/);
   assert.ok(aiComposer.querySelector('[data-action="new-session"]'),'Plus control should start a new conversation');
   assert.ok(aiComposer.querySelector('[data-action="voice-input"]'),'Microphone control should be available');
+  assert.ok(aiComposer.querySelector('select[name="model_preference"]'));
   const aiSend=aiComposer.querySelector('button[type="submit"]');
   assert.ok(aiSend,'AI composer should include a send button');
   assert.equal(aiSend.hidden,true,'Send button should stay hidden until the student types');
@@ -614,7 +615,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
   window.scrollTo=()=>{};
   window.fetch=async (url,options={}) => {
     if (String(url).endsWith("/api/ai-chat") && (options.method||"GET")==="GET")
-      return {ok:true,status:200,json:async()=>({configured:true,mode:"ai",remaining:20})};
+      return {ok:true,status:200,json:async()=>({configured:true,mode:"ai",remaining:20,model_options:[{id:"groq",label:"GPT OSS"},{id:"gemini",label:"Gemini Flash"}]})};
     throw new Error("Unexpected browser fetch: "+String(url));
   };
   const uid="student-ai";
@@ -659,6 +660,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
     server:async(path,body,method="POST")=>{
       assert.equal(path,"ai-chat");
       if(method==="GET") return {configured:true,mode:"ai",remaining:20};
+      assert.equal(body.model_preference,"groq");
       requestIds.push(body.request_id);
       if(requestIds.length===1){
         savedMessages.push({id:body.request_id,user_id:uid,session_id:body.session_id,role:"user",content:body.content,created_at:now});
@@ -683,6 +685,11 @@ test("AI tutor shows a retry action under the student message when reply saving 
   await pause();
   const form=window.document.querySelector('[data-form="ai"]');
   assert.ok(form);
+  const select=form.elements.model_preference;
+  assert.ok(select && !select.disabled);
+  select.value="groq";
+  select.dispatchEvent(new window.Event("change",{bubbles:true}));
+  assert.equal(window.localStorage.getItem("asikon-chat-model:"+uid),"groq");
   form.elements.content.value="Explain fractions.";
   form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));
   await pause();

@@ -1,5 +1,5 @@
 export { AsikonSpeechRelay } from "./src/server/speech-relay.mjs";
-import { generateTutorReply } from "./src/server/llm.mjs";
+import { generateTutorReply, DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL, WORKERS_AI_MODEL } from "./src/server/llm.mjs";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -184,11 +184,17 @@ async function handleAiChat(request, env) {
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
     const useModel = Boolean(env.SUPABASE_SERVICE_ROLE_KEY) && (workersAiAvailable || geminiGroqAvailable);
+    const modelOptions = !useModel ? [] : [
+      ...(useGeminiGroq && env.GEMINI_API_KEY ? [{id:"gemini",label:env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL}] : []),
+      ...(useGeminiGroq && env.GROQ_API_KEY ? [{id:"groq",label:env.GROQ_MODEL || DEFAULT_GROQ_MODEL}] : []),
+      ...(workersAiAvailable ? [{id:"workers-ai",label:WORKERS_AI_MODEL.split("/").at(-1)}] : []),
+    ];
     if (request.method === "GET") {
       const allowance = await cloud("/rest/v1/rpc/asikon_chat_allowance", env, {token, method:"POST", body:{}});
       return json({
         ...allowance,
         configured: useModel,
+        model_options: modelOptions,
         mode: useModel ? "ai" : "guided-only",
         reason: useModel ? null : "no-model-provider",
       });
@@ -243,6 +249,10 @@ async function handleAiChat(request, env) {
       return json({ error: "Send a study question of up to 1500 characters." }, 400);
     }
 
+    const preferredProvider = body.model_preference ?? "auto";
+    if (preferredProvider !== "auto" && !modelOptions.some(item=>item.id===preferredProvider)) {
+      return json({error:"That model is unavailable. Choose another model or Auto.",code:"selected-model-unavailable"},400);
+    }
     const rpcName = useModel && env.SUPABASE_SERVICE_ROLE_KEY ? "asikon_begin_ai_request" : "asikon_guided_chat";
     const reservation = await cloud("/rest/v1/rpc/"+rpcName, env, {
       token,
@@ -296,7 +306,7 @@ async function handleAiChat(request, env) {
     const topic = topics.find(item => item.id === sessions[0]?.topic_id)?.title;
     const bn = /[ঀ-৿]/u.test(body.content);
     let reply;
-    if (useGeminiGroq) {
+    if (useGeminiGroq || preferredProvider !== "auto") {
       try {
         const generated = await generateTutorReply({
           env,
@@ -309,9 +319,11 @@ async function handleAiChat(request, env) {
           },
           identity: user,
           maxTokens: 300,
+          preferredProvider,
         });
         reply = generated.response.trim();
       } catch (error) {
+        if (preferredProvider !== "auto") { error.code = "selected-model-unavailable"; throw error; }
         const failures = Array.isArray(error?.causes)
           ? error.causes.map(({provider, message}) => ({
               provider: String(provider || "unknown"),
@@ -381,6 +393,9 @@ async function handleAiChat(request, env) {
             status: Number.isInteger(markError?.status) ? markError.status : 503,
           });
         }
+      }
+      if (error?.code === "selected-model-unavailable") {
+        return json({error:"The selected model could not reply. Retry, or switch to Auto.",code:"selected-model-unavailable"},503);
       }
       return json({
         error: "The tutor could not save its reply — Retry",

@@ -1,3 +1,9 @@
+## 2026-12-18 18:17 UTC / 2026-12-19 00:17 Asia/Dhaka — Put plus beside the Chat field and connect the model selector
+
+- The plus, text field, and shared mic/send control now occupy one row. The typing field has a brand-aligned dark blue surface, visible border, and keyboard focus ring. A labeled picker below it displays Auto and configured tutor models only.
+- Auto keeps the existing cascade. An explicit selection is allow-listed before consuming a request; its provider is used without silently switching. Preferences are scoped to the signed-in user on the device. Existing quotas, signed-in checks, redaction, retry, Daily Call and provider configuration are retained; no new paid service or database changes.
+- Covers provider pinning, rejected choices before quota, composer position, and submitting the selected model through Chat. Actual handset UI and production provider availability are not inferred from mocked tests.
+
 ## 2026-12-18 18:08 UTC / 2026-12-19 00:08 Asia/Dhaka — Simplify the Chat drawer
 
 - Removed the repeated Home, Learning, Chat and More links. Main navigation remains in the bottom bar. The Chat drawer keeps mode switching, scrollable conversation history, New, Search and Settings.
