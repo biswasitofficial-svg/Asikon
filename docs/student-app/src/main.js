@@ -412,7 +412,7 @@ function shell(content, ready = true) {
     : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
   const pageTitle = ["home", "dashboard"].includes(route)
-    ? '<a class="brand" href="#home" aria-label="Asikon home"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</a>'
+    ? '<a class="brand" href="#home" aria-label="Asikon home"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="">Asikon</a>'
     : title[route];
   const header = showHeader
     ? route === "more"
@@ -686,7 +686,7 @@ function chat() {
   return '<section class="page chat-page ' + (isAi ? "ai-chat-page" : "") + '">' +
     '<header class="simple-chat-header">' +
     button(chatIcon("menu"), "chat-menu", 'aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded="false"', "chat-round-button") +
-    '<div class="chat-header-title"><h1 class="route-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</h1></div>' +
+    '<div class="chat-header-title"><h1 class="route-title"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="">Asikon</h1></div>' +
     '<div class="chat-header-actions">' +
     (isAi ? button(chatIcon("phone"), "voice-checkin", 'aria-label="Start voice check-in"', "chat-round-button") : '<a href="#profile" class="chat-round-button" aria-label="Open profile"><span class="custom-svg-icon profile-svg-icon" aria-hidden="true"></span></a>') +
     '</div></header>' +
@@ -936,7 +936,7 @@ function menuDialog() {
     .map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
-      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</strong><span>Chat menu</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="">Asikon</strong><span>Chat menu</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
       '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Navigation and conversation history" tabindex="0">' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
         '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home" ' + (currentRoute === "home" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +

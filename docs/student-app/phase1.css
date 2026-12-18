@@ -7937,3 +7937,6 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 @media (forced-colors:active) {
   #app-root :is(.page,.simple-chat-shell,.pilot-call) :is(button,a,input,textarea):focus-visible {outline-color:Highlight!important}
 }
+
+/* The header uses the same mark without the installed icon’s opaque tile. */
+#app-root .asikon-logo.asikon-logo-transparent { border-radius:0;background:transparent;filter:drop-shadow(0 0 1px var(--brand-tint)); }

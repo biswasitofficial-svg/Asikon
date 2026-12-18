@@ -11,7 +11,7 @@ const baseRequired = [
   "phase1.js", "style.css", "phase1.css", "research.css", "research.mjs",
   "research-data.mjs", "research-core.mjs", "risk.mjs", "learning.mjs",
   "sw.js", "manifest.webmanifest", "icon.svg", "about-static/Asikon.apk",
-  "assets/icons.css", "assets/phosphor.woff2", "assets/study.jpg",
+  "assets/asikon-header.png", "assets/icons.css", "assets/phosphor.woff2", "assets/study.jpg",
   "assets/home-outline.svg", "assets/home-filled.svg",
   "assets/learning-medal-outline.svg", "assets/learning-medal-filled.svg",
   "assets/profile.svg", "assets/profile-instagram.svg", "assets/profile-tiktok.svg",
@@ -102,6 +102,8 @@ assert.ok(!appHtml.includes("__BUILD_ID__") && !worker.includes("__BUILD_ID__"),
 assert.ok(!landingHtml.includes("__BUILD_ID__"), "landing page must not contain build placeholders");
 assert.ok(!JSON.stringify(manifest).includes("__BUILD_ID__"), "manifest must not contain build placeholders");
 
+const headerLogo = await readFile(path.join(dist, "assets/asikon-header.png"));
+assert.equal(headerLogo[25], 6, "The app header mark must ship as an RGBA PNG");
 const homeOutline = await readFile(path.join(dist, "assets/home-outline.svg"), "utf8");
 const homeFilled = await readFile(path.join(dist, "assets/home-filled.svg"), "utf8");
 assert.match(homeOutline, /stroke=/);

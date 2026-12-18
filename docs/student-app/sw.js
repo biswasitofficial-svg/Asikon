@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon.svg?v=blue1",
+  "./assets/asikon-header.png",
   "./assets/icons.css",
   "./assets/home-outline.svg",
   "./assets/home-filled.svg",

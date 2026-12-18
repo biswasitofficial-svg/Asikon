@@ -1,3 +1,7 @@
+## 2026-12-18 17:43 UTC / 23:43 Asia/Dhaka — Transparent Asikon mark in app headers
+
+- Reused the original transparent PNG from inside the installed icon, leaving the original white icon tile and native/manifest assets unchanged. Home, Chat and the Chat drawer now use the mark with no painted backdrop. Build verification and the service worker include the new local asset.
+
 ## 2026-12-18 17:39 UTC / 23:39 Asia/Dhaka — Use the Asikon icon palette across the student app
 
 - Sampled the primary #1234AA directly from the embedded artwork in the student app icon; used its #F7F7F7 off-white alongside tonal brand variants. The accent now covers student navigation, forms, Home, Explore, Library, Chat, voice, Profile, More and Settings without changing their behavior.
