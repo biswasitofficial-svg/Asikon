@@ -1,3 +1,55 @@
+## 2026-12-18 13:34 UTC / 19:34 Asia/Dhaka — Learning loop build and guided-call regression repair
+
+- Restored actual line breaks in `docs/student-app/src/main.js` where escaped line breaks prevented the student bundle from parsing.
+- Kept free guided turns independent of personal AI keys, and skipped personal-credential reads while paid voice is disabled or ending an existing session, in `docs/student-app/worker.mjs`. No credentials, migrations, or provider settings were changed.
+- Verified `node --check` on both files, `git diff --check`, `npm --prefix docs test` (all groups passed, including 36/36 Worker tests), `npm --prefix docs run build`, `npm --prefix docs run verify:build`, and `npm --prefix docs run test:production-startup` (8/8).
+- Tested locally only at this point. No real-device, real student journey, production publish or deployment verification is implied.
+
+## 2026-12-15 23:04 Asia/Dhaka — Private call-turn least-privilege correction
+
+- The guided-call reservation migration test still identified the legacy turn-reservation RPC as the only failing operation. The RPC updates `asikon_private.guided_calls` directly.
+- Changed that specific RPC to SECURITY INVOKER and granted only column-level read access plus update access to the `turns` field, protected by row-level policies restricting access to the authenticated student's own call. The daily reservation RPC remains SECURITY DEFINER and private-table writes remain server-controlled.
+- Re-running the complete free CI suite against the new migration. No production migration was applied.
+
+## 2026-12-15 23:00 Asia/Dhaka — Guided-call RPC ownership follow-up
+
+- The latest PGlite run confirmed the homework date and oral-evidence assertions now pass, but the legacy guided-call turn RPC still encountered private-table permission denial.
+- Replaced hard-coded ownership assumptions with a migration-time lookup of the actual `guided_calls` table owner, then assigned both SECURITY DEFINER call RPCs to that owner. Authenticated direct table privileges remain revoked.
+- A fresh free GitHub Actions run is pending for this ownership correction. Production remains unchanged.
+
+## 2026-12-15 22:55 Asia/Dhaka — CI corrections and voice workspace integration
+
+- Added a browser-side control fix so the “Read prompt aloud” button is handled by the delegated course-learning event listener.
+- Corrected the homework date assertion to compare calendar-date values consistently across PostgreSQL and JavaScript Date representations.
+- Corrected the oral-only mastery expectation: oral evidence is retained and shown as `insufficient_evidence` until the required MCQ + viva threshold is met; lesson completion alone does not create mastery.
+- Hardened the guided-call local-day migration by explicitly granting the privileged `postgres` owner access to the private reservation table and assigning the guided-call reservation/turn RPCs to that owner. Authenticated students still receive no direct table access.
+- Latest free CI run is pending; previous runs exposed the issues above. No production database changes were made.
+
+## 2026-12-15 16:07:25 UTC — Course assessment test harness and first CI correction
+
+- Added an isolated PGlite integration suite for complete course publication gates, server-authoritative MCQ scoring, autosave recovery, synchronized server deadlines, one active quiz per student, multiple-tab answer conflict protection, quiz/question deletion snapshots, post-deletion finalization, confirmed oral transcripts, all four rubric outcomes, Dhaka next-day homework, retry idempotency, mastery evidence and second-student isolation.
+- Added the suite to the free GitHub Actions database test command.
+- First CI run caught a test-fixture privilege mistake: the legacy call backfill fixture was inserted while the test connection was still set to the authenticated role. The fixture now resets to the migration owner before private-schema setup, then re-authenticates the student. This is a test-only correction; no production data or schema was changed.
+- Verification remains pending after the corrected push.
+
+## 2026-12-15 15:52:21 UTC — Free daily-call timezone correction
+
+- Added `20261215170000_asikon_guided_call_local_day.sql` as a new migration; no applied migration was edited.
+- Daily guided-call reservation now uses the student's `asikon_profiles.timezone` (including Asia/Dhaka) rather than UTC calendar dates.
+- Historical call rows are preserved. A stable row id is added, existing local dates are backfilled, and duplicate legacy local-day rows remain in the table with a null claim date rather than being deleted.
+- Identical request retries return the original call start; a second distinct request on the same student-local day is rejected. The unique local-day index protects concurrent tabs.
+- Added PGlite regression coverage for historical backfill, saved history count, Asia/Dhaka local-date calculation, retry idempotency and daily-call rejection.
+- Production was not modified. CI verification is pending.
+
+## 2026-12-15 15:22:34 UTC / 2026-12-15 21:22:34 Asia/Dhaka — Tutor reply persistence recovery
+
+- **Implementation branch:** `work/learning-loop-foundation`, created from the current `main` commit `4b066351a17aff7265f1c7440f9b2b0851758a65`. Main and Production remain unchanged.
+- **Worker correction:** normalize the generated tutor reply to a maximum of 8,000 Unicode code points before both database finalization and HTTP response. This makes the persisted text exactly match the returned text and avoids cutting supplementary characters in half.
+- **Database source recovery:** restore the byte-identical `20261215103641_asikon_tutor_save_guard.sql` source from PR #63. This version is already applied on Production; the file is included for source control and isolated PGlite regression tests only. It must not be replayed against Production.
+- **Regression coverage added:** apply the guard twice in PGlite; reject late finalization after expiry; accept identical completion retries; reject conflicting completion retries; assert exactly one persisted assistant reply; and verify the Worker returns the exact 8,000-code-point text accepted by the database, including an emoji at the boundary.
+- **Verification status:** GitHub Actions has not yet run for this branch. CI, build and browser checks are pending after a draft PR is opened. No Supabase branch or Production database write was created by this change.
+- **Remaining limitation:** this is the first persistence hardening slice only. Course-to-assessment mapping, rubric-based oral evaluation, evidence-based mastery and adaptive homework remain to be implemented and tested.
+
 ## 2026-12-15 13:15:03 UTC / 2026-12-15 19:15:03 Asia/Dhaka — Production publish and live smoke check passed
 
 - **Merge:** PR #65 was squash-merged after all PR checks passed. Main commit: `3080a5dd6cc234c8b35e0806516d53d1b353f84e`.
@@ -577,3 +629,14 @@ The Home/voice/teacher-support implementation retained experimental risk predict
 
 - Preserved the latest two-row chat composer layout, removed its outer border and input focus outline, and kept the charcoal surface with subtle elevation. Improved focus feedback on composer actions without adding a ring to the text field. Search inputs now use the same borderless charcoal treatment.
 - `npm run build`, `npm run verify:build` (31 required files present), and `git diff --check` passed. Physical Android keyboard validation remains pending.
+
+
+## 2026-12-16 — AI Tutor chat UI and free model connection status
+
+- Reworked the AI Tutor screen into a full-height conversation layout with one fixed composer; the primary bottom navigation is hidden while the AI Tutor composer is active to prevent overlap.
+- Added a bilingual tutor identity header, accessible live connection indicator, provider-chain status text, safe-area spacing and bounded multiline composer resizing.
+- Extended the authenticated `GET /api/ai-chat` status response to report the configured free provider chain (Gemini, Groq and/or Cloudflare Workers AI) without exposing credentials.
+- Kept the existing free provider routing and server-side secret handling. No paid text model was introduced.
+- Corrected deployment documentation so OpenAI credentials are described as belonging to the separately gated paid realtime voice feature, not the free text tutor.
+- Added focused chat UI and worker provider-status regression tests.
+- Runtime limitation: GitHub integration cannot inspect Cloudflare Worker Secret values. The actual authenticated model availability must be confirmed in the deployed Preview using the chat's connection status; do not claim live model connectivity until that check succeeds.

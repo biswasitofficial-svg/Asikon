@@ -7614,3 +7614,114 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .course-detail-page .course-detail-hero h2 { font-size:1.35rem; }
   #app-root .course-detail-page .course-detail-cta { width:100%; min-height:50px; }
 }
+
+
+/* Connected course learning loop */
+.course-learning-loop{display:grid;gap:18px;margin-top:26px}
+.course-learning-topic,.course-quiz-runner,.course-viva-card,.course-homework-card,.course-assessment-history{border:1px solid var(--line,#dbe2ea);border-radius:16px;padding:16px;background:var(--surface,#fff);display:grid;gap:14px}
+.course-learning-topic-head,.course-quiz-runner-head,.course-viva-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.course-learning-topic h4,.course-quiz-runner h4,.course-viva-card h4,.course-homework-card h4{margin:4px 0;font-size:1rem}
+.course-mastery-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--surface-soft,#f4f7fa)}
+.course-mastery-score{display:grid;gap:3px;min-width:100px}
+.course-mastery-score strong{font-size:1.65rem;line-height:1.1}
+.course-mastery-score span,.course-mastery-details span{font-size:.82rem;color:var(--muted,#64748b)}
+.course-mastery-details{display:flex;flex:1;flex-wrap:wrap;gap:8px 16px}
+.course-insufficient-evidence{font-size:.88rem;color:var(--muted,#64748b);margin:0}
+.course-quiz-card{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border:1px solid var(--line,#dbe2ea);border-radius:12px}
+.course-quiz-card p{margin:4px 0;color:var(--muted,#64748b);font-size:.85rem}
+.course-quiz-clock{display:grid;gap:4px;text-align:right;padding:8px 12px;border-radius:12px;background:var(--surface-soft,#f4f7fa)}
+.course-quiz-clock span{font-size:.75rem;color:var(--muted,#64748b)}
+.course-quiz-clock strong{font-variant-numeric:tabular-nums;font-size:1.2rem}
+.course-quiz-clock strong.expired{color:var(--danger,#b42318)}
+.course-mcq-question{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line,#dbe2ea)}
+.course-mcq-question h4{font-weight:600}
+.course-mcq-options{display:grid;gap:8px}
+.course-mcq-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line,#dbe2ea);border-radius:10px;cursor:pointer}
+.course-mcq-option:has(input:checked){border-color:var(--accent,#2563eb);background:var(--accent-soft,#eff6ff)}
+.course-mcq-option input{width:auto;flex:0 0 auto}
+.course-mcq-result{padding:10px 12px;border-radius:10px;background:var(--surface-soft,#f4f7fa)}
+.course-mcq-result.correct{border-left:3px solid var(--success,#16803d)}
+.course-mcq-result.incorrect{border-left:3px solid var(--danger,#b42318)}
+.course-mcq-result p{margin:4px 0 0}
+.course-mcq-actions,.course-quiz-finish{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.course-viva-card{background:var(--surface-soft,#f8fafc)}
+.course-demo-badge{font-size:.72rem;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:5px 9px;background:#fff4d6;color:#805500;white-space:nowrap}
+.course-viva-objective,.course-viva-prompt{margin:0;line-height:1.6}
+.course-viva-prompt{font-weight:650;padding:12px;border-radius:10px;background:var(--surface,#fff)}
+.course-viva-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.course-viva-controls label,.course-viva-card>label{display:grid;gap:5px;flex:1;min-width:150px}
+.course-viva-controls button,.course-viva-card button:not([type=submit]),.course-homework-card button{border:1px solid var(--line,#dbe2ea);border-radius:10px;padding:9px 12px;background:var(--surface,#fff)}
+.course-viva-status{margin:0;font-size:.85rem;color:var(--muted,#64748b)}
+.course-viva-transcript textarea{width:100%;min-height:110px}
+.course-viva-confirm{display:flex!important;align-items:center;gap:8px!important}
+.course-viva-confirm input{width:auto}
+.course-demo-disclosure{font-size:.8rem;line-height:1.55;color:var(--muted,#64748b);margin:0}
+.course-homework-section{display:grid;gap:12px}
+.course-homework-card{gap:8px}
+.course-homework-meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted,#64748b);font-size:.78rem}
+.course-homework-status{text-transform:capitalize}
+.course-assessment-history{font-size:.85rem}
+.course-assessment-history p{margin:0;padding:6px 0;border-bottom:1px solid var(--line,#dbe2ea)}
+@media(max-width:640px){
+ .course-quiz-card{align-items:stretch;flex-direction:column}
+ .course-quiz-card button{width:100%}
+ .course-quiz-runner-head{align-items:center}
+ .course-viva-controls>*{flex:1 1 100%}
+ .course-viva-controls button{width:100%}
+ .course-mastery-card{align-items:flex-start;flex-direction:column}
+}
+
+
+/* Asikon AI chat: single full-height conversation with one fixed composer. */
+#app-root .simple-chat-shell { min-height:100dvh; height:100dvh; overflow:hidden; }
+#app-root .simple-chat-shell main { height:100dvh; min-height:0; padding:0 0 calc(176px + env(safe-area-inset-bottom))!important; overflow:hidden; }
+#app-root .simple-chat-shell .ai-chat-page { display:flex; flex-direction:column; width:min(100%,920px); height:100%; min-height:0; margin:0 auto; padding:0 clamp(12px,3vw,28px); gap:8px; }
+#app-root .simple-chat-header { flex:0 0 62px; min-height:62px; padding:7px 0; background:#080b09; }
+#app-root .ai-tutor-panel { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; gap:0; overflow:hidden; border:1px solid #ffffff12; border-radius:24px 24px 0 0; background:linear-gradient(180deg,#111a13,#0d120e); }
+#app-root .ai-chat-room { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; border:0; border-radius:0; background:transparent; }
+#app-root .ai-tutor-heading { display:flex; align-items:center; gap:12px; flex:0 0 auto; min-height:70px; padding:12px 18px; border-bottom:1px solid #ffffff12; background:linear-gradient(110deg,#1b2b1e,#121b14); }
+#app-root .ai-tutor-heading > div { display:grid; gap:3px; flex:1; min-width:0; }
+#app-root .ai-tutor-heading strong { color:#f2f7ed; font-size:.96rem; }
+#app-root .ai-tutor-heading small { color:#aab8a6; font-size:.75rem; }
+#app-root .ai-avatar { display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:15px; background:#c9f36b; color:#17230e; font-size:1.45rem; }
+#app-root .ai-connection-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid #ffffff18; border-radius:999px; color:#bdc8b8; font-size:.7rem; white-space:nowrap; }
+#app-root .ai-connection-pill i,.chat-status-dot { width:7px; height:7px; display:inline-block; flex:none; border-radius:50%; background:#929b91; }
+#app-root .ai-connection-pill[data-ai-connection="connected"] { color:#d9f4b3; border-color:#c9f36b38; background:#c9f36b0d; }
+#app-root .ai-connection-pill[data-ai-connection="connected"] i,.chat-service-status.is-ready .chat-status-dot { background:#a9df4d; box-shadow:0 0 0 3px #a9df4d20; }
+#app-root .conversation { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; max-height:none; overflow-y:auto; overscroll-behavior:contain; padding:clamp(14px,3vw,28px); scroll-behavior:smooth; }
+#app-root .conversation-empty { flex:1; min-height:260px; align-content:center; }
+#app-root .message-row { flex:0 0 auto; }
+#app-root .message-content { max-width:min(88%,720px); }
+#app-root .chat-service-status { flex:0 0 auto; margin:0; padding:8px 18px 12px; border-top:1px solid #ffffff0c; color:#b9c3b5; font-size:.73rem; }
+#app-root .chat-service-status.is-ready { display:flex; align-items:center; gap:8px; color:#c9e6ae; }
+#app-root .ai-disclosure { flex:0 0 auto; margin:7px 0 0; padding:0 10px; text-align:center; font-size:.68rem; color:#849082; }
+#app-root .simple-chat-shell .bottom-nav:not(.chat-composer-nav) { z-index:20; bottom:max(8px,env(safe-area-inset-bottom)); width:min(calc(100% - 18px),620px); }
+#app-root .chat-composer-nav { z-index:30; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); width:min(calc(100% - 24px),860px); padding:7px 12px!important; border:1px solid #ffffff20!important; border-radius:24px!important; background:rgba(24,31,25,.97)!important; box-shadow:0 12px 38px #000a!important; }
+#app-root .bottom-chat-composer { display:grid!important; grid-template-columns:minmax(0,1fr); gap:0!important; height:auto!important; min-height:0; padding:0!important; }
+#app-root .bottom-chat-composer textarea { min-height:46px!important; height:46px!important; max-height:120px!important; padding:11px 12px!important; font-size:1rem!important; }
+#app-root .chat-composer-toolbar { grid-template-columns:42px 24px minmax(0,1fr) 42px 46px; min-height:42px; }
+#app-root .bottom-chat-composer .chat-composer-icon { width:42px!important; min-width:42px!important; height:42px!important; min-height:42px!important; }
+@media(min-width:761px) {
+  #app-root .simple-chat-shell main { height:100dvh; padding-bottom:174px!important; }
+  #app-root .simple-chat-shell .ai-chat-page { padding-inline:22px; }
+  #app-root .ai-tutor-panel { border-radius:24px; }
+  #app-root .chat-composer-nav { bottom:96px; }
+}
+@media(max-width:760px) {
+  #app-root .simple-chat-shell main { height:100dvh; padding-bottom:calc(176px + env(safe-area-inset-bottom))!important; }
+  #app-root .simple-chat-shell .ai-chat-page { padding-inline:0; gap:5px; }
+  #app-root .simple-chat-header { flex-basis:56px; min-height:56px; padding-inline:4px; }
+  #app-root .ai-tutor-panel { border-radius:20px 20px 0 0; }
+  #app-root .ai-tutor-heading { min-height:62px; padding:9px 12px; }
+  #app-root .ai-avatar { width:38px; height:38px; border-radius:13px; }
+  #app-root .conversation { padding:14px 10px 18px; gap:13px; }
+  #app-root .message-content { max-width:94%; padding:11px 13px; font-size:.9rem; }
+  #app-root .chat-composer-nav { width:calc(100% - 16px); bottom:calc(88px + env(safe-area-inset-bottom)); padding:5px 8px!important; }
+  #app-root .chat-composer-model { font-size:.75rem; }
+}
+@media(max-width:390px) {
+  #app-root .ai-tutor-heading small { font-size:.68rem; }
+  #app-root .ai-connection-pill { padding:5px 7px; font-size:.64rem; }
+  #app-root .chat-composer-toolbar { grid-template-columns:38px 22px minmax(0,1fr) 38px 42px; gap:2px; }
+  #app-root .bottom-chat-composer .chat-composer-icon { width:38px!important; min-width:38px!important; height:38px!important; min-height:38px!important; }
+}

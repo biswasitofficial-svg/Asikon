@@ -24,7 +24,7 @@ The Cloudflare production workflow deploys only the student application at `http
 - A push to a non-production branch updates that branch's Cloudflare Worker Preview; it does not promote the production Worker.
 - Wrangler 4.173.0 supports the current Worker Preview workflow. The Preview URL is reported by the Cloudflare build and appears in the Worker Previews section.
 - Configure Preview runtime variables and secrets separately from Production. Do not copy production secrets into a Preview unless that is explicitly intended; use a test Supabase project for isolated testing where possible.
-- The current Asikon Preview needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as runtime variables, plus `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as secrets if the corresponding API routes are to be exercised. These values must be configured in Cloudflare Preview settings, never committed to Git.
+- The current Asikon Preview needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as runtime variables, plus `AI_KEY_ENCRYPTION_SECRET` as a Worker Secret to enable encrypted per-student BYOK API keys. Configure it separately for Preview and Production. `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` are needed only if the separately gated paid realtime voice routes are exercised. These values must be configured in Cloudflare Preview settings, never committed to Git.
 
 ## Required Worker runtime variables
 
@@ -34,16 +34,19 @@ The two public Supabase connection values are source-controlled in `wrangler.jso
 |---|---|---|
 | `SUPABASE_URL` | `wrangler.jsonc` → `vars` | Existing Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.jsonc` → `vars` | Browser-safe Asikon publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged RPC used by AI request finalization |
-| `OPENAI_API_KEY` | Worker Secret | Server-side AI Tutor provider key |
-| `OPENAI_MODEL` | Worker Variable, optional | Defaults to `gpt-4.1-mini` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker Secret | Server-side privileged operations for the separately gated paid realtime voice session |
+| `OPENAI_API_KEY` | Worker Secret | Required only for the separately gated paid realtime voice feature; not used by the free text AI Tutor |
+| `OPENAI_REALTIME_MODEL` | Worker Variable, optional | Defaults to `gpt-realtime` for paid realtime voice |
 | `FREE_LLM_PROVIDER` | Worker Variable, optional | Defaults to `workers-ai`; set to `gemini-groq` to enable Gemini → Groq → verified Workers AI fallback |
 | `GEMINI_API_KEY` | Worker Secret, optional | First provider in `gemini-groq` mode |
 | `GROQ_API_KEY` | Worker Secret, optional | Second provider in `gemini-groq` mode |
+| `AI_KEY_ENCRYPTION_SECRET` | Worker Secret, required for BYOK | At least 32 random characters; AES-GCM key-encryption secret used only by the Worker to encrypt/decrypt each student’s provider API key. Never commit or share it. Configure a separate value in Preview and Production. |
 
 The Supabase URL and publishable key are public client configuration values, not privileged credentials. Keep them in `wrangler.jsonc` so every GitHub-triggered Wrangler deployment receives the same runtime bindings. They do not belong only in **Settings → Build → Build variables and secrets**: build-time variables are available to the CI build/deploy commands, not to the Worker at request time.
 
-Add `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` as **Secret** values under **Workers & Pages → asikon → Settings → Variables and Secrets**. Wrangler deployments preserve Worker Secrets, but do not put their values in GitHub, browser code, build variables, or public build artifacts. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide the runtime Supabase or OpenAI credentials.
+Add `AI_KEY_ENCRYPTION_SECRET` as a **Secret** under **Workers & Pages → asikon → Settings → Variables and Secrets** before enabling the BYOK settings page. Generate a unique random value of at least 32 characters and keep it only in Cloudflare secrets. If it is missing, saving/testing personal API keys returns a clear server configuration error; the platform's existing AI route remains available. Never put this value in `wrangler.jsonc`, GitHub, browser storage or the database.
+
+Add `SUPABASE_SERVICE_ROLE_KEY` as a **Secret** under **Workers & Pages → asikon → Settings → Variables and Secrets** only if enabling the separately gated paid realtime voice session operations. The free text AI Tutor reserves and finalizes each request through authenticated, student-scoped Supabase RPCs and does not require this secret. `OPENAI_API_KEY` is needed only if the separately gated paid realtime voice feature is enabled. The free text tutor uses Gemini → Groq → Cloudflare Workers AI according to the configured runtime variables and available secrets. Wrangler deployments preserve Worker Secrets, but do not put secret values in GitHub, browser code, build variables, or public build artifacts.
 
 If you explicitly enable the alternate free-provider mode, add `GEMINI_API_KEY` and `GROQ_API_KEY` under **Workers & Pages → asikon → Settings → Variables and Secrets** as **Worker Secrets**. Never place these values in `wrangler.jsonc`, GitHub, browser code, build variables, or public build artifacts. Set `FREE_LLM_PROVIDER=gemini-groq` as a Worker runtime variable only when the student consent disclosure below is in place; leave it unset (or set to `workers-ai`) to preserve the existing provider path. Wrangler deployments preserve Worker Secrets. The Cloudflare API token selected for deployment authorizes Wrangler to publish the Worker; it does not provide runtime provider credentials.
 
@@ -87,7 +90,7 @@ After deployment:
 3. Test a real test account: email confirmation, sign-in, sign-out and password reset.
 4. Test Home, Learning, Chat, Dashboard and Profile.
 5. Test daily-plan generation, check-in save and account-scoped data deletion using a disposable test account.
-6. Test AI Tutor only after the OpenAI and service-role secrets are configured.
+6. Test the free text AI Tutor with a confirmed student account and the selected free provider. Test paid realtime voice separately only after its OpenAI and service-role secrets are configured.
 7. Confirm the service worker updates and that API responses are never cached.
 
 A successful build is not proof that runtime secrets, Supabase Auth redirects, email delivery or AI calls work. Keep Vercel available as a rollback until the Cloudflare test journey passes; the Cloudflare Worker itself does not call Vercel.

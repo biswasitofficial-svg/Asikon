@@ -84,6 +84,36 @@ test("requires a signed-in user for student operations", async () => {
   assert.deepEqual(await response.json(), { error: "Please sign in." });
 });
 
+test("AI status reports only the configured free provider chain without exposing credentials", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user")) {
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    }
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
+  });
+  const env = {
+    ...publicEnv,
+    FREE_LLM_PROVIDER:"gemini-groq",
+    ASIKON_FREE_AI_VERIFIED:"true",
+    GEMINI_API_KEY:"private-gemini-test",
+    GROQ_API_KEY:"private-groq-test",
+    AI:{run:async()=>({response:"test"})},
+  };
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini → Groq → Cloudflare Workers AI");
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,cloudflare_workers_ai:true});
+  assert.equal(JSON.stringify(body).includes("private-gemini-test"),false);
+  assert.equal(JSON.stringify(body).includes("private-groq-test"),false);
+});
+
 test("enforces methods for API endpoints", async () => {
   const response = await worker.fetch(
     new Request("https://asikon.test/api/student"),
@@ -175,13 +205,14 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
   const userId = "11111111-1111-4111-8111-111111111111";
   const sessionId = "22222222-2222-4222-8222-222222222222";
   const requestId = "33333333-3333-4333-8333-333333333333";
-  let providerBody;
+  let providerBody, savedReply;
+  const expected = "numerator and denominator".padEnd(7999,"x") + "🙂";
   t.mock.method(globalThis, "fetch", async (url, options = {}) => {
     const target = new URL(String(url));
     if (target.hostname === "generativelanguage.googleapis.com") {
       providerBody = JSON.parse(options.body);
       return Response.json({
-        candidates: [{content: {parts: [{text: "Let's compare the numerator and denominator."}]}}],
+        candidates: [{content: {parts: [{text: expected + "extra"}]}}],
       });
     }
     if (target.pathname === "/auth/v1/user") {
@@ -211,7 +242,8 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
       return Response.json([{title: "Practice fractions", reason: "Compare numerator and denominator."}]);
     }
     if (target.pathname.endsWith("/rpc/asikon_finish_ai_request")) {
-      return Response.json(true);
+      savedReply = JSON.parse(options.body).p_reply;
+      return new Response(null,{status:204});
     }
     assert.fail("Unexpected request: " + target.href);
   });
@@ -232,7 +264,8 @@ test("gemini-groq mode sends sanitized learning content only to the Gemini provi
   });
 
   assert.equal(response.status, 200);
-  assert.match((await response.json()).reply, /numerator and denominator/);
+  assert.equal(savedReply === expected, true, "preserve 8000 Unicode characters");
+  assert.equal((await response.json()).reply, savedReply);
   assert.ok(providerBody);
   const serialized = JSON.stringify(providerBody);
   for (const privateValue of [
@@ -418,9 +451,15 @@ test("AI chat status reports ready only when a real model provider is configured
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(), {
-    remaining:19,configured:true,mode:"ai",reason:null,
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,19);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.gemini,true);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat status reports guided-only when the selected provider has no usable key", async t => {
@@ -434,9 +473,15 @@ test("AI chat status reports guided-only when the selected provider has no usabl
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,FREE_LLM_PROVIDER:"gemini-groq"});
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,20);
+  assert.equal(body.configured,false);
+  assert.equal(body.mode,"guided-only");
+  assert.equal(body.provider,null);
+  assert.equal(body.reason,"free-model-provider");
+  assert.deepEqual(body.missing_configuration,["free-model-provider"]);
+  assert.equal(body.provider_checks.gemini,false);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat status recognises the explicitly verified Workers AI binding", async t => {
@@ -449,9 +494,33 @@ test("AI chat status recognises the explicitly verified Workers AI binding", asy
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
     headers:{authorization:"Bearer test"},
   }), {...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>({response:"ok"})}});
-  assert.deepEqual(await response.json(), {
-    remaining:18,configured:true,mode:"ai",reason:null,
+  const body = await response.json();
+  assert.equal(body.remaining,18);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Cloudflare Workers AI");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.cloudflare_workers_ai,true);
+});
+
+test("AI chat does not depend on a server-role secret when a free provider is configured", async t => {
+  t.mock.method(globalThis, "fetch", async url => {
+    if (String(url).endsWith("/auth/v1/user"))
+      return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
+    assert.match(String(url), /rpc\/asikon_chat_allowance$/);
+    return Response.json({remaining:20});
   });
+  const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
+    headers:{authorization:"Bearer test"},
+  }), {...publicEnv,SUPABASE_SERVICE_ROLE_KEY:"sb_secret_bad_checksum",FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
+  const body = await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal(body.provider_checks.gemini,true);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 test("AI chat GET returns the same status contract for sign-in, email and server errors", async t => {
@@ -481,7 +550,7 @@ test("AI chat GET reports a server error when the allowance RPC cannot be read",
 });
 
 
-test("AI status stays guided-only when provider keys exist but the server reservation secret is missing", async t => {
+test("AI chat remains available without a server-role secret when the student-scoped RPC is enabled", async t => {
   t.mock.method(globalThis, "fetch", async url => {
     if (String(url).endsWith("/auth/v1/user"))
       return Response.json({id:"student",email_confirmed_at:"2026-01-01"});
@@ -492,9 +561,14 @@ test("AI status stays guided-only when provider keys exist but the server reserv
   const response = await worker.fetch(new Request("https://asikon.test/api/ai-chat", {
     headers:{authorization:"Bearer test"},
   }), {...withoutAdminSecret,FREE_LLM_PROVIDER:"gemini-groq",GEMINI_API_KEY:"gemini-test-key"});
-  assert.deepEqual(await response.json(), {
-    remaining:20,configured:false,mode:"guided-only",reason:"no-model-provider",
-  });
+  const body = await response.json();
+  assert.equal(body.remaining,20);
+  assert.equal(body.configured,true);
+  assert.equal(body.mode,"ai");
+  assert.equal(body.provider,"Gemini");
+  assert.equal(body.reason,null);
+  assert.deepEqual(body.missing_configuration,[]);
+  assert.equal("supabase_service_role" in body.provider_checks,false);
 });
 
 
@@ -575,7 +649,6 @@ test("failed tutor reply finalization marks the request failed and returns an ac
     body:JSON.stringify({session_id:sessionId,request_id:requestId,content:"Explain fractions."}),
   }),{
     ...publicEnv,
-    SUPABASE_SERVICE_ROLE_KEY:"sb_secret_test_key",
     ASIKON_FREE_AI_VERIFIED:"true",
     AI:{run:async()=>({response:"A tutor reply."})},
   });
@@ -587,9 +660,11 @@ test("failed tutor reply finalization marks the request failed and returns an ac
   const finishes = calls.filter(call=>call.path.endsWith("/rpc/asikon_finish_ai_request"));
   const fail = calls.find(call=>call.path.endsWith("/rpc/asikon_fail_ai_request"));
   assert.equal(finishes.length,2,"the Worker retries finalization with p_success=false");
-  assert.ok(fail,"the user-scoped fallback is attempted if admin finalization also fails");
-  assert.equal(finishes[0].headers.apikey,"sb_secret_test_key");
-  assert.equal(finishes[0].headers.Authorization,undefined);
+  assert.ok(fail,"the user-scoped fallback is attempted if finalization fails");
+  assert.equal(finishes[0].headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(finishes[0].headers.Authorization,"Bearer student-session-token");
+  assert.equal(finishes[1].headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(finishes[1].headers.Authorization,"Bearer student-session-token");
   assert.deepEqual(JSON.parse(finishes[1].body),{
     p_user:userId,
     p_request:requestId,

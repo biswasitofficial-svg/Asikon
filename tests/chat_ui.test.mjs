@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../docs/student-app/src/main.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../docs/student-app/phase1.css", import.meta.url), "utf8");
+const worker = await readFile(new URL("../docs/student-app/worker.mjs", import.meta.url), "utf8");
+
+test("AI Tutor keeps the four-item navigation visible below a separate fixed composer", () => {
+  assert.match(main, /const navigation = user && data\?\.profile && !hideNavigation \? mainNavigation : "";/);
+  assert.match(main, /const chatComposerSlot = user && data\?\.profile && isAiChat \? chatComposer : "";/);
+  assert.match(styles, /\.simple-chat-shell \.bottom-nav:not\(\.chat-composer-nav\) \{ z-index:20/);
+  assert.match(styles, /\.chat-composer-nav \{ z-index:30/);
+  assert.match(styles, /\.simple-chat-shell main \{ height:100dvh/);
+});
+
+test("AI Tutor exposes accessible connection state and a bilingual identity", () => {
+  assert.match(main, /Asikon AI Tutor/);
+  assert.match(main, /English & বাংলা/);
+  assert.match(main, /data-ai-connection=/);
+  assert.match(main, /aria-live="polite"/);
+  assert.match(main, /Connected · /);
+});
+
+test("chat composer supports multiline input and mobile viewport sizing", () => {
+  assert.match(main, /Math\.min\(120, Math\.max\(48, input\.scrollHeight\)\)/);
+  assert.match(main, /event\.key !== "Enter" \|\| event\.shiftKey/);
+  assert.match(styles, /env\(safe-area-inset-bottom\)/);
+});
+
+test("AI status returns a provider label without returning model credentials", () => {
+  assert.match(worker, /provider: useModel \? providerChain\.join\(" → "\) : null/);
+  assert.match(worker, /const providerChain = \[/);
+  assert.match(worker, /provider: useModel \? providerChain\.join\(" → "\) : null/);
+  assert.match(worker, /missing_configuration: missingConfiguration/);
+  assert.match(worker, /provider_checks:/);
+});
+
+test("AI Tutor explains when the Supabase secret key is invalid", () => {
+  assert.match(main, /supabase-service-role-secret-invalid/);
+  assert.match(main, /AI database key is invalid — update the Cloudflare Worker secret/);
+});

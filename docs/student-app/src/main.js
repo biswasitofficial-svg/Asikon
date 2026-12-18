@@ -3,6 +3,7 @@ import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-lear
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderCatalogCourseDetail, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { bindCourseLearning, syncCourseLearningTimers } from "./course-learning.js";
 import { VoiceCheckin } from "./voice.js";
 import {
   connect,
@@ -54,6 +55,8 @@ let learnTab = "courses",
   profileTab = "overview",
   chatMode = "tutor",
   aiStatus = "checking",
+  aiProvider = "",
+  aiMissingConfiguration = [],
   chatRemaining = null,
   callModelAvailable = false,
   aiStatusUser = "",
@@ -64,6 +67,7 @@ let learnTab = "courses",
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
+  aiKeyStatus = null,
   securityFactors = [],
   securityLoadError = "",
   securityLoading = false,
@@ -75,6 +79,11 @@ let learnTab = "courses",
   menuReturnRoute = "home";
 const routeCache = createRouteCache(options => withTimeout(snapshot(options), "Could not load your learning records. Please retry."));
 let detailLimit = 200, routeLoading = "", voiceModalOpen = false, voiceDraft = "", focusTimer = null;
+bindCourseLearning(root, {
+  notify,
+  refresh: refreshCourseLearning,
+  getLocale: () => catalogLocale,
+});
 const voice = new VoiceCheckin({request:server,
  onState(state,message) {
    const label=document.getElementById("voice-state"); if(label) label.textContent=message;
@@ -715,19 +724,26 @@ function aiChatPanel() {
   const statusText = {
     checking: "Checking AI availability…",
     ready: "Asikon AI is ready",
-    "guided-only": "Guided practice mode (AI not configured)",
+    "guided-only": aiMissingConfiguration.includes("supabase-service-role-secret-invalid")
+      ? "AI database key is invalid — update the Cloudflare Worker secret"
+      : aiMissingConfiguration.includes("supabase-service-role-secret")
+        ? "AI setup incomplete: Supabase service-role secret is missing"
+        : aiMissingConfiguration.includes("free-model-provider")
+          ? "AI setup incomplete: no free model provider is configured"
+          : "Guided practice mode (AI not configured)",
     "verify-email": "Verify your email",
     "sign-in": "Please sign in again",
     "server-error": "Server error — retry",
   }[aiStatus] || "Server error — retry";
   const statusMarkup = aiStatus === "ready"
-    ? '<p class="small" role="status">Asikon AI is ready · '+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>'
+    ? '<p class="small chat-service-status is-ready" role="status"><span class="chat-status-dot" aria-hidden="true"></span>Connected · '+esc(aiProvider || "Free AI provider")+' · '+(chatRemaining ?? "—")+' of 20 messages left</p>'
     : '<p class="chat-service-status" role="status">' + esc(statusText) + '</p>' +
       (["verify-email","sign-in","server-error"].includes(aiStatus)
         ? button("Retry","retry-ai-status",'aria-label="Retry AI status check"',"quiet")
         : "");
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
-    '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
+    '<header class="ai-tutor-heading"><span class="ai-avatar" aria-hidden="true">✦</span><div><strong>Asikon AI Tutor</strong><small>Personal learning assistant · English & বাংলা</small></div><span class="ai-connection-pill" data-ai-connection="' + (aiStatus === "ready" ? "connected" : aiStatus) + '"><i aria-hidden="true"></i>' + (aiStatus === "ready" ? "Online" : aiStatus === "checking" ? "Connecting" : "Offline") + '</span></header>' +
+    '<div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">' + conversation + '</div>' +
     statusMarkup + '</article>' +
     practiceLink + '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
 }
@@ -1147,6 +1163,34 @@ function securitySettings() {
     '<p class="security-footer-note">Security is provided by Supabase Auth. Email changes require confirmation. Enabling an authenticator can sign out your other sessions.</p>' +
     '</section>';
 }
+function aiModelSettings() {
+  const state=aiKeyStatus||{loading:true};
+  const configured=Boolean(state.configured);
+  return '<section class="page settings-page settings-security-page"><header class="settings-topbar">'+button(chatIcon("back"),"settings-back",'aria-label="Back"',"settings-round-button")+'<h1>AI Models & API Keys</h1>'+button("↻","ai-settings-refresh",'aria-label="Refresh AI settings"',"settings-round-button")+'</header>'+
+  '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">BRING YOUR OWN KEY</p><h2>Connect your AI provider</h2><p>Use your own API key with Asikon AI Tutor. Your key is encrypted on the server and never shown again.</p></div></div>'+
+  '<form class="security-form" data-form="ai-key"><label>AI Provider<select name="provider" required><option value="gemini" '+(state.provider==="gemini"?"selected":"")+'>Google Gemini</option><option value="openai" '+(state.provider==="openai"?"selected":"")+'>OpenAI</option><option value="groq" '+(state.provider==="groq"?"selected":"")+'>Groq</option></select></label>'+
+  '<label>Model ID<input name="model" required maxlength="120" value="'+esc(state.model||"gemini-2.5-flash")+'" placeholder="e.g. gemini-2.5-flash"></label>'+
+  '<label>API Key<input name="api_key" type="password" required minlength="12" maxlength="512" autocomplete="new-password" placeholder="'+(configured?"Enter a new key to replace the saved key":"Paste your provider API key")+'"></label>'+
+  '<p class="small">Suggested models: Gemini — gemini-2.5-flash; OpenAI — gpt-4o-mini; Groq — openai/gpt-oss-20b. Check your provider account for current model access.</p><button class="primary">Save encrypted API key</button></form>'+
+  '<div class="security-account-meta"><p><strong>Connection</strong><span>'+(state.loading?"Checking…":configured?"Key saved · "+esc(state.provider)+" · "+esc(state.model):"No personal API key saved")+'</span></p><p><strong>Key storage</strong><span>Encrypted with server-side AES-GCM</span></p></div>'+
+  '<div class="profile-photo-actions">'+button("Test connection","ai-settings-test","", "quiet")+(configured?button("Remove API key","ai-settings-delete",'', "danger"):"")+'</div>'+
+  '<p class="security-footer-note">Your provider may charge you for API usage. Asikon will use your personal provider first when configured; otherwise it uses the platform AI where available. Never share your key with anyone.</p></section></section>';
+}
+async function loadAiKeyStatus() {
+  aiKeyStatus={loading:true};render();
+  try {
+    const session=checked(await client.auth.getSession()).session;
+    const response=await fetch(client.supabaseUrl+"/functions/v1/asikon-ai?route=ai-settings",{headers:{apikey:client.supabaseKey,Authorization:"Bearer "+session.access_token},cache:"no-store"});
+    const body=await response.json();if(!response.ok)throw new Error(body.error||"AI settings could not load.");
+    aiKeyStatus=body;
+  } catch(error) { aiKeyStatus={loading:false,error:error.message}; }
+  render();
+}
+async function aiSettingsRequest(path,options={}) {
+  const session=checked(await client.auth.getSession()).session;
+  const response=await fetch(client.supabaseUrl+"/functions/v1/asikon-ai?route="+encodeURIComponent(path.replace("/api/","")),{...options,headers:{apikey:client.supabaseKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||"AI settings request failed.");return body;
+}
 function settings() {
   if (settingsView === "security") return securitySettings();
   const p = data.profile;
@@ -1476,6 +1520,7 @@ function render() {
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
   if (previousView !== route) window.scrollTo(0, 0);
   syncFocusTimer();
+  syncCourseLearningTimers(root);
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -1506,6 +1551,10 @@ async function reload() {
   if(version!==revision)return;
   commitSnapshot(next);
 }
+async function refreshCourseLearning() {
+  await reload();
+  render();
+}
 async function sessionMessages() {
   messages = selectedSession
     ? checked(
@@ -1523,6 +1572,7 @@ async function refreshAiStatus({force = false} = {}) {
   const requestedUser = user.id;
   aiStatusUser = requestedUser;
   aiStatus = "checking";
+  aiProvider = "";
   callModelAvailable = false;
   chatRemaining = null;
   let session = null;
@@ -1543,6 +1593,8 @@ async function refreshAiStatus({force = false} = {}) {
       const result = await response.json().catch(() => ({}));
       if (user?.id !== requestedUser) return;
       chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
+      aiProvider = typeof result.provider === "string" ? result.provider : "";
+      aiMissingConfiguration = Array.isArray(result.missing_configuration) ? result.missing_configuration : [];
       if (!response.ok) {
         if (result.reason === "verify-email" || response.status === 403) aiStatus = "verify-email";
         else if (result.reason === "sign-in" || response.status === 401) aiStatus = "sign-in";
@@ -1588,6 +1640,8 @@ async function changeUser(session) {
   }
   aiStatusUser = "";
   aiStatus = "checking";
+  aiProvider = "";
+  aiMissingConfiguration = [];
   data = null;
   detailLimit = 200;
   cloudError = false;
@@ -1830,6 +1884,7 @@ root.addEventListener("click", (event) => {
     if (action === "settings-open") {
       const target = node.dataset.target;
       if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
+      else if (target === "ai-models") { settingsView = "ai-models"; await loadAiKeyStatus(); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "about") { window.location.assign("/about"); }
@@ -1847,6 +1902,9 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "security-refresh") { await loadSecurityFactors(); render(); return; }
+    if (action === "ai-settings-refresh") { await loadAiKeyStatus(); return; }
+    if (action === "ai-settings-test") { const result=await aiSettingsRequest("/api/ai-settings/test",{method:"POST",body:"{}"}); notify("Connected to "+result.provider+" · "+result.model); return; }
+    if (action === "ai-settings-delete") { if(!window.confirm("Remove your saved AI API key?"))return; await aiSettingsRequest("/api/ai-settings",{method:"DELETE",body:"{}"}); await loadAiKeyStatus(); notify("Personal API key removed."); return; }
     if (action === "security-enroll") {
       const result = checked(await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Asikon authenticator" }));
       pendingMfaEnrollment = { id: result.id, qrCode: result.totp?.qr_code || "", secret: result.totp?.secret || "", uri: result.totp?.uri || "" };
@@ -2352,6 +2410,7 @@ root.addEventListener("click", (event) => {
       messages = [];
       aiStatusUser = "";
       aiStatus = "checking";
+      aiProvider = "";
       activeCheckin = null;
       revision++;
       render();
@@ -2473,7 +2532,7 @@ root.addEventListener("input", (event) => {
   if (mic) mic.hidden = hasText;
   if (send) send.hidden = !hasText;
   input.style.height = "auto";
-  input.style.height = 48 + "px";
+  input.style.height = Math.min(120, Math.max(48, input.scrollHeight)) + "px";
 });
 root.addEventListener("keydown", (event) => {
   if (event.target.matches("#global-search-input") && event.key === "Enter" && !event.isComposing) {
@@ -2617,6 +2676,15 @@ root.addEventListener("submit", (event) => {
       const session = checked(await client.auth.getSession()).session;
       if (!session) throw new Error("The secure sign-in session is missing. Please sign in again.");
       await changeUser(session); render(); syncFocusTimer(); refreshAiStatus(); return;
+    }
+    if (kind === "ai-key") {
+      const provider=String(values.provider||"");
+      const defaults={gemini:"gemini-2.5-flash",openai:"gpt-4o-mini",groq:"openai/gpt-oss-20b"};
+      const model=String(values.model||"").trim()||defaults[provider];
+      const api_key=String(values.api_key||"").trim();
+      if(!api_key)throw new Error("Enter your API key.");
+      await aiSettingsRequest("/api/ai-settings",{method:"POST",body:JSON.stringify({provider,model,api_key})});
+      form.reset(); await loadAiKeyStatus(); notify("Your encrypted AI key was saved."); return;
     }
     if (kind === "security-email") {
       const email = String(values.email || "").trim().toLowerCase();
@@ -2974,6 +3042,7 @@ async function start() {
       messages = [];
       aiStatusUser = "";
       aiStatus = "checking";
+      aiProvider = "";
       selectedSession = "";
       activeCheckin = null;
       revision++;

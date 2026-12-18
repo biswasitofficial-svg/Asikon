@@ -167,6 +167,20 @@ async function requestGroq(env, systemPrompt, input, maxTokens) {
   return {response: text.trim(), provider: "groq", model};
 }
 
+async function requestOpenAI(env, systemPrompt, input, maxTokens) {
+  const model = env.USER_AI_MODEL || "gpt-4o-mini";
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+env.USER_AI_API_KEY},
+    body:JSON.stringify({model,messages:[{role:"system",content:systemPrompt},{role:"user",content:JSON.stringify(input)}],temperature:0.35,max_tokens:maxTokens}),
+    signal:AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if(!response.ok) throw new Error("OpenAI returned HTTP "+response.status+".");
+  const data=await response.json(), text=data?.choices?.[0]?.message?.content;
+  if(typeof text!=="string"||!text.trim()) throw new Error("OpenAI returned an empty response.");
+  return {response:text.trim(),provider:"openai",model};
+}
+
 async function requestWorkersAI(env, systemPrompt, input, maxTokens) {
   if (env.ASIKON_FREE_AI_VERIFIED !== "true" || !env.AI?.run) {
     throw new Error("The verified Workers AI fallback is not configured.");
@@ -194,6 +208,25 @@ export async function generateTutorReply({
   const safeInput = sanitizeValue(input, identityValues);
   const safeSystemPrompt = sanitizeText(systemPrompt, identityValues);
   const failures = [];
+
+  if (env.USER_AI_API_KEY) {
+    try {
+      const userEnv = {...env};
+      if (env.USER_AI_PROVIDER === "gemini") {
+        userEnv.GEMINI_API_KEY = env.USER_AI_API_KEY;
+        userEnv.GEMINI_MODEL = env.USER_AI_MODEL;
+        return await requestGemini(userEnv,safeSystemPrompt,safeInput,maxTokens);
+      }
+      if (env.USER_AI_PROVIDER === "groq") {
+        userEnv.GROQ_API_KEY = env.USER_AI_API_KEY;
+        userEnv.GROQ_MODEL = env.USER_AI_MODEL;
+        return await requestGroq(userEnv,safeSystemPrompt,safeInput,maxTokens);
+      }
+      if (env.USER_AI_PROVIDER === "openai") return await requestOpenAI(userEnv,safeSystemPrompt,safeInput,maxTokens);
+    } catch(error) {
+      failures.push({provider:"user-configured",error});
+    }
+  }
 
   if (env.GEMINI_API_KEY) {
     try {

@@ -90,6 +90,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery"]) {
     await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
   }
+  const guard = await readFile(new URL("../supabase/migrations/20261215103641_asikon_tutor_save_guard.sql",import.meta.url),"utf8");
+  await db.exec(guard);
+  await db.exec(guard);
   const first = "11111111-1111-4111-8111-111111111111",
     second = "22222222-2222-4222-8222-222222222222";
   async function asUser(id) {
@@ -105,6 +108,24 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query(
     `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,
   );
+  // Seed a pre-migration call for the second student using the old public RPC.
+  // The new migration must backfill its Dhaka local day without deleting the call.
+  const oldCall = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  await asUser(second);
+  await query(
+    `select public.asikon_onboard_student('Student Two','Physics','Motion',null,'Asia/Dhaka',20,'18:00',false)`,
+  );
+  const oldCallStart = (await query("select public.asikon_start_guided_call($1) as started",[oldCall])).rows[0].started;
+  await db.exec("reset role");
+  await db.exec(await readFile(new URL("../supabase/migrations/20261215170000_asikon_guided_call_local_day.sql",import.meta.url),"utf8"));
+  await asUser(second);
+  const legacyRetry = (await query("select public.asikon_start_guided_call($1) as started",[oldCall])).rows[0].started;
+  assert.equal(String(legacyRetry),String(oldCallStart));
+  await assert.rejects(
+    query("select public.asikon_start_guided_call(gen_random_uuid())"),
+    /Daily call already used/,
+  );
+  await asUser(first);
   assert.equal((await query("select * from public.asikon_courses")).rows.length, 1);
   const topic = (await query("select * from public.asikon_topics")).rows[0].id;
   const attempt = "33333333-3333-4333-8333-333333333333";
@@ -191,9 +212,6 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query(`select public.asikon_import_legacy('["Old demo note"]'::jsonb)`);
   assert.equal((await query("select * from public.asikon_notes")).rows.length, 1);
   await asUser(second);
-  await query(
-    `select public.asikon_onboard_student('Student Two','Physics','Motion',null,'UTC',20,'18:00',false)`,
-  );
   assert.equal((await query("select * from public.asikon_attempts")).rows.length, 0);
   assert.equal((await query("select * from public.asikon_notes")).rows.length, 0);
   await assert.rejects(
@@ -263,6 +281,9 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await query("select public.asikon_fail_ai_request($1)",[request]);
   await db.exec("reset role");
   assert.equal((await query("select status from asikon_private.ai_requests where user_id=$1 and request_id=$2",[first,request])).rows[0].status,"failed");
+  const finish = reply => query("select public.asikon_finish_ai_request($1,$2,$3,true)", [first,request,reply]);
+  await db.exec("set role service_role");
+  await assert.rejects(finish("Late reply"), /no longer pending/);
   await asUser(first);
   assert.equal((await query("select public.asikon_chat_allowance() as q")).rows[0].q.remaining,20,
     "failed requests do not consume the daily chat allowance");
@@ -279,9 +300,27 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   await asUser(first);
   assert.equal((await query("select public.asikon_begin_ai_request($1,$2,'Explain fractions') as r",[request,session])).rows[0].r.status,"new");
   assert.equal((await query("select * from public.asikon_messages")).rows.length,1);
+  await db.exec("reset role; set role service_role");
+  await finish("Saved reply");
+  await finish("Saved reply");
+  await assert.rejects(finish("Conflicting reply"), /no longer pending/);
+  await db.exec("reset role");
+  const saved = await query(`select r.status, m.content from asikon_private.ai_requests r
+    join public.asikon_messages m using (user_id,session_id)
+    where r.request_id=$1 and m.role='assistant' and m.content=r.reply`,[request]);
+  assert.deepEqual(saved.rows,[{status:"completed",content:"Saved reply"}]);
+  await asUser(first);
   const reserveCall=()=>query("select public.asikon_start_guided_call($1) as started",[request]);
   assert.deepEqual((await reserveCall()).rows,(await reserveCall()).rows);
-  await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/already used/);
+  // Inspect private reservation rows as the test database owner; authenticated
+  // students intentionally have no schema or table-wide access to this private table.
+  await db.exec("reset role");
+  const newCall = await query("select local_date,(started_at at time zone 'Asia/Dhaka')::date as expected from asikon_private.guided_calls where request_id=$1",[request]);
+  assert.equal(newCall.rows.length,1);
+  assert.equal(newCall.rows[0].local_date.toISOString(),newCall.rows[0].expected.toISOString());
+  assert.equal((await query("select count(*)::int as n from asikon_private.guided_calls")).rows[0].n,2);
+  await asUser(first);
+  await assert.rejects(query("select public.asikon_start_guided_call(gen_random_uuid())"),/Daily call already used/);
   const callTurn=()=>query("select public.asikon_reserve_call_turn($1,$1) as ok",[request]);
   assert.equal((await callTurn()).rows[0].ok,true);
   assert.equal((await callTurn()).rows[0].ok,false);
