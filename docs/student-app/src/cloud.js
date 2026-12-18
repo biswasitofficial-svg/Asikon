@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { localDate } from "./core.js";
 
 export let client;
 async function fetchWithTimeout(input, options = {}) {
@@ -117,7 +118,7 @@ const routeRecords = {
   library: ["courses","topics","attempts","resources","saved_resources","course_enrollments"],
   chat: ["notes","courses","topics","checkins","attempts","conversation_sessions","practice_questions","call_preferences"],
   dashboard: ["topics","tasks","checkins","notes","activity_events","focus_sessions","attempts","teachers","teacher_links","shared_reports","teacher_reviews","call_preferences"],
-  profile: ["courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
+  profile: ["resources","saved_resources","courses","topics","tasks","attempts","checkins","activity_events","focus_sessions","practice_questions","call_preferences","course_enrollments"],
   more: [],
   search: ["courses","topics","tasks","attempts","notes","conversation_sessions","resources","saved_resources"],
   settings: ["activity_events","call_preferences"],
@@ -126,7 +127,28 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
   const summary = checked(await client.rpc("asikon_home_summary"));
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
-  if (route === "home") return { ...base, ...summary, tasks: summary.home_summary.next_tasks, _route: route };
+  let homeSections = {};
+  const reportLimit = Math.min(100, Math.max(20, Math.floor(limit / 10)));
+  const todayLimit = Math.min(Math.max(limit,20),1000);
+  if (route === "home" || route === "dashboard") {
+    const quiet = async request => {
+      try { return checked(await request()); } catch { return null; }
+    };
+    const uid = summary.profile.id;
+    const today = localDate(summary.profile.timezone);
+    const [reports, todayTasks] = await Promise.all([
+      quiet(() => client.from("asikon_notes").select("source_key,content,created_at")
+        .eq("user_id",uid).like("source_key","guided-%").order("created_at",{ascending:false}).range(0,reportLimit-1)),
+      quiet(() => client.from("asikon_tasks").select("*").eq("user_id",uid).eq("due_date",today)
+        .order("created_at",{ascending:true}).range(0,todayLimit-1)),
+    ]);
+    homeSections = { home_call_reports: reports ?? [], home_reports_unavailable: reports === null,
+      home_today_tasks: todayTasks ?? (summary.home_summary.next_tasks || []).filter(task => task.due_date === today) };
+  }
+  if (route === "home") return { ...base, ...summary, ...homeSections,
+    tasks: summary.home_summary.next_tasks, _route: route,
+    _hasMore: ((summary.home_summary.today_total ?? 0) > homeSections.home_today_tasks.length && homeSections.home_today_tasks.length >= todayLimit && todayLimit < 1000) ||
+      (homeSections.home_call_reports.length === reportLimit && reportLimit < 100) };
   const selectedNames = routeRecords[route] || recordNames;
   const entries = await Promise.all(selectedNames.map(async name => {
     const query = client.from("asikon_" + name).select("*");
@@ -146,7 +168,7 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
     profile = { ...profile, ...Object.fromEntries(images) };
   }
   const catalog = ["learn","course","library","profile"].includes(route) ? await loadCourseCatalog(limit) : {};
-  return { ...records, ...catalog, profile, home_summary: summary.home_summary, _route: route,
+  return { ...records, ...catalog, ...homeSections, ...(route === "dashboard" ? {announcements:summary.announcements} : {}), profile, home_summary: summary.home_summary, _route: route,
     _hasMore: entries.some(([,rows]) => rows.length === limit) };
 }
 export async function rpc(name, args = {}) {

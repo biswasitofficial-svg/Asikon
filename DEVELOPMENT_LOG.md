@@ -1,3 +1,16 @@
+## 2026-12-18 16:47 UTC / 22:47 Asia/Dhaka — Profile collections and the Explore storefront
+
+- Keep the existing private social-style profile and add explicit Enrolled courses, Library and Downloads tabs. Library shows owned documents and bookmarked links independently of opt-in device copies. The Downloads picker saves user-selected PDF/MP4/WebM files to account-scoped on-device storage; it cannot enumerate device Downloads or sync those files to another device. Opening and removing a copy do not delete or upload the original.
+- Explore has subject and course-shelf covers, named course-card actions, a detail-only catalog view and a bottom enrollment bar. Successful free enrollment animates to the Library button before opening Library, with a reduced-motion path. Paid checkout and unpublished availability remain unchanged.
+- Files: student app profile/catalog rendering, styles, bounded record loading and offline store; tests cover the account flow, library details, enrollment and migration. The rollout must pass database, UI, build and production smoke checks. Device PDF playback and actual Android audio are not inferred from those checks.
+
+## 2026-12-18 16:43 UTC / 22:43 Asia/Dhaka — Make Home the call-first dashboard
+
+- Home now prioritizes Daily Call, then shows today's tasks, approved call reports, progress, upcoming work and teacher feedback. The old Dashboard deep links continue through inline Home sections; the Home and Chat call controls open the same call UI. Chat retains its left conversation drawer and normal composer.
+- More contains unique secondary shortcuts, help and research. Account and data controls remain in Settings; profile data and history are unchanged.
+- Frontend: student app main, core, cloud and CSS. The bounded cloud queries keep account scoping and read only existing approved review text and today's tasks. The additive Supabase migration keys new approved reviews by call ID and retains older date-keyed notes. It does not alter call limits, enrollment or provider configuration.
+- Verified with `cd docs && npm test` plus focused Home/Chat UI and database coverage. Local build and asset verification passed. Not deployed; apply the new migration before publishing to obtain per-call reports. Physical Android playback and capture remain separate.
+
 ## 2026-12-18 15:21 UTC / 21:21 Asia/Dhaka — Temporary test-account live Bangla voice pilot
 
 - Two distinct real CPU voice models generated valid MP3s for two new Bengali questions over private loopback HTTP, including through the Asikon Worker contract. This is not prerecorded tutor audio or Android system synthesis.

@@ -14,13 +14,13 @@ The production student app is served by the Cloudflare Worker. Its source is iso
 
 The student app has exactly five navigation destinations:
 
-1. **Home** — daily focus, check-in and next tasks.
+1. **Home** — the only dashboard: Daily Call, tasks, approved call reports and progress.
 2. **Learning** — courses, topics, practice and notes.
 3. **Chat** — the only chat page. Daily Check-in and AI Tutor are modes within this page.
-4. **Dashboard** — one page with Overview, Planning and Progress tabs.
+4. **More** — secondary study tools, help and research.
 5. **Profile** — account, study preferences, reminders and data controls.
 
-The primary navigation has Home, Learning, Chat and Dashboard. Profile opens from the header or chat sidebar. Chat uses the same bottom bar frame for its composer. Do not add a second Chat/AI Chat destination.
+The primary navigation has Home, Learning, Chat and More. Account, privacy and security belong to Settings. Profile opens from the header or chat sidebar. Chat uses the same bottom bar frame for its composer. Do not add a second Chat/AI Chat destination.
 
 ### Landing page
 

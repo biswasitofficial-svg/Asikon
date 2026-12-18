@@ -147,7 +147,7 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.ok(courseCard.querySelector(".course-rating"));
   assert.equal(courseCard.querySelectorAll(".course-rating-star").length, 1);
   assert.equal(courseCard.querySelectorAll("button").length, 1);
-  assert.match(courseCard.querySelector("button").textContent, /Go/);
+  assert.match(courseCard.querySelector("button").textContent, /View details/);
   assert.equal(courseCard.querySelector(".course-card-category"), null);
   assert.equal(courseCard.querySelector(".course-catalog-meta"), null);
   assert.equal(courseCard.querySelector(".course-price-row"), null);
@@ -168,6 +168,7 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.match(window.document.body.textContent, /Your first program/);
   assert.match(window.document.body.textContent, /Python Documentation/);
   assert.match(window.document.body.textContent, /Enroll Now/);
+  assert.ok(window.document.querySelector(".course-enroll-dock [data-action='enroll-course']"));
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
@@ -225,7 +226,7 @@ test("Profile Learning shows enrolled courses and provides a direct route to the
   await pause();
   assert.match(window.document.body.textContent, /Enrolled courses/);
   assert.match(window.document.body.textContent, /Python Foundations/);
-  assert.ok(window.document.querySelector(".profile-cover-actions [data-route='library']"));
+  assert.ok(window.document.querySelector(".profile-enrolled-section [data-route='library']"));
   window.document.querySelector('[data-action="open-library-course"][data-id="python-course"]').click();
   await pause();
   assert.equal(window.location.hash, "#library");
@@ -271,7 +272,7 @@ test("planned catalog courses show coming-soon pricing and never offer enrollmen
   assert.equal(plannedCard.querySelector(".course-catalog-meta"), null);
   assert.equal(plannedCard.querySelector('[data-action="enroll-course"]'), null);
   assert.equal(plannedCard.querySelectorAll("button").length, 1);
-  assert.match(plannedCard.querySelector("button").textContent, /Go/);
+  assert.match(plannedCard.querySelector("button").textContent, /View details/);
   window.document.querySelector('[data-action="catalog-course"][data-id="planned-course"]').click();
   await pause();
   assert.equal(window.location.hash, "#course/planned-course");
@@ -298,7 +299,7 @@ test("Computer Fundamentals pilot is featured above all upcoming catalog courses
   );
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  const sections = [...window.document.querySelectorAll(".course-marketplace > section")];
+  const sections = [...window.document.querySelectorAll(".course-marketplace > :is(.course-catalog-featured, .course-catalog-upcoming)")];
   assert.equal(sections[0].classList.contains("course-catalog-featured"), true);
   assert.equal(sections[1].classList.contains("course-catalog-upcoming"), true);
   assert.match(sections[0].textContent, /Fundamentals of Computer Engineering/);

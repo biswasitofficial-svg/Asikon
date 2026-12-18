@@ -1,3 +1,4 @@
+import { listOfflineFiles, saveOfflineFile, getOfflineFile, removeOfflineFile } from "./offline-files.mjs";
 import {mayShowVoicePreview} from "./voice-preview-access.mjs";
 import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
 import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-learning-signals.mjs";
@@ -51,7 +52,7 @@ let learnTab = "courses",
   catalogLevel = "all",
   catalogLanguage = "all",
   dashboardTab = "overview",
-  moreTab = "overview",
+  voiceReturnHome = false,
   profileTab = "overview",
   chatMode = "tutor",
   aiStatus = "checking",
@@ -119,7 +120,7 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),canSpeak:()=>server("question-speech",undefined,"GET"),askSpeech:(body,signal)=>server("question-speech",body,"POST",signal),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
+ bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),canSpeak:()=>server("question-speech",undefined,"GET"),askSpeech:(body,signal)=>server("question-speech",body,"POST",signal),onClose:()=>{voiceModalOpen=false;const returnHome=voiceReturnHome;voiceReturnHome=false;if(returnHome && user){routeCache.clear();navigate("home");}else if(user)reload().then(render).catch(notify);}});
  dialog.showModal();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
@@ -344,9 +345,13 @@ function flushPendingDiagnostics() {
   window.__ASIKON_PENDING_ERRORS = [];
   pending.forEach(record => reportAdminDiagnostic(record, record.context || "Browser startup"));
 }
+const homeDetails = ["overview", "planning", "progress", "teacher"];
 function navigate(route) {
-  if (routeName(location.hash) === route) { render(); return; }
-  location.hash = route;
+  const current = routeName(location.hash);
+  if (["settings","search"].includes(route) && !["settings","search"].includes(current)) menuReturnRoute = current;
+  const hash = route === "dashboard" ? "home/" + dashboardTab : route;
+  if (location.hash === "#" + hash) { render(); return; }
+  location.hash = hash;
 }
 function dateLabel(value) {
   return new Intl.DateTimeFormat("en", {
@@ -370,7 +375,7 @@ function shell(content, ready = true) {
   const savedMotion = user ? localStorage.getItem("asikon-motion:" + user.id) : null;
   const reducedMotion = savedMotion === "reduce" || (savedMotion === null && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
   const isAiChat = user && data?.profile && route === "chat" && ["tutor", "academic"].includes(chatMode);
-  const activeNav = ["library", "course"].includes(route) ? "learn" : ["dashboard", "profile", "more", "search", "settings"].includes(route)
+  const activeNav = route === "dashboard" ? "home" : ["library", "course"].includes(route) ? "learn" : ["profile", "more", "search", "settings"].includes(route)
     ? "more"
     : ["home", "learn", "chat"].includes(route) ? route : "home";
   const mainNavigation = '<nav class="bottom-nav" aria-label="Main navigation">' +
@@ -406,7 +411,7 @@ function shell(content, ready = true) {
     ? button(chatIcon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-icon")
     : "";
   const showHeader = ready && user && data?.profile && !["chat", "search", "settings", "profile"].includes(route);
-  const pageTitle = route === "home"
+  const pageTitle = ["home", "dashboard"].includes(route)
     ? '<a class="brand" href="#home" aria-label="Asikon home"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</a>'
     : title[route];
   const header = showHeader
@@ -464,32 +469,32 @@ function practiceOptions() {
 function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
-function home() {
+function home(showDetails = false) {
   const p = data.profile, today = localDate(p.timezone);
   const summary = data.home_summary || {};
-  const todayTasks = summary.today_tasks || data.tasks.filter(t => t.due_date === today);
-  const tasks = (summary.next_tasks || data.tasks.filter(t => t.status !== "completed" && t.due_date <= today).sort((a,b) => a.due_date.localeCompare(b.due_date))).slice(0,3);
-  const latest = data.checkins.find(c => c.local_date === today);
-  const done = summary.today_completed ?? todayTasks.filter(t => t.status === "completed").length;
+  const todayTasks = data.home_today_tasks ?? data.tasks.filter(task => task.due_date === today);
+  const done = summary.today_completed ?? todayTasks.filter(task => task.status === "completed").length;
   const total = summary.today_total ?? todayTasks.length;
-  const progress = total ? Math.round(done / total * 100) : 0;
-  const pending = latest?.status === "draft";
-  const checkedIn = latest?.status === "completed";
-  const checkinLabel = pending ? "Continue check-in" : checkedIn ? "Review check-in" : "Start daily check-in";
-  const due = p.reminder_enabled && !checkedIn && reminderDue(p, null, 0);
-  const upcoming = summary.upcoming || data.tasks.filter(t => t.status !== "completed" && t.due_date > today).sort((a,b) => a.due_date.localeCompare(b.due_date)).slice(0,3);
+  const reports = (data.home_call_reports ?? data.notes ?? []).filter(note => /^guided-\d{4}-\d{2}-\d{2}(?::|$)/.test(note.source_key || ""));
+  const approvedToday = reports.some(note => note.source_key.slice(7,17) === today);
+  const due = !approvedToday && reminderDue(p, null, 0);
+  const upcoming = summary.upcoming || data.tasks.filter(task => task.status !== "completed" && task.due_date > today).slice(0,3);
   const feedback = data.teacher_reviews?.[0];
-  const announcements = data.announcements || [];
-  const visibleUpdates = announcements.filter(n => { try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; } });
-  return '<section class="page home-overview">' +
-    '<article class="card home-next"><div class="section-head"><span class="eyebrow">' + (due ? 'Your check-in is ready' : 'Your next step') + '</span><span class="tag">' + p.daily_minutes + ' min daily goal</span></div><h2>' + (due ? 'Daily check-in' : tasks[0] ? esc(tasks[0].title) : 'Plan your next session') + '</h2><p>' + (due ? 'Review yesterday’s challenges and choose a useful next step.' : tasks[0] ? esc(tasks[0].reason) : 'Add a course and topic to build your first study plan.') + '</p><div class="task-actions">' + (due ? button(checkinLabel,"checkin","","primary") : tasks[0] ? button("Open today’s plan","open-dashboard",'data-tab="planning"',"primary") : button("Add a course","go",'data-route="learn"',"primary")) + button(icon("chats-circle") + ' Ask your tutor',"tutor") + '</div></article>' +
-    '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><div class="home-mini-stats"><span><strong>' + progress + '%</strong> of today’s plan</span><span><strong>' + (summary.weekly_active_days ?? activeDays()) + '</strong> active days this week</span><span><strong>' + (summary.today_focus_minutes ?? Math.floor((data.focus_sessions || []).filter(f=>f.local_date===today).reduce((n,f)=>n+f.duration_seconds,0)/60)) + '</strong> focus minutes</span></div></section>' +
-    '<nav class="home-quick-access" aria-label="Quick access">' + [["learn","Learning","notebook"],["chat","Chat","chats-circle"],["planning","Planning","alarm"],["progress","Progress","chart-line"],["teacher","Teacher","user-circle"]].map(([route,label,glyph])=>button(icon(glyph)+'<span>'+label+'</span>',"home-shortcut",'data-target="'+route+'"',"home-quick-button")).join("") + '</nav>' +
-    '<div class="home-columns"><section class="home-section"><div class="section-head"><h2>Today’s tasks</h2>' + button("View plan","open-dashboard",'data-tab="planning"') + '</div>' + (tasks.length ? tasks.map(taskMarkup).join("") : empty(total && done===total ? 'Your plan is complete. Take a break or choose something new.' : 'No open tasks. Add a topic, then build a manageable plan.')) + button("Build today’s plan","plan") + '</section>' +
-    '<section class="card home-checkin"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Daily learning check-in</p><h2>' + (checkedIn ? 'You checked in today.' : p.reminder_enabled ? esc(p.checkin_time.slice(0,5)) : 'Your next conversation') + '</h2><p class="small">' + esc(p.timezone) + ' · ' + (p.reminder_enabled ? 'In-app reminders on' : 'Reminders paused') + '</p><div class="task-actions">' + button(checkinLabel,"checkin","","primary") + button("Voice check-in","open-voice") + '</div><div class="task-actions">' + button("Change time","go",'data-route="profile"') + button("Snooze 30 minutes","snooze") + '</div><p class="small">Browser reminders work while Asikon is open. Android invitations require the installed app and notification permission.</p></section></div>' +
-    '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p><p class="small">Reviewed ' + dateLabel(feedback.created_at) + ' · ' + feedback.total_score + '/10</p>' : '<p class="small">No teacher review yet. Choose a verified teacher and share a report when you’re ready.</p>') + '</section>' +
-    '<section class="card"><div class="section-head"><h2>Upcoming</h2>' + button("Open planning","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(t=>'<div class="home-upcoming"><div><strong>'+esc(t.title)+'</strong><p class="small">'+esc(t.due_date)+' · '+t.minutes+' min</p></div>'+icon("alarm")+'</div>').join("") : '<p class="small">No upcoming tasks. Your next planned session will appear here.</p>') + '</section>' +
-    (visibleUpdates.length ? '<section class="home-updates" aria-label="Asikon updates"><p class="eyebrow">What’s new in Asikon</p>' + visibleUpdates.slice(0,2).map(n=>'<article class="card home-update"><div><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p></div>'+button("Dismiss","dismiss-update",'data-id="'+esc(n.id)+'" aria-label="Dismiss '+esc(n.title)+'"')+'</article>').join("")+'</section>' : '') + '</section>';
+  const visibleUpdates = (data.announcements || []).filter(n => {
+    try { return !localStorage.getItem("asikon.update." + user.id + "." + n.id); } catch { return true; }
+  });
+  return '<section class="page home-overview home-daily">' +
+    '<article class="card home-checkin home-call-hero" aria-labelledby="home-call-title"><div class="section-head"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Study routine</p><span class="home-call-status">' + (approvedToday ? 'Report saved today' : due ? 'Ready now' : 'Up to 15 min') + '</span></div><h2 id="home-call-title">Daily Call</h2><p>' + (approvedToday ? 'Your approved report is below.' : 'Talk through what you understood and what to practise next.') + '</p><p class="home-call-schedule">' + (p.reminder_enabled ? 'Scheduled for ' + esc(p.checkin_time.slice(0,5)) + ' · ' + esc(p.timezone) : 'Reminders paused · you can still start a call') + '</p><div class="task-actions">' + (approvedToday ? button("View call report","home-reports","","primary home-call-primary") : button(chatIcon("phone") + ' Start Daily Call',"open-voice","","primary home-call-primary")) + button("Call settings","go",'data-route="settings"',"quiet") + '</div></article>' +
+    '<section class="home-section" id="home-tasks" aria-labelledby="home-tasks-title"><div class="section-head"><h2 id="home-tasks-title">Today’s tasks</h2><span class="tag">' + done + '/' + total + ' done</span></div>' +
+      (todayTasks.length ? todayTasks.map(taskMarkup).join("") : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
+      (todayTasks.length < total ? button("See full study plan","open-dashboard",'data-tab="planning"') : button("Build today’s plan","plan")) + '</section>' +
+    '<section class="card home-reports" id="home-reports" tabindex="-1" aria-labelledby="home-reports-title"><div class="section-head"><h2 id="home-reports-title">Call reports</h2></div>' +
+      (reports.length ? reports.map(note => '<details class="home-report"><summary>Call report · ' + esc(note.source_key.slice(7,17)) + ' <span class="small">' + (note.created_at ? esc(dateLabel(note.created_at)) : "") + '</span></summary><p>' + esc(note.content) + '</p></details>').join("") : empty(data.home_reports_unavailable ? 'Call reports could not load. Try again shortly.' : 'Your approved summary will appear here after a call.')) + '</section>' +
+    '<section class="card home-progress" aria-labelledby="home-progress-title"><div class="section-head"><h2 id="home-progress-title">Today’s progress</h2><strong>' + done + '/' + total + '</strong></div><progress value="' + done + '" max="' + Math.max(total,1) + '" aria-label="Today’s completed tasks"></progress><p class="small">' + (summary.weekly_active_days ?? activeDays()) + ' active days this week · ' + (summary.today_focus_minutes ?? 0) + ' focus minutes today</p>' + button("See learning progress","open-dashboard",'data-tab="progress"') + '</section>' +
+    '<section class="card" aria-label="Upcoming tasks"><div class="section-head"><h2>Upcoming tasks</h2>' + button("Study plan","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(task => '<div class="home-upcoming"><div><strong>' + esc(task.title) + '</strong><p class="small">' + esc(task.due_date) + ' · ' + task.minutes + ' min</p></div></div>').join("") : empty('No upcoming tasks yet.')) + '</section>' +
+    '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p>' : '<p class="small">No teacher review yet.</p>') + '</section>' +
+    (showDetails ? '<section id="home-study-details" tabindex="-1" aria-label="Study details">' + dashboard() + '</section>' : '') +
+    (visibleUpdates.length ? '<section class="home-updates" aria-label="Asikon updates">' + visibleUpdates.slice(0,2).map(n=>'<article class="card home-update"><div><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p></div>'+button("Dismiss","dismiss-update",'data-id="'+esc(n.id)+'" aria-label="Dismiss '+esc(n.title)+'"')+'</article>').join("")+'</section>' : '') + '</section>';
 }
 function activeDays() {
   const week = Date.now() - 7 * 86400000;
@@ -516,6 +521,24 @@ function learnResourceCard(r,saved=false){
  const safeUrl=esc(r.source_url||r.url||"");
  return '<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon(r.category==="Research"?"database":r.category==="Practice"?"check-circle":"notebook")+'</div><span class="learn-resource-type">'+esc(r.category||"Resource")+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.description||"Saved resource")+'</p><div class="learn-resource-actions">'+(saved?button("Remove","unsave-resource",'data-key="'+esc(r.resource_key)+'"'):button("Save","save-open-resource",'data-key="'+esc(r.key)+'"'))+'<a href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div></article>';
 }
+async function animateCourseToLibrary(source, destination) {
+  if (!source?.animate || !destination || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || reducedMotionPreference()) return;
+  const a=source.getBoundingClientRect(), b=destination.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  const flyer=document.createElement("span");
+  flyer.className="course-enroll-fly";
+  flyer.setAttribute("aria-hidden","true");
+  flyer.innerHTML=icon("notebook");
+  const x=Math.min(Math.max(a.left+a.width/2,24),window.innerWidth-24), y=Math.min(Math.max(a.top+a.height/2,24),window.innerHeight-24);
+  Object.assign(flyer.style,{left:x+"px",top:y+"px"});
+  document.body.append(flyer);
+  try {
+    const end = "translate("+(b.left+b.width/2-x)+"px,"+(b.top+b.height/2-y)+"px) scale(.3)";
+    const movement=flyer.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:end,opacity:.15}],{duration:440,easing:"cubic-bezier(.16,.74,.21,1)"});
+    await Promise.race([movement.finished,new Promise(resolve=>setTimeout(resolve,520))]);
+  } catch {} finally {flyer.remove();}
+}
+
 function courseExperience() {
   return renderCatalogPage(data, {
     locale: catalogLocale,
@@ -835,7 +858,7 @@ function dashboard() {
       card("Your next step", (nextTask ? '<p class="next-task-title">' + esc(nextTask.title) + '</p><p class="small">' + esc(nextTask.reason) + '</p>' : '<p>Your plan is clear. Add a course or topic when you are ready.</p>') + button("Open planning", "dashboard-tab", 'data-value="planning"')) +
       card("Study activity", '<p>' + activeDays() + ' active study days in the last seven days. Keep your next session achievable.</p>' + button("See learning progress", "dashboard-tab", 'data-value="progress"'));
   }
-  return '<section class="page dashboard-page">' +
+  return '<section class="dashboard-page">' +
     tabMarkup([["overview", "Overview"], ["planning", "Planning"], ["progress", "Progress"], ["teacher", "Teacher"]], dashboardTab, "dashboard-tab") +
     '<div class="dashboard-content">' + content + '</div></section>';
 }
@@ -846,11 +869,6 @@ function moreTile(label, description, glyph, route, tab = "", voice = false) {
   const attrs = 'data-route="' + route + '" data-tab="' + tab + '"' +
     (voice ? ' data-voice="true"' : '') + ' aria-label="' + esc(label + '. ' + description) + '"';
   return button(content, "more-open", attrs, "more-tile");
-}
-function moreActionTile(label, description, glyph, action) {
-  const content = '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
-    '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span>';
-  return button(content, action, 'aria-label="' + esc(label + '. ' + description) + '"', "more-tile");
 }
 function moreLinkTile(label, description, glyph, href) {
   return '<a class="more-tile more-tile-link" href="' + href + '" aria-label="' + esc(label + '. ' + description) + '">' +
@@ -878,74 +896,17 @@ root.addEventListener("keydown", event => {
   selected?.scrollIntoView?.({block:"nearest", inline:"nearest"});
 });
 function more() {
-  const tabs = [["overview", "Overview"], ["study", "Study"], ["routine", "Daily routine"], ["insights", "Insights"], ["account", "Account"], ["support", "Data & help"]];
-  const tabBar = '<nav class="more-tabs" role="tablist" aria-label="More sections">' +
-    tabs.map(([value, label]) => '<button type="button" class="more-tab ' + (moreTab === value ? "active" : "") +
-      '" role="tab" id="more-tab-' + value + '" aria-selected="' + (moreTab === value) +
-      '" tabindex="' + (moreTab === value ? 0 : -1) + '" aria-controls="more-panel" data-action="more-tab" data-value="' + value + '">' + label + '</button>').join("") +
-    '</nav>';
-  let content = "";
-  if (moreTab === "study") {
-    content =
-      moreSection("Learning", "Build knowledge and revisit what matters.", [
-        moreTile("Courses & topics", "Organize your subjects and learning goals", "notebook", "learn", "courses"),
-        moreTile("Practice", "Answer questions and check understanding", "pencil-line", "learn", "practice"),
-        moreTile("Study notes", "Keep your own explanations in one place", "note-pencil", "learn", "notes"),
-        moreTile("Revision", "Return to questions that need another look", "arrow-counter-clockwise", "learn", "revision")
-       ]);
-  } else if (moreTab === "routine") {
-    content = moreSection("Daily study tools", "Plan a focused session and reflect on progress.", [
-        moreTile("AI tutor", "Ask questions and get step-by-step help", "chat-centered-text", "chat", "tutor"),
-        moreTile("Guided practice", "Work through an authored practice question", "graduation-cap", "chat", "guided"),
-        moreTile("Daily check-in", "Reflect on challenges and choose a next step", "calendar-check", "chat", "checkin"),
-        moreTile("Voice check-in", "Talk through your study session", "microphone", "chat", "tutor", true),
-        moreTile("Focus timer", "Use the 25-minute focus session", "timer", "dashboard", "planning"),
-        moreTile("Personal tasks", "Create and manage your own study tasks", "list-checks", "dashboard", "planning"),
-        moreTile("Study reflections", "Record what you learned and what was difficult", "notebook", "dashboard", "planning")
-      ]);
-  } else if (moreTab === "insights") {
-    content =
-      moreSection("Your learning insights", "See your plan, activity and recorded practice evidence.", [
-        moreTile("Dashboard overview", "A snapshot of your learning activity", "squares-four", "dashboard", "overview"),
-        moreTile("Study planning", "Tasks, focus time and reflections", "calendar-days", "dashboard", "planning"),
-        moreTile("Progress & knowledge map", "Review practice evidence and weekly activity", "chart-line", "dashboard", "progress"),
-        moreTile("Teacher support", "Share selected reports and receive feedback", "users", "dashboard", "teacher")
-      ]) +
-      moreSection("Research workspace", "Keep experimental research separate from personal learning records.", [
-        moreLinkTile("Research experiments", "Open the separate research workspace", "flask", "/research.html")
-      ]);
-  } else if (moreTab === "account") {
-    content =
-      moreSection("Profile & preferences", "Manage your personal learning space.", [
-        moreTile("Profile overview", "Your details and learning summary", "user-circle", "profile", "overview"),
-        moreTile("Activity timeline", "Review recent account activity", "clock-counter-clockwise", "profile", "activity"),
-        moreTile("About your profile", "Institution, programme and study routine", "info", "profile", "about"),
-        moreTile("Settings & privacy", "Preferences, reminders and data controls", "gear-six", "settings")
-       ]);
-  } else if (moreTab === "support") {
-    content = moreSection("Your data & support", "Keep control of your records and get help when needed.", [
-        moreActionTile("Export my records", "Download a copy of your Asikon records", "download-simple", "export"),
-        moreLinkTile("About Asikon", "Explore the project and research", "info", "/about"),
-        moreLinkTile("Report a problem", "Send feedback about a bug or issue", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
-        moreActionTile("Sign out", "Securely leave this account", "sign-out", "signout")
-      ]);
-  } else {
-    content =
-      moreSection("Quick access", "Pick up where you want to continue.", [
-        moreTile("Dashboard", "Your learning overview and next steps", "chart-bar", "dashboard", "overview"),
-        moreTile("Study plan", "Tasks, focus timer and reflections", "calendar-days", "dashboard", "planning"),
-        moreTile("AI tutor", "Ask a question or explore a topic", "chat-centered-text", "chat", "tutor"),
-        moreTile("Learning", "Courses, practice, notes and revision", "notebook", "learn", "courses")
-      ]) +
-      moreSection("Stay on track", "A few useful tools for everyday learning.", [
-        moreTile("Daily check-in", "Reflect and choose your next task", "calendar-check", "chat", "checkin"),
-        moreTile("Progress", "Review your activity and practice evidence", "chart-line", "dashboard", "progress"),
-        moreTile("Teacher support", "Share selected work for feedback", "users", "dashboard", "teacher"),
-        moreTile("Settings", "Personal details, preferences and privacy", "gear-six", "settings")
-      ]);
-  }
-  return '<section class="page more-page">' + tabBar +
-    '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
+  return '<section class="page more-page"><div class="more-content" id="more-panel">' +
+    moreSection("Study tools", "Shortcuts that aren’t in your main tabs.", [
+      moreTile("Guided practice", "Work through a practice question", "graduation-cap", "chat", "guided"),
+      moreTile("Focus & study plan", "Focus timer, personal tasks and reflections", "timer", "dashboard", "planning"),
+      moreTile("Teacher support", "Share selected reports and get feedback", "users", "dashboard", "teacher")
+    ]) +
+    moreSection("Help & research", "Get help or explore the project.", [
+      moreLinkTile("Report a problem", "Open the project feedback page", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
+      moreLinkTile("About Asikon", "Explore the project", "info", "/about"),
+      moreLinkTile("Research workspace", "Explore research separately from your learning record", "flask", "/research.html")
+    ]) + '</div></section>';
 }
 
 function menuHistoryItems() {
@@ -966,7 +927,7 @@ function menuDialog() {
     .map(session => '<option value="' + esc(session.id) + '">' + esc(session.title || "New conversation") + '</option>').join("");
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
-      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</strong><span>Your space</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
+      '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo" src="/icon.svg?v=blue1" width="30" height="30" alt="">Asikon</strong><span>Chat menu</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
       '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Navigation and conversation history" tabindex="0">' +
       '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
         '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home" ' + (currentRoute === "home" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
@@ -1158,24 +1119,9 @@ function settings() {
     '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
     '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
     group("Account & security", [
-      settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security"),
-      settingsRow("Account overview", "Your profile, activity and learning record", "user-circle", "profile")
+      settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security")
     ]) +
     '<section class="settings-group settings-personal-group" id="personal-preferences" data-settings-group><h2>Personal information & preferences</h2><div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>' +
-    group("Learning & progress", [
-      settingsRow("Home", "Your daily overview and next steps", "house", "route:home"),
-      settingsRow("Learning space", "Courses, practice, notes and revision", "notebook", "route:learn:courses"),
-      settingsRow("Course library", "Enrolled courses and saved resources", "book-open", "route:library"),
-      settingsRow("Study dashboard", "Your learning overview and progress", "chart-line", "route:dashboard:overview"),
-      settingsRow("Study plan & focus timer", "Tasks, planning and focused study", "alarm", "route:dashboard:planning"),
-      settingsRow("Practice results", "Review saved answers and learning activity", "check-circle", "route:profile:results")
-    ]) +
-    group("AI & communication", [
-      settingsRow("AI tutor & chat history", "Continue conversations with Asikon", "chats-circle", "route:chat:tutor"),
-      settingsRow("Daily check-in", "Reflect and plan your next learning step", "calendar-check", "route:chat:checkin"),
-      settingsRow("Voice check-in", "Speak with Asikon AI about your study session", "phone", "voice"),
-      settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
-    ]) +
     group("Notifications & preferences", [
       settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-personal-form", "settings-section"),
       settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-personal-form", "settings-section")
@@ -1183,8 +1129,7 @@ function settings() {
     group("Privacy & data", [
       settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-personal-form", "settings-section"),
       settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-account-controls", "settings-section"),
-      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section"),
-      settingsRow("Search Asikon", "Find courses, notes, resources and conversations", "search", "route:search")
+      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section")
     ]) +
     '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
     group("Help & about", [
@@ -1376,14 +1321,51 @@ function profileActivity() {
   const items = profileActivityEntries();
   return '<div class="profile-content"><article class="card profile-panel"><div class="profile-section-head"><div><p class="eyebrow">Your learning history</p><h2>Activity timeline</h2><p class="small">Private to you.</p></div><span class="tag">' + items.length + ' records</span></div>' + profileActivityMarkup(items.slice(0, 30)) + '</article></div>';
 }
+let offlineRows = [], offlineOwner = "", offlineError = "", offlinePreview = "";
+function clearOfflinePreview() {
+  if (offlinePreview) URL.revokeObjectURL(offlinePreview);
+  offlinePreview = "";
+}
+async function loadProfileDownloads() {
+  const owner = user?.id;
+  if (!owner) return;
+  offlineOwner = owner; offlineRows = []; offlineError = "";
+  try {
+    const files = await listOfflineFiles(window.indexedDB, owner);
+    if (user?.id !== owner) return;
+    offlineRows = files.sort((a,b) => b.added - a.added);
+  } catch(e) {
+    if (user?.id !== owner) return;
+    offlineError = "On-device downloads are unavailable here.";
+  }
+  if (routeName(location.hash)==="profile" && profileTab==="downloads") render();
+}
+function profileLibrary() {
+  const owned = data.resources || [], saved = data.saved_resources || [];
+  return '<div class="profile-content profile-library"><section class="card profile-panel"><div class="section-head"><h2>My documents</h2>' + button("Open Library","go",'data-route="library"') + '</div>' +
+    (owned.map(file => '<div class="profile-file-row"><span>' + esc(file.title || file.file_name) + '</span>' + button("Open","open-library-file",'data-id="' + esc(file.id) + '"') + '</div>').join("") || empty("Your private documents will appear here.")) +
+    '</section><section class="card profile-panel"><h2>Saved links</h2>' +
+    (saved.filter(item => /^https:\/\//i.test(item.source_url || "")).map(item => '<a class="profile-file-row" target="_blank" rel="noopener noreferrer" href="' + esc(item.source_url) + '">' + esc(item.title) + ' ↗</a>').join("") || empty("Saved links from Explore will appear here.")) + '</section></div>';
+}
+function profileDownloads() {
+  const rows = offlineOwner === user?.id ? offlineRows : [];
+  return '<section class="card profile-panel profile-downloads"><h2>Downloads</h2><p class="small">Add a PDF or video you downloaded. Files stay on this device. Asikon cannot see other files unless you choose them.</p>' +
+    '<label class="profile-download-picker">Add a downloaded PDF or video<input type="file" data-change="profile-download" accept=".pdf,.mp4,.webm,application/pdf,video/mp4,video/webm"></label><p class="small">PDF, MP4 or WebM · Up to 40 MB per file</p>' +
+    (offlineError && offlineOwner===user?.id ? empty(offlineError) : rows.length ? rows.map(file =>
+      '<div class="profile-file-row"><div><strong>' + esc(file.name) + '</strong><p class="small">' + (file.type === "application/pdf" ? "PDF" : "Video") + ' · ' + (file.size/1048576).toFixed(1) + ' MB</p></div><div>' +
+      button("Open","open-offline-file",'data-id="'+esc(file.id)+'"') + button("Remove copy","remove-offline-file",'data-id="'+esc(file.id)+'"') + '</div></div>').join("") : empty("No files added on this device.")) +
+    '<dialog id="offline-preview" aria-label="Downloaded file preview"><div data-offline-preview></div>' + button("Close","close-offline-file") + '</dialog></section>';
+}
 function profile() {
   const p = data.profile;
   const summary = [p.institution, p.department, p.programme].filter(Boolean).map(esc).join(" · ");
-  const tabs = [["overview", "Overview"], ["learning", "Learning"], ["results", "Results"], ["activity", "History"]];
+  const tabs = [["overview", "Overview"], ["learning", "Enrolled courses"], ["library", "Library"], ["downloads", "Downloads"], ["results", "Results"], ["activity", "History"]];
   const tabMarkup = '<nav class="profile-tabs" role="tablist" aria-label="Profile sections">' + tabs.map(([value, label]) =>
     '<button type="button" class="profile-tab ' + (profileTab === value ? "active" : "") + '" role="tab" aria-selected="' + (profileTab === value) + '" data-action="profile-tab" data-value="' + value + '">' + label + '</button>'
   ).join("") + '</nav>';
   const content = profileTab === "learning" ? profileLearning()
+    : profileTab === "library" ? profileLibrary()
+    : profileTab === "downloads" ? profileDownloads()
     : profileTab === "results" ? profileResults()
     : profileTab === "activity" ? profileActivity()
     : profileOverview();
@@ -1398,10 +1380,7 @@ function profile() {
       : '<img width="22" height="22" alt="" src="/assets/profile-' + key + '.svg">';
     return href ? '<a class="profile-cover-action" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + label + '">' + mark + '</a>' : '';
   }).join("");
-  const actions = '<header class="profile-cover-actions">' +
-    button(icon("squares-four"), "go", 'data-route="more" aria-label="Open More"', "profile-cover-action") +
-    '<div>' + button(icon("notebook"), "go", 'data-route="library" aria-label="Open Library"', "profile-cover-action") +
-    button(chatIcon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-cover-action") + '</div></header>';
+  const actions = '<header class="profile-cover-actions"><div>' + button(chatIcon("settings"), "go", 'data-route="settings" aria-label="Open settings"', "profile-cover-action") + '</div></header>';
   return '<section class="page profile-page profile-reference">' +
     '<article class="card profile-social-card"><div class="profile-backdrop">' +
       (p.cover_url ? '<img src="' + esc(p.cover_url) + '" alt="">' : '') + actions + '</div>' +
@@ -1446,6 +1425,11 @@ function render() {
   }
   if (!data?.profile) { stopFocusTimer(); return onboarding(); }
   const route = routeName(location.hash);
+  if (route === "dashboard") {
+    const [name, section] = location.hash.slice(1).split("/");
+    dashboardTab = homeDetails.includes(section) ? section : "overview";
+    if (name !== "home") history.replaceState(null, "", "#home/" + dashboardTab);
+  }
   if(route==="chat" && voiceModalOpen && document.getElementById("voice-checkin-dialog")?.open) return;
   if (routeLoading && routeLoading !== route) { ++revision;routeLoading=""; }
   if (route !== "more" && data._route && data._route !== route) {
@@ -1472,10 +1456,16 @@ function render() {
     }
   }
   const previousView = root.dataset.viewRoute;
-  shell({ home, learn, course, library, chat, dashboard, more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
+  const previousSection = root.dataset.homeSection;
+  shell({ home, learn, course, library, chat, dashboard: () => home(true), more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute = route;
+  root.dataset.homeSection = route === "dashboard" ? dashboardTab : "";
   if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
-  if (previousView !== route) window.scrollTo(0, 0);
+  if (route === "dashboard" && (previousView !== route || previousSection !== dashboardTab)) {
+    const details = document.getElementById("home-study-details");
+    details?.scrollIntoView?.({block:"start"});
+    details?.focus({preventScroll:true});
+  } else if (previousView !== route) window.scrollTo(0, 0);
   syncFocusTimer();
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
@@ -1688,7 +1678,6 @@ function handleFastNavigationAction(node) {
     document.getElementById("asikon-menu")?.close();
     setChatMenuExpanded(false);
     if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
-    if (route === "more") moreTab = "overview";
     if (route === "learn") learnTab = "courses";
     navigate(route);
     return true;
@@ -1702,7 +1691,16 @@ function handleFastNavigationAction(node) {
     navigate(target);
     return true;
   }
-  if (action === "open-voice") { voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true; }
+  if (action === "open-voice") {
+    voiceReturnHome = ["home","dashboard"].includes(routeName(location.hash));
+    voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true;
+  }
+  if (action === "home-reports") {
+    const reports = document.getElementById("home-reports");
+    reports?.scrollIntoView?.({block:"start"});
+    reports?.focus({preventScroll:true});
+    return true;
+  }
   if (action === "home-shortcut") {
     const target = node.dataset.target;
     if (["planning", "progress", "teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
@@ -1757,15 +1755,8 @@ function handleFastNavigationAction(node) {
     });
     return true;
   }
-  if (action === "more-tab") {
-    moreTab = node.dataset.value; render();
-    const selected = root.querySelector('.more-tab[aria-selected="true"]');
-    selected?.focus({ preventScroll: true });
-    selected?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    return true;
-  }
-  if (action === "dashboard-tab") { dashboardTab = node.dataset.value; render(); return true; }
-  if (action === "profile-tab") { profileTab = node.dataset.value; render(); return true; }
+  if (action === "dashboard-tab") { dashboardTab = node.dataset.value; navigate("dashboard"); return true; }
+  if (action === "profile-tab") { clearOfflinePreview();profileTab = node.dataset.value; render(); if(profileTab==="downloads") void loadProfileDownloads(); return true; }
   if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
   if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
   if (action === "library-back") { libraryCourse = ""; render(); return true; }
@@ -1841,7 +1832,6 @@ root.addEventListener("click", (event) => {
         if (route === "chat") { chatMode = tab || "tutor"; selectedSession = ""; messages = []; }
         if (route === "learn") learnTab = tab || "courses";
         if (route === "profile") profileTab = tab || "overview";
-        if (route === "more") moreTab = tab || "overview";
         settingsView = "home";
         navigate(route);
       }
@@ -1930,14 +1920,6 @@ root.addEventListener("click", (event) => {
       });
       return;
     }
-    if (action === "more-tab") {
-      moreTab = node.dataset.value;
-      render();
-      const selected = root.querySelector('.more-tab[aria-selected="true"]');
-      selected?.focus({preventScroll:true});
-      selected?.scrollIntoView?.({block:"nearest", inline:"nearest"});
-      return;
-    }
     if (action === "more-open") {
       const target = node.dataset.route;
       const tab = node.dataset.tab || "";
@@ -1973,7 +1955,7 @@ root.addEventListener("click", (event) => {
     }
     if (action === "dashboard-tab") {
       dashboardTab = node.dataset.value;
-      render();
+      navigate("dashboard");
       return;
     }
     if (action === "profile-tab") {
@@ -2020,6 +2002,7 @@ root.addEventListener("click", (event) => {
       return;
     }
     if (action === "enroll-course") {
+      const enrollmentOwner = user.id, enrollmentRoute = routeName(location.hash);
       const course = (data.platform_courses || []).find((item) => item.id === node.dataset.id);
       if (!course || course.status !== "published" || course.visibility !== "public") {
         notify("This course is not open for enrollment yet.");
@@ -2041,9 +2024,13 @@ root.addEventListener("click", (event) => {
           progress_percent: 0,
         }, { onConflict: "user_id,course_id" }));
       }
+      if (!alreadyEnrolled && user?.id===enrollmentOwner && routeName(location.hash)===enrollmentRoute) await animateCourseToLibrary(node,document.querySelector('[aria-label="Open Library"]'));
+      if (user?.id!==enrollmentOwner) return;
       routeCache.clear();
+      if (routeName(location.hash)!==enrollmentRoute) return;
       libraryCourse = course.id;
       navigate("library");
+      notify("Enrolled. This course is now in your Library.");
       return;
     }
     if (action === "catalog-back") {
@@ -2067,6 +2054,30 @@ root.addEventListener("click", (event) => {
     if(action==="unsave-resource"){
       checked(await client.from("asikon_saved_resources").delete().eq("user_id",user.id).eq("resource_key",node.dataset.key));
       await reload();render();notify("Removed from My Library.");return;
+    }
+    if (action === "open-offline-file") {
+      const owner = user.id;
+      const file = await getOfflineFile(window.indexedDB, owner, node.dataset.id);
+      const dialog = document.getElementById("offline-preview");
+      if (!file || user?.id !== owner || !dialog || !["application/pdf","video/mp4","video/webm"].includes(file.type)) return;
+      clearOfflinePreview();
+      offlinePreview = URL.createObjectURL(file.blob);
+      const target = dialog.querySelector("[data-offline-preview]");
+      const heading = document.createElement("h2");
+      heading.textContent = file.name;
+      const media = document.createElement(file.type.startsWith("video/") ? "video" : "iframe");
+      media.src = offlinePreview;
+      if (media.tagName === "VIDEO") { media.controls = true; media.playsInline = true; }
+      else { media.title = file.name; media.setAttribute("sandbox",""); }
+      const save = document.createElement("a");
+      save.href = offlinePreview; save.download = file.name; save.textContent = "Save a copy";
+      target.replaceChildren(heading, media, save);
+      dialog.addEventListener("close",clearOfflinePreview,{once:true}); dialog.showModal(); return;
+    }
+    if (action === "close-offline-file") { document.getElementById("offline-preview")?.close(); clearOfflinePreview(); return; }
+    if (action === "remove-offline-file") {
+      if (!window.confirm("Remove this Asikon copy? Your original file will stay on the device.")) return;
+      await removeOfflineFile(window.indexedDB,user.id,node.dataset.id); await loadProfileDownloads(); return;
     }
     if(action==="open-library-file"){
       const item=(data.resources||[]).find(r=>r.id===node.dataset.id);if(!item?.file_path)throw new Error("Document unavailable.");
@@ -2197,8 +2208,7 @@ root.addEventListener("click", (event) => {
       document.getElementById("asikon-menu")?.close();
       setChatMenuExpanded(false);
       if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
-      if (route === "more") moreTab = "overview";
-      if (route === "learn") learnTab = "courses";
+        if (route === "learn") learnTab = "courses";
       navigate(route);
       return;
     }
@@ -2344,6 +2354,7 @@ root.addEventListener("click", (event) => {
     if (action === "signout") {
       stopPilot();await voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       checked(await client.auth.signOut({ scope: "local" }));
+      clearOfflinePreview();offlineRows=[];offlineOwner="";offlineError="";profileTab="overview";
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();
       user = null;
       adminCheckUser = "";
@@ -2491,6 +2502,17 @@ root.addEventListener("keydown", (event) => {
 });
 root.addEventListener("change", (event) => {
   const type = event.target.dataset.change;
+  if (type === "profile-download") {
+    const file = event.target.files?.[0], owner = user?.id;
+    if (!file || !owner) return;
+    event.target.disabled = true;
+    void saveOfflineFile(window.indexedDB,owner,file,crypto.randomUUID()).then(async () => {
+      if (user?.id !== owner) return;
+      await loadProfileDownloads();notify("Copy saved on this device.");
+    }).catch(error => { if (user?.id === owner) notify(error.message); })
+      .finally(() => { event.target.disabled=false;event.target.value=""; });
+    return;
+  }
   if (type === "settings-motion") {
     const enabled = event.target.checked;
     try { localStorage.setItem("asikon-motion:" + user.id, enabled ? "reduce" : "full"); } catch {}
@@ -2942,6 +2964,7 @@ function validateTimezone(value) {
   }
 }
 window.addEventListener("hashchange", () => {
+  clearOfflinePreview();
   if(routeName(location.hash)!=="chat") {stopPilot();voice.end();voiceModalOpen=false;}
   notify("");
   render();

@@ -22,7 +22,8 @@ export async function withTimeout(operation, message, milliseconds = 15000) {
   }
 }
 export function routeName(hash) {
-  const name = hash.replace(/^#/, "").split("/")[0];
+  const [name, section] = hash.replace(/^#/, "").split("/");
+  if (name === "home" && ["overview","planning","progress","teacher"].includes(section)) return "dashboard";
   return (
     { learning: "learn", insight: "dashboard", "ai-chat": "chat", "my-library": "library" }[name] ||
     (ROUTES.includes(name) ? name : "home")

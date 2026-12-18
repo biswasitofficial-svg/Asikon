@@ -177,7 +177,7 @@ function renderCourseCard(course, data, locale, escape) {
     '<div class="course-card-body course-card-body-minimal">' +
       '<h3 title="' + escape(title) + '">' + escape(title) + '</h3>' +
       '<div class="course-card-social-proof">' + courseRatingMarkup(course, locale) + courseEngagementMarkup(course, data, locale, escape) + '</div>' +
-      '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '">Go <span aria-hidden="true">→</span></button>' +
+      '<button type="button" class="course-open-button" data-action="catalog-course" data-id="' + escape(course.id) + '" aria-label="' + escape((locale === "bn" ? "বিস্তারিত: " : "View details: ") + title) + '">' + (locale === "bn" ? "বিস্তারিত" : "View details") + ' <span aria-hidden="true">→</span></button>' +
     '</div></article>';
 }
 
@@ -243,13 +243,14 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
       '<div class="course-detail-badges"><span>' + escape(levelLabel(course.level, locale)) + '</span><span>' + escape(duration(course.estimated_minutes, locale)) + '</span><span>' + escape(languageLabel(course.language_mode, locale)) + '</span></div>' +
       '<div class="course-detail-commerce">' + courseRatingMarkup(course, locale) + coursePriceMarkup(course, locale) + '</div>' +
       (isEnrolled ? '<div class="course-detail-progress"><span>' + (locale === "bn" ? "আপনার অগ্রগতি" : "Your progress") + '</span><strong>' + Number(enrollment?.progress_percent || 0) + '%</strong><div><i style="width:' + Math.max(0, Math.min(100, Number(enrollment?.progress_percent || 0))) + '%"></i></div></div>' : '') +
-      '<div class="course-detail-actions">' + primaryAction + '</div>' + paidNotice +
+      (context === "library" ? '<div class="course-detail-actions">' + primaryAction + '</div>' : "") + paidNotice +
       '</div></div>' + plannedNotice +
     (localization?.description ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "কোর্স পরিচিতি" : "About this course") + '</h3><p>' + escape(localization.description) + '</p></section>' : '') +
     (outcomes.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "যা শিখবেন" : "What you will learn") + '</h3><ul>' + outcomes.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     '<section class="course-detail-section"><div class="course-detail-section-head"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "কোর্সের কাঠামো" : "COURSE STRUCTURE") + '</span><h3>' + (locale === "bn" ? "কারিকুলাম" : "Curriculum") + '</h3></div><span class="course-module-count">' + modules.length + (locale === "bn" ? "টি মডিউল" : " modules") + '</span></div>' +
-    (moduleMarkup || '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কারিকুলাম প্রস্তুত হচ্ছে" : "Curriculum is being prepared") + '</strong><p>' + (locale === "bn" ? "কোর্সের মডিউল ও লেসন প্রকাশিত হলে এখানে দেখা যাবে।" : "Modules, topics, lessons and resources will appear here after they are published.") + '</p></div>') + '</section></section>';
+    (moduleMarkup || '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কারিকুলাম প্রস্তুত হচ্ছে" : "Curriculum is being prepared") + '</strong><p>' + (locale === "bn" ? "কোর্সের মডিউল ও লেসন প্রকাশিত হলে এখানে দেখা যাবে।" : "Modules, topics, lessons and resources will appear here after they are published.") + '</p></div>') + '</section>' +
+    (context === "catalog" ? '<footer class="course-enroll-dock"><div><strong>' + escape(title) + '</strong>' + coursePriceMarkup(course,locale) + '</div><div class="course-detail-actions">' + primaryAction + '</div></footer>' : '') + '</section>';
 }
 
 
@@ -280,7 +281,7 @@ export function renderCatalogPage(data, state, escape) {
     ? '<div class="course-catalog-notice"><strong>' + (locale === "bn" ? "কোর্স ক্যাটালগ প্রস্তুত হচ্ছে" : "Course catalog is being connected") + '</strong><p>' + (locale === "bn" ? "ক্যাটালগ ডেটাবেজ যুক্ত হলে প্রকাশিত কোর্সগুলো এখানে দেখা যাবে। আপনার আগের ব্যক্তিগত কোর্স অক্ষত আছে।" : "The course catalog is not available yet. Your personal courses and study records remain intact.") + '</p></div>'
     : "";
   if (selectedCourse) {
-    return header + notice + renderCourseDetail(selectedCourse, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment);
+    return notice + renderCourseDetail(selectedCourse, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment);
   }
   const searchBox = '<label class="course-catalog-search"><span aria-hidden="true">⌕</span><input id="course-catalog-search" type="search" value="' + escape(state.search || "") + '" placeholder="' + (locale === "bn" ? "কোর্সের নাম বা বিষয় খুঁজুন..." : "Search courses and skills...") + '" autocomplete="off"></label>';
   const categoryChips = '<div class="course-category-chips" aria-label="Filter by category">' +
@@ -306,22 +307,28 @@ export function renderCatalogPage(data, state, escape) {
   ].includes(String(course.slug || "").toLowerCase());
   const featuredCourses = visibleCourses.filter(isPilotCourse);
   const upcomingCourses = visibleCourses.filter((course) => !isPilotCourse(course));
-  const sectionTitle = (en, bn) => '<h3 class="course-catalog-section-title">' +
-    (locale === "bn" ? bn : en) + '</h3>';
+  const sectionTitle = (en, bn, description, descriptionBn, mark) =>
+    '<div class="marketplace-shelf-cover"><div><span class="course-catalog-eyebrow">ASIKON EXPLORE</span><h3 class="course-catalog-section-title">' +
+    (locale === "bn" ? bn : en) + '</h3><p>' + (locale === "bn" ? descriptionBn : description) +
+    '</p></div><span class="marketplace-shelf-mark" aria-hidden="true">' + mark + '</span></div>';
   const featuredSection = featuredCourses.length
     ? '<section class="course-catalog-featured" aria-label="' + (locale === "bn" ? "প্রধান পাইলট কোর্স" : "Featured pilot course") + '">' +
-      sectionTitle("Featured course", "বিশেষ কোর্স") +
+      sectionTitle("Featured course", "বিশেষ কোর্স", "Start with a hand-picked learning path.", "বাছাই করা একটি কোর্স দিয়ে শুরু করুন।", "01") +
       '<div class="course-catalog-grid">' + featuredCourses.map((course) => renderCourseCard(course, data, locale, escape)).join("") + '</div></section>'
     : "";
   const upcomingSection = upcomingCourses.length
     ? '<section class="course-catalog-upcoming" aria-label="' + (locale === "bn" ? "আসন্ন কোর্স" : "Upcoming courses") + '">' +
-      sectionTitle("Upcoming courses", "আসন্ন কোর্স") +
+      sectionTitle(upcomingCourses.every(course => course.status === "planned") ? "Upcoming courses" : "Explore more courses", upcomingCourses.every(course => course.status === "planned") ? "আসন্ন কোর্স" : "আরও কোর্স দেখুন", "Find your next subject and check enrollment availability.", "পছন্দের বিষয় খুঁজে ভর্তির অবস্থা দেখুন।", "02") +
       '<div class="course-catalog-grid">' + upcomingCourses.map((course) => renderCourseCard(course, data, locale, escape)).join("") + '</div></section>'
     : "";
   const emptyState = !visibleCourses.length
     ? '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কোনো কোর্স পাওয়া যায়নি" : "No courses found") + '</strong><p>' + (locale === "bn" ? "অন্য কোনো বিষয় বা সার্চ দিয়ে চেষ্টা করুন।" : "Try another category or search term.") + '</p></div>'
     : "";
-  return '<section class="course-marketplace">' + header + notice + searchBox + categoryChips + filters + featuredSection + upcomingSection + emptyState + '</section>';
+  const categoryCovers = !search && !state.categoryId && categories.length
+    ? '<section class="marketplace-category-covers" aria-label="' + (locale === "bn" ? "বিষয়ভিত্তিক কোর্স" : "Shop by subject") +
+      '"><h3>' + (locale === "bn" ? "বিষয় বেছে নিন" : "Shop by subject") + '</h3><div class="marketplace-category-grid">' +
+      categories.map(item => renderCategoryCard(item,data,locale,"",escape)).join("") + '</div></section>' : "";
+  return '<section class="course-marketplace">' + header + notice + searchBox + categoryChips + filters + categoryCovers + featuredSection + upcomingSection + emptyState + '</section>';
 }
 
 export function renderLibraryCourses(data, state, escape) {
