@@ -956,7 +956,6 @@ function menuHistoryItems() {
 }
 function menuDialog() {
   const sessions = data?.conversation_sessions || [];
-  const currentRoute = routeName(location.hash);
   const modes = [["tutor", "AI Tutor"], ["checkin", "Daily Check-in"], ["guided", "Guided Practice"]]
     .map(([value, label]) => button(label, "chat-mode", 'data-value="' + value + '" aria-pressed="' + (chatMode === value) + '"', "chat-sidebar-item")).join("");
   const options = sessions.filter(session => session.mode === chatMode)
@@ -964,14 +963,8 @@ function menuDialog() {
   return '<dialog class="app-menu-dialog" id="asikon-menu" aria-labelledby="app-menu-title">' +
     '<section class="chat-drawer app-menu-panel">' +
       '<header class="chat-drawer-header"><div class="chat-drawer-brand"><strong id="app-menu-title"><img class="asikon-logo asikon-logo-transparent" src="/assets/asikon-header.png" width="30" height="24" alt="">Asikon</strong><span>Chat menu</span></div>' + button("×", "close-menu", 'aria-label="Close menu"', "chat-drawer-close") + '</header>' +
-      '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Navigation and conversation history" tabindex="0">' +
-      '<nav class="chat-drawer-primary" aria-label="Main navigation">' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="home" ' + (currentRoute === "home" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("home") + '</span><span>Home</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="chat" aria-label="Open Chat" ' + (currentRoute === "chat" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("chat") + '</span><span>Chat</span></button>' +
-        '<button type="button" class="chat-drawer-nav-item" data-action="menu-route" data-route="more" ' + (currentRoute === "more" ? 'aria-current="page"' : '') + '><span class="chat-drawer-nav-icon">' + navIcon("more") + '</span><span>More</span></button>' +
-      '</nav>' +
-      '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn" ' + (currentRoute === "learn" ? 'aria-current="page"' : '') + '><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
-      '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
+      '<div class="chat-drawer-scroll" id="chat-drawer-scroll" role="region" aria-label="Chat modes and conversation history" tabindex="0">' +
+      '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Chat modes</p>' + modes + '</div>' +
       '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + (sessions.length === 1 ? ' conversation' : ' conversations') + '</span></div>' +
         '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
         '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>' + options + '</select>' +
@@ -1709,15 +1702,6 @@ function handleFastNavigationAction(node) {
     if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
     return true;
   }
-  if (action === "menu-route") {
-    const route = node.dataset.route;
-    document.getElementById("asikon-menu")?.close();
-    setChatMenuExpanded(false);
-    if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
-    if (route === "learn") learnTab = "courses";
-    navigate(route);
-    return true;
-  }
   if (action === "more-open") {
     const target = node.dataset.route, tab = node.dataset.tab || "";
     if (target === "dashboard") dashboardTab = tab || "overview";
@@ -2238,15 +2222,6 @@ root.addEventListener("click", (event) => {
       });
       await reload();
       render();
-      return;
-    }
-    if (action === "menu-route") {
-      const route = node.dataset.route;
-      document.getElementById("asikon-menu")?.close();
-      setChatMenuExpanded(false);
-      if (route === "chat" && chatMode !== "tutor") { chatMode = "tutor"; selectedSession = ""; messages = []; }
-        if (route === "learn") learnTab = "courses";
-      navigate(route);
       return;
     }
     if (action === "open-session") {
