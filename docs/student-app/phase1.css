@@ -8021,3 +8021,35 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .chat-composer-toolbar .chat-composer-model {grid-column:2;grid-row:1}
 #app-root .chat-composer-toolbar :is(.chat-composer-mic,.chat-composer-send) {grid-column:3;grid-row:1;justify-self:end}
 #app-root .chat-header-title h1 .asikon-logo.asikon-logo-transparent {margin-inline-end:0}
+
+/* The chat drawer uses one dark palette and the same blue for every active item. */
+#app-root dialog.app-menu-dialog,
+#app-root .app-menu-dialog .chat-drawer {
+  background:#191919!important;color:var(--app-text)!important;border-color:var(--app-border)!important;
+}
+#app-root .app-menu-dialog .chat-drawer-scroll {
+  scrollbar-color:var(--brand-line) transparent!important;
+}
+#app-root .app-menu-dialog .chat-history-list {max-height:none!important;overflow:visible!important;}
+#app-root .app-menu-dialog :is(.chat-drawer-header,.chat-history-heading,.chat-drawer-footer) {
+  background:#191919!important;border-color:var(--app-border)!important;backdrop-filter:none!important;
+}
+#app-root .app-menu-dialog :is(.chat-drawer-brand span,.chat-drawer-section-label,.chat-history-heading span,.chat-history-meta) {
+  color:var(--app-muted)!important;
+}
+#app-root .app-menu-dialog :is(.chat-drawer-modes .chat-sidebar-item,.chat-history-item,.chat-drawer-tool,.chat-drawer-close) {
+  background:var(--app-surface)!important;color:var(--app-text)!important;border-color:var(--app-border)!important;min-height:44px!important;
+}
+#app-root .app-menu-dialog :is(.chat-drawer-modes .chat-sidebar-item,.chat-history-item,.chat-drawer-tool,.chat-drawer-close):hover {
+  background:var(--app-surface-raised)!important;
+}
+#app-root .app-menu-dialog :is(.chat-drawer-modes .chat-sidebar-item[aria-pressed="true"],.chat-history-item[aria-current="true"],.chat-drawer-footer .chat-drawer-new) {
+  background:var(--brand-blue)!important;color:var(--brand-paper)!important;border-color:var(--brand-line)!important;
+}
+#app-root .app-menu-dialog .chat-history-item[aria-current="true"]::before {background:var(--brand-tint)!important}
+#app-root .app-menu-dialog :is(.chat-drawer-scroll,button):focus-visible {
+  outline:2px solid var(--brand-tint)!important;outline-offset:2px!important;
+}
+@media (forced-colors:active) {
+  #app-root .app-menu-dialog :is(.chat-drawer-scroll,button):focus-visible {outline-color:Highlight!important}
+}
