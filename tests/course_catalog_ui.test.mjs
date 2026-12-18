@@ -179,6 +179,14 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.match(window.document.body.textContent, /Python Documentation/);
   assert.match(window.document.body.textContent, /Enroll Now/);
   assert.ok(window.document.querySelector(".course-enroll-dock [data-action='enroll-course']"));
+  window.document.querySelector('[data-action="catalog-back"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#learn");
+  assert.equal(window.document.querySelector('.catalog-filter-count').textContent, '1');
+  window.document.querySelector('[data-action="catalog-course"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#course/python-course");
+
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
