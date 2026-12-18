@@ -7939,4 +7939,4 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 }
 
 /* The header uses the same mark without the installed icon’s opaque tile. */
-#app-root .asikon-logo.asikon-logo-transparent { border-radius:0;background:transparent;filter:drop-shadow(0 0 1px var(--brand-tint)); }
+#app-root .asikon-logo.asikon-logo-transparent { border-radius:0;background:transparent;filter:brightness(0) invert(1); }

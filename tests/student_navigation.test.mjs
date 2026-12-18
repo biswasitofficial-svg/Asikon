@@ -30,6 +30,7 @@ assert.match(css,/--app-accent:var\(--brand-blue\)/);
 assert.equal((app.match(/class="asikon-logo asikon-logo-transparent" src="\/assets\/asikon-header.png"/g) || []).length, 3);
 const headerLogo=readFileSync(new URL("../docs/student-app/assets/asikon-header.png",import.meta.url));
 assert.equal(headerLogo[25],6);
+assert.match(css,/\.asikon-logo\.asikon-logo-transparent\s*\{[^}]*background:transparent;filter:brightness\(0\) invert\(1\)/);
 const manifest=JSON.parse(readFileSync(new URL("../docs/student-app/manifest.webmanifest",import.meta.url),"utf8"));
 assert.match(css,/background:#000 !important/);
 assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon/);

@@ -1,3 +1,8 @@
+## 2026-12-18 17:46 UTC / 23:46 Asia/Dhaka — White transparent header mark
+
+- Apply a luminance filter to only the transparent logo in Home, Chat and the Chat drawer. This turns the mark white but leaves its original alpha and the header background intact. The blue app palette, asset, favicon and installed icons are unchanged.
+- Key dark-backdrop contrast calculations pass; navigation regression covers the scoped filter. The release uses the standard application checks and exact-commit deployment verification.
+
 ## 2026-12-18 17:43 UTC / 23:43 Asia/Dhaka — Transparent Asikon mark in app headers
 
 - Reused the original transparent PNG from inside the installed icon, leaving the original white icon tile and native/manifest assets unchanged. Home, Chat and the Chat drawer now use the mark with no painted backdrop. Build verification and the service worker include the new local asset.
