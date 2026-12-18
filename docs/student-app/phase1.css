@@ -7787,4 +7787,5 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call-fullscreen [data-pilot-body]:has(.pilot-call-stage:not(.pilot-call-ready)) .pilot-call-end {
   background: linear-gradient(160deg,#ff566b,#da2443); color: white; border: 1px solid #ff8194;
 }
-#app-root .pilot-call-fullscreen [data-retry-audio][hidden] { display: none; }
+#app-root .pilot-call-fullscreen [data-retry-audio][hidden],
+#app-root .pilot-call-fullscreen [data-test-sound][hidden] { display: none; }
