@@ -7703,3 +7703,31 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call .pilot-ready-panel :is(label, .pilot-consent-toggle span) { color: #122750 !important; }
 #app-root .pilot-call .pilot-ready-panel input[data-sample] { background: #fff !important; color: #122750 !important; border-color: #708ca8 !important; }
 #app-root .pilot-call .pilot-ready-panel input:focus-visible { outline: 2px solid #0a5fe2 !important; outline-offset: 2px; }
+
+/* Once started, the accessible dialog is a viewport-filling call, not a card. */
+#app-root .pilot-call.pilot-call-fullscreen {
+  position: fixed; inset: 0; width: 100%; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0;
+  padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right))
+    max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  background: #f5f9ff; color: #122750; color-scheme: light;
+}
+#app-root .pilot-call-fullscreen:has(.pilot-call-stage) > [data-pilot-body] {
+  width: min(100%, 36rem); min-height: calc(100dvh - 1.5rem); margin: auto;
+  display: flex; flex-direction: column;
+}
+#app-root .pilot-call-fullscreen .pilot-call-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: clamp(.85rem, 4dvh, 2.2rem) .8rem .6rem; border-radius: clamp(1rem, 5vw, 2.5rem);
+}
+#app-root .pilot-call-fullscreen .pilot-call-question {
+  margin: auto 0 0; padding: .6rem .3rem; max-width: 25ch; background: transparent;
+  font-size: clamp(1.12rem, 5.3vw, 1.65rem); font-weight: 750;
+}
+#app-root .pilot-call-fullscreen .pilot-call-orb { margin: .2rem 0 auto; width: clamp(3.25rem, 18vmin, 7rem); flex-shrink: 0; }
+#app-root .pilot-call-fullscreen .pilot-call-stage output { margin: 0; min-height: 1.35rem; color: #fff !important; font-size: .84rem; }
+#app-root .pilot-call-fullscreen .pilot-call-controls { flex-shrink: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .55rem 0 0; }
+#app-root .pilot-call-fullscreen .pilot-call-action { min-height: 58px; border-radius: 999px; width: min(100%, 5.5rem); justify-self: center; }
+#app-root .pilot-call-fullscreen .pilot-call-end { background: linear-gradient(150deg,#d7214b,#bd4610); }
+#app-root .pilot-call-fullscreen:has(.pilot-call-stage) > [data-pilot-close],
+#app-root .pilot-call-fullscreen [data-retry-mic][hidden] { display: none; }

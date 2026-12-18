@@ -4,7 +4,7 @@ import {JSDOM} from "../docs/node_modules/jsdom/lib/api.js";
 import {bindPilot,pilotDialog,stopPilot} from "../docs/student-app/src/pilot-call.js";
 
 test("guided check-in keeps typed answers available and gates speech input behind provider consent", () => {
-  const dom = new JSDOM(pilotDialog(), {url:"https://asikon.test"});
+  const dom = new JSDOM(pilotDialog(), {url:"https://asikon.test",pretendToBeVisual:true});
   const original = {
     window:globalThis.window,
     document:globalThis.document,
@@ -102,6 +102,62 @@ test("active call shows the branded controls and keeps typing and ending availab
     body.querySelector("[data-end]").click();
     assert.match(body.textContent,/Review your summary/);
     assert.equal(body.querySelector("[data-field=learned]").value,field.value);
+  } finally {
+    stopPilot();
+    dom.window.close();
+    for(const [key,value] of Object.entries(original)) {
+      if(value===undefined) delete globalThis[key];
+      else globalThis[key]=value;
+    }
+  }
+});
+
+test("a consented call is fullscreen and listens after playback without showing the answer field", async () => {
+  const dom = new JSDOM(pilotDialog(), {url:"https://asikon.test",pretendToBeVisual:true});
+  const original = {window:globalThis.window, document:globalThis.document, localStorage:globalThis.localStorage};
+  Object.assign(globalThis, {window:dom.window, document:dom.window.document, localStorage:dom.window.localStorage});
+  const spoken=[], turns=[];
+  let micStarts=0;
+  window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+  window.speechSynthesis={getVoices:()=>[],cancel(){},speak(utterance){spoken.push(utterance);}};
+  window.AsikonAndroid={listenTutor(){micStarts++;return true;},stopTutorSpeech(){}};
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  try {
+    const dialog=document.querySelector("dialog");
+    bindPilot(dialog,{id:"voice-first",zone:"Asia/Dhaka",topic:"Signed overflow",topicId:null,
+      questions:[],attempts:[],notes:[],client:{rpc:async()=>({data:new Date().toISOString()})},
+      askTutor:async turn=>{turns.push(turn);return {question:"Why does the sign change?"};},onClose:()=>{}});
+    const body=dialog.querySelector("[data-pilot-body]");
+    assert.equal(dialog.classList.contains("pilot-call-fullscreen"),false);
+    body.querySelector("[data-provider-consent]").checked=true;
+    await body.querySelector("[data-start]").onclick();
+    assert.equal(dialog.classList.contains("pilot-call-fullscreen"),true);
+    assert.equal(body.querySelector("#pilot-call-answer").hidden,true);
+    assert.equal(micStarts,0,"never open the mic while Asikon is speaking");
+    spoken[0].onend();
+    assert.equal(micStarts,1,"the mic starts without another click");
+    const recognized=window.onTutorSpeech;
+    recognized("The sum is outside the range.");
+    recognized("late duplicate");
+    await settle();
+    assert.equal(turns.length,1,"one utterance produces only one turn");
+    assert.equal(turns[0].answer,"The sum is outside the range.");
+    assert.equal(spoken[1].text,"Why does the sign change?");
+    assert.equal(micStarts,1);
+    spoken[1].onend();
+    assert.equal(micStarts,2,"the next question also opens the mic only after playback");
+    assert.equal(body.querySelector("#pilot-call-answer").hidden,true);
+    const late=window.onTutorSpeech;
+    body.querySelector("[data-talk]").click();
+    late("not a consented turn after mute");
+    assert.equal(turns.length,1);
+    assert.equal(body.querySelector("[data-talk]").getAttribute("aria-pressed"),"true");
+    body.querySelector("[data-type]").click();
+    assert.equal(body.querySelector("#pilot-call-answer").hidden,false,"text remains optional");
+    body.querySelector("[data-end]").click();
+    assert.match(body.textContent,/Review your summary/);
+    late("discarded after end");
+    assert.equal(turns.length,1);
   } finally {
     stopPilot();
     dom.window.close();

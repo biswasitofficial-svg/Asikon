@@ -24,6 +24,7 @@ export function consumeTest(id) {
 }
 function callIcon(name) {
   const paths = {
+    muted:'<path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2m1-3V5a3 3 0 0 0-5-2M5 11a7 7 0 0 0 11 5m3-5a7 7 0 0 1-.3 2M12 18v4m-4 0h8"/>',
     mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/>',
     end:'<path d="M4 15c-1.7 0-2.4-2.1-1.1-3.2a14 14 0 0 1 18.2 0c1.3 1.1.6 3.2-1.1 3.2h-3.4l-1.1-2a10 10 0 0 0-7 0l-1.1 2H4Z"/>',
     chat:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.6A8.5 8.5 0 1 1 21 11.5Z"/>',
@@ -49,7 +50,8 @@ let dispose=()=>{};
 export function stopPilot(){dispose();dispose=()=>{};}
 export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose}) {
   stopPilot();
-  let timer,recognition,deadline,day,closed=false,providerConsent=false;
+  dialog.classList.remove('pilot-call-fullscreen');
+  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0;
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
@@ -58,7 +60,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   let questionIndex=lastAttempt?.correct ? startIndex+1 : startIndex;
   const practice=()=>questions[questionIndex%questions.length];
   const body=dialog.querySelector('[data-pilot-body]');
-  const stopSpeech=()=>{if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
+  const stopSpeech=()=>{speechTurn++;window.onTutorSpeech=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
   const hidden=()=>{if(document.hidden){stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();}};
   document.addEventListener('visibilitychange',hidden);
   dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
@@ -71,26 +73,54 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   const draftKey=prefix+id+':draft';
   let draft=(ticket && ticket.until>Date.now() && read(draftKey))||{learned:'',difficulty:'',next:'',rating:''};
   const fields=[['learned','What I learned'],['difficulty','Still difficult'],['next','Next practice task']];
-  function speak(message){
-    window.onTutorSpeech=value=>{if(!value&&!closed&&body.querySelector('output'))body.querySelector('output').textContent=say('Voice unavailable. Read the question and type your answer.','এই ভাষায় ভয়েস নেই। প্রশ্ন পড়ে উত্তর লিখুন।');};
-    if(window.AsikonAndroid?.speakTutor?.(message,langTag))return;
+  function speak(message, after=null){
+    stopSpeech();
+    const turn=speechTurn;
+    const alive=()=>turn===speechTurn && !closed && !document.hidden;
+    const report=()=>{if(alive()&&body.querySelector('output'))body.querySelector('output').textContent=say('Voice unavailable. Read the question on screen.','ভয়েস শোনা যাচ্ছে না। স্ক্রিনে প্রশ্নটি পড়ুন।');};
     const engine=window.speechSynthesis;
-    const voice=engine?.getVoices().find(v=>v.lang.split('-')[0]===lang);
-    if(!voice){body.querySelector('output').textContent='This language has no available device voice. Continue with text.';return;}
-    stopSpeech();const utterance=new SpeechSynthesisUtterance(message);utterance.lang=langTag;utterance.voice=voice;engine.speak(utterance);
+    const Utterance=window.SpeechSynthesisUtterance;
+    // The legacy Android bridge does not report when playback finishes. Use
+    // browser speech for hands-free turns so the mic never hears the tutor's audio.
+    if(!after){
+      window.onTutorSpeech=value=>{if(!value)report();};
+      if(window.AsikonAndroid?.speakTutor?.(message,langTag))return;
+    }
+    if(!engine||!Utterance){report();if(after&&alive())after();return;}
+    const voice=engine.getVoices?.().find(v=>v.lang.split('-')[0]===lang);
+    const utterance=new Utterance(message);utterance.lang=langTag;if(voice)utterance.voice=voice;
+    if(after){
+      let finished=false;
+      const done=()=>{if(finished)return;finished=true;if(alive())after();};
+      utterance.onend=done;utterance.onerror=()=>{report();done();};
+    }
+    try{engine.speak(utterance);}catch{report();if(after&&alive())after();}
   }
-  function listen(field){
-    if(!providerConsent){body.querySelector('output').textContent=say('Voice input and AI follow-ups need your consent. You can type your answer instead.','ভয়েস ইনপুট ও AI follow-up ব্যবহারে আপনার সম্মতি দরকার। চাইলে উত্তর লিখতে পারেন।');return;}
+  function listen(field,onAnswer=null,onFailure=null){
+    if(!providerConsent||closed||document.hidden)return;
+    stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();
+    const turn=speechTurn;
+    let settled=false;
+    const finish=value=>{
+      if(settled||turn!==speechTurn||closed||document.hidden||!field.isConnected)return;
+      settled=true;
+      const text=typeof value==='string'?value.trim().slice(0,field.maxLength):'';
+      if(!text){if(onFailure)onFailure();else body.querySelector('output').textContent=say('Didn’t catch that. Try again, or type your answer.','শুনতে পাইনি। আবার চেষ্টা করুন অথবা লিখুন।');return;}
+      field.value=text;
+      field.dispatchEvent(new window.Event('input'));
+      if(onAnswer)onAnswer();
+    };
     if(window.AsikonAndroid?.listenTutor){
-      window.onTutorSpeech=(value)=>{if(!field.isConnected||closed)return;if(!value){body.querySelector('output').textContent=say('Speech unavailable. Type your answer.','কথা শোনা যায়নি। উত্তর লিখুন।');return;}field.value=value.slice(0,field.maxLength);field.dispatchEvent(new window.Event('input'));};
+      window.onTutorSpeech=finish;
       if(window.AsikonAndroid.listenTutor(langTag))return;
     }
     const Engine=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!Engine){body.querySelector('output').textContent='Speech input unavailable. Type your answer.';return;}
-    stopSpeech();const mic=recognition=new Engine();mic.lang=langTag;
-    mic.onresult=e=>{field.value=(field.value+' '+e.results[0][0].transcript).trim().slice(0,field.maxLength);field.dispatchEvent(new window.Event('input'));};
-    mic.onerror=()=>{body.querySelector('output').textContent='Microphone unavailable. Type your answer.';};
-    try{mic.start();}catch{mic.onerror();}
+    if(!Engine){finish('');return;}
+    const mic=recognition=new Engine();mic.lang=langTag;mic.continuous=false;mic.interimResults=false;
+    mic.onresult=e=>finish(e.results[0]?.[0]?.transcript);
+    mic.onerror=()=>finish('');
+    mic.onend=()=>finish('');
+    try{mic.start();}catch{finish('');}
   }
   function review(){
     clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();
@@ -118,6 +148,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       if(!closed){start.disabled=false;body.querySelector('output').textContent=error.message;}return;
     }
     if(closed)return;
+    dialog.classList.add('pilot-call-fullscreen');
     day=localDate(zone,new Date(reserved.data));deadline=Date.parse(reserved.data)+900000;write(ticketKey,{id:callId,until:deadline});
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
@@ -126,13 +157,12 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       '<div class="pilot-call-heading"><strong>Asikon</strong><span>'+say('Voice check-in','ভয়েস চেক-ইন')+'</span>' +
       '<time aria-label="'+say('Remaining call time','কলের বাকি সময়')+'"></time></div>' +
       '<p class="pilot-call-question" data-question aria-live="polite"></p><span class="pilot-call-orb" aria-hidden="true"></span>' +
-      '<button type="button" class="pilot-call-replay" data-read>'+say('Play question again','প্রশ্নটি আবার শুনুন')+'</button></section>' +
+      '<output role="status"></output><button type="button" data-retry-mic class="pilot-call-replay" hidden>'+say('Retry microphone','আবার মাইক চেষ্টা করুন')+'</button></section>' +
       '<div class="pilot-call-controls">' +
-      '<button type="button" class="pilot-call-action" data-talk '+(providerConsent?'':'disabled')+' aria-label="'+say('Speak','বলুন')+'">'+callIcon('mic')+'<span>'+say('Speak','বলুন')+'</span></button>' +
+      '<button type="button" class="pilot-call-action" data-talk '+(providerConsent?'':'disabled')+' aria-pressed="false" aria-label="'+say('Mute microphone','মাইক বন্ধ করুন')+'">'+callIcon('mic')+'<span>'+say('Mute','মাইক বন্ধ')+'</span></button>' +
       '<button type="button" class="pilot-call-action pilot-call-end" data-end aria-label="'+say('End and review','শেষ করে সারাংশ দেখুন')+'">'+callIcon('end')+'<span>'+say('End','শেষ')+'</span></button>' +
-      '<button type="button" class="pilot-call-action" data-type aria-controls="pilot-call-answer" aria-expanded="true">'+callIcon('chat')+'<span>'+say('Type answer','লিখুন')+'</span></button></div>' +
-      '<div id="pilot-call-answer" class="pilot-call-answer"><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button type="button" data-answer>'+say('Submit answer','উত্তর দিন')+'</button></div>' +
-      '<output role="status"></output>';
+      '<button type="button" class="pilot-call-action" data-type aria-controls="pilot-call-answer" aria-expanded="'+String(!providerConsent)+'">'+callIcon('chat')+'<span>'+say('Type answer','লিখুন')+'</span></button></div>' +
+      '<div id="pilot-call-answer" class="pilot-call-answer"'+(providerConsent?' hidden':'')+'><label>'+say('Your answer','আপনার উত্তর')+'<textarea maxlength="300"></textarea></label><button type="button" data-answer>'+say('Submit answer','উত্তর দিন')+'</button></div>';
     const field=body.querySelector('textarea'), q=body.querySelector('[data-question]'), output=body.querySelector('output');
     const typeButton=body.querySelector('[data-type]'), answerPane=body.querySelector('.pilot-call-answer');
     function showAnswer(visible, focus=false) {
@@ -140,23 +170,49 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       typeButton.setAttribute('aria-expanded', String(visible));
       if(visible && focus) field.focus();
     }
-    typeButton.onclick=()=>showAnswer(answerPane.hidden,answerPane.hidden);
-    let scored=false, requestId, pendingAnswer, wrap=false,turn=0;
+    const talk=body.querySelector('[data-talk]');
+    const retryMic=body.querySelector('[data-retry-mic]');
+    const submit=body.querySelector('[data-answer]');
+    let scored=false, requestId, pendingAnswer, wrap=false,turn=0,muted=false,lastState='';
+    const quiet=()=>{stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();};
+    const setState=(state,label)=>{lastState=state;output.textContent=label;retryMic.hidden=state!=='mic-error';};
+    const startListening=(wrapAnswer=false)=>{
+      if(!providerConsent||muted||closed||document.hidden||!field.isConnected||!answerPane.hidden||Date.now()>=deadline)return;
+      setState('listening',say('Listening…','শুনছি…'));
+      listen(field,()=>{
+        if(wrapAnswer){draft.next=field.value;write(draftKey,draft);setState('saved',say('Ready to review','সারাংশ দেখার জন্য প্রস্তুত'));}
+        else if(!wrap&&!submit.disabled){setState('thinking',say('Thinking…','উত্তর দেখছি…'));submit.click();}
+      },()=>setState('mic-error',say('Didn’t catch that. Try the microphone again or type.','শুনতে পাইনি। আবার মাইক চেষ্টা করুন অথবা লিখুন।')));
+    };
+    retryMic.onclick=()=>startListening(wrap);
+    typeButton.onclick=()=>{
+      const open=answerPane.hidden;showAnswer(open,open);
+      if(open){quiet();setState('typing',say('Type your answer','উত্তর লিখুন'));}
+      else if(lastState!=='thinking')startListening(wrap);
+    };
+    talk.onclick=()=>{
+      muted=!muted;talk.setAttribute('aria-pressed',String(muted));
+      talk.setAttribute('aria-label',muted?say('Unmute microphone','মাইক চালু করুন'):say('Mute microphone','মাইক বন্ধ করুন'));
+      talk.innerHTML=callIcon(muted?'muted':'mic')+'<span>'+(muted?say('Unmute','মাইক চালু'):say('Mute','মাইক বন্ধ'))+'</span>';
+      if(muted&&lastState!=='speaking'){quiet();setState('muted',say('Microphone muted','মাইক বন্ধ'));}
+      else if(!muted&&!submit.disabled&&lastState!=='speaking'){showAnswer(false);startListening(wrap);}
+    };
     const reflections=[
       say('Give an example from '+topic+'.','একটি উদাহরণ দিন: '+topic),
       say('Which step was most difficult, and why?','কোন ধাপটি সবচেয়ে কঠিন লেগেছে, আর কেন?'),
       say('How could you check your solution?','সমাধানটি ঠিক হয়েছে কীভাবে যাচাই করবেন?'),
       say('What example would you use to teach this to a classmate?','সহপাঠীকে বোঝাতে কোন উদাহরণটি দেবেন?')
     ];
-    const ask=text=>{q.textContent=text;field.value='';speak(text);};
+    const ask=(text,wrapAnswer=false)=>{
+      q.textContent=text;field.value='';
+      setState('speaking',say('Asikon is speaking…','Asikon বলছে…'));
+      speak(text,()=>{if(!answerPane.hidden)setState('typing',say('Type your answer','উত্তর লিখুন'));else if(muted)setState('muted',say('Microphone muted','মাইক বন্ধ'));else startListening(wrapAnswer);});
+    };
     const questionText=()=>bn && questionBn[practice()?.id] || practice()?.prompt;
     if(Date.now()>=deadline){review();return;}
     ask(prompt);
-    body.querySelector('[data-read]').onclick=()=>speak(q.textContent);
-    body.querySelector('[data-talk]').onclick=()=>{showAnswer(true);listen(field);};
-    const submit=body.querySelector('[data-answer]');
     submit.onclick=async()=>{
-      const answer=field.value.trim();if(!answer||Date.now()>=deadline)return;
+      const answer=field.value.trim();if(!answer||closed||wrap||submit.disabled||Date.now()>=deadline)return;
       let next;
       if(scored && practice()){
         if(pendingAnswer!==answer){requestId=crypto.randomUUID();pendingAnswer=answer;}
@@ -193,7 +249,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
       const left=Math.ceil((deadline-Date.now())/1000);
       if(left<=0){review();return;}
       body.querySelector('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-      if(left<=60 && !wrap){wrap=true;scored=false;submit.disabled=true;ask(say('One minute left. What will you practise tomorrow?','আর এক মিনিট। আগামীকাল কী অনুশীলন করবেন?'));field.oninput=()=>{draft.next=field.value;write(draftKey,draft);};}
+      if(left<=60 && !wrap){wrap=true;scored=false;submit.disabled=true;ask(say('One minute left. What will you practise tomorrow?','আর এক মিনিট। আগামীকাল কী অনুশীলন করবেন?'),true);field.oninput=()=>{draft.next=field.value;write(draftKey,draft);};}
     }
     timer=setInterval(tick,1000);tick();
   }

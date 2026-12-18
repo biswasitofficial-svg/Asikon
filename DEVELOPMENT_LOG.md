@@ -1,3 +1,9 @@
+## 2026-12-18 13:53 UTC / 19:53 Asia/Dhaka — Reference-matched full-screen hands-free call
+
+- Keep the consent entry, then fill the viewport on Start. The live call follows the supplied blue screen: question, orb, timer and mute, end and optional type controls. The answer field stays hidden in consented voice mode.
+- Listen only after browser speech playback completes; forward one non-empty utterance, show a text fallback on mic failure, and cancel capture on mute, leaving the page or ending. Typed-only sessions still work. Files: `docs/student-app/src/pilot-call.js`, `docs/student-app/phase1.css`, `tests/pilot_call.test.mjs`. No backend, provider settings, Android binary or production data changed.
+- `node --check`, `git diff --check`, focused guided-call tests and Chromium 320×640 / 390×844 simulated audio passed, including two automatic speak/listen turns, hidden input, retry and End. Android microphone/language voices still require a real-device pass. The legacy native playback bridge does not expose a completion event; automatic spoken turns rely on the browser speech engine.
+
 ## 2026-12-18 13:43 UTC / 19:43 Asia/Dhaka — Brand the first screen after tapping the phone
 
 - The user’s mobile screenshot showed the pre-call consent screen, which the original visual release left unchanged. `docs/student-app/src/pilot-call.js` and `docs/student-app/phase1.css` now show the blue Asikon entry immediately, keep Start near the top, and move optional history and audio testing into expandable sections. Consent remains off by default with a visible provider disclosure and detailed text. The sample mic targets the sample text field, not the checkbox.
