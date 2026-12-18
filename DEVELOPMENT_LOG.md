@@ -1,3 +1,9 @@
+## 2026-12-18 13:58 UTC / 19:58 Asia/Dhaka — Start check-in feedback and guarded retry
+
+- The learner’s screenshot showed “Daily call already used” at the bottom of the start dialog. The daily production limit remains unchanged. Start now opens a full-screen connecting state immediately; a failed start returns to consent and displays the actionable reason directly below Start. A failed connection can be retried with the same reservation ID to avoid counting two calls.
+- Added a bounded timeout, cancellation and validation of the server reservation timestamp. No microphone starts until a valid reservation and tutor playback finish. No data, quota, Android binary, or provider settings changed.
+- Updated `docs/student-app/src/pilot-call.js`, `docs/student-app/phase1.css`, and `tests/pilot_call.test.mjs`. Focused Node tests cover timeout, duplicate clicks, quota response, invalid reservation and successful retry. User’s exhausted daily allotment cannot be retested as a new live call with this patch.
+
 ## 2026-12-18 13:53 UTC / 19:53 Asia/Dhaka — Reference-matched full-screen hands-free call
 
 - Keep the consent entry, then fill the viewport on Start. The live call follows the supplied blue screen: question, orb, timer and mute, end and optional type controls. The answer field stays hidden in consented voice mode.

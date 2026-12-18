@@ -167,3 +167,57 @@ test("a consented call is fullscreen and listens after playback without showing 
     }
   }
 });
+
+test("Start reports pending and retries the same call ID after timeout without opening the mic",async()=>{
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  try{
+    const dialog=document.querySelector("dialog"), ids=[];
+    let listened=0;
+    window.AsikonAndroid={listenTutor(){listened++;return true;},stopTutorSpeech(){}};
+    bindPilot(dialog,{id:"start-timeout",zone:"Asia/Dhaka",topic:"Course topic",topicId:null,questions:[],attempts:[],notes:[],startTimeoutMs:15,
+      client:{rpc:async(name,args)=>{assert.equal(name,"asikon_start_guided_call");ids.push(args.p_request);return ids.length===1?new Promise(()=>{}):{data:new Date().toISOString()};}},
+      onClose:()=>{}});
+    dialog.querySelector("[data-provider-consent]").checked=true;
+    const start=dialog.querySelector("[data-start]"),status=dialog.querySelector("[data-start-status]");
+    const first=start.onclick();
+    assert.equal(start.disabled,true);
+    assert.match(status.textContent,/Starting check-in/);
+    assert.equal(dialog.classList.contains("pilot-call-starting"),true);
+    assert.equal(listened,0);
+    await start.onclick();
+    assert.equal(ids.length,1);
+    await first;
+    assert.equal(start.disabled,false);
+    assert.match(status.textContent,/server took too long/i);
+    await start.onclick();
+    assert.equal(ids[0],ids[1]);
+    assert.equal(dialog.classList.contains("pilot-call-fullscreen"),true);
+  }finally{
+    stopPilot();dom.window.close();
+    for(const [k,v] of Object.entries(original)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+  }
+});
+
+test("Start explains the daily call limit and handles an invalid reservation",async()=>{
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test"});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  try{
+    const dialog=document.querySelector("dialog");
+    let attempts=0;
+    bindPilot(dialog,{id:"start-limit",zone:"Asia/Dhaka",topic:"Course topic",topicId:null,questions:[],attempts:[],notes:[],
+      client:{rpc:async()=>++attempts===1?{error:{message:"Daily call already used"}}:{data:null}},onClose:()=>{}});
+    const start=dialog.querySelector("[data-start]"),status=dialog.querySelector("[data-start-status]");
+    await start.onclick();
+    assert.match(status.textContent,/already been used/i);
+    assert.equal(dialog.classList.contains("pilot-call-fullscreen"),false);
+    await start.onclick();
+    assert.match(status.textContent,/Could not start/i);
+    assert.equal(start.disabled,false);
+  }finally{
+    stopPilot();dom.window.close();
+    for(const [k,v] of Object.entries(original)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+  }
+});

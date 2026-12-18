@@ -1,5 +1,5 @@
 // The browser owns speech. Only explicitly approved text enters the sync queue.
-import {escapeText as esc, localDate} from './core.js';
+import {escapeText as esc, localDate, withTimeout} from './core.js';
 const prefix = 'asikon-guided:';
 const read = key => JSON.parse(localStorage.getItem(key) || 'null');
 const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
@@ -48,10 +48,10 @@ export async function flushPilot(client,id) {
 }
 let dispose=()=>{};
 export function stopPilot(){dispose();dispose=()=>{};}
-export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose}) {
+export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,onClose,startTimeoutMs=12000}) {
   stopPilot();
-  dialog.classList.remove('pilot-call-fullscreen');
-  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0;
+  dialog.classList.remove('pilot-call-fullscreen','pilot-call-starting');
+  let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController;
   const ticketKey=prefix+id+':call-ticket';
   const ticket=read(ticketKey);
   const callId=ticket && ticket.until>Date.now()?ticket.id:crypto.randomUUID();
@@ -63,7 +63,7 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   const stopSpeech=()=>{speechTurn++;window.onTutorSpeech=null;if(recognition){recognition.onerror=null;recognition.onresult=null;recognition.onend=null;recognition.abort();recognition=null;}window.speechSynthesis?.cancel();};
   const hidden=()=>{if(document.hidden){stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();}};
   document.addEventListener('visibilitychange',hidden);
-  dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
+  dispose=()=>{document.removeEventListener('visibilitychange',hidden);closed=true;startController?.abort();clearInterval(timer);stopSpeech();window.AsikonAndroid?.stopTutorSpeech?.();window.onTutorSpeech=null;};
   dialog.onclose=()=>{stopPilot();onClose();};
   dialog.querySelector('[data-pilot-close]').onclick=()=>dialog.close();
   const {lang,tone}=prefs(id), bn=lang==='bn', say=(en,b)=>bn?b:en;
@@ -137,19 +137,56 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     };
   }
   async function session(){
+    const start=body.querySelector('[data-start]');
+    const startStatus=body.querySelector('[data-start-status]');
+    const cancelStart=body.querySelector('[data-cancel-start]');
+    if(!start||start.disabled||closed)return;
     providerConsent=body.querySelector('[data-provider-consent]')?.checked===true;
-    const start=body.querySelector('[data-start]');start.disabled=true;
-    write(ticketKey,{id:callId,until:Date.now()+900000});
-    let reserved;
+    start.disabled=true;
+    dialog.classList.add('pilot-call-fullscreen','pilot-call-starting');
+    cancelStart.hidden=false;
+    start.setAttribute('aria-busy','true');
+    startStatus.dataset.state='pending';
+    startStatus.textContent=say('Starting check-in…','চেক-ইন চালু হচ্ছে…');
+    // Keep the same request ID through a timeout so a lost reply never uses a second call.
+    const remember=until=>{try{write(ticketKey,{id:callId,until});}catch{/* This session can still use the in-memory request ID. */}};
+    remember(Date.now()+900000);
+    const controller=startController=new AbortController();
+    const timeout='ASIKON_CALL_START_TIMEOUT';
     try {
-      reserved=await client.rpc('asikon_start_guided_call',{p_request:callId});
-      if(reserved.error) throw reserved.error;
+      let request=client.rpc('asikon_start_guided_call',{p_request:callId});
+      if(typeof request.abortSignal==='function')request=request.abortSignal(controller.signal);
+      const reserved=await withTimeout(request,timeout,startTimeoutMs);
+      if(closed||!start.isConnected)return;
+      if(reserved?.error)throw reserved.error;
+      const startedAt=typeof reserved?.data==='string' ? Date.parse(reserved.data) : NaN;
+      if(!Number.isFinite(startedAt))throw new Error('ASIKON_CALL_START_UNCONFIRMED');
+      day=localDate(zone,new Date(startedAt));
+      deadline=startedAt+900000;
+      remember(deadline);
     } catch(error) {
-      if(!closed){start.disabled=false;body.querySelector('output').textContent=error.message;}return;
+      controller.abort();
+      if(!closed&&start.isConnected){
+        const reason=String(error?.message??error??'');
+        dialog.classList.remove('pilot-call-fullscreen','pilot-call-starting');
+        cancelStart.hidden=true;
+        start.disabled=false;
+        start.removeAttribute('aria-busy');
+        startStatus.dataset.state='error';
+        startStatus.textContent=/daily call already used/i.test(reason)
+          ?say('Today’s check-in has already been used. You can try again tomorrow.','আজকের চেক-ইন ইতিমধ্যে ব্যবহার হয়েছে। আগামীকাল আবার শুরু করতে পারবেন।')
+          :/sign in required|student profile not found|JWT|session expired/i.test(reason)
+            ?say('Sign in again, then retry the check-in.','আবার লগইন করে চেক-ইন চেষ্টা করুন।')
+            :reason===timeout
+              ?say('The server took too long. Check your connection and tap Start to retry.','সার্ভার উত্তর দিতে দেরি করছে। নেট দেখে আবার Start চাপুন।')
+              :say('Could not start the check-in. Tap Start to retry.','চেক-ইন শুরু হয়নি। আবার Start চাপুন।');
+      }
+      return;
+    } finally {
+      if(startController===controller)startController=undefined;
     }
-    if(closed)return;
-    dialog.classList.add('pilot-call-fullscreen');
-    day=localDate(zone,new Date(reserved.data));deadline=Date.parse(reserved.data)+900000;write(ticketKey,{id:callId,until:deadline});
+    if(closed||!start.isConnected)return;
+    dialog.classList.remove('pilot-call-starting');
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
     const questionBn={'fractions-1':'১/২ + ১/৩ কত? সরল ভগ্নাংশে লিখুন।','fractions-2':'২/৩ + ১/৬ কত?','decimals-1':'০.৩ × ০.২ কত?','decimals-2':'১.২ × ০.৫ কত?','percentages-1':'১৫০-এর ২০ শতাংশ কত?','percentages-2':'২০০-এর ১৫ শতাংশ কত?','linear-1':'২x + ৩ = ১১ হলে x কত?','linear-2':'৩x = ২১ হলে x কত?','ratios-1':'৬:৯ অনুপাত সরল করুন।','ratios-2':'১০:১৫ অনুপাত সরল করুন।'};
@@ -262,6 +299,8 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     '<div class="pilot-ready-panel"><label class="pilot-consent-toggle"><input type="checkbox" data-provider-consent><span>'+say('Enable microphone and AI follow-ups','মাইক্রোফোন ও AI-এর পরের প্রশ্ন চালু করুন')+'</span></label>'+
     '<p class="pilot-consent-summary">'+shortConsent+'</p>'+
     '<button type="button" class="pilot-start" data-start>'+say('Start check-in','চেক-ইন শুরু করুন')+'</button>'+
+    '<p data-start-status role="status" aria-live="polite"></p>'+
+    '<button type="button" data-cancel-start hidden>'+say('Cancel','বাতিল করুন')+'</button>'+
     '<p class="pilot-typed-note">'+say('Leave unchecked to type instead.','লিখে উত্তর দিতে টিক দেওয়ার দরকার নেই।')+'</p>'+
     '<details><summary>'+say('Privacy and providers','গোপনীয়তা ও সেবাদাতা')+'</summary><p>'+esc(consentCopy)+'</p></details>'+
     (previous?'<details><summary>'+say('Last approved check-in','শেষ অনুমোদিত চেক-ইন')+'</summary><pre>'+esc(previous)+'</pre></details>':'')+
@@ -271,5 +310,6 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
   consentControl.onchange=()=>{providerConsent=consentControl.checked;body.querySelector('[data-try]').disabled=!providerConsent;};
   body.querySelector('[data-try]').onclick=()=>listen(sample);
   body.querySelector('[data-play]').onclick=()=>speak(sample.value||say('Ready to learn?','শেখার জন্য প্রস্তুত?'));
+  body.querySelector('[data-cancel-start]').onclick=()=>{stopPilot();dialog.close();};
   body.querySelector('[data-start]').onclick=()=>{stopSpeech();return session();};
 }

@@ -7731,3 +7731,11 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .pilot-call-fullscreen .pilot-call-end { background: linear-gradient(150deg,#d7214b,#bd4610); }
 #app-root .pilot-call-fullscreen:has(.pilot-call-stage) > [data-pilot-close],
 #app-root .pilot-call-fullscreen [data-retry-mic][hidden] { display: none; }
+
+/* Show connection and quota feedback directly under Start on small screens. */
+#app-root .pilot-call .pilot-ready-panel [data-start-status] { margin: .4rem 0; color: #173c71 !important; font-size: .86rem; line-height: 1.45; }
+#app-root .pilot-call .pilot-ready-panel [data-start-status]:empty { display: none; }
+#app-root .pilot-call .pilot-ready-panel [data-start-status][data-state="error"] { color: #9d2133 !important; }
+#app-root .pilot-call-starting .pilot-ready-panel > :not([data-start-status]):not([data-cancel-start]) { display: none; }
+#app-root .pilot-call [data-cancel-start][hidden] { display: none; }
+#app-root .pilot-call-starting .pilot-ready-panel { text-align: center; }
