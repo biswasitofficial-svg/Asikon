@@ -57,6 +57,8 @@ let learnTab = "courses",
   chatMode = "tutor",
   aiStatus = "checking",
   chatRemaining = null,
+  chatModelOwner = "",
+  chatModelOptions = [{id:"auto",label:"Auto"}],
   callModelAvailable = false,
   aiStatusUser = "",
   selectedTopic = "",
@@ -385,18 +387,25 @@ function shell(content, ready = true) {
     '<a id="nav-chat" href="#chat" aria-label="Chat" ' + (activeNav === "chat" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("chat") + '</span><span class="nav-label">Chat</span></a>' +
     '<a id="nav-more" href="#more" aria-label="More" ' + (activeNav === "more" ? 'aria-current="page"' : '') + '><span class="nav-icon">' + navIcon("more") + '</span><span class="nav-label">More</span></a>' +
     '</nav>';
+  const modelOptions = chatModelOwner === user?.id ? chatModelOptions : [{id:"auto",label:"Auto"}];
+  let storedModel = "auto";
+  try { if (user) storedModel = localStorage.getItem("asikon-chat-model:"+user.id) || "auto"; } catch {}
+  if (!modelOptions.some(item=>item.id===storedModel)) storedModel="auto";
   const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
     '<form class="composer bottom-chat-composer" data-form="ai">' +
+    '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
+    '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
     '<div class="chat-composer-input-row">' +
-      '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
-      '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
-      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
-    '</div>' +
-    '<div class="chat-composer-toolbar">' +
       '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-      '<span class="chat-composer-model" aria-label="Asikon AI"><span class="chat-composer-model-dot"></span><span>Asikon AI</span></span>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
       '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
       '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
+    '</div>' +
+    '<div class="chat-composer-toolbar">' +
+      '<label class="chat-composer-model" for="chat-model-picker"><span>Model</span><select id="chat-model-picker" name="model_preference" data-change="chat-model" aria-label="Chat model"' +
+      (modelOptions.length<2 ? ' disabled title="Only Auto is available right now"' : '') + '>' +
+      modelOptions.map(item=>'<option value="'+esc(item.id)+'"'+(storedModel===item.id?' selected':'')+'>'+esc(item.label)+'</option>').join("") +
+      '</select></label>' +
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
@@ -1545,6 +1554,10 @@ async function refreshAiStatus({force = false} = {}) {
   aiStatus = "checking";
   callModelAvailable = false;
   chatRemaining = null;
+  if (chatModelOwner !== requestedUser) {
+    chatModelOwner = requestedUser;
+    chatModelOptions = [{id:"auto",label:"Auto"}];
+  }
   let session = null;
   try {
     session = checked(await client.auth.getSession()).session;
@@ -1563,6 +1576,11 @@ async function refreshAiStatus({force = false} = {}) {
       const result = await response.json().catch(() => ({}));
       if (user?.id !== requestedUser) return;
       chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
+      const allowedModels = response.ok && result.configured===true && Array.isArray(result.model_options) ? result.model_options : [];
+      chatModelOptions = [{id:"auto",label:"Auto"}, ...allowedModels
+        .filter(item=>["gemini","groq","workers-ai"].includes(item?.id) && typeof item.label==="string")
+        .map(item=>({id:item.id,label:item.label.slice(0,64)}))];
+
       if (!response.ok) {
         if (result.reason === "verify-email" || response.status === 403) aiStatus = "verify-email";
         else if (result.reason === "sign-in" || response.status === 401) aiStatus = "sign-in";
@@ -2528,6 +2546,12 @@ root.addEventListener("change", (event) => {
       .finally(() => { event.target.disabled=false;event.target.value=""; });
     return;
   }
+  if (type === "chat-model") {
+    if (user && chatModelOwner===user.id && chatModelOptions.some(item=>item.id===event.target.value)) {
+      try { localStorage.setItem("asikon-chat-model:"+user.id,event.target.value); } catch {}
+    }
+    return;
+  }
   if (type === "settings-motion") {
     const enabled = event.target.checked;
     try { localStorage.setItem("asikon-motion:" + user.id, enabled ? "reduce" : "full"); } catch {}
@@ -2974,6 +2998,7 @@ root.addEventListener("submit", (event) => {
           session_id: selectedSession,
           request_id: request,
           content: values.content,
+          model_preference: values.model_preference || "auto",
         });
       } catch (error) {
         failure = error;

@@ -189,13 +189,14 @@ export async function generateTutorReply({
   input,
   identity,
   maxTokens = 300,
+  preferredProvider = "auto",
 }) {
   const identityValues = collectIdentityValues(identity);
   const safeInput = sanitizeValue(input, identityValues);
   const safeSystemPrompt = sanitizeText(systemPrompt, identityValues);
   const failures = [];
 
-  if (env.GEMINI_API_KEY) {
+  if ((preferredProvider==="auto" || preferredProvider==="gemini") && env.GEMINI_API_KEY) {
     try {
       return await requestGemini(env, safeSystemPrompt, safeInput, maxTokens);
     } catch (error) {
@@ -203,7 +204,7 @@ export async function generateTutorReply({
     }
   }
 
-  if (env.GROQ_API_KEY) {
+  if ((preferredProvider==="auto" || preferredProvider==="groq") && env.GROQ_API_KEY) {
     try {
       return await requestGroq(env, safeSystemPrompt, safeInput, maxTokens);
     } catch (error) {
@@ -211,10 +212,12 @@ export async function generateTutorReply({
     }
   }
 
-  try {
-    return await requestWorkersAI(env, safeSystemPrompt, safeInput, maxTokens);
-  } catch (error) {
-    failures.push({provider: "workers-ai", error});
+  if (preferredProvider==="auto" || preferredProvider==="workers-ai") {
+    try {
+      return await requestWorkersAI(env, safeSystemPrompt, safeInput, maxTokens);
+    } catch (error) {
+      failures.push({provider: "workers-ai", error});
+    }
   }
 
   throw unavailable(failures);

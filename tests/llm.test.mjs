@@ -219,3 +219,18 @@ test("model overrides are read from the passed Worker env object", async (t) => 
   assert.equal(result.model, "gemini-custom-flash");
   assert.match(requestedUrl, /gemini-custom-flash:generateContent$/);
 });
+
+test("Pinned Groq skips Gemini and does not silently switch models on provider error", async t=>{
+  const hosts=[];let fail=false;
+  t.mock.method(globalThis,"fetch",async url=>{
+    hosts.push(new URL(url).hostname);
+    if(fail) return new Response("Temporarily unavailable",{status:503});
+    return groq();
+  });
+  const env={GEMINI_API_KEY:"mock-gemini",GROQ_API_KEY:"mock-groq",ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>assert.fail("Do not fall back for a pinned model")}};
+  const run=()=>generateTutorReply({env,systemPrompt:prompt,input,preferredProvider:"groq"});
+  assert.equal((await run()).provider,"groq");
+  fail=true;
+  await assert.rejects(run(),error=>error.code==="LLM_UNAVAILABLE");
+  assert.deepEqual(hosts,["api.groq.com","api.groq.com"]);
+});
