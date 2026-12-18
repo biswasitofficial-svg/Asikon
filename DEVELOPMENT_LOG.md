@@ -1,3 +1,10 @@
+## 2026-12-18 14:56 UTC / 20:56 Asia/Dhaka — Meenu and Nila voice preview picker
+
+- Adds the owner-approved Bangla female voice names মীনু (Meenu) and নীলা (Nila) to the test learner's pre-call screen. The picker is enabled by the signed-in account's fingerprint according to the Worker configuration; other students see no picker. The browser remembers the selection per signed-in user on that device.
+- Both fixed MP3s say “আপনি আজ কী শিখেছেন?” Preview never opens the microphone or reserves a call, and switching/closing stops the current sample. This does not change the live call voice or connect to any paid or hosted speech model.
+- Audio A/Meenu: [Tiny Swara](https://huggingface.co/Xeven7/tiny-swara) (Apache-2.0); [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) (CC BY 4.0). Audio B/Nila: [SYSPIN Bengali Female](https://huggingface.co/SYSPIN/vits_Bengali_Female) (MIT weights), SPIRE Lab, IISc Bengaluru, SYSPIN corpus CC BY 4.0; [ONNX conversion](https://huggingface.co/codebucketsolutions/bolo-syspin-bengali-female). Generated and normalized locally; no reference person's identity is presented to the learner.
+- Tested signed-in account gating, switching/remembering the selected sample and no mic or call reservation; tests and production bundle verification were run locally. Actual phone playback after rollout remains to be verified.
+
 ## 2026-12-18 14:27 UTC / 20:27 Asia/Dhaka — App-hosted Bengali audio playback test
 
 - The owner reported hearing the in-call speaker test on a physical Samsung phone. Media output is functional; live question synthesis is still not verified.
