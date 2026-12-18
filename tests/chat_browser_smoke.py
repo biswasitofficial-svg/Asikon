@@ -322,6 +322,8 @@ def main():
             # Reachable Settings -> encrypted API key update -> active model provider changes.
             # The chat drawer is still open, so open Settings directly from it.
             page.get_by_role("button", name="Open settings").click()
+            expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+            expect(page.get_by_text("App data consent · Not available", exact=True)).to_be_visible()
             page.get_by_role("button", name="AI Models & API Keys", exact=False).click()
             expect(page.get_by_role("heading", name="AI Models & API Keys")).to_be_visible(timeout=10000)
             page.locator('form[data-form="ai-key"] select[name="provider"]').select_option("openai")

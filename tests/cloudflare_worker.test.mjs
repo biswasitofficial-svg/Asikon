@@ -197,7 +197,7 @@ test("call turns fall back to the prepared question when the free provider is un
   const env={...publicEnv,ASIKON_FREE_AI_VERIFIED:"true",AI:{run:async()=>{throw Error("quota");}}};
   const result=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{method:"POST",headers:{authorization:"Bearer test"},body:JSON.stringify({action:"call-turn",call_id:crypto.randomUUID(),request_id:crypto.randomUUID(),topic:"Fractions",question:"Explain halves",answer:"One of two equal parts"})}),env);
   assert.deepEqual(await result.json(),{question:null});
-  assert.deepEqual(paths,["/auth/v1/user","/rest/v1/rpc/asikon_get_ai_credential","/rest/v1/rpc/asikon_reserve_call_turn"]);
+  assert.deepEqual(paths,["/auth/v1/user","/rest/v1/rpc/asikon_reserve_call_turn"]);
 });
 
 
@@ -316,8 +316,7 @@ test("default provider selection keeps the existing Workers AI call-turn path", 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {question: "What makes the two parts equal?"});
   assert.equal(aiCalls, 1);
-  assert.equal(paths.length, 3);
-  assert.ok(paths.every((path) => !path.includes("generativelanguage") && !path.includes("groq")));
+  assert.deepEqual(paths.map(url => new URL(url).pathname), ["/auth/v1/user", "/rest/v1/rpc/asikon_reserve_call_turn"]);
 });
 
 

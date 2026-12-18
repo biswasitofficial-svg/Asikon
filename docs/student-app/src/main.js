@@ -360,11 +360,13 @@ function navigate(route) {
   location.hash = route;
 }
 function dateLabel(value) {
+  const date = new Date(value ?? NaN);
+  if (!Number.isFinite(date.getTime())) return "Not available";
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: data?.profile?.timezone || "UTC",
-  }).format(new Date(value));
+  }).format(date);
 }
 function currentTopic() {
   return data.topics.find((t) => t.id === selectedTopic) || data.topics[0];

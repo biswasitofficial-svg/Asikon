@@ -1,3 +1,18 @@
+## 2026-12-18 13:37 UTC / 19:37 Asia/Dhaka — Chat Settings browser failure
+
+- Chromium reproduced the Settings crash: an older or incomplete profile without a consent timestamp caused a date-format error. `docs/student-app/src/main.js` now shows “Not available” for missing/invalid dates; `tests/chat_browser_smoke.py` checks that Settings actually renders for that profile.
+- Preserved the free call-turn path from the learning-loop branch, avoiding a personal-credential read for guided turns. The Worker assertions verify the exact authenticated reservation calls and the existing provider behavior.
+- Rebuilt the bundle and the authenticated Chromium suite passed through message retry, persisted history, rename/delete, Settings, and provider switching using mocked Supabase and AI. This does not verify a real provider, a live microphone, or deployment. No production data changed.
+- The complete Node suite passed after replacing the navigation test’s fixed wait with a bounded wait for the target control.
+
+## 2026-12-18 13:34 UTC / 19:34 Asia/Dhaka — Learning loop build and guided-call regression repair
+
+- Restored actual line breaks in `docs/student-app/src/main.js` where escaped line breaks prevented the student bundle from parsing.
+- Kept free guided turns independent of personal AI keys, and skipped personal-credential reads while paid voice is disabled or ending an existing session, in `docs/student-app/worker.mjs`. No credentials, migrations, or provider settings were changed.
+- Verified `node --check` on both files, `git diff --check`, `npm --prefix docs test` (all groups passed, including 36/36 Worker tests), `npm --prefix docs run build`, `npm --prefix docs run verify:build`, and `npm --prefix docs run test:production-startup` (8/8).
+- Tested locally only at this point. No real-device, real student journey, production publish or deployment verification is implied.
+
+
 ## 2026-12-15 23:04 Asia/Dhaka — Private call-turn least-privilege correction
 
 - The guided-call reservation migration test still identified the legacy turn-reservation RPC as the only failing operation. The RPC updates `asikon_private.guided_calls` directly.

@@ -158,7 +158,16 @@ test('student can navigate, practise, resume check-in and sign out without priva
   };
   window.eval(bundle.outputFiles[0].text);
   const pause=()=>new Promise(resolve=>setTimeout(resolve,25));
-  const click=async(selector)=>{const node=window.document.querySelector(selector);assert.ok(node,selector);node.click();await pause();};
+  const click=async(selector)=>{
+    // Hash navigation and async snapshot rendering are separate browser tasks.
+    // Wait for the control rather than assuming both finish in one short sleep.
+    const deadline=Date.now()+1500;
+    let node;
+    while(!(node=window.document.querySelector(selector)) && Date.now()<deadline) await pause();
+    assert.ok(node,selector);
+    node.click();
+    await pause();
+  };
   const go=async(route)=>{
     if(route==='home'){
       if(window.document.querySelector('#nav-home')) await click('#nav-home');
