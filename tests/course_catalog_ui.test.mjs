@@ -97,13 +97,18 @@ async function openApp(state, hash = "#learn") {
   });
   const window = dom.window;
   window.scrollTo = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open",""); };
+  window.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   window.testCloud = {
     connect: async () => true,
     checked: (result) => { if (result.error) throw result.error; return result.data; },
     snapshot: async (options) => ({ ...structuredClone(state), _route: options?.route || "learn" }),
     rpc: async () => null,
     server: async () => ({}),
-    insert: async () => ({}),
+    insert: async (table, row) => {
+      if (table === "courses") { state.courses ||= []; state.courses.push({...row,id:"private-explore-course"}); }
+      return {};
+    },
     allRows: async () => [],
     client: {
       from: (table) => ({
@@ -140,10 +145,6 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   const courseCard = window.document.querySelector(".course-catalog-card");
   assert.equal(window.document.querySelectorAll(".course-cover img").length, 1);
   assert.match(courseCard.textContent, /4\.8/);
-  assert.match(courseCard.textContent, /14/);
-  assert.match(courseCard.textContent, /8/);
-  assert.match(courseCard.textContent, /viewed/);
-  assert.match(courseCard.textContent, /learning/);
   assert.ok(courseCard.querySelector(".course-rating"));
   assert.equal(courseCard.querySelectorAll(".course-rating-star").length, 1);
   assert.equal(courseCard.querySelectorAll("button").length, 1);
@@ -151,13 +152,22 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.equal(courseCard.querySelector(".course-card-category"), null);
   assert.equal(courseCard.querySelector(".course-catalog-meta"), null);
   assert.equal(courseCard.querySelector(".course-price-row"), null);
-  assert.equal(courseCard.querySelector(".course-card-body > p"), null);
+  assert.ok(courseCard.querySelector(".compact-course-meta"));
   assert.equal(window.document.querySelector(".course-view-tabs"), null);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
   assert.equal(window.document.querySelector('[data-action="learn-tab"][data-value="library"]'), null);
 
-  window.document.querySelector('[data-action="catalog-category"][data-id="cat-programming"]').click();
+  assert.equal(window.document.querySelector(".course-category-chips"),null);
+  assert.equal(window.document.querySelectorAll(".learning-page [role=tablist]").length,1);
+  window.document.querySelector('[data-action="catalog-show-filters"]').click();
   await pause();
+  const filter = window.document.querySelector('#catalog-filter-dialog[open] form');
+  assert.ok(filter);
+  filter.elements.category.value = "cat-programming";
+  filter.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));
+  await pause();
+  assert.equal(window.document.querySelector('#catalog-filter-dialog[open]'),null);
+  assert.equal(window.document.querySelector('.catalog-filter-count').textContent,'1');
   assert.match(window.document.body.textContent, /Programming/);
   assert.match(window.document.body.textContent, /Python Foundations/);
 
@@ -169,6 +179,14 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.match(window.document.body.textContent, /Python Documentation/);
   assert.match(window.document.body.textContent, /Enroll Now/);
   assert.ok(window.document.querySelector(".course-enroll-dock [data-action='enroll-course']"));
+  window.document.querySelector('[data-action="catalog-back"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#learn");
+  assert.equal(window.document.querySelector('.catalog-filter-count').textContent, '1');
+  window.document.querySelector('[data-action="catalog-course"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#course/python-course");
+
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
@@ -245,7 +263,7 @@ test("Learning catalog reports pending setup without bringing back a My Courses 
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
   assert.match(window.document.body.textContent, /Course catalog is being connected/);
-  assert.ok(window.document.querySelectorAll(".course-category-chip").length >= 10);
+  assert.ok(window.document.querySelectorAll("#catalog-filter-dialog select[name=category] option").length >= 10);
   assert.equal(window.document.querySelector('[data-action="catalog-view"]'), null);
 });
 
@@ -299,16 +317,15 @@ test("Computer Fundamentals pilot is featured above all upcoming catalog courses
   );
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  const sections = [...window.document.querySelectorAll(".course-marketplace > :is(.course-catalog-featured, .course-catalog-upcoming)")];
-  assert.equal(sections[0].classList.contains("course-catalog-featured"), true);
-  assert.equal(sections[1].classList.contains("course-catalog-upcoming"), true);
-  assert.match(sections[0].textContent, /Fundamentals of Computer Engineering/);
-  assert.match(sections[1].textContent, /Python Foundations/);
-  assert.ok(sections[0].compareDocumentPosition(sections[1]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(window.document.querySelectorAll(".compact-course-grid").length,1);
+  const cards=[...window.document.querySelectorAll(".compact-course-grid .course-catalog-card")];
+  assert.equal(cards.length,2);
+  assert.match(cards[0].textContent,/Fundamentals of Computer Engineering/);
+  assert.match(cards[1].textContent,/Python Foundations/);
 });
 
 
-test("Fundamentals of Computer Engineering is shown in its own featured section above upcoming courses", async (t) => {
+test("Fundamentals of Computer Engineering and existing courses appear once in one list", async (t) => {
   const state = structuredClone(catalogState);
   state.platform_courses.push({
     ...structuredClone(state.platform_courses[0]),
@@ -321,11 +338,33 @@ test("Fundamentals of Computer Engineering is shown in its own featured section 
   );
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  const featured = window.document.querySelector(".course-catalog-featured");
-  const upcoming = window.document.querySelector(".course-catalog-upcoming");
-  assert.ok(featured);
-  assert.ok(upcoming);
-  assert.match(featured.textContent, /Fundamentals of Computer Engineering/);
-  assert.match(upcoming.textContent, /Python Foundations/);
-  assert.ok(featured.compareDocumentPosition(upcoming) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  const cards=[...window.document.querySelectorAll(".compact-course-grid .course-catalog-card")];
+  assert.equal(cards.length,2);
+  assert.match(cards[0].textContent,/Fundamentals of Computer Engineering/);
+  assert.match(cards[1].textContent,/Python Foundations/);
+  assert.equal(window.document.querySelector(".course-catalog-featured"),null);
+});
+
+test("Explore searches and deduplicates the catalog; personal additions are not public", async t=>{
+  const state=structuredClone(catalogState);
+  state.platform_courses.push({...state.platform_courses[0]});
+  const {dom,window}=await openApp(state);
+  t.after(()=>dom.window.close());
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal(window.document.querySelectorAll(".compact-course-grid article").length,1);
+  const search=window.document.querySelector("#course-catalog-search");
+  search.value="no such title";search.dispatchEvent(new window.Event("input",{bubbles:true}));
+  assert.equal(window.document.querySelectorAll(".compact-course-grid article:not([hidden])").length,0);
+  assert.equal(window.document.querySelector("[data-catalog-empty]").hidden,false);
+  search.value="Python";search.dispatchEvent(new window.Event("input",{bubbles:true}));
+  assert.equal(window.document.querySelectorAll(".compact-course-grid article:not([hidden])").length,1);
+  const publicCount=state.platform_courses.length;
+  window.document.querySelector('[data-action="catalog-show-add"]').click();await pause();
+  const form=window.document.querySelector('#catalog-add-dialog[open] form');
+  assert.ok(form);
+  form.elements.title.value="My revision";
+  form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));await pause();
+  assert.equal(state.platform_courses.length,publicCount);
+  assert.ok(state.courses.some(row=>row.user_id==="student-a" && row.title==="My revision"));
+  assert.equal(window.document.querySelector("#catalog-add-dialog[open]"),null);
 });
