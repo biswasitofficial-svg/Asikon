@@ -622,3 +622,64 @@ test("Bangla voice preview is enabled only for the configured signed-in test acc
     assert.match(yes.headers.get("Cache-Control"),/no-store/);
   }finally{globalThis.fetch=saved;}
 });
+
+test("live Bangla audio is account-scoped, quota-gated and sends only selected question text",async()=>{
+  const id="fac917d3-5694-40c9-a7c9-336b04f5a492";
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(id));
+  const env={...publicEnv,
+    ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256:Buffer.from(bytes).toString("hex"),
+    ASIKON_SELFHOST_TTS_ORIGIN:"https://example-voice-pilot.trycloudflare.com",
+    ASIKON_SELFHOST_TTS_UNTIL:new Date(Date.now()+3600000).toISOString()};
+  const saved=globalThis.fetch;let calls=0;
+  const base="https://asikon.test/api/question-speech", token="fixture-token";
+  const body={consent:true,call_id:id,request_id:"3804a784-6a63-4bdd-89d6-9b0306c772c3",
+    voice:"nila",question:"আপনি আজ কী শিখেছেন?",answer:"Never sent to synthesis"};
+  const post=(b)=>new Request(base,{method:"POST",headers:{Authorization:"Bearer "+token},body:JSON.stringify(b)});
+  globalThis.fetch=async(url,init)=>{
+    if(url.endsWith("/auth/v1/user"))return Response.json({id,email_confirmed_at:"2026-01-01"});
+    if(url.endsWith("/asikon_reserve_call_turn"))return Response.json(true);
+    calls++;
+    assert.equal(url,env.ASIKON_SELFHOST_TTS_ORIGIN+"/v1/synthesize");
+    assert.equal(init.redirect,"error");
+    assert.equal(init.headers.Authorization,"Bearer "+token);
+    assert.deepEqual(JSON.parse(init.body),{voice:"nila",text:body.question});
+    return new Response(new Uint8Array([73,68,51,0,0,0,0,0,0,0,0,0]),{headers:{"Content-Type":"audio/mpeg"}});
+  };
+  try{
+    assert.deepEqual(await (await worker.fetch(new Request(base),publicEnv)).json(),{enabled:false});
+    assert.equal((await worker.fetch(post({...body,consent:false}),env)).status,400);
+    assert.equal((await worker.fetch(post(body),{...env,ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256:"0".repeat(64)})).status,403);
+    assert.equal(calls,0);
+    const result=await worker.fetch(post(body),env);
+    assert.equal(result.status,200);
+    assert.deepEqual(await result.json(),{voice:"nila",question_audio:"SUQzAAAAAAAAAAAA"});
+    assert.equal(calls,1);
+  }finally{globalThis.fetch=saved;}
+});
+
+test("temporary voice relay carries only one selected prompt to its authenticated runner",async()=>{
+  const {AsikonSpeechRelay}=await import("../docs/student-app/src/server/speech-relay.mjs");
+  const relay=new AsikonSpeechRelay();
+  const key="c".repeat(64);
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))).toString("hex");
+  const env={...publicEnv,ASIKON_SELFHOST_TTS_UNTIL:new Date(Date.now()+60000).toISOString(),
+    ASIKON_SPEECH_RUNNER_SHA256:hash,ASIKON_SPEECH_RELAY:{idFromName:n=>n,get:()=>({
+      fetch:(url,options)=>relay.fetch(new Request(url,{...options,duplex:"half"})),
+    })}};
+  const runner=(path,token,body,kind)=>new Request("https://asikon.test/api/speech-runner/"+path,{
+    method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":kind||"application/json"},body});
+  assert.equal((await worker.fetch(runner("claim","d".repeat(64)),env)).status,401);
+  assert.equal((await worker.fetch(runner("claim",key),env)).status,204);
+  const text="একটি উদাহরণ বলুন।";
+  const pending=relay.fetch(new Request("https://relay.internal/submit",{method:"POST",body:JSON.stringify({voice:"meenu",text})}));
+  await new Promise(resolve=>setImmediate(resolve));
+  const claimed=await worker.fetch(runner("claim",key),env);
+  const {id,voice,text:spoken}=await claimed.json();
+  assert.equal(voice,"meenu");assert.equal(spoken,text);
+  assert.equal((await worker.fetch(runner("claim",key),env)).status,204);
+  const clip=new Uint8Array([73,68,51,0,0,0,0,0,0,0,0,0]);
+  assert.equal((await worker.fetch(runner("deliver/"+id,key,clip,"audio/mpeg"),env)).status,204);
+  const audio=await pending;assert.equal(audio.status,200);
+  assert.deepEqual(new Uint8Array(await audio.arrayBuffer()),clip);
+  assert.equal(relay.jobs.size,0);
+});

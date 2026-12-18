@@ -1,3 +1,15 @@
+## 2026-12-18 15:21 UTC / 21:21 Asia/Dhaka — Temporary test-account live Bangla voice pilot
+
+- Two distinct real CPU voice models generated valid MP3s for two new Bengali questions over private loopback HTTP, including through the Asikon Worker contract. This is not prerecorded tutor audio or Android system synthesis.
+- A bounded, in-memory, authenticated Cloudflare relay provides outbound-only connectivity for the test CPU runner. Only the selected voice ID and question text leave Asikon for synthesis: no raw student audio, answers, credentials or persistent question/audio storage. The runner and Worker gate automatically expire. Same signed-in test account only; no Azure or paid speech service.
+- The app plays returned audio for the exact displayed Bangla question and does not listen until it ends. Failure stops or falls back to the previous local voice; no other student accounts or APK changed. Polished Meenu/Nila touch controls passed 320×640 and 390×844 Chromium checks.
+- Focused Worker and call tests passed 41/41, six Python service tests passed, and FFmpeg decoded live-generated samples. Public relay, runner uptime and physical Android playback need separate verification before calling the pilot ready.
+
+## 2026-12-18 15:13 UTC / 21:13 Asia/Dhaka — Make Meenu and Nila easier to compare on a phone
+
+- Replace the test voice dropdown with two touch-sized controls, a selected state and a named play button. Both read the same prerecorded sentence. Keep account gating, per-device choice, stop-on-switch behavior, and the distinction between preview and the live question. No change to the consent rules or audio provider.
+- Focused call and Worker tests passed 38/38, including the named options, selected state and audio switching. Build and asset verification passed. End-to-end dynamic speech remains a separate pilot.
+
 ## 2026-12-18 15:05 UTC / 21:05 Asia/Dhaka — Recover missing voice preview controls
 
 - The test learner confirmed the correct sign-in email but still did not see the voice picker after reopening. A separate API or cached app version can fail independently; the precise on-device cause was not verified.

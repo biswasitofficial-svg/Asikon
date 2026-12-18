@@ -119,7 +119,7 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
+ bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),canSpeak:()=>server("question-speech",undefined,"GET"),askSpeech:(body,signal)=>server("question-speech",body,"POST",signal),onClose:()=>{voiceModalOpen=false;if(user) reload().then(render).catch(notify);}});
  dialog.showModal();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});

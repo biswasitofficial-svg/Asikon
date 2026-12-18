@@ -1,3 +1,4 @@
+export { AsikonSpeechRelay } from "./src/server/speech-relay.mjs";
 import { generateTutorReply } from "./src/server/llm.mjs";
 
 const UUID =
@@ -515,24 +516,120 @@ async function handleVoice(request, env) {
   }
 }
 
+async function voicePilotAccount(user, env) {
+  if (!user?.email_confirmed_at || !UUID.test(user.id || "")) return false;
+  const digest = async value => {
+    const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value || "").trim().toLowerCase()));
+    return Array.from(new Uint8Array(bytes), n=>n.toString(16).padStart(2,"0")).join("");
+  };
+  const match = async (value, allowed) => /^[a-f0-9]{64}$/.test(allowed || "") && await digest(value)===allowed;
+  return await match(user.id,env.ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256) ||
+    await match(user.email,env.ASIKON_VOICE_PREVIEW_EMAIL_SHA256);
+}
+
 async function handleVoicePreview(request, env) {
   if (request.method !== "GET") return json({error:"Method not allowed."},405);
   try {
     const {user} = await authenticate(request, env);
-    const allowed = env.ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256;
-    if (typeof allowed !== "string" || !/^[a-f0-9]{64}$/.test(allowed) || !UUID.test(user?.id || "")) {
-      return json({enabled:false});
-    }
-    const account = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(user.id.toLowerCase()));
-    const hash = Array.from(new Uint8Array(account), n=>n.toString(16).padStart(2,"0")).join("");
-    return json({enabled:hash===allowed});
-  } catch(error) {
-    return errorResponse(error);
+    return json({enabled:await voicePilotAccount(user,env)});
+  } catch(error) { return errorResponse(error); }
+}
+
+function speechRelay(env) {
+  const lifetime=Date.parse(env.ASIKON_SELFHOST_TTS_UNTIL||"");
+  if(lifetime<=Date.now()||!Number.isFinite(lifetime)||
+      !/^[a-f0-9]{64}$/.test(env.ASIKON_SPEECH_RUNNER_SHA256||"")||!env.ASIKON_SPEECH_RELAY)return null;
+  return env.ASIKON_SPEECH_RELAY.get(env.ASIKON_SPEECH_RELAY.idFromName("bangla-test"));
+}
+
+async function handleSpeechRunner(request,env,path) {
+  const relay=speechRelay(env);
+  if(!relay||request.method!=="POST")return json({error:"Voice runner unavailable."},404);
+  const key=request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
+  if(!key)return json({error:"Unauthorized."},401);
+  const tokenHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))), n=>n.toString(16).padStart(2,"0")).join("");
+  if(tokenHash!==env.ASIKON_SPEECH_RUNNER_SHA256)return json({error:"Unauthorized."},401);
+  const suffix=path.slice("/api/speech-runner".length);
+  if(suffix==="/selftest"){
+    const body=await payload(request);
+    if(!["meenu","nila"].includes(body.voice))return json({error:"Invalid test voice."},400);
+    return relay.fetch("https://relay.internal/submit",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({voice:body.voice,text:"নিজের ভাষায় বিষয়টি কীভাবে ব্যাখ্যা করবেন?"}),
+    });
   }
+  if(suffix!=="/claim"&&!/^\/(deliver|fail)\/[a-f0-9-]{36}$/i.test(suffix))return json({error:"Unknown runner action."},404);
+  return relay.fetch("https://relay.internal"+suffix,{method:"POST",
+    headers:{"Content-Type":request.headers.get("Content-Type")||"application/octet-stream"},body:request.body});
+}
+
+function pilotSpeechHost(env) {
+  const expires = Date.parse(env.ASIKON_SELFHOST_TTS_UNTIL || "");
+  if (!(expires>Date.now())) return null;
+  let url;
+  try{url=new URL(env.ASIKON_SELFHOST_TTS_ORIGIN||"");}catch{return null;}
+  if(url.protocol!=="https:"||url.username||url.password||url.port||url.pathname!=="/"||url.search||url.hash)return null;
+  // The short-lived tunnel verifies the same Supabase test session. A permanent
+  // Asikon-controlled host must be pinned and get a dedicated service key,
+  // never the learner's login token.
+  if(/^[a-z0-9-]+\.trycloudflare\.com$/.test(url.hostname))return {origin:url.origin,key:null};
+  const key=env.ASIKON_SELFHOST_TTS_TOKEN;
+  if(url.hostname!==env.ASIKON_SELFHOST_TTS_HOST||!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(url.hostname)||
+     typeof key!=="string"||! /^[\x21-\x7e]{32,256}$/.test(key))return null;
+  return {origin:url.origin,key};
+}
+
+async function handleQuestionSpeech(request, env) {
+  const relay=speechRelay(env);
+  const configured=relay?null:pilotSpeechHost(env);
+  if (!["GET","POST"].includes(request.method)) return json({error:"Method not allowed."},405);
+  if (!configured&&!relay) return request.method==="GET"?json({enabled:false}):json({error:"Voice pilot unavailable."},503);
+  try {
+    const {user,token}=await authenticate(request,env);
+    const allowed=await voicePilotAccount(user,env);
+    if (request.method==="GET") return json({enabled:allowed});
+    if (!allowed) return json({error:"Voice pilot unavailable for this account."},403);
+    const body=await payload(request);
+    if (body.consent!==true || !UUID.test(body.call_id||"") || !UUID.test(body.request_id||"") ||
+        !["meenu","nila"].includes(body.voice) || typeof body.question!=="string" ||
+        !body.question.trim() || [...body.question.trim()].length>600) return json({error:"Invalid speech request."},400);
+    const reserved=await cloud("/rest/v1/rpc/asikon_reserve_call_turn",env,{
+      token,method:"POST",body:{p_call:body.call_id,p_turn:body.request_id},
+    });
+    if (!reserved) return json({error:"No speech turns remain."},429);
+    const synthesisPayload=JSON.stringify({voice:body.voice,text:body.question.trim()});
+    const response=relay?await relay.fetch("https://relay.internal/submit",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:synthesisPayload
+    }):await fetch(configured.origin+"/v1/synthesize",{
+      method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+      headers:{Authorization:"Bearer "+(configured.key||token),"Content-Type":"application/json"},body:synthesisPayload,
+    });
+    if (!response.ok || !/^audio\/mpeg(?:;|$)/i.test(response.headers.get("Content-Type")||"") || !response.body) {
+      await response.body?.cancel();
+      return json({error:"Question audio unavailable."},503);
+    }
+    const reader=response.body.getReader();
+    let size=0, binary="";
+    try {
+      while (true) {
+        const {value,done}=await reader.read();
+        if(done)break;
+        size+=value.byteLength;
+        if(size>524288){await reader.cancel();return json({error:"Question audio too large."},503);}
+        for(let i=0;i<value.length;i+=8192)binary+=String.fromCharCode(...value.subarray(i,i+8192));
+      }
+    } finally {reader.releaseLock();}
+    if (size<12 || !(binary.startsWith("ID3")||(binary.charCodeAt(0)===255&&(binary.charCodeAt(1)&224)===224))) {
+      return json({error:"Invalid question audio."},503);
+    }
+    return json({question_audio:btoa(binary),voice:body.voice});
+  } catch(error){return errorResponse(error);}
 }
 
 async function handleApi(request, env) {
   const pathname = new URL(request.url).pathname;
+  if (pathname.startsWith("/api/speech-runner/")) return handleSpeechRunner(request, env, pathname);
+  if (pathname === "/api/question-speech") return handleQuestionSpeech(request, env);
   if (pathname === "/api/voice-preview") return handleVoicePreview(request, env);
   if (pathname === "/api/voice-turn") return handleVoiceTurn(request, env);
   if (pathname === "/api/voice-session") return handleVoice(request, env);
