@@ -3,7 +3,9 @@
   "main": "./student-app/worker.mjs",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
-  "ai": {"binding":"AI"},
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -18,7 +20,26 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Gb8Lskp1A1b3V9GEJxWneQ_s9_CidWu",
     "FREE_LLM_PROVIDER": "gemini-groq",
     "ASIKON_FREE_AI_VERIFIED": "true",
-    "ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256": "baf913be356647ed2fdb5cd2d46ac3e0c359aa560691c2f9801c339c277dfbf4"
+    "ASIKON_VOICE_PREVIEW_EMAIL_SHA256": "377df9d7f77495cc1964dc049d5857439e1701f6335d5b963cad85122e0f0f80",
+    "ASIKON_VOICE_PREVIEW_ACCOUNT_SHA256": "baf913be356647ed2fdb5cd2d46ac3e0c359aa560691c2f9801c339c277dfbf4",
+    "ASIKON_SPEECH_RUNNER_SHA256": "c1ab67a1001d97c19bb0ec6881826eb7d55cb10ec5c266ce566017608cee1d45",
+    "ASIKON_SELFHOST_TTS_UNTIL": "2026-12-18T16:49:47.370151Z"
   },
-  "previews": {}
+  "previews": {},
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ASIKON_SPEECH_RELAY",
+        "class_name": "AsikonSpeechRelay"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "asikon-speech-relay-v1",
+      "new_sqlite_classes": [
+        "AsikonSpeechRelay"
+      ]
+    }
+  ]
 }

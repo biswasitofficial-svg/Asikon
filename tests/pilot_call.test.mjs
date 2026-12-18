@@ -338,17 +338,20 @@ test("the authorized learner can change and preview Meenu and Nila before starti
     assert.equal(dialog.querySelector("[data-voice-preview-picker]").hidden,true);
     bindPilot(dialog,{...opts,canPreview:async()=>({enabled:true})});
     await settle();
-    const picker=dialog.querySelector("[data-voice-preview-picker]"), select=picker.querySelector("select"), play=picker.querySelector("button");
+    const picker=dialog.querySelector("[data-voice-preview-picker]"), voices=[...picker.querySelectorAll("[data-select-voice]")], play=picker.querySelector("[data-play-voice-preview]");
     assert.equal(picker.hidden,false);
-    assert.deepEqual(Array.from(select.options,o=>o.textContent),["মীনু","নীলা"]);
+    assert.deepEqual(voices.map(o=>o.querySelector("strong").textContent),["মীনু","নীলা"]);
+    assert.equal(voices[0].getAttribute("aria-pressed"),"true");
     await play.onclick();
-    select.value="nila";select.onchange();
+    voices[1].click();
+    assert.equal(voices[0].getAttribute("aria-pressed"),"false");
+    assert.equal(voices[1].getAttribute("aria-pressed"),"true");
     await play.onclick();
     assert.deepEqual(played,["/assets/voice-preview-meenu.mp3","/assets/voice-preview-nila.mp3"]);
     assert.deepEqual(paused,["/assets/voice-preview-meenu.mp3"]);
     bindPilot(dialog,{...opts,canPreview:async()=>({enabled:true})});
     await settle();
-    assert.equal(dialog.querySelector("#asikon-voice-preview-choice").value,"nila");
+    assert.equal(dialog.querySelector("[data-select-voice=nila]").getAttribute("aria-pressed"),"true");
     assert.deepEqual(paused,["/assets/voice-preview-meenu.mp3","/assets/voice-preview-nila.mp3"]);
   }finally{
     stopPilot();dom.window.close();
@@ -366,4 +369,38 @@ test("confirmed test account sees the public samples without waiting on the serv
   assert.deepEqual(await mayShowVoicePreview({id:"another-account",email:"tester@example.test"},unavailable),{enabled:false});
   assert.deepEqual(await mayShowVoicePreview(null,unavailable),{enabled:false});
   assert.deepEqual(await mayShowVoicePreview({id:"other"}, {...unavailable,getRemote:async()=>({enabled:true})}),{enabled:true});
+});
+
+test("selected live voice asks for the actual Bangla question, then starts the mic after its MP3 ends",async()=>{
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  let starts=0,clip; const outbound=[];
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  try{
+    localStorage.setItem("asikon-guided:bangla-pilot:prefs",JSON.stringify({lang:"bn",tone:"Teacher"}));
+    window.Audio=class{constructor(src){this.src=src;clip=this;}play(){return Promise.resolve();}pause(){}};
+    window.AsikonAndroid={listenTutor(){starts++;return true;},stopTutorSpeech(){}};
+    const dialog=document.querySelector("dialog");
+    bindPilot(dialog,{id:"bangla-pilot",zone:"Asia/Dhaka",topic:"তথ্যভান্ডার",topicId:null,questions:[],attempts:[],notes:[],
+      client:{rpc:async()=>({data:new Date().toISOString()})},onClose:()=>{},
+      canPreview:async()=>({enabled:true}),canSpeak:async()=>({enabled:true}),
+      askSpeech:async body=>{outbound.push(body);return {voice:body.voice,question_audio:"SUQzAAAAAAAAAAAA"};}
+    });
+    await settle();
+    dialog.querySelector("[data-select-voice=nila]").click();
+    dialog.querySelector("[data-provider-consent]").checked=true;
+    await dialog.querySelector("[data-start]").onclick();
+    await settle();
+    assert.equal(outbound[0].voice,"nila");
+    assert.equal(outbound[0].question,dialog.querySelector("[data-question]").textContent);
+    assert.equal(outbound[0].answer,undefined);
+    assert.match(clip.src,/^data:audio\/mpeg;base64,/);
+    assert.equal(starts,0);
+    const done=clip.onended;done();done();
+    assert.equal(starts,1);
+  }finally{
+    stopPilot();dom.window.close();
+    for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+  }
 });

@@ -152,7 +152,7 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
 export async function rpc(name, args = {}) {
   return checked(await client.rpc("asikon_" + name, args));
 }
-export async function server(path, body, method = "POST") {
+export async function server(path, body, method = "POST", signal = null) {
   const session = checked(await client.auth.getSession()).session;
   if (!session) throw new Error("Please sign in again.");
   const response = await fetch("/api/" + path, {
@@ -163,7 +163,7 @@ export async function server(path, body, method = "POST") {
     },
     body: JSON.stringify(body),
     cache: "no-store",
-    signal: AbortSignal.timeout(45000),
+    signal: signal || AbortSignal.timeout(45000),
   });
   const result = await response
     .json()
