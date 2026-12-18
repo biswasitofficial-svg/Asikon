@@ -1,3 +1,7 @@
+## 2026-12-18 16:49 UTC / 22:49 Asia/Dhaka — Name the course storefront Explore
+
+- The Learning entry opens Explore directly. External open resources keep their own Resources tab; resource, eBook and video shelves get their own covers. Existing internal route and resource links remain valid.
+
 ## 2026-12-18 16:47 UTC / 22:47 Asia/Dhaka — Profile collections and the Explore storefront
 
 - Keep the existing private social-style profile and add explicit Enrolled courses, Library and Downloads tabs. Library shows owned documents and bookmarked links independently of opt-in device copies. The Downloads picker saves user-selected PDF/MP4/WebM files to account-scoped on-device storage; it cannot enumerate device Downloads or sync those files to another device. Opening and removing a copy do not delete or upload the original.

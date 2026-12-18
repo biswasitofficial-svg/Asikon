@@ -550,7 +550,7 @@ function courseExperience() {
   }, esc);
 }
 function learn(){
- const tabs=[["for-you","For You"],["explore","Explore"],["courses","Courses"],["ebooks","eBooks"],["videos","Videos"]];
+ const tabs=[["courses","Explore"],["for-you","For You"],["explore","Resources"],["ebooks","eBooks"],["videos","Videos"]];
  const saved=data.saved_resources||[],resources=data.resources||[];
  let content="";
  if(learnTab==="for-you"){
@@ -578,6 +578,15 @@ function learn(){
    {title:"Stack Learner — Programming & Web Development",source:"Stack Learner",url:"https://www.youtube.com/@StackLearner",language:"Bangla",level:"Beginner–Intermediate",description:"Bangla tutorials and topic-based playlists."}
   ];
   content='<div class="learn-heading"><div><h2>Video learning</h2><p>Watch curated lessons and course playlists.</p></div></div><div class="learn-resource-grid">'+videos.map(v=>'<article class="learn-resource-card glass-card"><div class="learn-resource-icon">'+icon("play-circle")+'</div><span class="learn-resource-type">VIDEO · '+esc(v.language)+'</span><h3>'+esc(v.title)+'</h3><p>'+esc(v.description)+'</p><p class="small">'+esc(v.source)+' · '+esc(v.level)+'</p><div class="learn-resource-actions"><a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer">Watch ↗</a></div></article>').join("")+'</div>';
+ }
+ const shelfCovers = {
+   explore:["Open resources","Find textbooks, research and independent-learning links.","03"],
+   ebooks:["eBooks","Read practical books and reference guides.","04"],
+   videos:["Video lessons","Explore lectures and hand-picked playlists.","05"],
+ };
+ if (shelfCovers[learnTab]) {
+   const [heading,description,mark]=shelfCovers[learnTab];
+   content='<header class="marketplace-shelf-cover"><div><span class="course-catalog-eyebrow">ASIKON EXPLORE</span><h2>'+heading+'</h2><p>'+description+'</p></div><span aria-hidden="true" class="marketplace-shelf-mark">'+mark+'</span></header>'+content;
  }
  if(learnTab==="courses")content=courseExperience();
  if(learnTab==="practice")content=practicePanel();
