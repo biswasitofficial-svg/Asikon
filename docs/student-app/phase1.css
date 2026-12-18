@@ -7826,3 +7826,43 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 }
 #app-root .pilot-call .pilot-preview-status { margin:0; color:#153a76; font-size:.82rem; }
 #app-root .pilot-call .pilot-preview-status:empty { display:none; }
+
+/* Daily Call leads the single Home dashboard. */
+#app-root .home-daily .home-call-hero {
+  color:#f7fbff; background:radial-gradient(ellipse at 80% 0%,#265aa0 0%,transparent 62%),linear-gradient(148deg,#153665,#111d39);
+  border:1px solid #35619a; border-radius:24px; padding:clamp(18px,4.6vw,34px);
+}
+#app-root .home-daily .home-call-hero h2 {color:#fff;font-size:clamp(2rem,8vw,3rem);letter-spacing:-.045em;margin:.32em 0 .15em}
+#app-root .home-daily .home-call-hero p,#app-root .home-call-hero .eyebrow {color:#dbeaff}
+#app-root .home-call-status {border-radius:999px;background:#08193275;color:#f0f6ff;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+#app-root .home-call-hero .home-call-primary {background:#e0edff!important;color:#132c51!important;border-color:#e0edff!important;min-height:48px}
+#app-root .home-call-hero .quiet {color:#eff7ff;border-color:#91b0d2;min-height:44px}
+#app-root .home-call-hero .task-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:1rem}
+#app-root .home-report summary {cursor:pointer;padding:12px 0;min-height:44px;overflow-wrap:anywhere}
+#app-root .home-report p {white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1rem}
+#app-root #home-reports,#app-root #home-study-details {scroll-margin-top:5.5rem}
+#app-root #home-study-details>.page {padding-inline:0}
+@media (max-width:390px) { #app-root .home-call-hero .home-call-primary {width:100%;} }
+#app-root .profile-tabs {display:flex;flex-wrap:wrap;gap:6px}
+#app-root .profile-tabs .profile-tab {min-height:44px;flex:0 1 auto}
+#app-root .profile-cover-actions {justify-content:flex-end}
+#app-root .profile-downloads {display:grid;gap:10px}
+#app-root .profile-download-picker {display:grid;gap:8px;padding:12px;border:1px dashed #6483ac;border-radius:12px}
+#app-root .profile-file-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;overflow-wrap:anywhere;min-height:44px}
+#app-root #offline-preview {width:min(92vw,680px);max-height:88dvh;overflow:auto;border-radius:18px}
+#app-root #offline-preview video,#app-root #offline-preview iframe {display:block;width:100%;min-height:200px;max-height:56dvh;border:0}
+
+/* Product-shelf covers, a detail-only enrollment dock and a non-blocking Library cue. */
+#app-root .course-marketplace .course-catalog-heading,
+#app-root .marketplace-shelf-cover {border-radius:20px;border:1px solid #395b88;padding:clamp(16px,4vw,28px);background:radial-gradient(ellipse at 88% 0%,#274a7f,#152740 75%);color:#f3f7ff}
+#app-root .marketplace-shelf-cover {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
+#app-root .marketplace-shelf-cover h3,#app-root .marketplace-shelf-cover p,#app-root .marketplace-shelf-cover .course-catalog-eyebrow {color:#eaf3ff}
+#app-root .marketplace-shelf-mark {font-size:clamp(2rem,13vw,5rem);color:#9abcf5;line-height:1;font-weight:800}
+#app-root .marketplace-category-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+#app-root .marketplace-category-grid .course-category-card {min-height:90px}
+#app-root .course-marketplace .course-catalog-card {position:relative}
+#app-root .course-marketplace .course-catalog-card .course-open-button::after {content:"";position:absolute;inset:0}
+#app-root .course-enroll-dock {position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:4;background:#192537;border:1px solid #4b6690;padding:12px;border-radius:16px;color:#f5f8ff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#app-root .course-enroll-dock .course-detail-cta {min-height:46px}
+.course-enroll-fly {position:fixed;transform:translate(-50%,-50%);z-index:2000;pointer-events:none;color:#15305b;background:#dceaff;border-radius:14px;display:grid;place-items:center;width:52px;height:66px;box-shadow:0 8px 24px #172a50aa}
+.course-enroll-fly .icon {width:24px;height:24px}

@@ -87,7 +87,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     ),
   );
   await db.exec(await readFile(new URL('../supabase/migrations/202612070002_asikon_access_refinements.sql',import.meta.url),'utf8'));
-  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery"]) {
+  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery","20261218163500_asikon_call_reports_per_call"]) {
     await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
   }
   const first = "11111111-1111-4111-8111-111111111111",
@@ -286,8 +286,19 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
   assert.equal((await callTurn()).rows[0].ok,true);
   assert.equal((await callTurn()).rows[0].ok,false);
   const saveReview=()=>query("select public.asikon_save_guided_review($1,$2,'Review adding fractions','Practise sixths')",[request,topic]);
+  await db.exec("reset role");
+  await query("update asikon_private.guided_calls set call_day='2026-12-17',started_at='2026-12-17T22:00Z' where user_id=$1 and request_id=$2",[first,request]);
+  await asUser(first);
   await saveReview(); await saveReview();
   assert.equal((await query("select count(*)::int as n from public.asikon_tasks where title='Practise sixths'")).rows[0].n,1);
+  assert.equal((await query("select count(*)::int as n from public.asikon_notes where source_key like 'guided-%'")).rows[0].n,1);
+  // A separate, authorized test call on the same local day gets a distinct report.
+  const extra = "44444444-4444-4444-8444-444444444444";
+  await db.exec("reset role");
+  await query("insert into asikon_private.guided_calls(user_id,request_id,call_day,started_at) values ($1,$2,'2026-12-18','2026-12-18T01:00Z')",[first,extra]);
+  await asUser(first);
+  await query("select public.asikon_save_guided_review($1,$2,'Second approved report',null)",[extra,topic]);
+  assert.equal((await query("select count(*)::int as n from public.asikon_notes where source_key like 'guided-%'")).rows[0].n,2);
   await asUser(second);await assert.rejects(saveReview(),/Call unavailable/);await asUser(first);
   const guided = await query("select public.asikon_guided_chat(gen_random_uuid(),$1,'hi') as r",[session]);
   assert.equal(guided.rows[0].r.status,"completed");
