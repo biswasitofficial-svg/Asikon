@@ -55,7 +55,7 @@ assert.match(app,/function menuDialog\(/);
 
 assert.match(app,/function handleFastNavigationAction\(node\)/);
 assert.match(app,/if \(handleFastNavigationAction\(node\)\) return;/);
-assert.match(app,/if \(action === "menu-route"\)/);
+assert.doesNotMatch(app,/data-action="menu-route"/);
 assert.match(app,/if \(action === "open-search-result"\)/);
 
 assert.match(app,/function search\(/);
