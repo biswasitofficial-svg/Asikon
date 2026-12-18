@@ -2,10 +2,16 @@ import test from 'node:test';import assert from 'node:assert/strict';import {bui
 const bundle=await build({entryPoints:[new URL('../docs/student-app/src/cloud.js',import.meta.url).pathname],bundle:true,format:'iife',globalName:'cloud',write:false,plugins:[{name:'fake-supabase',setup(b){b.onResolve({filter:/^@supabase\/supabase-js$/},()=>({path:'fixture',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const createClient=()=>globalThis.fixture;'}));}}]});
 test('Home loads a bounded summary, approved reports and today’s tasks',async()=>{
  const calls=[];const profile={id:'student-a',timezone:'UTC'};
- const fixture={rpc:async name=>{calls.push({rpc:name});return {data:{profile,home_summary:{next_tasks:[]},checkins:[],teacher_reviews:[],announcements:[]}};},from:name=>{calls.push({table:name});const q={select:()=>q,eq:()=>q,like:()=>q,order:()=>q,range:async(from,to)=>{calls.push({range:[from,to]});return {data:[]};},then:(ok)=>Promise.resolve({data:[]}).then(ok)};return q;}};
+ const fixture={rpc:async name=>{calls.push({rpc:name});return {data:{profile,home_summary:{next_tasks:[]},checkins:[],teacher_reviews:[],announcements:[]}};},from:name=>{calls.push({table:name});const q={select:()=>q,eq:(k,v)=>{calls.push({eq:[k,v]});return q;},like:(k,v)=>{calls.push({like:[k,v]});return q;},order:()=>q,range:async(from,to)=>{calls.push({range:[from,to]});return {data:[]};},then:(ok)=>Promise.resolve({data:[]}).then(ok)};return q;}};
  const context=vm.createContext({fixture,AbortController,setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({configured:true,supabaseUrl:'https://example.test',supabaseKey:'public'})})});
  vm.runInContext(bundle.outputFiles[0].text,context);await context.cloud.connect();
- const home=await context.cloud.snapshot({route:'home'});assert.equal(home.profile.id,'student-a');assert.equal(home._route,'home');assert.equal(calls[0].rpc,'asikon_home_summary');assert.deepEqual(calls.filter(c=>c.table).map(c=>c.table),['asikon_notes','asikon_tasks']);assert.deepEqual(calls.filter(c=>c.range).map(c=>c.range),[[0,19],[0,199]]);
+ const home=await context.cloud.snapshot({route:'home'});assert.equal(home.profile.id,'student-a');assert.equal(home._route,'home');assert.equal(calls[0].rpc,'asikon_home_summary');assert.deepEqual(calls.filter(c=>c.table).map(c=>c.table),['asikon_notes','asikon_tasks']);assert.deepEqual(calls.filter(c=>c.range).map(c=>c.range),[[0,0],[0,199]]);
+ calls.length=0;const history=await context.cloud.snapshot({route:'calls',limit:400});
+ assert.equal(history._route,'calls');
+ assert.deepEqual(calls.filter(c=>c.table).map(c=>c.table),['asikon_notes']);
+ assert.deepEqual(calls.filter(c=>c.eq).map(c=>c.eq),[['user_id','student-a']]);
+ assert.deepEqual(calls.filter(c=>c.like).map(c=>c.like),[['source_key','guided-____-__-__%']]);
+ assert.deepEqual(calls.filter(c=>c.range).map(c=>c.range),[[0,39]]);
  calls.length=0;const detail=await context.cloud.snapshot({route:'learn',limit:200});assert.equal(detail._route,'learn');assert.ok(calls.some(c=>c.table==='asikon_attempts'));assert.ok(calls.filter(c=>c.range).every(c=>c.range[0]===0&&c.range[1]===199));
  calls.length=0;const profileData=await context.cloud.snapshot({route:'profile',limit:200});assert.equal(profileData._route,'profile');
  const profileTables=calls.filter(c=>c.table).map(c=>c.table).sort();

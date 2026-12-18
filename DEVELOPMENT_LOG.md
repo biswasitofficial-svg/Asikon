@@ -1,3 +1,9 @@
+## 2026-12-18 17:50 UTC / 23:50 Asia/Dhaka — Put call history and settings on a dedicated screen
+
+- Home links to Call history without a duplicate settings button. The history screen reads the signed-in student's approved call reports in bounded batches and exposes call language, style, reminder testing and direct reminder-time settings. Existing data, historical reports and limits are retained.
+- Home makes Today’s progress the first card after Daily Call, with a labeled count, percentage, contrast-checked bar and a separate footer link. Today’s tasks and upcoming tasks keep their previous layout.
+- Added route, bounded query and navigation regression checks. No database migration, APK or voice-provider change. Production verification remains separate from testing on a physical handset.
+
 ## 2026-12-18 17:46 UTC / 23:46 Asia/Dhaka — White transparent header mark
 
 - Apply a luminance filter to only the transparent logo in Home, Chat and the Chat drawer. This turns the mark white but leaves its original alpha and the header background intact. The blue app palette, asset, favicon and installed icons are unchanged.
