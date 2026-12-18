@@ -355,3 +355,15 @@ test("the authorized learner can change and preview Meenu and Nila before starti
     for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }
 });
+
+test("confirmed test account sees the public samples without waiting on the server", async()=>{
+  const {mayShowVoicePreview}=await import("../docs/student-app/src/voice-preview-access.mjs");
+  const digest=async(s)=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))).toString("hex");
+  const accountHash=await digest("test-account"),emailHash=await digest("tester@example.test");
+  const unavailable={accountHash,emailHash,getRemote:()=>{throw new Error("Request failed");}};
+  assert.deepEqual(await mayShowVoicePreview({id:"test-account"},unavailable),{enabled:true});
+  assert.deepEqual(await mayShowVoicePreview({id:"new-account",email:" TESTER@example.test ",email_confirmed_at:"2026-01-01"},unavailable),{enabled:true});
+  assert.deepEqual(await mayShowVoicePreview({id:"another-account",email:"tester@example.test"},unavailable),{enabled:false});
+  assert.deepEqual(await mayShowVoicePreview(null,unavailable),{enabled:false});
+  assert.deepEqual(await mayShowVoicePreview({id:"other"}, {...unavailable,getRemote:async()=>({enabled:true})}),{enabled:true});
+});
