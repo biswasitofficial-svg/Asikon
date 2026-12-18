@@ -1,3 +1,8 @@
+## 2026-12-18 18:08 UTC / 2026-12-19 00:08 Asia/Dhaka — Simplify the Chat drawer
+
+- Removed the repeated Home, Learning, Chat and More links. Main navigation remains in the bottom bar. The Chat drawer keeps mode switching, scrollable conversation history, New, Search and Settings.
+- Use the app’s charcoal, blue, and muted text tokens throughout the drawer. Active states share the same blue; one scroll region and consistent focus affordances replace overlapping styles. Regression tests check the drawer no longer repeats bottom navigation.
+
 ## 2026-12-18 18:07 UTC / 2026-12-19 00:07 Asia/Dhaka — Simplify the Chat header and composer
 
 - The Chat header shows only the white transparent mark, with an accessible Asikon label. The menu/call buttons and other app headers remain unchanged.
