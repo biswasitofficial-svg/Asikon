@@ -66,7 +66,8 @@ let learnTab = "courses",
   chatFailure = null,
   searchQuery = "",
   settingsQuery = "",
-  settingsView = "home",\n  aiKeyStatus = null,
+  settingsView = "home",
+  aiKeyStatus = null,
   securityFactors = [],
   securityLoadError = "",
   securityLoading = false,
@@ -1882,7 +1883,8 @@ root.addEventListener("click", (event) => {
     }
     if (action === "settings-open") {
       const target = node.dataset.target;
-      if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }\n      else if (target === "ai-models") { settingsView = "ai-models"; await loadAiKeyStatus(); }
+      if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
+      else if (target === "ai-models") { settingsView = "ai-models"; await loadAiKeyStatus(); }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "about") { window.location.assign("/about"); }
@@ -1899,7 +1901,10 @@ root.addEventListener("click", (event) => {
       }
       return;
     }
-    if (action === "security-refresh") { await loadSecurityFactors(); render(); return; }\n    if (action === "ai-settings-refresh") { await loadAiKeyStatus(); return; }\n    if (action === "ai-settings-test") { const result=await aiSettingsRequest("/api/ai-settings/test",{method:"POST",body:"{}"}); notify("Connected to "+result.provider+" · "+result.model); return; }\n    if (action === "ai-settings-delete") { if(!window.confirm("Remove your saved AI API key?"))return; await aiSettingsRequest("/api/ai-settings",{method:"DELETE",body:"{}"}); await loadAiKeyStatus(); notify("Personal API key removed."); return; }
+    if (action === "security-refresh") { await loadSecurityFactors(); render(); return; }
+    if (action === "ai-settings-refresh") { await loadAiKeyStatus(); return; }
+    if (action === "ai-settings-test") { const result=await aiSettingsRequest("/api/ai-settings/test",{method:"POST",body:"{}"}); notify("Connected to "+result.provider+" · "+result.model); return; }
+    if (action === "ai-settings-delete") { if(!window.confirm("Remove your saved AI API key?"))return; await aiSettingsRequest("/api/ai-settings",{method:"DELETE",body:"{}"}); await loadAiKeyStatus(); notify("Personal API key removed."); return; }
     if (action === "security-enroll") {
       const result = checked(await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Asikon authenticator" }));
       pendingMfaEnrollment = { id: result.id, qrCode: result.totp?.qr_code || "", secret: result.totp?.secret || "", uri: result.totp?.uri || "" };

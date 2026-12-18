@@ -234,7 +234,8 @@ async function handleAiChat(request, env) {
     userId = user.id;
     userToken = token;
 
-    const userAiConfig = await getUserAiConfig(token,env).catch(() => null);
+    const body = request.method === "POST" ? await payload(request) : null;
+    const userAiConfig = body?.action === "call-turn" ? null : await getUserAiConfig(token,env).catch(() => null);
     const useGeminiGroq = env.FREE_LLM_PROVIDER === "gemini-groq";
     const workersAiAvailable = env.ASIKON_FREE_AI_VERIFIED === "true" && typeof env.AI?.run === "function";
     const geminiGroqAvailable = useGeminiGroq && Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY);
@@ -269,7 +270,6 @@ async function handleAiChat(request, env) {
     }
 
 
-    const body = await payload(request);
     if (body.action === "call-turn") {
       if (!UUID.test(body.call_id || "") || !UUID.test(body.request_id || "") ||
           [body.topic,body.question,body.answer].some(v=>typeof v!=="string" || !v.trim() || v.length>900)) {
@@ -548,9 +548,11 @@ async function handleVoice(request, env) {
     if (!["GET", "POST", "PATCH"].includes(request.method)) return json({error:"Method not allowed."}, 405);
     const {token, user} = await authenticate(request, env);
     userId = user.id;
-    const personalConfig = await getUserAiConfig(token,env).catch(() => null);
+    const paidVoiceEnabled = env.ASIKON_PAID_VOICE === "enabled" && Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
+    const personalConfig = paidVoiceEnabled && request.method !== "PATCH"
+      ? await getUserAiConfig(token,env).catch(() => null) : null;
     const voiceApiKey = personalConfig?.provider === "openai" ? personalConfig.apiKey : env.OPENAI_API_KEY;
-    const configured = env.ASIKON_PAID_VOICE === "enabled" && Boolean(voiceApiKey && env.SUPABASE_SERVICE_ROLE_KEY);
+    const configured = paidVoiceEnabled && Boolean(voiceApiKey);
     if (request.method === "GET") return json({configured, max_seconds:900, provider:personalConfig?.provider === "openai" ? "your OpenAI key" : (configured ? "platform OpenAI" : null)});
     const body = await payload(request);
     if (request.method === "PATCH") {
