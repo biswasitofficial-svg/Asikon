@@ -146,7 +146,7 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             page.set_viewport_size({"width": width, "height": 720})
             field = page.locator("#ai-message")
             assert field.evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
-            assert field.evaluate("node => getComputedStyle(node).textAlign") == "center"
+            assert field.evaluate("node => getComputedStyle(node).textAlign") in ("left", "start")
             box = page.locator(".bottom-chat-composer")
             assert box.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "999px"
             plus = page.locator(".chat-plus-trigger").bounding_box()
@@ -156,6 +156,33 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert plus["height"] >= 44 and mic["height"] >= 44
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         print("PASS: Chat pill and inline plus/input/mic at 320px and 390px.")
+        for height, offset in ((720, 286), (434, 0)):
+            page.set_viewport_size({"width": 390, "height": height})
+            page.locator("#ai-message").focus()
+            page.evaluate("""offset => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+              document.documentElement.classList.add('chat-keyboard-open');
+              document.documentElement.style.setProperty('--chat-keyboard-offset', offset + 'px');
+              resolve();
+            })))""", offset)
+            nav = page.locator(".chat-composer-nav").bounding_box()
+            assert abs((nav["y"] + nav["height"]) - 426) <= 1
+        print("PASS: Chat dock sits 8px above the simulated keyboard in both viewport modes.")
+
+        page.evaluate("""() => {
+          document.documentElement.classList.remove('chat-keyboard-open');
+          document.querySelector('#app-root').innerHTML = `<div class="shell"><main>
+            <section class="page settings-page"><section class="settings-group">
+            <h2>Personal information</h2><div class="settings-list">
+            <button class="settings-row" type="button">Personal details</button>
+            </div></section></section></main></div>`;
+        }""")
+        for width in (320,390):
+            page.set_viewport_size({"width":width,"height":720})
+            row = page.get_by_role("button", name="Personal details").bounding_box()
+            assert width - 30 <= row["width"] <= width
+            assert page.locator(".settings-list").evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        print("PASS: Settings uses the mobile width without a second group background.")
         browser.close()
 finally:
     server.shutdown()

@@ -225,22 +225,43 @@ const chatIcon = (name) => {
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#191919"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#191919"/></svg>';
-// Detect a mobile software keyboard without hiding navigation for desktop typing.
-let chatViewportBaseline = window.innerHeight;
+// Anchor to the visible viewport, measuring the fixed-position bottom in the
+// same containing block as the composer. Android browsers and WebViews can
+// resize different viewports; subtracting the full IME height can lift it twice.
+let chatViewportBaseline = 0, chatViewportWidth = 0, chatKeyboardOpen = false;
 function syncChatKeyboard() {
-  const input = document.getElementById("ai-message");
+  const html = document.documentElement;
+  const anchor = document.querySelector(".chat-keyboard-anchor");
   const viewport = window.visualViewport;
   const height = viewport?.height ?? window.innerHeight;
-  if (document.activeElement !== input) chatViewportBaseline = window.innerHeight;
-  const keyboardOpen = Boolean(input && document.activeElement === input &&
-    window.matchMedia("(max-width: 760px)").matches &&
-    Math.max(window.innerHeight, chatViewportBaseline) - height > 140);
-  document.documentElement.classList.toggle("chat-keyboard-open", keyboardOpen);
-  const offset = keyboardOpen && viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-  document.documentElement.style.setProperty("--chat-keyboard-offset", offset + "px");
+  const width = html.clientWidth || window.innerWidth;
+  const mobile = window.matchMedia?.("(max-width: 760px), (pointer: coarse)").matches;
+  const input = document.getElementById("ai-message");
+  const focused = Boolean(input && document.activeElement === input);
+  if (width !== chatViewportWidth) {
+    chatViewportWidth = width;
+    chatViewportBaseline = height;
+    chatKeyboardOpen = false;
+  }
+  if (!anchor || !focused && !chatKeyboardOpen || height > chatViewportBaseline) {
+    chatViewportBaseline = height;
+  }
+  const visualBottom = height + (viewport?.offsetTop ?? 0);
+  const fixedBottom = anchor?.getBoundingClientRect().bottom ?? height;
+  const occluded = Math.max(0, fixedBottom - visualBottom);
+  const shrink = Math.max(occluded, chatViewportBaseline - height);
+  chatKeyboardOpen = Boolean(anchor && mobile && (viewport?.scale ?? 1) <= 1.05 &&
+    (focused || chatKeyboardOpen) && shrink >= 100);
+  html.classList.toggle("chat-keyboard-open", chatKeyboardOpen);
+  if (chatKeyboardOpen) {
+    html.style.setProperty("--chat-keyboard-offset", occluded + "px");
+  } else {
+    html.style.removeProperty("--chat-keyboard-offset");
+  }
 }
-window.addEventListener("resize", syncChatKeyboard);
-window.visualViewport?.addEventListener("resize", syncChatKeyboard);
+window.addEventListener("resize", syncChatKeyboard, {passive:true});
+window.visualViewport?.addEventListener("resize", syncChatKeyboard, {passive:true});
+window.visualViewport?.addEventListener("scroll", syncChatKeyboard, {passive:true});
 document.addEventListener("focusin", syncChatKeyboard);
 document.addEventListener("focusout", () => setTimeout(syncChatKeyboard, 0));
 
@@ -393,7 +414,7 @@ function shell(content, ready = true) {
   let storedModel = "auto";
   try { if (user) storedModel = localStorage.getItem("asikon-chat-model:"+user.id) || "auto"; } catch {}
   if (!modelOptions.some(item=>item.id===storedModel)) storedModel="auto";
-  const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
+  const chatComposer = '<span class="chat-keyboard-anchor" aria-hidden="true"></span><nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
     '<form class="composer bottom-chat-composer" data-form="ai">' +
     '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
     '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
@@ -437,6 +458,7 @@ function shell(content, ready = true) {
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' asikon-reduced-motion' : '') + '">' +
     header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
+  syncChatKeyboard();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
@@ -1181,36 +1203,58 @@ function securitySettings() {
     '<header class="settings-topbar">' + button(chatIcon("back"), "settings-back", 'aria-label="Back to settings"', "settings-round-button") + '<h1>Account security</h1>' + button("↻", "security-refresh", 'aria-label="Refresh security status"', "settings-round-button") + '</header>' +
     '<article class="security-account-card"><span class="security-account-icon">' + icon("user-circle") + '</span><div><p class="eyebrow">SIGNED-IN ACCOUNT</p><strong>' + esc(user.email || "Account") + '</strong><small>' + (confirmed ? "Email verified" : "Email verification pending") + '</small></div><span class="security-account-badge ' + (confirmed ? "is-secure" : "is-pending") + '">' + (confirmed ? "Verified" : "Pending") + '</span></article>' +
     '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">TWO-STEP VERIFICATION</p><h2>Authenticator app</h2><p>Require a time-based code after your password when signing in.</p></div><span class="security-pill ' + (verified.length ? "is-secure" : "is-muted") + '">' + (verified.length ? "Enabled" : "Off") + '</span></div>' + mfaSetup + removeChallenge + '</section>' +
-    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">SIGN-IN DETAILS</p><h2>Change email address</h2><p>A confirmation email will be sent before the new address becomes active.</p></div></div><form class="security-form" data-form="security-email">' + field("New email address", "email", "", "email", 'required maxlength="254" autocomplete="email"') + '<button class="quiet">Request email change</button></form></section>' +
-    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">PASSWORD</p><h2>Change password</h2><p>Use a unique password of at least 10 characters. A current password may be required by your account policy.</p></div></div><form class="security-form" data-form="security-password">' + field("Current password (if required)", "current_password", "", "password", 'autocomplete="current-password"') + field("New password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + field("Confirm new password", "confirm_password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + '<button class="primary">Update password</button></form></section>' +
-    '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">ACTIVE ACCESS</p><h2>Other signed-in sessions</h2><p>Keep this device signed in and revoke other browser or device sessions.</p></div></div>' + button("Sign out other sessions", "security-signout-others", "", "quiet") + '<p class="small">Asikon does not display a device list from the current sign-in provider. This action revokes other sessions without signing out this one.</p></section>' +
+    '<details class="settings-security-section security-disclosure" data-security-disclosure="security-email"><summary class="settings-row"><span class="settings-row-copy"><strong>Change email address</strong></span><span class="settings-row-arrow">›</span></summary><div class="settings-security-heading"><div><p class="eyebrow">SIGN-IN DETAILS</p><p>A confirmation email will be sent before the new address becomes active.</p></div></div><form class="security-form" data-form="security-email">' + field("New email address", "email", "", "email", 'required maxlength="254" autocomplete="email"') + '<button class="quiet">Request email change</button></form></details>' +
+    '<details class="settings-security-section security-disclosure" data-security-disclosure="security-password"><summary class="settings-row"><span class="settings-row-copy"><strong>Change password</strong></span><span class="settings-row-arrow">›</span></summary><div class="settings-security-heading"><div><p class="eyebrow">PASSWORD</p><p>Use a unique password of at least 10 characters. A current password may be required by your account policy.</p></div></div><form class="security-form" data-form="security-password">' + field("Current password (if required)", "current_password", "", "password", 'autocomplete="current-password"') + field("New password", "password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + field("Confirm new password", "confirm_password", "", "password", 'required minlength="10" maxlength="128" autocomplete="new-password"') + '<button class="primary">Update password</button></form></details>' +
+    '<details class="settings-security-section security-disclosure" data-security-disclosure="security-sessions"><summary class="settings-row"><span class="settings-row-copy"><strong>Other signed-in sessions</strong></span><span class="settings-row-arrow">›</span></summary><div class="settings-security-heading"><div><p class="eyebrow">ACTIVE ACCESS</p><p>Keep this device signed in and revoke other browser or device sessions.</p></div></div>' + button("Sign out other sessions", "security-signout-others", "", "quiet") + '<p class="small">Asikon does not display a device list from the current sign-in provider. This action revokes other sessions without signing out this one.</p></details>' +
     '<section class="settings-security-section security-account-meta"><p><strong>Account created</strong><span>' + (user.created_at ? dateLabel(user.created_at) : "Not available") + '</span></p><p><strong>Last sign-in</strong><span>' + (user.last_sign_in_at ? dateLabel(user.last_sign_in_at) : "Not available") + '</span></p></section>' +
     '<p class="security-footer-note">Security is provided by Supabase Auth. Email changes require confirmation. Enabling an authenticator can sign out your other sessions.</p>' +
     '</section>';
 }
+const settingsEditors = {
+  personal:"Personal details", photo:"Profile picture", cover:"Cover photo", links:"Social links",
+  call:"Daily call", data:"Your data & account", usage:"Chat usage"
+};
+function settingsEditor(key) {
+  const content = key === "usage"
+    ? '<div class="chat-usage-card"><div id="settings-chat-usage">'+chatUsageDetails()+'</div>' +
+      button("Refresh usage","retry-ai-status",'aria-label="Refresh chat usage"',"quiet")+'</div>'
+    : settingsPersonalControls(key);
+  return '<section class="page settings-page settings-editor-page"><header class="settings-topbar">' +
+    button(chatIcon("back"),"settings-back",'aria-label="Back to settings"',"settings-round-button") +
+    '<h1 tabindex="-1">'+esc(settingsEditors[key])+'</h1><span></span></header>' +
+    '<div class="settings-editor-content">'+content+'</div></section>';
+}
 function settings() {
   if (settingsView === "security") return securitySettings();
+  if (Object.hasOwn(settingsEditors, settingsView)) return settingsEditor(settingsView);
   const p = data.profile;
   const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
   const motion = reducedMotionPreference();
   return '<section class="page settings-page">' +
-    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1>Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
+    '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1 tabindex="-1">Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
     '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
     group("Account & security", [
       settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security")
     ]) +
-    '<section class="settings-group settings-personal-group" id="personal-preferences" data-settings-group><h2>Personal information & preferences</h2><div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>' +
-    '<section class="settings-group" data-settings-group><h2>Chat usage</h2><div class="settings-list chat-usage-card" data-settings-item data-search="chat usage quota limit daily reset model"><div id="settings-chat-usage">'+chatUsageDetails()+'</div>' +
-    button("Refresh usage","retry-ai-status",'aria-label="Refresh chat usage"',"quiet") + '</div></section>' +
+    group("Personal information & preferences", [
+      settingsRow("Personal details", "Full name, institution and study routine", "user-circle", "personal"),
+      settingsRow("Profile picture", "Upload or remove your photo", "user-circle", "photo"),
+      settingsRow("Cover photo", "Upload or remove your cover image", "file-text", "cover"),
+      settingsRow("Social links", "Manage the links shown on your profile", "paper-plane-tilt", "links")
+    ]) +
+    group("Chat", [
+      settingsRow("Chat usage", "Allowance, daily limit and reset time", "chart-bar", "usage")
+    ]) +
     group("Notifications & preferences", [
-      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-personal-form", "settings-section"),
-      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-personal-form", "settings-section")
+      settingsRow("Daily call", "Check-in voice, language and time", "phone", "call"),
+      settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "personal"),
+      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "personal")
     ]) +
     group("Privacy & data", [
-      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "profile-personal-form", "settings-section"),
-      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "profile-account-controls", "settings-section"),
-      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "profile-account-controls", "settings-section")
+      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "personal"),
+      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "data"),
+      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "data")
     ]) +
     '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
     group("Help & about", [
@@ -1259,7 +1303,7 @@ function profileAvatarMarkup(profile, sizeClass = "profile-avatar-large") {
     : "";
   return '<div class="profile-avatar ' + sizeClass + '" role="img" aria-label="Profile picture for ' + esc(profile?.name || "student") + '"><span class="profile-avatar-fallback">' + esc(initials) + '</span>' + image + '</div>';
 }
-function settingsPersonalControls() {
+function settingsPersonalControls(section) {
   const p = data.profile;
   const imported = data.activity_events.some((event) => event.source_key === "legacy-import-v1");
   const study = studyState(localStorage, user.id);
@@ -1272,7 +1316,11 @@ function settingsPersonalControls() {
   const socialCard = '<form class="card stack" data-settings-item data-search="social links instagram tiktok youtube pinterest email" data-form="profile-links"><h3>Social links</h3>' +
     profileAccounts.map(([key,label]) => field(label, key, p.social_links?.[key] || "", key === "email" ? "email" : "url", 'maxlength="700"')).join("") +
     '<button class="primary">Save social links</button></form>';
-  return '<section class="card stack"><h3>Daily call</h3>'+pilotSettings(user.id)+'</section>' + photoCard + coverCard + socialCard + '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
+  if (section === "call") return '<section class="card stack">'+pilotSettings(user.id)+'</section>';
+  if (section === "photo") return photoCard;
+  if (section === "cover") return coverCard;
+  if (section === "links") return socialCard;
+  if (section === "personal") return '<form id="profile-personal-form" class="card stack profile-form" data-settings-item data-search="personal details full name institution department programme semester study routine daily minutes timezone check-in reminders voice invitation research consent" data-form="profile"><div class="section-head"><div><p class="eyebrow">Personal details</p><h2>Personal details</h2></div><span class="tag">Private to your account</span></div>' +
     '<div class="form-grid">' + field("Full name", "name", p.name, "text", 'required maxlength="80" autocomplete="name"') +
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
@@ -1283,8 +1331,8 @@ function settingsPersonalControls() {
     '<label class="check-label"><input name="voice_invitations" type="checkbox" ' + (data.call_preferences?.[0]?.enabled ? "checked" : "") + '> Allow optional voice check-in invitations</label>' +
     '<label class="check-label"><input name="research_consent" type="checkbox" ' + (p.research_consent ? "checked" : "") + '> Contact me about research participation</label>' +
     '<p class="small settings-member-since">Member since · ' + esc(p.created_at || p.consent_at ? dateLabel(p.created_at || p.consent_at) : "Not available") + '</p>' +
-    '<button class="primary">Save profile changes</button></form>' +
-    '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
+    '<button class="primary">Save profile changes</button></form>';
+  if (section === "data") return '<article id="profile-account-controls" class="card stack account-card" data-settings-item data-search="account controls export delete backup restore old data sign out import previous records privacy"> <div><p class="eyebrow">ACCOUNT CONTROLS</p><h2>Your data & account</h2></div>' +
     '<p>Profile, tasks, practice and conversations are saved to your account. AI questions go to the configured AI provider.</p>' +
     '<p class="small">App data consent · ' + dateLabel(p.consent_at) + '</p>' +
     button("Export my records", "export", "", "quiet") +
@@ -1300,6 +1348,7 @@ function settingsPersonalControls() {
     field("Type DELETE to confirm", "confirmation", "", "text", 'required pattern="DELETE"') +
     '<button class="danger">Delete Asikon records</button></form></details></article>' +
     '';
+  return '';
 }
 function profileResultEntries() {
   return [...(data.attempts || [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -1779,7 +1828,7 @@ function handleFastNavigationAction(node) {
   if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return true; }
   if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return true; }
   if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return true; }
-  if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return true; }
+  if (action === "settings-back") { settingsView = "home"; settingsQuery = ""; securityLoadError = ""; render(); window.scrollTo(0,0); root.querySelector(".settings-topbar h1")?.focus({preventScroll:true}); return true; }
   if (action === "settings-section") {
     const target = document.getElementById(node.dataset.target || "");
     if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
@@ -1932,6 +1981,11 @@ root.addEventListener("click", (event) => {
     if (action === "settings-open") {
       const target = node.dataset.target;
       if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
+      else if (Object.hasOwn(settingsEditors, target)) {
+        settingsView = target; render(); window.scrollTo(0,0);
+        if (target === "usage" && chatRemaining === null) void refreshAiStatus();
+        root.querySelector(".settings-editor-page h1")?.focus({preventScroll:true});
+      }
       else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "about") { window.location.assign("/about"); }
