@@ -167,22 +167,45 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.ok(window.document.querySelector(".course-detail-page"));
   assert.match(window.document.body.textContent, /Your first program/);
   assert.match(window.document.body.textContent, /Python Documentation/);
-  assert.match(window.document.body.textContent, /Enroll Now/);
+  assert.match(window.document.body.textContent, /Build My Roadmap/);
+  assert.equal(window.document.querySelector('[data-action="enroll-course"]'), null);
 
   window.document.querySelector('[data-action="catalog-locale"][data-value="bn"]').click();
   await pause();
   assert.match(window.document.body.textContent, /পাইথন ফাউন্ডেশন/);
   assert.match(window.document.body.textContent, /আপনার প্রথম প্রোগ্রাম/);
+  assert.match(window.document.body.textContent, /আমার রোডম্যাপ তৈরি করুন/);
+  window.document.querySelector('[data-action="catalog-locale"][data-value="en"]').click();
+  await pause();
 
-  window.document.querySelector('[data-action="enroll-course"][data-id="python-course"]').click();
+  window.document.querySelector('[data-action="start-course-assessment"]').click();
   await pause();
-  assert.equal(window.location.hash, "#library");
-  assert.match(window.document.body.textContent, /Course details/);
-  assert.match(window.document.body.textContent, /Python Foundations|পাইথন ফাউন্ডেশন/);
-  assert.match(window.document.body.textContent, /Python Documentation|পাইথন ডকুমেন্টেশন/);
-  window.document.querySelector('[data-action="library-back"]').click();
+  assert.match(window.document.body.textContent, /How much do you already know/);
+  window.document.querySelector('[data-action="begin-course-assessment"]').click();
   await pause();
-  assert.ok(window.document.querySelector(".library-course-card"));
+  assert.equal(window.document.querySelectorAll(".course-diagnostic-option").length, 4);
+  assert.equal(window.document.querySelectorAll(".course-diagnostic-flow").length, 1);
+  window.document.querySelector('[data-action="course-assessment-answer"][data-value="3"]').click();
+  await pause();
+  window.document.querySelector('[data-action="course-assessment-next"]').click();
+  await pause();
+  assert.ok(window.document.querySelector(".course-roadmap-loading"));
+  await new Promise((resolve) => setTimeout(resolve, 1550));
+  assert.ok(window.document.querySelector(".course-roadmap-result"));
+  assert.match(window.document.body.textContent, /Your learning roadmap is ready/);
+  assert.match(window.document.body.textContent, /Enroll Now/);
+  assert.equal(window.document.querySelector('[data-action="enroll-course"]'), null);
+  assert.equal(window.document.querySelector(".course-roadmap-enroll-button").disabled, true);
+
+  window.document.querySelector('[data-action="course-roadmap-back"]').click();
+  await pause();
+  assert.ok(window.document.querySelector(".course-detail-hero"));
+  assert.match(window.document.body.textContent, /Build My Roadmap/);
+  assert.equal(window.location.hash, "#course/python-course");
+  window.document.querySelector('[data-action="catalog-back"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#learn");
+  assert.ok(window.document.querySelector(".course-catalog-heading"));
 });
 
 test("Library contains enrolled course details, personal learning paths, private documents and saved resources", async (t) => {

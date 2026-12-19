@@ -3,6 +3,7 @@ import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-lear
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderCatalogCourseDetail, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { getCourseDiagnosticQuestions } from "./course-onboarding.js";
 import { bindCourseLearning, syncCourseLearningTimers } from "./course-learning.js";
 import { VoiceCheckin } from "./voice.js";
 import {
@@ -50,6 +51,7 @@ let learnTab = "courses",
   catalogSearch = "",
   catalogLevel = "all",
   catalogLanguage = "all",
+  catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} },
   dashboardTab = "overview",
   moreTab = "overview",
   profileTab = "overview",
@@ -537,6 +539,7 @@ function courseExperience() {
     search: catalogSearch,
     level: catalogLevel,
     language: catalogLanguage,
+    assessment: catalogAssessment,
   }, esc);
 }
 function learn(){
@@ -580,7 +583,7 @@ function course() {
   const courseId = decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
   const localeSwitch = '<div class="course-detail-page-tools"><span class="course-catalog-eyebrow">COURSE OVERVIEW</span><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (catalogLocale === "en" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (catalogLocale === "bn" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "bn") + '">বাংলা</button></div></div>';
   return '<section class="page course-detail-page">' + localeSwitch +
-    renderCatalogCourseDetail(data, { locale: catalogLocale, courseId }, esc) +
+    renderCatalogCourseDetail(data, { locale: catalogLocale, courseId, assessment: catalogAssessment }, esc) +
     '</section>';
 }
 function library() {
@@ -1893,7 +1896,7 @@ function handleFastNavigationAction(node) {
   if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
   if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
   if (action === "library-back") { libraryCourse = ""; render(); return true; }
-  if (action === "catalog-back") { if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; render(); return true; }
+  if (action === "catalog-back") { catalogCourse = ""; catalogCategory = ""; catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} }; navigate("learn"); return true; }
   return false;
 }
 
@@ -2122,6 +2125,7 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
       catalogCourse = courseId;
+      catalogAssessment = { courseId, stage: "overview", questionIndex: 0, answers: {} };
       navigate("course/" + encodeURIComponent(courseId));
       client.from("asikon_course_engagement").insert({
         user_id: user.id,
@@ -2137,6 +2141,51 @@ root.addEventListener("click", (event) => {
         }
       }).catch(error => reportAdminDiagnostic(error, "Recording course engagement"));
       return;
+    }
+    if (action === "start-course-assessment") {
+      const courseId = catalogCourse || decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
+      catalogAssessment = { courseId, stage: "intro", questionIndex: 0, answers: {} };
+      render(); return;
+    }
+    if (action === "begin-course-assessment") {
+      catalogAssessment.stage = "questions";
+      catalogAssessment.questionIndex = 0;
+      render(); return;
+    }
+    if (action === "course-assessment-answer") {
+      const index = Number(node.dataset.index);
+      const value = Number(node.dataset.value);
+      if (!Number.isInteger(index) || index < 0 || !Number.isInteger(value) || value < 0 || value > 3) return;
+      catalogAssessment.answers = { ...(catalogAssessment.answers || {}), [index]: value };
+      render(); return;
+    }
+    if (action === "course-assessment-back") {
+      if (catalogAssessment.questionIndex > 0) catalogAssessment.questionIndex -= 1;
+      else catalogAssessment.stage = "intro";
+      render(); return;
+    }
+    if (action === "course-assessment-next") {
+      const courseId = catalogAssessment.courseId;
+      const course = (data.platform_courses || []).find((item) => item.id === courseId);
+      const questions = course ? getCourseDiagnosticQuestions(data, course, catalogLocale) : [];
+      if (!questions.length || catalogAssessment.answers?.[catalogAssessment.questionIndex] == null) return;
+      if (catalogAssessment.questionIndex < questions.length - 1) {
+        catalogAssessment.questionIndex += 1;
+        render(); return;
+      }
+      catalogAssessment.stage = "generating";
+      render();
+      window.setTimeout(() => {
+        if (catalogAssessment.courseId !== courseId || catalogAssessment.stage !== "generating") return;
+        catalogAssessment.stage = "roadmap";
+        render();
+      }, 1450);
+      return;
+    }
+    if (action === "course-roadmap-back") {
+      catalogAssessment.stage = "overview";
+      catalogAssessment.questionIndex = 0;
+      render(); return;
     }
     if (action === "library-back") {
       libraryCourse = "";
@@ -2177,6 +2226,7 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-back") {
       catalogCourse = "";
       catalogCategory = "";
+      catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} };
       navigate("learn");
       return;
     }

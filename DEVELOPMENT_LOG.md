@@ -1,3 +1,15 @@
+## 2026-12-19 06:07:54 UTC / 2026-12-19 12:07:54 Asia/Dhaka — Add personalized course overview and roadmap builder UI
+
+- **User-facing problem:** selecting a course from Explore opened a conventional details page without a guided explanation of the curriculum or a personalized learning path.
+- **Implemented:** the course overview remains curriculum-first; published course topics feed up to five bilingual confidence-based diagnostic MCQs; learners can review answers, see a loading transition, and receive a module-by-module roadmap that highlights topics for foundation work, revision or progression. The final screen presents an Enroll Now CTA.
+- **Navigation correction:** returning from the course overview now navigates back to Explore instead of leaving the user on a stale course route; the focused UI test asserts this return path.
+- **Scope boundary:** the Enroll Now CTA is intentionally disabled in this UI-only phase. No enrollment write, Library navigation, database migration, roadmap persistence, AI call or production change was added. Existing enrolled-course and Library flows remain unchanged.
+- **Design:** responsive navy/white/royal-blue academic styling aligned with the current Asikon visual system; question choices, progress, loading state and roadmap use accessible native buttons and bilingual labels.
+- **Files:** `docs/student-app/src/course-onboarding.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/course_catalog_ui.test.mjs`.
+- **Verification:** the focused course-catalog browser regression test was updated to cover overview, bilingual UI, assessment, loading, roadmap and the disabled Enroll Now endpoint. Build and automated tests still need GitHub Actions verification; no local browser rendering, physical Android verification or deployment is claimed.
+- **Branch:** `work/course-personalized-roadmap-ui`, based on PR #68 head `d1f8de2`; PR #68 remains an unmerged dependency on PR #67.
+- **Safety:** no production deployment, merge, database migration, learner-record access, secrets or payment settings changed.
+
 ## 2026-12-18 14:23 UTC / 2026-12-18 20:23 Asia/Dhaka — Align student app UI with the Asikon academic research poster
 
 - **User request:** restyle the Asikon application to follow the supplied academic poster reference.
