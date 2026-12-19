@@ -253,8 +253,10 @@ async function handleAiChat(request, env) {
     if (preferredProvider !== "auto" && !modelOptions.some(item=>item.id===preferredProvider)) {
       return json({error:"That model is unavailable. Choose another model or Auto.",code:"selected-model-unavailable"},400);
     }
-    const rpcName = useModel && env.SUPABASE_SERVICE_ROLE_KEY ? "asikon_begin_ai_request" : "asikon_guided_chat";
-    const reservation = await cloud("/rest/v1/rpc/"+rpcName, env, {
+    if (!useModel) {
+      return json({error:"AI chat is unavailable. Guided practice is available separately.",code:"model-unavailable"},503);
+    }
+    const reservation = await cloud("/rest/v1/rpc/asikon_begin_ai_request", env, {
       token,
       method: "POST",
       body: {
@@ -343,10 +345,7 @@ async function handleAiChat(request, env) {
       } catch { /* A free-quota or provider outage leaves guided practice available. */ }
     }
     if (!reply) {
-      const subject = topic || (bn ? "আজকের বিষয়" : "today’s topic");
-      reply = bn
-        ? "গাইডেড অনুশীলন · "+subject+"। একটি উদাহরণ দিন এবং কোন ধাপে আটকে গেছেন বলুন। অনুশীলন ট্যাবে উত্তর যাচাই ও ইঙ্গিত পাবেন।"
-        : "Guided practice · "+subject+". Explain one example and identify the step you found difficult. Open Guided practice for a scored question and hint.";
+      throw Object.assign(new Error("No AI provider replied."), {code:"model-unavailable"});
     }
     await cloud("/rest/v1/rpc/asikon_finish_ai_request", env, {
       admin: true,
@@ -396,6 +395,9 @@ async function handleAiChat(request, env) {
       }
       if (error?.code === "selected-model-unavailable") {
         return json({error:"The selected model could not reply. Retry, or switch to Auto.",code:"selected-model-unavailable"},503);
+      }
+      if (error?.code === "model-unavailable") {
+        return json({error:"AI providers are temporarily unavailable. Retry shortly.",code:"model-unavailable"},503);
       }
       return json({
         error: "The tutor could not save its reply — Retry",
