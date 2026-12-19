@@ -146,13 +146,16 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             page.set_viewport_size({"width": width, "height": 720})
             field = page.locator("#ai-message")
             assert field.evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
-            assert field.evaluate("node => getComputedStyle(node).textAlign") in ("left", "start")
+            assert field.evaluate("node => getComputedStyle(node).textAlign") == "center"
             box = page.locator(".bottom-chat-composer")
             assert box.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "999px"
             border = box.evaluate("node => getComputedStyle(node).borderColor")
             field.focus()
             assert box.evaluate("node => getComputedStyle(node).borderColor") == border
             assert field.evaluate("node => getComputedStyle(node).outlineStyle") == "none"
+            field.fill("Draft message")
+            assert field.evaluate("node => getComputedStyle(node).textAlign") in ("left", "start")
+            field.fill("")
             field.blur()
             plus = page.locator(".chat-plus-trigger").bounding_box()
             mic = page.locator(".chat-composer-mic").bounding_box()

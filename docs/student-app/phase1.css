@@ -8328,7 +8328,8 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   font-size:clamp(.96rem,4vw,1.1rem)!important;
   line-height:24px!important;
 }
-#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:placeholder-shown {text-align:start}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea {text-align:start}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:placeholder-shown {text-align:center}
 #app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea::placeholder {color:#b4b4b4!important}
 #app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:focus-visible {outline:none!important}
 #app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row .chat-composer-icon {
