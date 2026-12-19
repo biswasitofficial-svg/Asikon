@@ -1999,6 +1999,27 @@ root.addEventListener("click", (event) => {
   const node = event.target.closest("[data-action]");
   if (!node) return;
   if (handleFastNavigationAction(node)) return;
+  if (node.dataset.action === "onboarding-next" || node.dataset.action === "onboarding-previous") {
+    const form = root.querySelector('form[data-form="onboard"]');
+    if (!form) return;
+    const step = Number(form.dataset.step);
+    if (node.dataset.action === "onboarding-next") {
+      if (!form.reportValidity()) return;
+      saveOnboardingStep();
+      if (step === 2 && !onboardingDraft.subjects.length && !onboardingDraft.otherSubjects) {
+        notify("Select at least one subject to continue."); return;
+      }
+      if (step === 3 && !onboardingDraft.challenges.length && !onboardingDraft.otherChallenges) {
+        notify("Choose a subject you need help with, or select No major difficulty."); return;
+      }
+      onboardingStep = Math.min(4, step + 1);
+    } else {
+      saveOnboardingStep();
+      onboardingStep = Math.max(0, step - 1);
+    }
+    render();
+    return;
+  }
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
     voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
@@ -3013,20 +3034,46 @@ root.addEventListener("submit", (event) => {
       }
     }
     if (kind === "onboard") {
-      validateTimezone(values.timezone);
+      const profile = { ...onboardingDraft, ...values };
+      const splitSubjects = (value) => String(value || "").split(",").map(item => item.trim()).filter(Boolean);
+      const subjects = [...new Set([...(onboardingDraft.subjects || []), ...splitSubjects(onboardingDraft.otherSubjects)])].slice(0, 8);
+      const challenges = [...new Set([...(onboardingDraft.challenges || []), ...splitSubjects(onboardingDraft.otherChallenges)])].slice(0, 8);
+      if (!String(profile.name || "").trim()) throw new Error("Please enter your name.");
+      if (!profile.department) throw new Error("Please select your department.");
+      if (!subjects.length) throw new Error("Please select at least one subject you study.");
+      if (!challenges.length) throw new Error("Please choose a subject where you need help, or select No major difficulty.");
+      validateTimezone(profile.timezone);
+      const firstChallenge = challenges[0] || "Getting started";
+      const topicTitle = (firstChallenge + (onboardingDraft.challengeNote ? " — " + onboardingDraft.challengeNote : "")).slice(0, 120);
       await rpc("onboard_student", {
-        p_name: values.name,
-        p_course: values.course,
-        p_topic: values.topic,
-        p_practice: values.practice_key || null,
-        p_timezone: values.timezone,
-        p_minutes: Number(values.daily_minutes),
-        p_time: values.checkin_time,
-        p_research: values.research_consent === "on",
+        p_name: String(profile.name).trim(),
+        p_course: subjects[0],
+        p_topic: topicTitle,
+        p_practice: null,
+        p_timezone: profile.timezone,
+        p_minutes: Number(profile.daily_minutes || 30),
+        p_time: profile.checkin_time || "19:00",
+        p_research: profile.research_consent === true || profile.research_consent === "on",
       });
+      checked(await client.from("asikon_profiles").update({
+        department: String(profile.department),
+        programme: String(profile.programme || "").trim(),
+      }).eq("id", user.id));
+      const firstCourse = checked(await client.from("asikon_courses").select("id").eq("user_id", user.id).eq("title", subjects[0]).order("created_at", { ascending: true }).limit(1).single());
+      for (const challenge of challenges.slice(1)) {
+        checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: firstCourse.id, title: challenge, practice_key: null }));
+      }
+      for (const subject of subjects.slice(1)) {
+        const course = checked(await client.from("asikon_courses").insert({ user_id: user.id, title: subject, priority: 2 }).select("id").single());
+        for (const challenge of challenges.filter(item => item.toLowerCase() === subject.toLowerCase())) {
+          checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: course.id, title: challenge, practice_key: null }));
+        }
+      }
       await reload();
+      onboardingStep = 0;
+      onboardingDraft = { name: "", department: "", programme: "", subjects: [], challenges: [], otherSubjects: "", otherChallenges: "", challengeNote: "", daily_minutes: 30, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka", checkin_time: "19:00", practice_key: "", consent: false, research_consent: false };
       navigate("home");
-      notify("Your learning space is ready.");
+      notify("Your learning profile is ready.");
       return;
     }
     if(kind==="resource-upload"){
