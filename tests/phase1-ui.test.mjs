@@ -791,3 +791,61 @@ test("AI tutor shows a retry action under the student message when reply saving 
   assert.equal(window.document.querySelector(".chat-message-error"),null);
   assert.equal(window.document.querySelectorAll(".user-message").length,1);
 });
+
+test("new student sees one setup question at a time and can open Chat without creating course records", async t => {
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/#chat',runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const w=dom.window, d=w.document, uid="new-learner";
+  w.scrollTo=()=>{};
+  w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+  w.fetch=async()=>({ok:true,json:async()=>({configured:true,mode:"ai",remaining:20})});
+  let profile=null, writes=0;
+  w.testCloud={
+    connect:async()=>true,checked:r=>{if(r.error)throw r.error;return r.data;},allRows:async()=>[],
+    snapshot:async options=>({...Object.fromEntries(["courses","topics","tasks","attempts","checkins","notes","activity_events","conversation_sessions","practice_questions","call_preferences","announcements","teacher_reviews"].map(key=>[key,[]])),profile,_route:options.route}),
+    client:{
+      from:table=>{
+        assert.equal(table,"asikon_profiles","onboarding writes only the learner profile");
+        return {upsert:async (row,opts)=>{
+          writes++;assert.equal(opts.onConflict,"id");assert.equal(opts.ignoreDuplicates,true);
+          if(writes===1)return {error:new Error("Test timeout")};
+          profile={...row,reminder_enabled:false,consent_at:new Date().toISOString()};return {data:null};
+        }};
+      },
+      auth:{getSession:async()=>({data:{session:{access_token:"fixture",user:{id:uid,user_metadata:{full_name:"New learner"}}}}}),
+        onAuthStateChange:()=>{},mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1",nextLevel:"aal1"}}),
+          listFactors:async()=>({data:{totp:[],phone:[]}})}},
+    },
+    rpc:async()=>assert.fail("legacy onboarding RPC creates an unintended course"),
+  };
+  w.eval(bundle.outputFiles[0].text);
+  const settle=()=>new Promise(resolve=>setTimeout(resolve,25));
+  await settle();
+  const form=d.querySelector('[data-form="onboard"]');
+  assert.ok(form);
+  assert.equal(form.querySelectorAll("[data-onboarding-step]:not([hidden])").length,1);
+  assert.equal(form.querySelectorAll('[name="course"],[name="topic"],[name="practice_key"]').length,0);
+  const next=()=>form.dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}));
+  form.elements.department.value="Computer Science"; next();
+  form.elements.study_progress.value="Second semester"; next();
+  form.elements.study_goal.value="Prepare for data structures"; next();
+  form.querySelector("[data-onboarding-back]").click();
+  assert.equal(form.elements.study_goal.value,"Prepare for data structures"); next();
+  form.elements.daily_minutes.value="5"; next();
+  assert.match(d.querySelector("[data-onboarding-position]").textContent,/Step 4/);
+  form.elements.daily_minutes.value="60"; next();
+  form.elements.checkin_time.value="20:30"; next();
+  assert.match(form.querySelector("[data-onboarding-review]").textContent,/60 min.*20:30/);
+  next();assert.equal(writes,0,"the test does not consent on the student's behalf");
+  form.elements.consent.checked=true;next();await settle();
+  assert.equal(writes,1);
+  assert.match(form.querySelector("[data-onboarding-error]").textContent,/Try again/);
+  assert.equal(form.elements.study_goal.value,"Prepare for data structures");
+  next();await settle();await settle();
+  assert.equal(writes,2);
+  assert.equal(profile.daily_minutes,60);assert.equal(profile.checkin_time,"20:30");
+  assert.equal(profile.department,"Computer Science");assert.equal(profile.onboarding_progress,"Second semester");
+  assert.equal(profile.onboarding_goal,"Prepare for data structures");
+  assert.equal(w.location.hash,"#chat");
+  assert.ok(d.querySelector('#ai-message'));
+});

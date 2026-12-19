@@ -8492,3 +8492,18 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 }
 #app-root .settings-account-page .settings-signout-row {color:#ff8585!important}
 #app-root .settings-account-page .settings-signout-row :is(.settings-row-icon,strong) {color:#ff8585!important}
+
+/* Mobile first-run flow: one focused question, with the existing Asikon accents. */
+.onboarding-page { width: min(100%, 32rem); margin-inline: auto; }
+.onboarding-top > progress { display: block; inline-size: 100%; block-size: .35rem; accent-color: var(--brand, #1234aa); }
+.onboarding-form { min-inline-size: 0; margin-block-start: 1rem; }
+.onboarding-step { min-inline-size: 0; min-block-size: 12rem; align-content: start; }
+.onboarding-step[hidden], .onboarding-actions [hidden] { display: none; }
+.onboarding-step h2 { margin: 0; }
+.onboarding-step textarea { inline-size: 100%; resize: vertical; }
+.onboarding-actions { display: flex; gap: .625rem; }
+.onboarding-actions button { min-block-size: 44px; }
+.onboarding-actions [data-onboarding-next] { flex: 1; }
+.onboarding-review { display: grid; gap: .55rem; margin: 0; }
+.onboarding-review > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: .5rem; }
+.onboarding-review dd { margin: 0; overflow-wrap: anywhere; }
