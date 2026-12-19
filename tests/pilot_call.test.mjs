@@ -117,10 +117,10 @@ test("a consented call is fullscreen and listens after playback without showing 
   const original = {window:globalThis.window, document:globalThis.document, localStorage:globalThis.localStorage};
   Object.assign(globalThis, {window:dom.window, document:dom.window.document, localStorage:dom.window.localStorage});
   const spoken=[], turns=[];
-  let micStarts=0;
+  let micStarts=0; const micLocales=[];
   window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
   window.speechSynthesis={getVoices:()=>[],cancel(){},speak(utterance){spoken.push(utterance);}};
-  window.AsikonAndroid={listenTutor(){micStarts++;return true;},stopTutorSpeech(){}};
+  window.AsikonAndroid={listenTutor(locale){micLocales.push(locale);micStarts++;return true;},stopTutorSpeech(){}};
   const settle=()=>new Promise(resolve=>setImmediate(resolve));
   try {
     const dialog=document.querySelector("dialog");
@@ -136,29 +136,33 @@ test("a consented call is fullscreen and listens after playback without showing 
     assert.equal(micStarts,0,"never open the mic while Asikon is speaking");
     assert.equal(spoken[0].volume,0,"Start primes playback without audible output");
     spoken[1].onerror({error:"not-allowed"});
-    assert.equal(micStarts,0,"playback failure is not mistaken for a completed question");
+    assert.equal(micStarts,1,"a silent question remains readable and still opens the mic");
     assert.equal(body.querySelector("[data-retry-audio]").hidden,false);
-    assert.match(body.querySelector("output").textContent,/audio didn’t play/);
+    assert.match(body.querySelector("output").textContent,/audio unavailable/);
     body.querySelector("[data-retry-audio]").click();
     assert.equal(spoken[2].text,spoken[1].text);
     spoken[2].onend();
-    assert.equal(micStarts,1,"the mic starts without another click");
+    assert.equal(micStarts,2,"the mic starts without another click");
+    assert.equal(spoken[2].lang,"en-US");
+    assert.deepEqual(micLocales,["bn-BD","bn-BD"]);
     const recognized=window.onTutorSpeech;
-    recognized("The sum is outside the range.");
+    recognized("যোগফল সীমার বাইরে গেছে।");
     recognized("late duplicate");
     await settle();
     assert.equal(turns.length,1,"one utterance produces only one turn");
-    assert.equal(turns[0].answer,"The sum is outside the range.");
+    assert.equal(turns[0].answer,"যোগফল সীমার বাইরে গেছে।");
     assert.equal(spoken[3].text,"Why does the sign change?");
-    assert.equal(micStarts,1);
+    assert.equal(micStarts,2);
     spoken[3].onend();
-    assert.equal(micStarts,2,"the next question also opens the mic only after playback");
+    assert.equal(micStarts,3,"the next question also opens the mic only after playback");
     assert.equal(body.querySelector("#pilot-call-answer").hidden,true);
     const late=window.onTutorSpeech;
     body.querySelector("[data-talk]").click();
     late("not a consented turn after mute");
     assert.equal(turns.length,1);
     assert.equal(body.querySelector("[data-talk]").getAttribute("aria-pressed"),"true");
+    body.querySelector("[data-talk]").click();
+    assert.equal(micStarts,4,"unmuting reopens the microphone without typing");
     body.querySelector("[data-type]").click();
     assert.equal(body.querySelector("#pilot-call-answer").hidden,false,"text remains optional");
     body.querySelector("[data-end]").click();
@@ -292,7 +296,7 @@ for (const local of [true,false]) {
       const completed=window.onTutorPlayback;
       completed(token,false);
       completed(token,true);
-      assert.equal(starts,0,"neither a failed playback nor a stale callback may trigger the microphone");
+      assert.equal(starts,local?0:1,"wait for matching playback if available; otherwise start listening once");
       const testSound=dialog.querySelector("[data-test-sound]");
       if(local){
         assert.equal(spoken.length,1);
@@ -303,17 +307,17 @@ for (const local of [true,false]) {
         assert.equal(starts,1);
       }else{
         assert.equal(spoken.length,0,"never fall back to a remote engine or a mismatched locale");
-        assert.match(dialog.querySelector("output").textContent,/Android could not read/);
+        assert.match(dialog.querySelector("output").textContent,/Question audio unavailable/);
         assert.equal(testSound.hidden,false);
         await testSound.onclick();
         assert.equal(beeps,1);
-        assert.equal(starts,0,"speaker test never opens the microphone");
+        assert.equal(starts,1,"speaker test stops listening and never starts another recognition");
         assert.match(dialog.querySelector("output").textContent,/If you heard the beep/);
         await dialog.querySelector("[data-test-voice-sample]").onclick();
         assert.equal(sample.src,"/assets/voice-test-bn.mp3");
-        assert.equal(starts,0);
+        assert.equal(starts,1);
         sample.onended();
-        assert.equal(starts,0,"a prerecorded sample is not a lesson turn");
+        assert.equal(starts,1,"a prerecorded sample is not a lesson turn");
         assert.match(dialog.querySelector("output").textContent,/sample ended/);
       }
     }finally{
@@ -402,6 +406,41 @@ test("selected live voice asks for the actual Bangla question, then starts the m
     const done=clip.onended;done();done();
     assert.equal(starts,1);
   }finally{
+    stopPilot();dom.window.close();
+    for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+  }
+});
+
+test("English question keeps Bangla recognition after a locale failure and never retries while muted", async () => {
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test",pretendToBeVisual:true});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  const locales=[];
+  let token;
+  try {
+    const dialog=document.querySelector("dialog");
+    window.AsikonAndroid={
+      speakTutorTurn(_question,lang,id){assert.equal(lang,"en-US");token=id;return true;},
+      listenTutor(lang){locales.push(lang);return true;},
+      stopTutorSpeech(){},
+    };
+    bindPilot(dialog,{id:"bangla-answer-fallback",zone:"Asia/Dhaka",topic:"Memory",
+      questions:[],attempts:[],notes:[],client:{rpc:async()=>({data:new Date().toISOString()})},onClose:()=>{}});
+    assert.equal(dialog.querySelector("[data-answer-language]").value,"bn");
+    dialog.querySelector("[data-provider-consent]").checked=true;
+    await dialog.querySelector("[data-start]").onclick();
+    window.onTutorPlayback(token,true);
+    assert.deepEqual(locales,["bn-BD"]);
+    window.onTutorSpeechError("language-not-supported");
+    await new Promise(resolve=>setTimeout(resolve,360));
+    assert.deepEqual(locales,["bn-BD","bn-IN"]);
+    window.onTutorSpeechError("no-speech");
+    dialog.querySelector("[data-talk]").click();
+    await new Promise(resolve=>setTimeout(resolve,710));
+    assert.deepEqual(locales,["bn-BD","bn-IN"]);
+    dialog.querySelector("[data-talk]").click();
+    assert.deepEqual(locales,["bn-BD","bn-IN","bn-BD"]);
+  } finally {
     stopPilot();dom.window.close();
     for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }

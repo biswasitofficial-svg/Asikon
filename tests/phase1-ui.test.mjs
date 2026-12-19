@@ -770,6 +770,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
   form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));
   await pause();
   assert.equal(requestIds.length,1);
+  assert.match(window.document.querySelector("#conversation").textContent,/Explain fractions\./,"the outgoing message appears before the provider replies");
   const indicator=window.document.querySelector(".asikon-chat-thinking[role='status']");
   assert.match(indicator.textContent,/Asikon is thinking/);
   assert.equal(indicator.querySelectorAll(".asikon-loading-wave[aria-hidden='true'] i").length,5);

@@ -67,6 +67,7 @@ let learnTab = "courses",
   selectedSession = "",
   messages = [],
   chatFailure = null,
+  pendingChatTurn = null,
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
@@ -812,8 +813,8 @@ function renderChatContent(content) {
 }
 function renderChatMessage(message) {
   const mine = message.role === "user";
-  const failure = mine && chatFailure?.requestId === message.id
-    ? '<div class="chat-message-error" role="alert"><span>The tutor could not save its reply</span> — ' +
+  const failure = mine && chatFailure?.owner === user?.id && chatFailure?.requestId === message.id
+    ? '<div class="chat-message-error" role="alert"><span>' + esc(chatFailure.reason) + '</span> — ' +
       button("Retry", "retry-ai-message", 'data-request-id="' + esc(message.id) + '"', "quiet") +
       '</div>'
     : "";
@@ -833,11 +834,23 @@ function chatUsageDetails() {
     '<p class="small">'+quota.used+' used · '+quota.remaining+' left · '+DAILY_CHAT_LIMIT+' daily limit</p>' +
     '<p class="small">Resets: '+esc(reset)+'</p>';
 }
-function aiChatPanel() {
-  if (user && aiStatusUser !== user.id) refreshAiStatus();
-  const conversation = messages.length
+function conversationMarkup() {
+  const pending = pendingChatTurn?.owner === user?.id &&
+    pendingChatTurn?.session === selectedSession && pendingChatTurn?.mode === chatMode;
+  const content = messages.length
     ? messages.map(renderChatMessage).join("")
     : '<div class="conversation-empty"><strong>What are we learning today?</strong></div>';
+  return content + (pending ? loadingStatus("Asikon is thinking…", "asikon-chat-thinking") : "");
+}
+function paintConversation() {
+  const log = root.querySelector("#conversation");
+  if (!log) return;
+  log.innerHTML = conversationMarkup();
+  log.scrollTop = log.scrollHeight;
+}
+function aiChatPanel() {
+  if (user && aiStatusUser !== user.id) refreshAiStatus();
+  const conversation = conversationMarkup();
   const practiceLink = aiStatus !== "ready" && aiStatus !== "checking" || chatRemaining === 0
     ? button("Open guided practice","chat-mode",'data-value="guided"') : "";
   const statusText = {
@@ -1778,24 +1791,19 @@ async function changeUser(session) {
   if (user) refreshAiStatus();
 }
 
-async function perform(action, pendingChatReply = false) {
+async function perform(action) {
   if (busy) return;
   busy = true;
   const controls = [...root.querySelectorAll("button")];
   controls.forEach((node) => (node.disabled = true));
   try {
     notify("");
-    if (pendingChatReply) {
-      const conversation = root.querySelector("#conversation");
-      conversation?.insertAdjacentHTML("afterend", loadingStatus("Asikon is thinking…", "asikon-chat-thinking"));
-    }
     await action();
   } catch (error) {
     reportAdminDiagnostic(error, "Application action");
     if (cloudError && user) render();
   } finally {
     busy = false;
-    if (pendingChatReply) root.querySelector(".asikon-chat-thinking")?.remove();
     controls.forEach((node) => (node.disabled = false));
   }
 }
@@ -3140,45 +3148,60 @@ root.addEventListener("submit", (event) => {
       return;
     }
     if (kind === "ai") {
-      if (!selectedSession) {
-        const s = await insert("conversation_sessions", {
-          user_id: user.id,
-          mode: chatMode,
-          topic_id: currentTopic()?.id || null,
-          title: values.content.slice(0, 80),
-        });
-        selectedSession = s.id;
-      }
-      const request = form.dataset.request || crypto.randomUUID();
-      form.dataset.request = request;
+      const content = String(values.content || "").trim();
+      if (!user || !content || content.length > 1500) return;
+      const requestId = form.dataset.request || crypto.randomUUID();
+      const turn = {owner:user.id, session:selectedSession, mode:chatMode};
+      const current = () => pendingChatTurn === turn && user?.id === turn.owner &&
+        selectedSession === turn.session && chatMode === turn.mode;
+      pendingChatTurn = turn;
       chatFailure = null;
-      let failure;
-      try {
-        await server("ai-chat", {
-          session_id: selectedSession,
-          request_id: request,
-          content: values.content,
-          model_preference: values.model_preference || "auto",
-        });
-      } catch (error) {
-        failure = error;
+      if (!messages.some(message => message.id === requestId)) {
+        messages = [...messages, {id:requestId, role:"user", content}];
       }
-      await reload();
-      await sessionMessages();
-      chatFailure = failure?.code === "reply-save-failed" ? { requestId: request } : null;
-      render();
-      aiStatusUser = "";
-      await refreshAiStatus();
-      if (failure) {
-        const retry = root.querySelector('[data-form="ai"]');
-        if (retry) {
-          retry.elements.content.value = values.content;
-          retry.dataset.request = request;
+      delete form.dataset.request;
+      form.elements.content.value = "";
+      form.elements.content.dispatchEvent(new Event("input", {bubbles:true}));
+      paintConversation();
+      try {
+        if (!turn.session) {
+          const session = await withTimeout(insert("conversation_sessions", {
+            user_id:turn.owner, mode:turn.mode, topic_id:currentTopic()?.id || null, title:content.slice(0,80),
+          }), "Could not open a conversation.");
+          if (!current()) return;
+          data = {...data, conversation_sessions:[session, ...(data.conversation_sessions || [])]};
+          selectedSession = turn.session = session.id;
         }
-        if (failure.code !== "reply-save-failed") throw failure;
+        const result = await withTimeout(server("ai-chat", {
+          session_id:turn.session, request_id:requestId, content,
+          model_preference:values.model_preference || "auto",
+        }), "Chat reply took too long.", 46000);
+        if (!current()) return;
+        if (typeof result?.reply !== "string" || !result.reply.trim()) throw Error("No reply received.");
+        messages = [...messages, {id:"reply-"+requestId,role:"assistant",content:result.reply}];
+        if (Number.isInteger(chatRemaining)) {
+          chatRemaining = Math.max(0, chatRemaining - 1);
+          const warning = root.querySelector(".chat-quota-warning");
+          if (warning) warning.textContent = chatAllowance().percent+"% of today’s chat allowance left";
+        }
+      } catch (error) {
+        if (!current()) return;
+        const reason = error?.code === "reply-save-failed" ? "The tutor could not save its reply"
+          : error?.code === "selected-model-unavailable" ? "The selected model could not reply. Try Auto or retry"
+          : error?.code === "model-unavailable" ? "AI chat is currently unavailable. Try again shortly"
+          : error?.status === 429 ? "Your daily chat limit is reached"
+          : error?.status === 401 ? "Please sign in again to continue"
+          : error?.status === 403 ? "Verify your email to continue"
+          : error?.status === 409 ? "The previous attempt is still processing"
+          : "No reply received. Check your connection or try again";
+        chatFailure = {owner:turn.owner,requestId,reason};
+      } finally {
+        const repaint = current();
+        if (pendingChatTurn === turn) pendingChatTurn = null;
+        if (repaint) paintConversation();
       }
     }
-  }, form.dataset.form === "ai");
+  });
 });
 function validateTimezone(value) {
   try {
