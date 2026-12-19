@@ -1,4 +1,5 @@
 import { renderCourseLearningWorkspace } from "./course-learning.js";
+import { renderCourseOnboarding } from "./course-onboarding.js";
 
 const FALLBACK_CATEGORIES = [
   { id: "programming", slug: "programming", en: "Programming", bn: "প্রোগ্রামিং", descriptionEn: "Build strong programming fundamentals and problem-solving skills.", descriptionBn: "প্রোগ্রামিংয়ের ভিত্তি ও সমস্যা সমাধানের দক্ষতা তৈরি করুন." },
@@ -186,7 +187,7 @@ function renderCourseCard(course, data, locale, escape) {
 
 
 
-function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null) {
+function renderCourseDetail(course, data, locale, escape, category, isEnrolled = false, context = "catalog", enrollment = null, assessment = {}) {
   const title = courseTitle(data, course, locale);
   const localization = (data.course_localizations || []).find((row) => row.course_id === course.id && row.locale === locale)
     || (data.course_localizations || []).find((row) => row.course_id === course.id);
@@ -224,20 +225,27 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
   const paidNotice = course.status === "published" && !isEnrolled && current > 0
     ? '<div class="course-payment-note">' + (locale === "bn" ? "পেমেন্ট ব্যবস্থা যুক্ত হলে পেইড কোর্সে ভর্তি চালু হবে।" : "Secure checkout will be enabled before paid-course enrollment opens.") + '</div>'
     : "";
+  const assessmentStage = assessment.courseId === course.id ? (assessment.stage || "overview") : "overview";
   const primaryAction = isEnrolled
     ? (context === "library"
       ? '<span class="course-enrolled-pill">' + (locale === "bn" ? "আপনার লাইব্রেরিতে আছে" : "In your Library") + '</span>'
       : '<button type="button" class="primary course-detail-cta" data-action="open-library-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "লাইব্রেরিতে খুলুন" : "Open in Library") + '</button>')
     : course.status === "published" && current === 0
-      ? '<button type="button" class="primary course-detail-cta" data-action="enroll-course" data-id="' + escape(course.id) + '">' + (locale === "bn" ? "এখনই এনরোল করুন" : "Enroll Now") + '</button>'
+      ? '<span class="course-detail-ready-pill">' + (locale === "bn" ? "ফ্রি কোর্স" : "Free course") + '</span>'
       : course.status === "published"
-        ? '<button type="button" class="course-detail-cta disabled" disabled>' + (locale === "bn" ? "পেমেন্ট শিগগির চালু হবে" : "Checkout coming soon") + '</button>'
+        ? '<span class="course-detail-ready-pill">' + (locale === "bn" ? "পেইড কোর্স" : "Paid course") + '</span>'
         : '<button type="button" class="course-detail-cta disabled" disabled aria-disabled="true">' + (locale === "bn" ? "এনরোলমেন্ট শিগগির চালু হবে" : "Enroll Now · Coming Soon") + '</button>';
   const cover = courseCoverMarkup(course, data, locale, escape);
   const backAction = context === "library" ? "library-back" : "catalog-back";
   const backLabel = context === "library"
     ? (locale === "bn" ? "লাইব্রেরিতে ফিরে যান" : "Back to Library")
     : (locale === "bn" ? "কোর্সে ফিরে যান" : "Back to courses");
+  if (!isEnrolled && context === "catalog" && assessmentStage !== "overview") {
+    return '<section class="course-detail-view course-onboarding-page">' +
+      '<button type="button" class="course-back-button" data-action="course-roadmap-back">← ' + (locale === "bn" ? "কোর্স ওভারভিউ" : "Course overview") + '</button>' +
+      '<div class="course-onboarding-heading"><span class="course-roadmap-eyebrow">' + escape(title) + '</span><h2>' + (locale === "bn" ? "আপনার ব্যক্তিগত শেখার পরিকল্পনা" : "Your personalized learning journey") + '</h2></div>' +
+      renderCourseOnboarding(data, course, locale, escape, assessment) + '</section>';
+  }
   return '<section class="course-detail-view">' +
     '<button type="button" class="course-back-button" data-action="' + backAction + '">← ' + backLabel + '</button>' +
     '<div class="course-detail-hero">' + cover +
@@ -252,7 +260,7 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     '<section class="course-detail-section"><div class="course-detail-section-head"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "কোর্সের কাঠামো" : "COURSE STRUCTURE") + '</span><h3>' + (locale === "bn" ? "কারিকুলাম" : "Curriculum") + '</h3></div><span class="course-module-count">' + modules.length + (locale === "bn" ? "টি মডিউল" : " modules") + '</span></div>' +
     (moduleMarkup || '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কারিকুলাম প্রস্তুত হচ্ছে" : "Curriculum is being prepared") + '</strong><p>' + (locale === "bn" ? "কোর্সের মডিউল ও লেসন প্রকাশিত হলে এখানে দেখা যাবে।" : "Modules, topics, lessons and resources will appear here after they are published.") + '</p></div>') + '</section>' +
-    (isEnrolled && context === "library" ? renderCourseLearningWorkspace(data, course, locale, escape) : "") + '</section>';
+    (isEnrolled && context === "library" ? renderCourseLearningWorkspace(data, course, locale, escape) : (!isEnrolled && context === "catalog" ? renderCourseOnboarding(data, course, locale, escape, assessment) : "")) + '</section>';
 }
 
 
@@ -283,7 +291,7 @@ export function renderCatalogPage(data, state, escape) {
     ? '<div class="course-catalog-notice"><strong>' + (locale === "bn" ? "কোর্স ক্যাটালগ প্রস্তুত হচ্ছে" : "Course catalog is being connected") + '</strong><p>' + (locale === "bn" ? "ক্যাটালগ ডেটাবেজ যুক্ত হলে প্রকাশিত কোর্সগুলো এখানে দেখা যাবে। আপনার আগের ব্যক্তিগত কোর্স অক্ষত আছে।" : "The course catalog is not available yet. Your personal courses and study records remain intact.") + '</p></div>'
     : "";
   if (selectedCourse) {
-    return header + notice + renderCourseDetail(selectedCourse, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment);
+    return header + notice + renderCourseDetail(selectedCourse, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment, state.assessment || {});
   }
   const searchBox = '<label class="course-catalog-search"><span aria-hidden="true">⌕</span><input id="course-catalog-search" type="search" value="' + escape(state.search || "") + '" placeholder="' + (locale === "bn" ? "কোর্সের নাম বা বিষয় খুঁজুন..." : "Search courses and skills...") + '" autocomplete="off"></label>';
   const categoryChips = '<div class="course-category-chips" aria-label="Filter by category">' +
@@ -382,5 +390,5 @@ export function renderCatalogCourseDetail(data, state, escape) {
   const enrollment = (data.course_enrollments || []).find((item) =>
     item.course_id === course.id && item.status !== "cancelled"
   );
-  return renderCourseDetail(course, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment);
+  return renderCourseDetail(course, data, locale, escape, category, Boolean(enrollment), "catalog", enrollment, state.assessment || {});
 }
