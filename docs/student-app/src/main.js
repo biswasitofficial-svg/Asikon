@@ -57,6 +57,7 @@ let learnTab = "courses",
   chatMode = "tutor",
   aiStatus = "checking",
   chatRemaining = null,
+  chatQuotaResetAt = null,
   chatModelOwner = "",
   chatModelOptions = [{id:"auto",label:"Auto"}],
   callModelAvailable = false,
@@ -777,6 +778,20 @@ function renderChatMessage(message) {
     : "";
   return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + '</div></article>';
 }
+const DAILY_CHAT_LIMIT = 20;
+function chatAllowance() {
+  if (!Number.isInteger(chatRemaining)) return null;
+  const remaining = Math.min(DAILY_CHAT_LIMIT,Math.max(0,chatRemaining));
+  return {remaining,used:DAILY_CHAT_LIMIT-remaining,percent:Math.round(100*remaining/DAILY_CHAT_LIMIT)};
+}
+function chatUsageDetails() {
+  const quota=chatAllowance();
+  if (!quota) return '<p class="small">Usage is not available right now.</p>';
+  const reset = chatQuotaResetAt ? dateLabel(chatQuotaResetAt) : "00:00 UTC daily";
+  return '<p><strong>'+quota.percent+'% remaining</strong></p>' +
+    '<p class="small">'+quota.used+' used · '+quota.remaining+' left · '+DAILY_CHAT_LIMIT+' daily limit</p>' +
+    '<p class="small">Resets: '+esc(reset)+'</p>';
+}
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
   const conversation = messages.length
@@ -792,9 +807,10 @@ function aiChatPanel() {
     "sign-in": "Please sign in again",
     "server-error": "Server error — retry",
   }[aiStatus] || "Server error — retry";
+  const quota = chatAllowance();
   const statusMarkup = aiStatus === "ready"
-    ? (chatRemaining === 0
-      ? '<p class="chat-service-status" role="status">Daily chat limit reached. Guided practice is still available.</p>'
+    ? (quota && quota.percent <= 20
+      ? '<p class="chat-quota-warning" role="status">'+quota.percent+'% of today’s chat allowance left</p>'
       : '<p class="sr-only" role="status">Asikon AI is ready</p>')
     : '<p class="chat-service-status" role="status">' + esc(statusText) + '</p>' +
       (["verify-email","sign-in","server-error"].includes(aiStatus)
@@ -1165,6 +1181,8 @@ function settings() {
       settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security")
     ]) +
     '<section class="settings-group settings-personal-group" id="personal-preferences" data-settings-group><h2>Personal information & preferences</h2><div class="settings-personal-content">' + settingsPersonalControls() + '</div></section>' +
+    '<section class="settings-group" data-settings-group><h2>Chat usage</h2><div class="settings-list chat-usage-card" data-settings-item data-search="chat usage quota limit daily reset model"><div id="settings-chat-usage">'+chatUsageDetails()+'</div>' +
+    button("Refresh usage","retry-ai-status",'aria-label="Refresh chat usage"',"quiet") + '</div></section>' +
     group("Notifications & preferences", [
       settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "profile-personal-form", "settings-section"),
       settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "profile-personal-form", "settings-section")
@@ -1559,6 +1577,7 @@ async function refreshAiStatus({force = false} = {}) {
   aiStatus = "checking";
   callModelAvailable = false;
   chatRemaining = null;
+  chatQuotaResetAt = null;
   if (chatModelOwner !== requestedUser) {
     chatModelOwner = requestedUser;
     chatModelOptions = [{id:"auto",label:"Auto"}];
@@ -1581,6 +1600,7 @@ async function refreshAiStatus({force = false} = {}) {
       const result = await response.json().catch(() => ({}));
       if (user?.id !== requestedUser) return;
       chatRemaining = Number.isInteger(result.remaining) ? result.remaining : null;
+      chatQuotaResetAt = typeof result.reset_at==="string" && Number.isFinite(Date.parse(result.reset_at)) ? result.reset_at : null;
       const allowedModels = response.ok && result.configured===true && Array.isArray(result.model_options) ? result.model_options : [];
       chatModelOptions = [{id:"auto",label:"Auto"}, ...allowedModels
         .filter(item=>["gemini","groq","workers-ai"].includes(item?.id) && typeof item.label==="string")
@@ -1603,8 +1623,11 @@ async function refreshAiStatus({force = false} = {}) {
     }
   }
   callModelAvailable = aiStatus === "ready";
-  if (user?.id === requestedUser && routeName(location.hash) === "chat")
-    render();
+  if (user?.id === requestedUser && routeName(location.hash) === "chat") render();
+  else if (user?.id === requestedUser && routeName(location.hash) === "settings") {
+    const usage = root.querySelector("#settings-chat-usage");
+    if (usage) usage.innerHTML = chatUsageDetails();
+  }
 }
 
 async function changeUser(session) {
