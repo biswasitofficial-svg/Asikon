@@ -8308,3 +8308,43 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   #app-root .more-page .more-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
   #app-root .more-page .more-grid .more-tile {padding:16px!important}
 }
+
+/* Screenshot reference: one charcoal pill, no inner field or separate tray. */
+#app-root .simple-chat-shell .bottom-chat-composer,
+#app-root .simple-chat-shell .bottom-chat-composer:focus-within {
+  box-sizing:border-box;
+  min-height:56px!important;
+  padding:5px 8px!important;
+  border:1px solid #464646!important;
+  border-radius:999px!important;
+  background:#303030!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer:focus-within {border-color:var(--brand-tint)!important}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row {gap:5px}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea {
+  box-sizing:border-box;
+  height:44px!important;min-height:44px!important;
+  padding:10px 3px!important;
+  font-size:clamp(.96rem,4vw,1.1rem)!important;
+  line-height:24px!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:placeholder-shown {text-align:center}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea::placeholder {color:#b4b4b4!important}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:focus-visible {outline:none!important}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row .chat-composer-icon {
+  width:44px!important;min-width:44px!important;height:44px;min-height:44px!important;
+  display:grid;place-items:center;border-radius:50%!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row :is(.chat-plus-trigger,.chat-composer-mic) {
+  color:var(--brand-paper)!important;border:0!important;background:transparent!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row .chat-composer-icon:focus-visible {
+  outline:2px solid var(--brand-tint)!important;outline-offset:-2px;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row :is(.chat-plus-trigger,.chat-composer-mic):hover,
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row .chat-plus-menu[open] .chat-plus-trigger {
+  color:var(--brand-tint)!important;background:#ffffff0b!important;
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row :is(.chat-plus-trigger,.chat-composer-mic) svg {
+  width:24px;height:24px;
+}

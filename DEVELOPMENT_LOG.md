@@ -1,3 +1,8 @@
+## 2026-12-19 02:28 UTC / 2026-12-19 08:28 Asia/Dhaka — Screenshot-matched Chat composer
+
+- Make the Chat input a single rounded charcoal pill with white plus and microphone controls, a centered placeholder, and a transparent field. Keep the blue focus/send accent, actual plus menu, model selection, keyboard handling and 44px targets. No GitHub indicator, Dot artwork or system call overlay is copied.
+- Update `docs/student-app/phase1.css` and the 320/390px layout checks in `tests/student_app_browser_smoke.py`. Browser verification runs in GitHub CI.
+
 ## 2026-12-19 02:26 UTC / 2026-12-19 08:26 Asia/Dhaka — Branded loading wave and compact More cards
 
 - A shared five-dot blue loading wave appears only during route fetches, AI chat waits and voice-call setup or answer processing. Existing status and error text remains readable without animation. System and in-app reduced-motion settings disable movement.

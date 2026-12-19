@@ -133,6 +133,29 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         print("PASS: visible 5-dot loading wave and static fallback for both motion settings.")
 
+        page.evaluate("""() => {
+          document.querySelector('#app-root').innerHTML = `<div class="shell simple-chat-shell">
+            <nav class="bottom-nav chat-composer-nav"><form class="composer bottom-chat-composer">
+            <div class="chat-composer-input-row"><details class="chat-composer-plus chat-plus-menu">
+            <summary class="chat-composer-icon chat-plus-trigger">+</summary></details>
+            <textarea rows="1" id="ai-message" placeholder="Message Asikon"></textarea>
+            <button type="button" class="chat-composer-icon chat-composer-mic">Mic</button>
+            </div></form></nav></div>`;
+        }""")
+        for width in (320, 390):
+            page.set_viewport_size({"width": width, "height": 720})
+            field = page.locator("#ai-message")
+            assert field.evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
+            assert field.evaluate("node => getComputedStyle(node).textAlign") == "center"
+            box = page.locator(".bottom-chat-composer")
+            assert box.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "999px"
+            plus = page.locator(".chat-plus-trigger").bounding_box()
+            mic = page.locator(".chat-composer-mic").bounding_box()
+            center = field.bounding_box()
+            assert plus["x"] + plus["width"] <= center["x"] and center["x"] + center["width"] <= mic["x"]
+            assert plus["height"] >= 44 and mic["height"] >= 44
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        print("PASS: Chat pill and inline plus/input/mic at 320px and 390px.")
         browser.close()
 finally:
     server.shutdown()
