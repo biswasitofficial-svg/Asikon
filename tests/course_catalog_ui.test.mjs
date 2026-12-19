@@ -382,6 +382,7 @@ test("Explore searches and deduplicates the catalog; personal additions are not 
 
 test("Computer Fundamentals sample travels from Featured to Library and links today’s resource from Home", async (t) => {
   const state = structuredClone(catalogState);
+  state.course_enrollments = [];
   const course = state.platform_courses[0];
   course.slug = "fundamentals-of-computer-engineering";
   state.course_localizations[0].title = "Computer Fundamentals";
