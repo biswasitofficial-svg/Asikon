@@ -191,6 +191,7 @@ test("Start reports pending and retries the same call ID after timeout without o
     const first=start.onclick();
     assert.equal(start.disabled,true);
     assert.match(status.textContent,/Starting check-in/);
+    assert.equal(status.querySelectorAll('.asikon-loading-wave[aria-hidden="true"] i').length,5);
     assert.equal(dialog.classList.contains("pilot-call-starting"),true);
     assert.equal(listened,0);
     await start.onclick();
@@ -198,6 +199,7 @@ test("Start reports pending and retries the same call ID after timeout without o
     await first;
     assert.equal(start.disabled,false);
     assert.match(status.textContent,/server took too long/i);
+    assert.equal(status.querySelector(".asikon-loading-wave"),null);
     await start.onclick();
     assert.equal(ids[0],ids[1]);
     assert.equal(dialog.classList.contains("pilot-call-fullscreen"),true);

@@ -235,6 +235,9 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('#asikon-menu'),null,'The Chat sidebar must not replace the original More page.');
   const moreView=window.document.querySelector('#more-panel');
   assert.match(moreView.textContent,/Study tools/);
+  assert.deepEqual([...moreView.querySelectorAll("h2")].map(node=>node.textContent),["Study tools","Help & research"]);
+  assert.equal(moreView.querySelectorAll(".more-tile-icon svg[stroke='currentColor']").length,6);
+  assert.equal(moreView.querySelectorAll(".more-tile-description").length,6);
   assert.doesNotMatch(moreView.textContent,/Dashboard|Settings & privacy|Export my records|Sign out|Account security/);
   assert.equal(moreView.querySelectorAll('[data-action="more-open"][data-tab="planning"]').length,1);
   await go('home');
@@ -652,7 +655,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
   };
   const savedMessages=[];
   const requestIds=[];
-  let authCallback;
+  let authCallback, finishFirstReply;
   window.testCloud={
     connect:async()=>true,
     checked:result=>{if(result.error)throw result.error;return result.data;},
@@ -684,6 +687,7 @@ test("AI tutor shows a retry action under the student message when reply saving 
       assert.equal(body.model_preference,"groq");
       requestIds.push(body.request_id);
       if(requestIds.length===1){
+        await new Promise(resolve=>{finishFirstReply=resolve;});
         savedMessages.push({id:body.request_id,user_id:uid,session_id:body.session_id,role:"user",content:body.content,created_at:now});
         const error=new Error("The tutor could not save its reply — Retry");
         error.status=503;
@@ -715,6 +719,12 @@ test("AI tutor shows a retry action under the student message when reply saving 
   form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}));
   await pause();
   assert.equal(requestIds.length,1);
+  const indicator=window.document.querySelector(".asikon-chat-thinking[role='status']");
+  assert.match(indicator.textContent,/Asikon is thinking/);
+  assert.equal(indicator.querySelectorAll(".asikon-loading-wave[aria-hidden='true'] i").length,5);
+  finishFirstReply();
+  await pause();
+  assert.equal(window.document.querySelector(".asikon-chat-thinking"),null);
   assert.match(window.document.querySelector("#conversation").textContent,/Explain fractions\./);
   const failure=window.document.querySelector(".chat-message-error[role='alert']");
   assert.ok(failure,"the failure must be shown beneath the saved student message");
