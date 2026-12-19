@@ -235,8 +235,9 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             expect(phone.locator("#app-root[data-view-route=chat]")).to_be_visible()
             phone.locator('[data-action=chat-menu]').click()
             expect(phone.locator("#asikon-menu[open]")).to_be_visible()
+            phone.locator(".chat-drawer").evaluate("node => Promise.all(node.getAnimations().map(a => a.finished.catch(() => {})))")
             drawer = phone.locator(".chat-drawer").bounding_box()
-            assert drawer["x"] >= -1 and drawer["x"] + drawer["width"] <= width + 1
+            assert drawer["x"] >= -1 and drawer["x"] + drawer["width"] <= width + 1, (width, drawer)
             assert_mobile_width("Chat sidebar")
             phone.locator('[data-action=open-session][data-id=fixture-chat]').click()
             expect(phone.locator("#conversation .chat-code-card")).to_be_visible()

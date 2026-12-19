@@ -8423,5 +8423,5 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
     min-inline-size:0;max-inline-size:100%;overscroll-behavior-x:contain;
   }
   #app-root .learn-resource-rail > * {scroll-snap-align:start}
-  #app-root .chat-drawer {max-inline-size:100%}
+  #app-root .app-menu-dialog .chat-drawer {width:min(100%,460px)!important;max-inline-size:100%}
 }
