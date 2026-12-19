@@ -349,12 +349,14 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="menu-settings"]');
   assert.ok(window.document.querySelector('.settings-page'));
   assert.ok(window.document.querySelector('#settings-search'));
-  for(const label of ['Account security','Privacy & data','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Reduce motion','Personal information & preferences','Full name','Institution','Study routine','Profile picture','Your data & account']) {
+  for(const label of ['Account security','Privacy & data','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Reduce motion','Personal information & preferences','Full name','institution','study routine','Profile picture','Chat usage']) {
     assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Settings should expose '+label);
   }
-  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing must be directly available in Settings');
-  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile photo controls must be directly available in Settings');
-  assert.ok(window.document.querySelector('[data-form="delete"]'),'Account data deletion controls must be directly available in Settings');
+  assert.equal(window.document.querySelector(".settings-page form"),null,"Settings starts as a simple menu, not a page of forms");
+  await click('[data-action="settings-open"][data-target="personal"]');
+  assert.ok(window.document.querySelector('[data-form="profile"]'));
+  assert.equal(window.document.querySelector('[data-change="profile-avatar"]'),null,"Open only the requested editor");
+  await click('[data-action="settings-back"]');
   await click('[data-action="settings-open"][data-target="security"]');
   assert.ok(window.document.querySelector('.settings-security-page'));
   assert.match(window.document.body.textContent,/Change email address/);
@@ -369,11 +371,15 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await pause();
   assert.equal(mfaFactors[0].status,'verified','TOTP should be marked verified only after a valid code is submitted');
   assert.match(window.document.body.textContent,/Enabled/);
+  assert.equal(window.document.querySelector('[data-security-disclosure="security-email"]').open,false);
+  await click('[data-security-disclosure="security-email"] summary');
   const emailForm=window.document.querySelector('[data-form="security-email"]');
   emailForm.elements.email.value='new@example.test';
   emailForm.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
   await pause();
   assert.equal(authUpdates.at(-1).email,'new@example.test','Email changes should use Supabase Auth');
+  assert.equal(window.document.querySelector('[data-security-disclosure="security-password"]').open,false);
+  await click('[data-security-disclosure="security-password"] summary');
   const passwordForm=window.document.querySelector('[data-form="security-password"]');
   passwordForm.elements.current_password.value='OldPassword!123';
   passwordForm.elements.password.value='NewPassword!2026';
@@ -382,6 +388,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await pause();
   assert.equal(authUpdates.at(-1).password,'NewPassword!2026','Password changes should use Supabase Auth');
   assert.equal(authUpdates.at(-1).current_password,'OldPassword!123');
+  await click('[data-security-disclosure="security-sessions"] summary');
   await click('[data-action="security-signout-others"]');
   assert.ok(signOutScopes.includes('others'),'Other sessions should be revocable without signing out the current device');
   await click('[data-action="settings-back"]');
@@ -485,8 +492,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.equal(window.document.querySelector('[data-action="profile-tab"][data-value="settings"]'),null);
   await go('more');
   await click('[aria-label="Open settings"]');
-  assert.ok(window.document.querySelector('[data-form="profile"]'),'Profile editing should be available directly on the main Settings page');
-  assert.ok(window.document.querySelector('[data-change="profile-avatar"]'),'Profile picture upload should be available directly in Settings');
+  assert.equal(window.document.querySelector('[data-change="profile-avatar"]'),null);
+  await click('[data-action="settings-open"][data-target="photo"]');
   const photoInput=window.document.querySelector('[data-change="profile-avatar"]');
   const photoFile=new window.File(['image-bytes'],'profile.png',{type:'image/png'});
   Object.defineProperty(photoInput,'files',{configurable:true,value:[photoFile]});
@@ -501,10 +508,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(avatarRemovals.includes(uploadedPath),'Removing the photo should delete the private storage object');
   assert.equal(window.document.querySelector('.profile-avatar-image'),null,'The avatar should return to initials after removal');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
+  await click('[data-action="settings-back"]');
   await click('[data-action="close-settings"]');
   await go('home');
   await click('[aria-label="Open profile"]');
   await go('more');await click('[aria-label="Open settings"]');
+  await click('[data-action="settings-open"][data-target="data"]');
   await click('[data-action="read-demo"]');
   assert.match(window.document.body.textContent,/Old task/);
   assert.match(window.document.body.textContent,/current account records are unchanged/i);
@@ -653,8 +662,11 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
   assert.equal(window.document.querySelector(".chat-quota-warning"),null,"Only warn near the allowance");
   await click('[data-action="chat-menu"]');
   await click('[data-action="menu-settings"]');
+  assert.equal(window.document.querySelector("#settings-chat-usage"),null);
+  await click('[data-action="settings-open"][data-target="usage"]');
   assert.match(window.document.querySelector("#settings-chat-usage").textContent,/85% remaining/);
   assert.match(window.document.querySelector("#settings-chat-usage").textContent,/3 used.*17 left/);
+  await click('[data-action="settings-back"]');
   await click('[data-action="close-settings"]');
 });
 

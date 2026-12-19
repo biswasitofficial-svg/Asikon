@@ -168,6 +168,21 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert abs((nav["y"] + nav["height"]) - 426) <= 1
         print("PASS: Chat dock sits 8px above the simulated keyboard in both viewport modes.")
 
+        page.evaluate("""() => {
+          document.documentElement.classList.remove('chat-keyboard-open');
+          document.querySelector('#app-root').innerHTML = `<div class="shell"><main>
+            <section class="page settings-page"><section class="settings-group">
+            <h2>Personal information</h2><div class="settings-list">
+            <button class="settings-row" type="button">Personal details</button>
+            </div></section></section></main></div>`;
+        }""")
+        for width in (320,390):
+            page.set_viewport_size({"width":width,"height":720})
+            row = page.get_by_role("button", name="Personal details").bounding_box()
+            assert width - 30 <= row["width"] <= width
+            assert page.locator(".settings-list").evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        print("PASS: Settings uses the mobile width without a second group background.")
         browser.close()
 finally:
     server.shutdown()

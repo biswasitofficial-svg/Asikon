@@ -1,3 +1,8 @@
+## 2026-12-19 02:35 UTC / 2026-12-19 08:35 Asia/Dhaka — Full-width, menu-first Settings
+- Remove the extra category panels and duplicate side gutters. Keep the Settings index as a flat, nearly full-width list on mobile.
+- Personal details, profile/cover photos, social links, Daily Call, data controls and Chat usage are separate on-demand editors. Email, password and other sessions start collapsed in Account security. Existing saving, sign-out, backup, MFA and confirmations remain unchanged.
+- Changed `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/phase1-ui.test.mjs` and `tests/student_app_browser_smoke.py`. `cd docs && npm run test:ui` passed (44), including open-one-editor, account-security changes, avatar and backup flows.
+
 ## 2026-12-19 02:33 UTC / 2026-12-19 08:33 Asia/Dhaka — Dock Chat just above Android keyboard
 - The user's Android screenshot showed the composer stranded high above the IME. Compare the visual viewport's bottom with a fixed reference next to the Chat composer so Android/WebView resize is not counted twice. React to viewport scroll, resize and focus changes, keep Plus/Send from making the dock jump while the IME is visible, and restore navigation when the IME closes.
 - Align input and placeholder start with the reference, retain existing Chat model and mic/send behavior. No native APK, account or backend changes.
