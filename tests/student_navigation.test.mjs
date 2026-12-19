@@ -144,13 +144,15 @@ console.log("Asikon original four-icon navigation, More drawer, Search/Settings,
 
 
 assert.match(app,/class="chat-composer-input-row"/);
-assert.match(app,/class="chat-composer-toolbar"/);
+assert.match(app,/class="chat-composer-plus chat-plus-menu"/);
+assert.match(app,/class="chat-plus-panel"/);
+assert.doesNotMatch(app,/class="small ai-disclosure"/);
 assert.doesNotMatch(app,/class="chat-composer-caution"/);
 assert.match(css,/\.chat-composer-input-row \.chat-composer-plus \{grid-column:1;grid-row:1;justify-self:start\}/);
 assert.match(app,/class="chat-composer-model"/);
 assert.match(app,/id="chat-model-picker"/);
 assert.match(css,/background:#303030!important/);
-assert.match(css,/\.chat-composer-toolbar\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
+assert.match(css,/\.chat-composer-input-row\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
 assert.match(css,/\.chat-composer-input-row :is\(\.chat-composer-mic,\.chat-composer-send\) \{grid-column:3;grid-row:1/);
 assert.match(css,/background:#3b82f6!important/);
 assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
