@@ -317,7 +317,8 @@ test("Computer Fundamentals pilot is featured above all upcoming catalog courses
   );
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
-  assert.equal(window.document.querySelectorAll(".compact-course-grid").length,1);
+  assert.equal(window.document.querySelectorAll(".compact-course-grid").length,2);
+  assert.equal(window.document.querySelectorAll(".catalog-featured .course-catalog-card").length,1);
   const cards=[...window.document.querySelectorAll(".compact-course-grid .course-catalog-card")];
   assert.equal(cards.length,2);
   assert.match(cards[0].textContent,/Fundamentals of Computer Engineering/);
@@ -332,6 +333,7 @@ test("Fundamentals of Computer Engineering and existing courses appear once in o
     id: "fce-pilot-course",
     slug: "fundamentals-of-computer-engineering",
   });
+  state.platform_courses.push({...state.platform_courses[0],id:"old-pilot-alias",slug:"computer-fundamentals"});
   state.course_localizations.push(
     { course_id: "fce-pilot-course", locale: "en", title: "Fundamentals of Computer Engineering", summary: "First-year computer engineering pilot." },
     { course_id: "fce-pilot-course", locale: "bn", title: "কম্পিউটার ইঞ্জিনিয়ারিংয়ের মৌলিক বিষয়", summary: "প্রথম বর্ষের পাইলট কোর্স।" },
@@ -339,10 +341,13 @@ test("Fundamentals of Computer Engineering and existing courses appear once in o
   const { dom, window } = await openApp(state);
   t.after(() => dom.window.close());
   const cards=[...window.document.querySelectorAll(".compact-course-grid .course-catalog-card")];
-  assert.equal(cards.length,2);
+  assert.equal(cards.length,3);
+  assert.equal(window.document.querySelectorAll(".catalog-featured .course-catalog-card").length,1);
+  assert.equal(window.document.querySelectorAll(".catalog-upcoming .course-catalog-card").length,2);
   assert.match(cards[0].textContent,/Fundamentals of Computer Engineering/);
   assert.match(cards[1].textContent,/Python Foundations/);
-  assert.equal(window.document.querySelector(".course-catalog-featured"),null);
+  assert.equal(window.document.querySelector(".catalog-featured h3").textContent,"Featured Courses");
+  assert.equal(window.document.querySelector(".catalog-upcoming h3").textContent,"Upcoming Courses");
 });
 
 test("Explore searches and deduplicates the catalog; personal additions are not public", async t=>{

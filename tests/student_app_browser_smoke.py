@@ -105,6 +105,9 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert page.locator(".learning-primary-tabs [role=tab]").count() == 5
             assert all(t.bounding_box()["height"] >= 44 for t in page.locator(".learning-primary-tabs [role=tab]").all()), "Explore tabs should have tap targets of at least 44 CSS px"
             assert page.locator(".compact-course-grid .course-catalog-card").count() == 1
+            assert page.locator(".catalog-featured .course-catalog-card").count() == 0
+            assert page.locator(".catalog-upcoming .course-catalog-card").count() == 1
+            assert len(page.locator(".catalog-upcoming .compact-course-grid").evaluate("node => getComputedStyle(node).gridTemplateColumns").split()) == 2
             expect(page.get_by_role("button", name="Filter", exact=True)).to_be_visible()
         print("PASS: compact Explore at 320px and 390px, with one full-width section bar.")
         browser.close()

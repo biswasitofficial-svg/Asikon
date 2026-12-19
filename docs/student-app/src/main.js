@@ -2544,6 +2544,10 @@ root.addEventListener("input", (event) => {
       item.hidden = !(item.dataset.catalogSearch || "").includes(q);
       if (!item.hidden) count++;
     });
+    root.querySelectorAll(".catalog-product-shelf").forEach(shelf=>{
+      const empty=shelf.querySelector("[data-shelf-empty]");
+      if(empty)empty.hidden=Boolean(shelf.querySelector("[data-catalog-search]:not([hidden])"));
+    });
     const status = root.querySelector(".course-catalog-result-count");
     if (status) status.textContent = count + (catalogLocale==="bn" ? "টি কোর্স" : " courses");
     const empty = root.querySelector("[data-catalog-empty]");

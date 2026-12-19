@@ -1,3 +1,8 @@
+## 2026-12-19 02:19 UTC / 2026-12-19 08:19 Asia/Dhaka — Explore product grid with a single featured pilot
+
+- Show exactly one existing pilot course in Featured and the remaining catalog in Upcoming. Keep duplicate filtering, existing status and enrollment rules, search, filter dialog and course details. No catalog records were added, hidden by mutation, or deleted.
+- Upcoming is a two-column product grid on phones and three columns on desktop. Tests use the existing pilot aliases and verify that only one becomes featured; Chromium fixture verifies two columns at 320/390px.
+
 ## 2026-12-19 02:18 UTC / 2026-12-19 08:18 Asia/Dhaka — Neutral blue-accent brand and compact Home actions
 
 - The student app CSS uses ash/charcoal with gray section surfaces, preserving blue mainly for navigation emphasis, key actions, focus and progress. Hard-coded legacy green RGB/hex values were normalized with luminance preserved; course/user photographs remain intact.
