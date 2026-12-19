@@ -222,7 +222,10 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
                     assert answer.bounding_box()["y"] > prompt.bounding_box()["y"]
                     assert answer.bounding_box()["y"] > 680/2
                     next_step=first_run.get_by_role("button",name="Continue",exact=True)
-                    assert next_step.bounding_box()["height"] >= 44
+                    bounds = next_step.bounding_box()
+                    assert bounds["height"] >= 44
+                    if step == 1:
+                        assert 680 - (bounds["y"] + bounds["height"]) <= 40
                     next_step.click()
             expect(first_run.get_by_role("heading",name="Review and save")).to_be_visible()
             assert not first_run.get_by_role("checkbox").is_checked()

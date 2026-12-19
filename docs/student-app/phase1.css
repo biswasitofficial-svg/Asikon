@@ -8509,7 +8509,7 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 .onboarding-review dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Stretch first run to the viewport; responses sit by the bottom controls. */
-#app-root .shell:has(.onboarding-page) { max-inline-size:none; padding-inline:0 !important; min-block-size:100dvh; display:flex; flex-direction:column; }
+#app-root .shell:has(.onboarding-page) { max-inline-size:none; padding:0 !important; min-block-size:100dvh; display:flex; flex-direction:column; }
 #app-root main:has(.onboarding-page) {
   display:flex; flex:1; min-inline-size:0;
   padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right))
