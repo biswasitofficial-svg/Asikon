@@ -224,6 +224,13 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
                 expect(phone.locator(f"#app-root[data-view-route={expected}]")).to_be_visible()
                 expect(phone.locator("main")).not_to_have_attribute("aria-busy", "true")
                 assert_mobile_width(path)
+                if expected == "settings":
+                    buttons = phone.locator(".settings-topbar .settings-round-button")
+                    expect(buttons).to_have_count(2)
+                    for control in buttons.all():
+                        bounds = control.bounding_box()
+                        assert bounds["x"] >= 8 and bounds["x"] + bounds["width"] <= width - 8, (width, bounds)
+                        assert bounds["width"] >= 44 and bounds["height"] >= 44
             phone.evaluate("location.hash = 'learn'")
             expect(phone.locator("#app-root[data-view-route=learn]")).to_be_visible()
             phone.locator('[data-action=learn-tab][data-value=for-you]').click()

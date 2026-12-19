@@ -8424,4 +8424,7 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
   }
   #app-root .learn-resource-rail > * {scroll-snap-align:start}
   #app-root .app-menu-dialog .chat-drawer {width:min(100%,460px)!important;max-inline-size:100%}
+  #app-root .settings-page .settings-topbar {width:100%!important;margin-inline:0!important;gap:12px!important}
+  #app-root .settings-page .settings-topbar > :is(:first-child,:last-child) {transform:none!important}
+
 }
