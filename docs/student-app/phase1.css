@@ -8492,3 +8492,18 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 }
 #app-root .settings-account-page .settings-signout-row {color:#ff8585!important}
 #app-root .settings-account-page .settings-signout-row :is(.settings-row-icon,strong) {color:#ff8585!important}
+
+#app-root .home-task-resource {display:inline-flex;max-width:100%;min-height:44px;align-items:center;gap:7px;color:var(--brand-tint);font-weight:650;overflow-wrap:anywhere}
+#app-root .home-task-resource svg {width:17px;height:17px;flex:none}
+#app-root .home-task-resource:focus-visible {outline:2px solid var(--brand-tint);outline-offset:3px;border-radius:4px}
+
+/* Curriculum stays in the same charcoal card family as Home and More. */
+#app-root .course-detail-view .course-module {
+  min-inline-size:0;max-inline-size:100%;border:1px solid var(--app-border)!important;
+  border-radius:18px!important;background:var(--brand-section,var(--app-surface))!important;
+}
+#app-root .course-detail-view .course-module summary {min-height:52px;overflow-wrap:anywhere}
+#app-root .course-detail-view .course-module-index {color:var(--brand-tint)!important}
+#app-root .course-detail-view :is(.course-topic-block,.course-lesson-row,.course-resource-link) {
+  min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;
+}

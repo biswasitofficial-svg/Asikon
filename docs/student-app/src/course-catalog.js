@@ -169,6 +169,9 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
   const modules = (data.course_modules || []).filter((item) => item.course_id === course.id).sort((a, b) => a.sort_order - b.sort_order);
   const outcomes = Array.isArray(localization?.learning_outcomes) ? localization.learning_outcomes : [];
   const prerequisites = Array.isArray(localization?.prerequisites) ? localization.prerequisites : [];
+  const sharedResources = context === "library" ? (data.learning_resources || []).filter(
+    item => item.course_id === course.id && !item.topic_id && !item.lesson_id && item.status === "published"
+  ) : [];
   const moduleMarkup = modules.map((module, index) => {
     const moduleTitle = localized(data.course_module_localizations, "module_id", module.id, locale, "title", titleFromSlug(module.slug));
     const moduleDescription = localized(data.course_module_localizations, "module_id", module.id, locale, "description", "");
@@ -228,6 +231,9 @@ function renderCourseDetail(course, data, locale, escape, category, isEnrolled =
     (prerequisites.length ? '<section class="course-detail-section"><h3>' + (locale === "bn" ? "পূর্বশর্ত" : "Prerequisites") + '</h3><ul>' + prerequisites.map((item) => '<li>' + escape(item) + '</li>').join("") + '</ul></section>' : '') +
     '<section class="course-detail-section"><div class="course-detail-section-head"><div><span class="course-catalog-eyebrow">' + (locale === "bn" ? "কোর্সের কাঠামো" : "COURSE STRUCTURE") + '</span><h3>' + (locale === "bn" ? "কারিকুলাম" : "Curriculum") + '</h3></div><span class="course-module-count">' + modules.length + (locale === "bn" ? "টি মডিউল" : " modules") + '</span></div>' +
     (moduleMarkup || '<div class="course-empty-state"><strong>' + (locale === "bn" ? "কারিকুলাম প্রস্তুত হচ্ছে" : "Curriculum is being prepared") + '</strong><p>' + (locale === "bn" ? "কোর্সের মডিউল ও লেসন প্রকাশিত হলে এখানে দেখা যাবে।" : "Modules, topics, lessons and resources will appear here after they are published.") + '</p></div>') + '</section>' +
+    (sharedResources.length ? '<section class="course-detail-section" aria-labelledby="course-shared-resources"><h3 id="course-shared-resources">'+
+      (locale === "bn" ? "কোর্সের সাধারণ রিসোর্স" : "Course-wide resources")+'</h3>'+
+      sharedResources.map(resource=>renderResource(resource,data,locale,escape)).join("")+'</section>' : '')+
     (context === "catalog" ? '<footer class="course-enroll-dock"><div><strong>' + escape(title) + '</strong>' + coursePriceMarkup(course,locale) + '</div><div class="course-detail-actions">' + primaryAction + '</div></footer>' : '') + '</section>';
 }
 

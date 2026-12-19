@@ -313,3 +313,56 @@ test("marketplace metadata and enrollment RLS allow only free published public c
   assert.equal((await q("select * from public.asikon_course_enrollments")).rows.length, 0);
   await db.close();
 });
+
+test("pilot has ten planned modules and allocates one enrolled reading per date", async (t) => {
+  const db = await fixture();
+  t.after(()=>db.close());
+  await db.exec(`
+    create table public.asikon_profiles(id uuid primary key references auth.users(id),timezone text not null);
+    create table public.asikon_tasks (
+      id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users,
+      title text not null,reason text not null,expected_outcome text not null,minutes integer not null,
+      due_date date not null,status text not null default 'planned',source_key text,
+      created_at timestamptz not null default now(),unique(user_id,source_key)
+    );
+    insert into public.asikon_profiles values ('${ids.student}','Asia/Dhaka'),('${ids.otherInstructor}','UTC');
+    insert into public.asikon_course_categories(id,slug,is_active) values ('${ids.category}','academic-computer-science',true);
+    insert into public.asikon_platform_courses(id,slug,category_id,owner_id,status,visibility,regular_price_paisa)
+      values ('${ids.course}','fundamentals-of-computer-engineering','${ids.category}','${ids.admin}','planned','public',0);
+  `);
+  const readingMigration=await readFile(new URL("../supabase/migrations/20261219090200_asikon_pilot_daily_reading.sql",import.meta.url),"utf8");
+  await db.exec(readingMigration);
+  await db.exec(readingMigration);
+  const q=(sql,args=[])=>db.query(sql,args);
+  const getReading=async()=> (await q("select public.asikon_pilot_daily_reading() as r")).rows[0].r;
+  await asUser(db,ids.student);
+  assert.equal((await q("select count(*)::int as n from public.asikon_course_modules")).rows[0].n,10);
+  assert.equal((await q("select count(*)::int as n from public.asikon_course_module_localizations")).rows[0].n,20);
+  assert.equal(await getReading(),null);
+  await assert.rejects(q("insert into public.asikon_course_enrollments(course_id) values ($1)",[ids.course]),/row-level security/);
+  await db.exec("reset role");
+  await q("update public.asikon_platform_courses set status='published',published_at=now() where id=$1",[ids.course]);
+  await q("insert into public.asikon_learning_resources(id,course_id,resource_type,source_url,status,added_by,estimated_minutes,created_at) values ($1,$2,'article','https://example.test/first','published',$3,10,now()),('cccccccc-3333-4333-8333-333333333334',$2,'article','https://example.test/second','published',$3,12,now()+interval '1 second'),('cccccccc-3333-4333-8333-333333333335',$2,'article','https://example.test/draft','draft',$3,5,now()-interval '1 second')",[ids.resource,ids.course,ids.admin]);
+  await asUser(db,ids.student);
+  assert.equal(await getReading(),null,"published is not enough without enrollment");
+  await q("insert into public.asikon_course_enrollments(course_id) values ($1)",[ids.course]);
+  const today=await getReading();
+  assert.equal(today.url,"https://example.test/first");
+  assert.deepEqual(await getReading(),today,"repeat opening must not create another task");
+  await asUser(db,ids.otherInstructor);
+  assert.equal(await getReading(),null,"only the enrolled learner gets a reading");
+  await db.exec("reset role");
+  await q("update public.asikon_tasks set due_date=due_date-1,source_key='course-reading:2020-01-01' where id=$1",[today.task_id]);
+  await asUser(db,ids.student);
+  assert.deepEqual(await getReading(),today,"carry an unread item without creating a duplicate");
+  await db.exec("reset role");
+  await q("update public.asikon_tasks set status='completed' where id=$1",[today.task_id]);
+  await asUser(db,ids.student);
+  assert.deepEqual(await getReading(),today,"do not assign a second item on the same day");
+  await db.exec("reset role");
+  await q("update public.asikon_tasks set due_date=due_date-1,source_key='course-reading:2020-01-01' where id=$1",[today.task_id]);
+  await asUser(db,ids.student);
+  const next=await getReading();
+  assert.equal(next.url,"https://example.test/second");
+  assert.notEqual(next.task_id,today.task_id);
+});

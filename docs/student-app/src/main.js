@@ -510,6 +510,11 @@ function taskMarkup(task) {
 function compactHomeTask(task) {
   const id=esc(task.id), name=esc(task.title), complete=task.status==="completed";
   const calendar='home-calendar-'+id, due='home-due-'+id;
+  const reading=data.home_daily_reading;
+  const resource=reading?.task_id===task.id && /^https:\/\//i.test(reading.url || "")
+    ? '<a class="home-task-resource" href="'+esc(reading.url)+'" target="_blank" rel="noopener noreferrer">'+
+      icon("book-open")+' Open resource <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>'
+    : "";
   const actions=complete ? '<span class="home-task-state">Completed</span>' :
     '<div class="home-task-quick-actions" role="group" aria-label="Task actions for '+name+'">'+
       (task.status==="started" ? '' : button('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 9 6-9 6z"/></svg>',"task",'data-id="'+id+'" data-status="started" aria-label="Start '+name+'" title="Start"',"quiet home-task-icon")) +
@@ -518,7 +523,7 @@ function compactHomeTask(task) {
     '</div>';
   return '<article class="card home-task-card"><div class="home-task-row"><div class="home-task-copy"><h3>'+name+'</h3><p class="small">'+
       esc(task.minutes)+' min'+(task.status==="started"?' · In progress':'')+'</p></div>'+actions+'</div>'+
-    (task.reason ? '<p class="home-task-reason">'+esc(task.reason)+'</p>' : '')+
+    resource + (task.reason ? '<p class="home-task-reason">'+esc(task.reason)+'</p>' : '')+
     (complete ? '' : '<div class="home-task-schedule" id="'+calendar+'" hidden><label for="'+due+'">New date</label><input id="'+due+'" type="date" value="'+esc(task.due_date)+'">'+
       button("Save date","reschedule",'data-id="'+id+'"',"quiet")+'</div>')+'</article>';
 }
