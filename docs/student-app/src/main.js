@@ -3039,7 +3039,8 @@ root.addEventListener("submit", (event) => {
       const profile = { ...onboardingDraft, ...values };
       const splitSubjects = (value) => String(value || "").split(",").map(item => item.trim()).filter(Boolean);
       const subjects = [...new Set([...(onboardingDraft.subjects || []), ...splitSubjects(onboardingDraft.otherSubjects)])].slice(0, 8);
-      const challenges = [...new Set([...(onboardingDraft.challenges || []), ...splitSubjects(onboardingDraft.otherChallenges)])].slice(0, 8);
+      const rawChallenges = [...new Set([...(onboardingDraft.challenges || []), ...splitSubjects(onboardingDraft.otherChallenges)])].slice(0, 8);
+      const challenges = rawChallenges.includes("No major difficulty") ? ["No major difficulty"] : rawChallenges;
       if (!String(profile.name || "").trim()) throw new Error("Please enter your name.");
       if (!profile.department) throw new Error("Please select your department.");
       const department = profile.department === "Other" ? String(onboardingDraft.departmentOther || "").trim() : String(profile.department);
@@ -3047,7 +3048,7 @@ root.addEventListener("submit", (event) => {
       if (!subjects.length) throw new Error("Please select at least one subject you study.");
       if (!challenges.length) throw new Error("Please choose a subject where you need help, or select No major difficulty.");
       validateTimezone(profile.timezone);
-      const firstChallenge = challenges[0] || "Getting started";
+      const firstChallenge = challenges[0] && challenges[0] !== "No major difficulty" ? challenges[0] : "Getting started";
       const topicTitle = (firstChallenge + (onboardingDraft.challengeNote ? " — " + onboardingDraft.challengeNote : "")).slice(0, 120);
       await rpc("onboard_student", {
         p_name: String(profile.name).trim(),
@@ -3064,14 +3065,14 @@ root.addEventListener("submit", (event) => {
         programme: String(profile.programme || "").trim(),
       }).eq("id", user.id));
       const firstCourse = checked(await client.from("asikon_courses").select("id").eq("user_id", user.id).eq("title", subjects[0]).order("created_at", { ascending: true }).limit(1).single());
-      for (const challenge of challenges.slice(1)) {
-        checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: firstCourse.id, title: challenge, practice_key: null }));
-      }
+      const courseIds = new Map([[subjects[0].toLowerCase(), firstCourse.id]]);
       for (const subject of subjects.slice(1)) {
         const course = checked(await client.from("asikon_courses").insert({ user_id: user.id, title: subject, priority: 2 }).select("id").single());
-        for (const challenge of challenges.filter(item => item.toLowerCase() === subject.toLowerCase())) {
-          checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: course.id, title: challenge, practice_key: null }));
-        }
+        courseIds.set(subject.toLowerCase(), course.id);
+      }
+      for (const challenge of challenges.filter(item => item !== "No major difficulty" && item.toLowerCase() !== firstChallenge.toLowerCase())) {
+        const parentId = courseIds.get(challenge.toLowerCase()) || firstCourse.id;
+        checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: parentId, title: challenge, practice_key: null }));
       }
       await reload();
       onboardingStep = 0;
