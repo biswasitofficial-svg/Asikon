@@ -223,7 +223,7 @@ const chatIcon = (name) => {
   };
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
-const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#101b14"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#101b14"/></svg>';
+const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#191919"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#191919"/></svg>';
 // Detect a mobile software keyboard without hiding navigation for desktop typing.
 let chatViewportBaseline = window.innerHeight;
 function syncChatKeyboard() {
@@ -483,6 +483,21 @@ function practiceOptions() {
 function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
+function compactHomeTask(task) {
+  const id=esc(task.id), name=esc(task.title), complete=task.status==="completed";
+  const calendar='home-calendar-'+id, due='home-due-'+id;
+  const actions=complete ? '<span class="home-task-state">Completed</span>' :
+    '<div class="home-task-quick-actions" role="group" aria-label="Task actions for '+name+'">'+
+      (task.status==="started" ? '' : button('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 9 6-9 6z"/></svg>',"task",'data-id="'+id+'" data-status="started" aria-label="Start '+name+'" title="Start"',"quiet home-task-icon")) +
+      button('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4 10-10"/></svg><span>Done</span>',"task",'data-id="'+id+'" data-status="completed" aria-label="Mark '+name+' done"',"primary home-task-done") +
+      button(icon("calendar-days"),"home-task-calendar",'data-id="'+id+'" aria-expanded="false" aria-controls="'+calendar+'" aria-label="Reschedule '+name+'" title="Reschedule"',"quiet home-task-icon")+
+    '</div>';
+  return '<article class="card home-task-card"><div class="home-task-row"><div class="home-task-copy"><h3>'+name+'</h3><p class="small">'+
+      esc(task.minutes)+' min'+(task.status==="started"?' · In progress':'')+'</p></div>'+actions+'</div>'+
+    (task.reason ? '<p class="home-task-reason">'+esc(task.reason)+'</p>' : '')+
+    (complete ? '' : '<div class="home-task-schedule" id="'+calendar+'" hidden><label for="'+due+'">New date</label><input id="'+due+'" type="date" value="'+esc(task.due_date)+'">'+
+      button("Save date","reschedule",'data-id="'+id+'"',"quiet")+'</div>')+'</article>';
+}
 function approvedCallReports() {
   return (data.home_call_reports ?? data.notes ?? []).filter(note => /^guided-\d{4}-\d{2}-\d{2}(?::|$)/.test(note.source_key || ""));
 }
@@ -524,12 +539,12 @@ function home(showDetails = false) {
   });
   return '<section class="page home-overview home-daily">' +
     '<article class="card home-checkin home-call-hero" aria-labelledby="home-call-title"><div class="section-head"><p class="eyebrow"><span class="custom-svg-icon bell-svg-icon" aria-hidden="true"></span>Study routine</p><span class="home-call-status">' + (approvedToday ? 'Report saved today' : due ? 'Ready now' : 'Up to 15 min') + '</span></div><h2 id="home-call-title">Daily Call</h2><p>' + (approvedToday ? 'Your approved report is ready in Call history.' : 'Talk through what you understood and what to practise next.') + '</p><p class="home-call-schedule">' + (p.reminder_enabled ? 'Scheduled for ' + esc(p.checkin_time.slice(0,5)) + ' · ' + esc(p.timezone) : 'Reminders paused · you can still start a call') + '</p><div class="task-actions">' +
-    (approvedToday ? '' : button(chatIcon("phone") + ' Start Daily Call',"open-voice","","primary home-call-primary")) +
+    (approvedToday ? '' : button(chatIcon("phone") + ' Start Call',"open-voice","","primary home-call-primary")) +
     '<a class="home-call-history-link' + (approvedToday ? ' is-primary' : '') + '" href="#calls">View all call reports <span aria-hidden="true">→</span></a></div></article>' +
     '<section class="card home-progress home-progress-highlight" aria-labelledby="home-progress-title"><div class="section-head"><div><p class="eyebrow">YOUR STUDY TODAY</p><h2 id="home-progress-title">Today’s progress</h2></div><strong class="home-progress-value">' + percentage + '%</strong></div><div class="home-progress-body"><p>' + (total ? done + ' of ' + total + ' tasks complete' : 'No tasks planned today') + '</p><progress value="' + percentage + '" max="100" aria-label="Today’s task progress"></progress><p class="small">' + (summary.weekly_active_days ?? activeDays()) + ' active days this week · ' + (summary.today_focus_minutes ?? 0) + ' focus minutes today</p></div>' +
     '<div class="home-progress-footer">' + button('See learning progress <span aria-hidden="true">→</span>',"open-dashboard",'data-tab="progress"',"quiet home-progress-link") + '</div></section>' +
     '<section class="home-section" id="home-tasks" aria-labelledby="home-tasks-title"><div class="section-head"><h2 id="home-tasks-title">Today’s tasks</h2><span class="tag">' + done + '/' + total + ' done</span></div>' +
-      (todayTasks.length ? todayTasks.map(taskMarkup).join("") : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
+      (todayTasks.length ? todayTasks.map(compactHomeTask).join("") : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
       (todayTasks.length < total ? button("See full study plan","open-dashboard",'data-tab="planning"') : button("Build today’s plan","plan")) + '</section>' +
     '<section class="card" aria-label="Upcoming tasks"><div class="section-head"><h2>Upcoming tasks</h2>' + button("Study plan","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(task => '<div class="home-upcoming"><div><strong>' + esc(task.title) + '</strong><p class="small">' + esc(task.due_date) + ' · ' + task.minutes + ' min</p></div></div>').join("") : empty('No upcoming tasks yet.')) + '</section>' +
     '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p>' : '<p class="small">No teacher review yet.</p>') + '</section>' +
@@ -1761,6 +1776,11 @@ function handleFastNavigationAction(node) {
     voiceReturnHome = ["home","dashboard"].includes(routeName(location.hash));
     voiceModalOpen = true; chatMode = "tutor"; navigate("chat"); return true;
   }
+  if (action === "home-task-calendar") {
+    const panel=document.getElementById(node.getAttribute("aria-controls"));
+    if (panel) {panel.hidden=!panel.hidden;node.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)panel.querySelector("input")?.focus();}
+    return true;
+  }
   if (action === "home-shortcut") {
     const target = node.dataset.target;
     if (["planning", "progress", "teacher"].includes(target)) { dashboardTab = target; navigate("dashboard"); }
@@ -2265,7 +2285,7 @@ root.addEventListener("click", (event) => {
     if (action === "task" || action === "reschedule") {
       const date =
         action === "reschedule"
-          ? document.getElementById("due-" + node.dataset.id).value
+          ? node.closest(".home-task-card,.task-item")?.querySelector('input[type="date"]')?.value
           : null;
       if (action === "reschedule" && !date)
         throw new Error("Choose a reschedule date.");

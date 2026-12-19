@@ -1,3 +1,9 @@
+## 2026-12-19 02:18 UTC / 2026-12-19 08:18 Asia/Dhaka — Neutral blue-accent brand and compact Home actions
+
+- The student app CSS uses ash/charcoal with gray section surfaces, preserving blue mainly for navigation emphasis, key actions, focus and progress. Hard-coded legacy green RGB/hex values were normalized with luminance preserved; course/user photographs remain intact.
+- Home gets a smaller 44px profile control, a more compact Daily Call card, a blue glossy progress fill and task actions in one icon row. Scheduling opens only when requested, and each reschedule reads its own date field. Existing task data, call history and account scopes are unchanged.
+- Regression checks cover absence of legacy green, compact Home actions, the model menu and quota display. No database, voice provider or APK changes.
+
 ## 2026-12-19 02:15 UTC / 08:15 Asia/Dhaka — Put Chat allowance details in Settings
 
 - Only at 20% remaining or below does Chat show a small percentage warning; the fixed counts and reset details are shown in Settings → Chat usage.
