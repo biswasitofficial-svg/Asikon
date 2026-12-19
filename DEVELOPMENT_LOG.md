@@ -1,3 +1,8 @@
+## 2026-12-19 02:14 UTC / 08:14 Asia/Dhaka — Put model selection in the Chat plus menu
+
+- The composer is one row over the Chat canvas, with transparent text entry and the existing blue action/focus colors. The plus opens New Chat and the actual model selector without changing provider behavior or clearing a draft.
+- Remove repetitive visible readiness and AI disclaimer copy. Preserve accessible advice, actionable errors, and the limit-reached message. Tests cover the collapsed menu and contained picker. No mobile binaries, student data or provider changes.
+
 ## 2026-12-18 18:17 UTC / 2026-12-19 00:17 Asia/Dhaka — Put plus beside the Chat field and connect the model selector
 
 - The plus, text field, and shared mic/send control now occupy one row. The typing field has a brand-aligned dark blue surface, visible border, and keyboard focus ring. A labeled picker below it displays Auto and configured tutor models only.
