@@ -110,6 +110,29 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert len(page.locator(".catalog-upcoming .compact-course-grid").evaluate("node => getComputedStyle(node).gridTemplateColumns").split()) == 2
             expect(page.get_by_role("button", name="Filter", exact=True)).to_be_visible()
         print("PASS: compact Explore at 320px and 390px, with one full-width section bar.")
+
+        loader = subprocess.run(
+            ["node", "--input-type=module", "-e",
+             "import {loadingStatus} from './docs/student-app/src/loading-wave.js'; console.log(loadingStatus('Asikon is thinking…'));"],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        page.evaluate("""loader => { document.querySelector('#app-root').innerHTML =
+          '<div class="shell">' + loader + '</div>'; }""", loader)
+        page.set_viewport_size({"width": 320, "height": 720})
+        pending = page.get_by_role("status").filter(has_text="Asikon is thinking…")
+        expect(pending).to_be_visible()
+        dots = pending.locator(".asikon-loading-wave i")
+        expect(dots).to_have_count(5)
+        assert dots.first.evaluate("node => getComputedStyle(node).animationName") == "asikon-dot-wave"
+        page.emulate_media(reduced_motion="reduce")
+        assert dots.first.evaluate("node => getComputedStyle(node).animationName") == "none"
+        expect(pending).to_be_visible()
+        page.emulate_media(reduced_motion="no-preference")
+        page.locator("#app-root .shell").evaluate("node => node.classList.add('asikon-reduced-motion')")
+        assert dots.first.evaluate("node => getComputedStyle(node).animationName") == "none"
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        print("PASS: visible 5-dot loading wave and static fallback for both motion settings.")
+
         browser.close()
 finally:
     server.shutdown()

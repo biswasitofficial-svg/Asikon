@@ -4987,10 +4987,6 @@ body { color: var(--ink); }
   font-size:1.65rem !important;
   line-height:1;
 }
-#app-root .more-page .more-tile:nth-child(4n+1) .more-tile-icon { color:#f5c64b !important; }
-#app-root .more-page .more-tile:nth-child(4n+2) .more-tile-icon { color:#42c5ff !important; }
-#app-root .more-page .more-tile:nth-child(4n+3) .more-tile-icon { color:#b28aff !important; }
-#app-root .more-page .more-tile:nth-child(4n) .more-tile-icon { color:#c4c4c4 !important; }
 #app-root .more-page .more-tile:focus-visible {
   outline:2px solid #f0f0f0 !important;
   outline-offset:3px;
@@ -8227,4 +8223,88 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 @media(min-width:760px){
   #app-root .compact-marketplace .catalog-upcoming .compact-course-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
   #app-root .compact-marketplace .catalog-featured .course-catalog-card {max-width:460px}
+}
+
+/* Asikon loading wave: one quiet indicator for actual pending work. */
+#app-root .asikon-loading-wave {
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  gap:4px;
+  height:14px;
+  color:var(--brand-tint,#8eaaff);
+  vertical-align:middle;
+}
+#app-root .asikon-loading-wave i {
+  display:block;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:currentColor;
+  animation:asikon-dot-wave 1.1s ease-in-out infinite;
+}
+#app-root .asikon-loading-wave i:nth-child(2) {animation-delay:.09s}
+#app-root .asikon-loading-wave i:nth-child(3) {animation-delay:.18s}
+#app-root .asikon-loading-wave i:nth-child(4) {animation-delay:.27s}
+#app-root .asikon-loading-wave i:nth-child(5) {animation-delay:.36s}
+@keyframes asikon-dot-wave {
+  0%,60%,100% {opacity:.55;translate:0 0}
+  28% {opacity:1;translate:0 -3px}
+}
+#app-root .asikon-loading-status {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:28px;
+  margin:0;
+  color:inherit;
+  font-size:.82rem;
+}
+#app-root .asikon-route-loading {padding-inline:16px}
+#app-root .asikon-chat-thinking {padding:4px 14px}
+#app-root .chat-service-status.asikon-loading-status {justify-content:center}
+#app-root :is([data-start-status],[data-call-thinking],#call-start) .asikon-loading-wave {margin-inline-end:8px}
+#app-root [data-call-thinking][hidden] {display:none!important}
+#app-root .asikon-reduced-motion .asikon-loading-wave i {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  #app-root .asikon-loading-wave i {animation:none}
+}
+
+/* More: rounded, charcoal cards with one restrained blue accent. */
+#app-root .more-page {max-width:800px;margin-inline:auto}
+#app-root .more-page .more-content {gap:24px}
+#app-root .more-page .more-section-heading {display:block!important}
+#app-root .more-page .more-section-heading h2 {
+  margin:0;color:var(--brand-paper);font-size:1.05rem;line-height:1.3;letter-spacing:-.02em;
+}
+#app-root .more-page .more-section-heading p {display:none}
+#app-root .more-page .more-grid {gap:10px!important}
+#app-root .more-page .more-grid .more-tile {
+  display:grid!important;grid-template-rows:auto 1fr;align-items:end;gap:8px;
+  min-height:115px!important;aspect-ratio:auto;padding:12px!important;
+  border:1px solid #373737!important;border-radius:18px!important;
+  background:linear-gradient(145deg,#2a2a2a,#212121)!important;
+  box-shadow:inset 0 1px 0 #ffffff08!important;
+}
+#app-root .more-page .more-grid .more-tile:hover {
+  background:linear-gradient(145deg,#303030,#25272d)!important;
+  border-color:var(--brand-line)!important;
+}
+#app-root .more-page .more-grid .more-tile:focus-visible {
+  outline:2px solid var(--brand-tint)!important;outline-offset:2px;
+}
+#app-root .more-page .more-tile .more-tile-copy {
+  position:static;grid-row:2;display:grid!important;gap:3px;
+}
+#app-root .more-page .more-tile-copy strong {font-size:clamp(.82rem,2.5vw,1rem)!important}
+#app-root .more-page .more-tile-description {font-size:.71rem;color:#b9b9bf;line-height:1.35}
+#app-root .more-page .more-tile:nth-child(n) .more-tile-icon {
+  position:static;grid-row:1;justify-self:end;width:30px;height:30px;
+  border:1px solid #acc0ff2c!important;border-radius:9px;
+  color:var(--brand-tint)!important;background:#7894ff16!important;
+}
+#app-root .more-page .more-tile-icon svg {width:19px;height:19px;stroke-width:1.75}
+@media(min-width:760px) {
+  #app-root .more-page .more-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #app-root .more-page .more-grid .more-tile {padding:16px!important}
 }

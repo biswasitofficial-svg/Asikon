@@ -1,3 +1,4 @@
+import {loadingStatus, loadingWave} from "./loading-wave.js";
 import { listOfflineFiles, saveOfflineFile, getOfflineFile, removeOfflineFile } from "./offline-files.mjs";
 import {mayShowVoicePreview} from "./voice-preview-access.mjs";
 import {pilotDialog,pilotSettings,bindPilot,bindPrefs,stopPilot,consumeTest,flushPilot} from "./pilot-call.js";
@@ -91,7 +92,7 @@ const voice = new VoiceCheckin({request:server,
      const consent=document.getElementById("call-consent");
      if(consent) consent.hidden=["connecting","active"].includes(state);
      const start=document.getElementById("call-start");
-     if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?"<span>Connecting…</span>":"<span>Start voice call</span>";}
+     if(start) {start.disabled=["connecting","active"].includes(state);start.hidden=state==="active";start.innerHTML=state==="connecting"?loadingWave+"<span>Connecting…</span>":"<span>Start voice call</span>";}
      const activeControls=dialog.querySelector(".call-active-controls");
      if(activeControls) activeControls.hidden=state!=="active";
      const preCall=dialog.querySelector(".call-precall-controls");
@@ -202,7 +203,7 @@ const iconShapes = {
 const icon = (name) => {
   const key = String(name || "sparkles").toLowerCase();
   const paths = iconShapes[key] || iconShapes.sparkles;
-  return '<svg class="icon icon-svg i-' + key.replace(/[^a-z0-9-]/g, '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+  return '<svg class="icon icon-svg i-' + key.replace(/[^a-z0-9-]/g, '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
 };
 const chatIcon = (name) => {
   const shapes = {
@@ -509,7 +510,9 @@ function reportsMarkup(reports) {
 function calls() {
   const reports = approvedCallReports(), p = data.profile;
   const missing = data._route && data._route !== "calls";
-  const reportContent = missing ? '<p class="empty-state" role="status">Loading call reports…</p>' :
+  const reportContent = missing ? (routeLoading === "calls"
+    ? loadingStatus("Loading call reports…")
+    : empty("Call reports could not load.") + button("Retry","reload")) :
     data.home_reports_unavailable ? empty("Call reports could not load.") + button("Retry","reload") :
       reportsMarkup(reports) || empty("No saved call reports yet. Approved reports appear here after a call.");
   return '<section class="page call-history-page"><a class="quiet call-history-back" href="#home">← Back to Home</a>' +
@@ -823,7 +826,7 @@ function aiChatPanel() {
     "server-error": "Server error — retry",
   }[aiStatus] || "Server error — retry";
   const quota = chatAllowance();
-  const statusMarkup = aiStatus === "ready"
+  const statusMarkup = aiStatus === "checking" ? loadingStatus(statusText, "chat-service-status") : aiStatus === "ready"
     ? (quota && quota.percent <= 20
       ? '<p class="chat-quota-warning" role="status">'+quota.percent+'% of today’s chat allowance left</p>'
       : '<p class="sr-only" role="status">Asikon AI is ready</p>')
@@ -944,17 +947,19 @@ function dashboard() {
     '<div class="dashboard-content">' + content + '</div></section>';
 }
 
-function moreTile(label, description, glyph, route, tab = "", voice = false) {
-  const content = '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
+function moreTileContent(label, description, glyph) {
+  return '<span class="more-tile-copy"><strong>' + esc(label) + '</strong>' +
+    '<span class="more-tile-description">' + esc(description) + '</span></span>' +
     '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span>';
+}
+function moreTile(label, description, glyph, route, tab = "", voice = false) {
   const attrs = 'data-route="' + route + '" data-tab="' + tab + '"' +
     (voice ? ' data-voice="true"' : '') + ' aria-label="' + esc(label + '. ' + description) + '"';
-  return button(content, "more-open", attrs, "more-tile");
+  return button(moreTileContent(label, description, glyph), "more-open", attrs, "more-tile");
 }
 function moreLinkTile(label, description, glyph, href) {
   return '<a class="more-tile more-tile-link" href="' + href + '" aria-label="' + esc(label + '. ' + description) + '">' +
-    '<span class="more-tile-copy"><strong>' + esc(label) + '</strong></span>' +
-    '<span class="more-tile-icon" aria-hidden="true">' + icon(glyph) + '</span></a>';
+    moreTileContent(label, description, glyph) + '</a>';
 }
 function moreSection(heading, description, items) {
   return '<section class="more-section"><div class="more-section-heading"><div><h2>' + esc(heading) +
@@ -980,13 +985,13 @@ function more() {
   return '<section class="page more-page"><div class="more-content" id="more-panel">' +
     moreSection("Study tools", "Shortcuts that aren’t in your main tabs.", [
       moreTile("Guided practice", "Work through a practice question", "graduation-cap", "chat", "guided"),
-      moreTile("Focus & study plan", "Focus timer, personal tasks and reflections", "timer", "dashboard", "planning"),
-      moreTile("Teacher support", "Share selected reports and get feedback", "users", "dashboard", "teacher")
+      moreTile("Focus & study plan", "Timer, tasks and reflections", "timer", "dashboard", "planning"),
+      moreTile("Teacher support", "Share reports for feedback", "users", "dashboard", "teacher")
     ]) +
     moreSection("Help & research", "Get help or explore the project.", [
       moreLinkTile("Report a problem", "Open the project feedback page", "lifebuoy", "https://github.com/biswasitofficial-svg/Asikon/issues/new"),
       moreLinkTile("About Asikon", "Explore the project", "info", "/about"),
-      moreLinkTile("Research workspace", "Explore research separately from your learning record", "flask", "/research.html")
+      moreLinkTile("Research workspace", "Open the research tools", "flask", "/research.html")
     ]) + '</div></section>';
 }
 
@@ -1527,6 +1532,12 @@ function render() {
         if (version !== revision || user?.id !== owner) return;
         routeLoading = "";
         root.querySelector("main")?.removeAttribute("aria-busy");
+        root.querySelector(".asikon-route-loading")?.remove();
+        if (route === "calls" && routeName(location.hash) === "calls") {
+          root.querySelector(".call-history-list .asikon-loading-status")?.remove();
+          root.querySelector(".call-history-list")?.insertAdjacentHTML("beforeend",
+            empty("Call reports could not load.") + button("Retry","reload"));
+        }
         reportAdminDiagnostic(error, "Loading " + (title[route] || route) + " data");
       });
     }
@@ -1536,7 +1547,13 @@ function render() {
   shell({ home, learn, course, library, chat, calls, dashboard: () => home(true), more, profile, search, settings }[route]() + (data._hasMore && !["search", "settings", "calls"].includes(route) ? '<div class="history-more"><p class="small">Showing recent records. Load more to include older activity, or export your complete records from Profile.</p>' + button("Load older records","load-history") + '</div>' : ""));
   root.dataset.viewRoute = route;
   root.dataset.homeSection = route === "dashboard" ? dashboardTab : "";
-  if (routeLoading === route) root.querySelector("main")?.setAttribute("aria-busy", "true");
+  if (routeLoading === route) {
+    const main = root.querySelector("main");
+    main?.setAttribute("aria-busy", "true");
+    // Call History already shows an inline loader by its report list.
+    if (route !== "calls") main?.insertAdjacentHTML("beforebegin",
+      loadingStatus("Loading "+(title[route] || "page")+"…", "asikon-route-loading"));
+  }
   if (route === "dashboard" && (previousView !== route || previousSection !== dashboardTab)) {
     const details = document.getElementById("home-study-details");
     details?.scrollIntoView?.({block:"start"});
@@ -1691,19 +1708,24 @@ async function changeUser(session) {
   if (user) refreshAiStatus();
 }
 
-async function perform(action) {
+async function perform(action, pendingChatReply = false) {
   if (busy) return;
   busy = true;
   const controls = [...root.querySelectorAll("button")];
   controls.forEach((node) => (node.disabled = true));
   try {
     notify("");
+    if (pendingChatReply) {
+      const conversation = root.querySelector("#conversation");
+      conversation?.insertAdjacentHTML("afterend", loadingStatus("Asikon is thinking…", "asikon-chat-thinking"));
+    }
     await action();
   } catch (error) {
     reportAdminDiagnostic(error, "Application action");
     if (cloudError && user) render();
   } finally {
     busy = false;
+    if (pendingChatReply) root.querySelector(".asikon-chat-thinking")?.remove();
     controls.forEach((node) => (node.disabled = false));
   }
 }
@@ -3080,7 +3102,7 @@ root.addEventListener("submit", (event) => {
         if (failure.code !== "reply-save-failed") throw failure;
       }
     }
-  });
+  }, form.dataset.form === "ai");
 });
 function validateTimezone(value) {
   try {

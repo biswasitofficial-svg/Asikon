@@ -1,3 +1,10 @@
+## 2026-12-19 02:26 UTC / 2026-12-19 08:26 Asia/Dhaka — Branded loading wave and compact More cards
+
+- A shared five-dot blue loading wave appears only during route fetches, AI chat waits and voice-call setup or answer processing. Existing status and error text remains readable without animation. System and in-app reduced-motion settings disable movement.
+- More uses two-column charcoal cards on mobile with clear section headings and consistent rounded outline icons. Existing routes, permissions, account settings, and accessible control names are unchanged. Reference images informed the design; none were bundled or traced.
+- Paths: `docs/student-app/src/loading-wave.js`, `main.js`, `pilot-call.js`, `docs/student-app/phase1.css`, and regression tests under `tests/`.
+- Local checks: `cd docs && npm run test:ui` (44 passed), `npm run test:navigation`, `npm run build`, and `npm run verify:build` passed. Full suite and production startup (8 passed) also passed for the loader. Local Chromium could not launch; the real-browser loading-wave test is part of GitHub CI. No database, native APK or audio-provider changes.
+
 ## 2026-12-19 02:19 UTC / 2026-12-19 08:19 Asia/Dhaka — Explore product grid with a single featured pilot
 
 - Show exactly one existing pilot course in Featured and the remaining catalog in Upcoming. Keep duplicate filtering, existing status and enrollment rules, search, filter dialog and course details. No catalog records were added, hidden by mutation, or deleted.
