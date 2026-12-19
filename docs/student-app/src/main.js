@@ -396,16 +396,18 @@ function shell(content, ready = true) {
     '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
     '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
     '<div class="chat-composer-input-row">' +
-      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
+      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="toggle-chat-tools" aria-controls="chat-model-popover" aria-expanded="false" aria-label="Choose AI model">' + chatIcon("plus") + '</button>' +
       '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
       '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
       '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</div>' +
-    '<div class="chat-composer-toolbar">' +
+    '<div class="chat-model-popover" id="chat-model-popover" hidden>' +
+      '<div class="chat-model-popover-heading"><strong>Choose AI model</strong><span>Asikon AI</span></div>' +
       '<label class="chat-composer-model" for="chat-model-picker"><span>Model</span><select id="chat-model-picker" name="model_preference" data-change="chat-model" aria-label="Chat model"' +
       (modelOptions.length<2 ? ' disabled title="Only Auto is available right now"' : '') + '>' +
       modelOptions.map(item=>'<option value="'+esc(item.id)+'"'+(storedModel===item.id?' selected':'')+'>'+esc(item.label)+'</option>').join("") +
       '</select></label>' +
+      '<p class="chat-model-popover-note">Your choice is saved for this account on this device.</p>' +
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
@@ -2273,6 +2275,15 @@ root.addEventListener("click", (event) => {
       node.classList.toggle("is-muted",muted);node.closest(".call-control-wrap")?.querySelector(".call-control-label") && (node.closest(".call-control-wrap").querySelector(".call-control-label").textContent=muted?"Unmute":"Mute");return;
     }
     if (action === "start-voice") { document.getElementById("voice-checkin-dialog").close(); }
+    if (action === "toggle-chat-tools") {
+      const panel = document.getElementById("chat-model-popover");
+      const trigger = document.querySelector(".chat-composer-plus");
+      if (panel && trigger) {
+        panel.hidden = !panel.hidden;
+        trigger.setAttribute("aria-expanded", String(!panel.hidden));
+      }
+      return;
+    }
     if (action === "chat-mode") {
       chatMode = node.dataset.value;
       chatFailure = null;
@@ -2550,6 +2561,10 @@ root.addEventListener("change", (event) => {
     if (user && chatModelOwner===user.id && chatModelOptions.some(item=>item.id===event.target.value)) {
       try { localStorage.setItem("asikon-chat-model:"+user.id,event.target.value); } catch {}
     }
+    const panel = document.getElementById("chat-model-popover");
+    const trigger = document.querySelector(".chat-composer-plus");
+    if (panel) panel.hidden = true;
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
     return;
   }
   if (type === "settings-motion") {
