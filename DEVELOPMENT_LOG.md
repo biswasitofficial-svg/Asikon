@@ -1,3 +1,12 @@
+## 2026-12-19 02:07 UTC / 2026-12-19 08:07 Asia/Dhaka — Move model selection into the Chat plus menu and refine composer
+
+- **Request:** keep the Chat composer visually integrated with the dark app canvas, open model selection only after tapping the plus control, and place the Send action at the far right using Asikon's original royal-blue brand color.
+- **Implementation:** the plus control now opens an accessible model popover containing the existing allow-listed model choices. The picker remains inside the AI form, so the selected `model_preference` continues through the existing authenticated request path; its user-scoped device preference is retained. Selecting a model closes the popover. The plus no longer starts a new conversation; New chat remains available in the Chat drawer.
+- **Visual treatment:** composer surface now blends with the #191919 app canvas, with a restrained blue border, round plus control, right-aligned royal-blue send control (#1234aa), and a compact charcoal model panel. Narrow-screen dimensions are adjusted without changing the bottom navigation.
+- **Affected paths:** `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/student_navigation.test.mjs`.
+- **Verification:** updated static navigation/UI assertions cover the popover, hidden-by-default model picker, toggle action, and brand-blue send control. Build, complete UI suite, and physical Android rendering must still be verified by CI/device after this branch is published; no production deployment or handset verification is claimed.
+- **Data and services:** no database, learner records, model provider configuration, quotas, or paid services changed.
+
 ## 2026-12-18 18:17 UTC / 2026-12-19 00:17 Asia/Dhaka — Put plus beside the Chat field and connect the model selector
 
 - The plus, text field, and shared mic/send control now occupy one row. The typing field has a brand-aligned dark blue surface, visible border, and keyboard focus ring. A labeled picker below it displays Auto and configured tutor models only.
