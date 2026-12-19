@@ -503,7 +503,7 @@ function onboarding() {
   } else if (step === 1) {
     content = '<div class="onboarding-question-icon">02</div><h2 class="onboarding-question-title">Which department do you study in?</h2><p class="onboarding-question-bn">আপনি কোন বিভাগে পড়াশোনা করছেন?</p>' +
       '<div class="onboarding-department-grid">' + departmentChoices + '</div>' +
-      (onboardingDraft.department === "Other" ? '<label class="onboarding-field-label" for="onboard-department-other">Your department <small>আপনার বিভাগের নাম</small></label><input id="onboard-department-other" class="onboarding-text-input" name="departmentOther" value="' + esc(onboardingDraft.departmentOther || "") + '" maxlength="120" placeholder="Enter your department" required>' : '') +
+      '<label class="onboarding-field-label" for="onboard-department-other">Department name (if you selected Other) <small>অন্যান্য হলে বিভাগের নাম লিখুন</small></label><input id="onboard-department-other" class="onboarding-text-input" name="departmentOther" value="' + esc(onboardingDraft.departmentOther || "") + '" maxlength="120" placeholder="Optional unless you selected Other">' +
       '<label class="onboarding-field-label" for="onboard-programme">Degree / programme <small>ডিগ্রি বা প্রোগ্রাম</small></label>' +
       '<input id="onboard-programme" class="onboarding-text-input" name="programme" value="' + esc(onboardingDraft.programme) + '" maxlength="120" placeholder="e.g. MBBS, BSc in CSE, BBA">';
   } else if (step === 2) {
