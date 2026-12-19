@@ -8110,3 +8110,10 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
 #app-root .bottom-chat-composer .chat-plus-panel .chat-composer-model {display:grid;gap:4px;justify-content:stretch;min-height:0}
 #app-root .bottom-chat-composer .chat-plus-panel .chat-composer-model select {width:100%;max-width:100%}
 #app-root .simple-chat-shell .conversation-empty strong {color:var(--brand-paper)}
+
+#app-root .simple-chat-shell .chat-quota-warning {
+  margin:5px 0 0;color:var(--brand-tint)!important;text-align:center;font-size:.82rem
+}
+#app-root .settings-page .chat-usage-card {padding:12px;display:grid;gap:8px}
+#app-root .settings-page .chat-usage-card p {margin:0 0 3px}
+#app-root .settings-page .chat-usage-card .quiet {justify-self:start;min-height:44px}
