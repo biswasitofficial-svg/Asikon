@@ -215,6 +215,12 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
                 expect(first_run.locator("[data-onboarding-step]:visible")).to_have_count(1)
                 assert first_run.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 if step < 6:
+                    answer = first_run.locator(".onboarding-input-bar:visible")
+                    prompt = first_run.locator(".onboarding-prompt:visible")
+                    expect(answer).to_be_visible()
+                    assert answer.bounding_box()["width"] >= width - 48
+                    assert answer.bounding_box()["y"] > prompt.bounding_box()["y"]
+                    assert answer.bounding_box()["y"] > 680/2
                     next_step=first_run.get_by_role("button",name="Continue",exact=True)
                     assert next_step.bounding_box()["height"] >= 44
                     next_step.click()

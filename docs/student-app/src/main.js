@@ -503,8 +503,9 @@ function onboarding() {
     '<header class="onboarding-top"><p class="eyebrow">GET STARTED</p><h1 id="onboarding-title">Your study routine</h1>' +
     '<p class="small" data-onboarding-position role="status"></p><progress data-onboarding-progress value="1" max="'+steps.length+'" aria-label="Setup progress"></progress></header>' +
     '<form class="stack onboarding-form" data-form="onboard" novalidate>' +
-    steps.map(([question,body,hint],i)=>'<section class="card stack onboarding-step" data-onboarding-step'+(i?' hidden':'')+'>' +
-      '<h2 tabindex="-1">'+esc(question)+'</h2><p class="small"'+(i===4?' id="onboarding-timezone"':'')+'>'+esc(hint)+'</p>'+body+'</section>').join("") +
+    steps.map(([question,body,hint],i)=>'<section class="onboarding-step" data-onboarding-step'+(i?' hidden':'')+'>' +
+      '<div class="card onboarding-prompt"><h2 tabindex="-1">'+esc(question)+'</h2><p class="small"'+(i===4?' id="onboarding-timezone"':'')+'>'+esc(hint)+'</p></div>'+
+      '<div class="onboarding-response'+(i===steps.length-1?' onboarding-review-response':' onboarding-input-bar')+'">'+body+'</div></section>').join("") +
     '<p data-onboarding-error class="small" role="alert" hidden></p><div class="onboarding-actions"><button type="button" class="quiet" data-onboarding-back hidden>Back</button>' +
     '<button class="primary" type="submit" data-onboarding-next>Continue</button></div></form></section>'
   );
