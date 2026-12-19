@@ -109,7 +109,7 @@ test("AI status reports only the configured free provider chain without exposing
   assert.equal(body.mode,"ai");
   assert.equal(body.provider,"Gemini → Groq → Cloudflare Workers AI");
   assert.deepEqual(body.missing_configuration,[]);
-  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,cloudflare_workers_ai:true});
+  assert.deepEqual(body.provider_checks,{gemini:true,groq:true,personal_api:false,cloudflare_workers_ai:true});
   assert.equal(JSON.stringify(body).includes("private-gemini-test"),false);
   assert.equal(JSON.stringify(body).includes("private-groq-test"),false);
 });
@@ -316,8 +316,7 @@ test("default provider selection keeps the existing Workers AI call-turn path", 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {question: "What makes the two parts equal?"});
   assert.equal(aiCalls, 1);
-  assert.equal(paths.length, 2);
-  assert.ok(paths.every((path) => !path.includes("generativelanguage") && !path.includes("groq")));
+  assert.deepEqual(paths.map(url => new URL(url).pathname), ["/auth/v1/user", "/rest/v1/rpc/asikon_reserve_call_turn"]);
 });
 
 
@@ -386,7 +385,7 @@ test("gemini-groq chat returns guided-practice fallback and logs provider failur
     reply: "Guided practice · Fractions. Explain one example and identify the step you found difficult. Open Guided practice for a scored question and hint.",
   });
   assert.equal(warnings.length, 1);
-  assert.equal(warnings[0][0], "[Asikon] Free tutor providers failed:");
+  assert.equal(warnings[0][0], "[Asikon] Tutor providers failed:");
   assert.deepEqual(warnings[0][1], [
     {provider: "gemini", message: "Gemini returned HTTP 503."},
     {provider: "groq", message: "Groq returned HTTP 503."},
@@ -674,4 +673,50 @@ test("failed tutor reply finalization marks the request failed and returns an ac
   assert.equal(fail.headers.apikey,publicEnv.SUPABASE_PUBLISHABLE_KEY);
   assert.equal(fail.headers.Authorization,"Bearer student-session-token");
   assert.deepEqual(JSON.parse(fail.body),{p_request:requestId});
+});
+
+
+test("personal API credentials are decrypted server-side and used for real tutor replies", async t => {
+  const userId="11111111-1111-4111-8111-111111111111";
+  const sessionId="22222222-2222-4222-8222-222222222222";
+  const requestId="33333333-3333-4333-8333-333333333333";
+  const encryptionSecret="test-encryption-secret-at-least-32-characters";
+  const apiKey="sk-user-private-test-key-123456";
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(encryptionSecret));
+  const cryptoKey=await crypto.subtle.importKey("raw",digest,{name:"AES-GCM"},false,["encrypt"]);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,new TextEncoder().encode(apiKey));
+  const b64=value=>btoa(String.fromCharCode(...new Uint8Array(value)));
+  let providerAuthorization="",savedReply="",providerBody;
+  t.mock.method(globalThis,"fetch",async(url,options={})=>{
+    const target=new URL(String(url));
+    if(target.pathname==="/auth/v1/user") return Response.json({id:userId,email_confirmed_at:"2026-01-01"});
+    if(target.pathname.endsWith("/rpc/asikon_get_ai_credential")) return Response.json({
+      provider:"openai",model:"gpt-4o-mini",ciphertext:b64(ciphertext),iv:b64(iv)
+    });
+    if(target.pathname.endsWith("/rpc/asikon_begin_ai_request")) return Response.json({status:"new"});
+    if(target.pathname.includes("/asikon_conversation_sessions")) return Response.json([{topic_id:null}]);
+    if(target.pathname.includes("/asikon_messages")) return Response.json([{role:"user",content:"Help me understand fractions."}]);
+    if(target.pathname.includes("/asikon_topics")||target.pathname.includes("/asikon_tasks")) return Response.json([]);
+    if(target.hostname==="api.openai.com") {
+      providerAuthorization=options.headers.Authorization;
+      providerBody=JSON.parse(options.body);
+      return Response.json({choices:[{message:{content:"A fraction represents equal parts of a whole. What does the denominator tell us?"}}]});
+    }
+    if(target.pathname.endsWith("/rpc/asikon_finish_ai_request")) {
+      savedReply=JSON.parse(options.body).p_reply;
+      return new Response(null,{status:204});
+    }
+    assert.fail("Unexpected request: "+target.href);
+  });
+  const response=await worker.fetch(new Request("https://asikon.test/api/ai-chat",{
+    method:"POST",headers:{authorization:"Bearer learner-token","content-type":"application/json"},
+    body:JSON.stringify({session_id:sessionId,request_id:requestId,content:"Help me understand fractions."})
+  }),{...publicEnv,AI_KEY_ENCRYPTION_SECRET:encryptionSecret,ASIKON_FREE_AI_VERIFIED:"false"});
+  assert.equal(response.status,200);
+  assert.equal(providerAuthorization,"Bearer "+apiKey);
+  assert.equal(providerBody.model,"gpt-4o-mini");
+  assert.equal(savedReply,(await response.json()).reply);
+  assert.match(savedReply,/denominator/);
+  assert.equal(JSON.stringify(providerBody).includes(userId),false);
 });

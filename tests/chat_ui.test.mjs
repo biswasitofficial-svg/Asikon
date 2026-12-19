@@ -40,3 +40,51 @@ test("AI Tutor explains when the Supabase secret key is invalid", () => {
   assert.match(main, /supabase-service-role-secret-invalid/);
   assert.match(main, /AI database key is invalid — update the Cloudflare Worker secret/);
 });
+
+
+test("Chat history is searchable, grouped, and supports owner-scoped rename/delete", () => {
+  assert.match(main, /id="chat-history-search"/);
+  assert.match(main, /function menuHistoryItems\(\)/);
+  assert.match(main, /Previous 7 days/);
+  assert.match(main, /button\("Rename", "rename-session"/);
+  assert.match(main, /button\("Delete", "delete-session"/);
+  assert.match(main, /asikon_conversation_sessions"\)\.update\(\{title:clean\}\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
+  assert.match(main, /asikon_conversation_sessions"\)\.delete\(\)\.eq\("id",session\.id\)\.eq\("user_id",user\.id\)/);
+  assert.match(main, /Delete this conversation and its messages\?/);
+});
+
+test("Chat messages expose a copy action and the chat workspace has responsive conversation styling", () => {
+  assert.match(main, /button\("Copy", "copy-message"/);
+  assert.match(main, /navigator\.clipboard\.writeText\(message\.content\)/);
+  assert.match(styles, /\.chat-history-search input/);
+  assert.match(styles, /\.simple-chat-shell \.assistant-message \.message-content/);
+  assert.match(styles, /\.simple-chat-shell \.user-message \.message-content/);
+  assert.match(styles, /\.pilot-call::backdrop/);
+});
+
+
+test("Chat history groups by calendar day in the learner's configured timezone", () => {
+  assert.match(main, /function chatHistoryDayKey\(value, timeZone = "UTC"\)/);
+  assert.match(main, /function chatHistoryDayOffset\(value, now = Date\.now\(\), timeZone = "UTC"\)/);
+  assert.match(main, /const timeZone = data\?\.profile\?\.timezone \|\| "UTC"/);
+  assert.match(main, /age\(item\) >= 1 && age\(item\) <= 7/);
+});
+
+test("Chat history search includes message content and ignores stale asynchronous results", () => {
+  assert.match(main, /\.from\("asikon_messages"\)/);
+  assert.match(main, /\.select\("session_id"\)/);
+  assert.match(main, /\.ilike\("content",/);
+  assert.match(main, /version !== chatHistorySearchVersion/);
+  assert.match(main, /messageMatches\.has\(session\.id\)/);
+});
+
+
+test("AI provider settings are reachable from Settings and support secure provider switching", () => {
+  assert.match(main, /settingsRow\("AI Models & API Keys", "Connect, test or change your personal AI provider", "key", "ai-models"\)/);
+  assert.match(main, /if \(target === "ai-models"\) \{ settingsView = "ai-models"; await loadAiKeyStatus\(\); \}/);
+  assert.match(main, /if \(settingsView === "ai-models"\) return aiModelSettings\(\);/);
+  assert.match(main, /data-form="ai-key"/);
+  assert.match(main, /Your key is encrypted on the server and never shown again/);
+  assert.match(main, /await aiSettingsRequest\("\/api\/ai-settings",\{method:"POST",body:JSON\.stringify\(\{provider,model,api_key\}\)\}\)/);
+  assert.match(main, /await refreshAiStatus\(\)/);
+});

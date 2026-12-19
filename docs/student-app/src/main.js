@@ -3,6 +3,7 @@ import { knowledgeGrowth, earlyRiskSignal, supportCheckin } from "./profile-lear
 import { profileAccounts, profileLink } from "./profile-links.mjs";
 import { createRouteCache } from "./route-cache.js";
 import { renderCatalogPage, renderCatalogCourseDetail, renderLibraryCourses, renderLibraryCourseDetail } from "./course-catalog.js";
+import { getCourseDiagnosticQuestions } from "./course-onboarding.js";
 import { bindCourseLearning, syncCourseLearningTimers } from "./course-learning.js";
 import { VoiceCheckin } from "./voice.js";
 import {
@@ -50,6 +51,7 @@ let learnTab = "courses",
   catalogSearch = "",
   catalogLevel = "all",
   catalogLanguage = "all",
+  catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} },
   dashboardTab = "overview",
   moreTab = "overview",
   profileTab = "overview",
@@ -65,6 +67,9 @@ let learnTab = "courses",
   messages = [],
   chatFailure = null,
   searchQuery = "",
+  chatHistoryQuery = "",
+  chatHistoryMessageSessionIds = [],
+  chatHistorySearchVersion = 0,
   settingsQuery = "",
   settingsView = "home",
   aiKeyStatus = null,
@@ -357,11 +362,13 @@ function navigate(route) {
   location.hash = route;
 }
 function dateLabel(value) {
+  const date = new Date(value ?? NaN);
+  if (!Number.isFinite(date.getTime())) return "Not available";
   return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: data?.profile?.timezone || "UTC",
-  }).format(new Date(value));
+  }).format(date);
 }
 function currentTopic() {
   return data.topics.find((t) => t.id === selectedTopic) || data.topics[0];
@@ -532,6 +539,7 @@ function courseExperience() {
     search: catalogSearch,
     level: catalogLevel,
     language: catalogLanguage,
+    assessment: catalogAssessment,
   }, esc);
 }
 function learn(){
@@ -575,7 +583,7 @@ function course() {
   const courseId = decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
   const localeSwitch = '<div class="course-detail-page-tools"><span class="course-catalog-eyebrow">COURSE OVERVIEW</span><div class="course-locale-switch" role="group" aria-label="Course language"><button type="button" data-action="catalog-locale" data-value="en" class="' + (catalogLocale === "en" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "en") + '">EN</button><button type="button" data-action="catalog-locale" data-value="bn" class="' + (catalogLocale === "bn" ? "active" : "") + '" aria-pressed="' + (catalogLocale === "bn") + '">বাংলা</button></div></div>';
   return '<section class="page course-detail-page">' + localeSwitch +
-    renderCatalogCourseDetail(data, { locale: catalogLocale, courseId }, esc) +
+    renderCatalogCourseDetail(data, { locale: catalogLocale, courseId, assessment: catalogAssessment }, esc) +
     '</section>';
 }
 function library() {
@@ -712,7 +720,10 @@ function renderChatMessage(message) {
       button("Retry", "retry-ai-message", 'data-request-id="' + esc(message.id) + '"', "quiet") +
       '</div>'
     : "";
-  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + '</div></article>';
+  const tools = '<div class="chat-message-tools">' +
+    button("Copy", "copy-message", 'data-message-id="' + esc(message.id) + '" aria-label="Copy message"', "chat-message-tool") +
+    '</div>';
+  return '<article class="message-row ' + (mine ? "user-message" : "assistant-message") + '"><div class="message-content">' + renderChatContent(message.content) + failure + tools + '</div></article>';
 }
 function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
@@ -963,14 +974,49 @@ function more() {
     '<div class="more-content" id="more-panel" role="tabpanel" aria-labelledby="more-tab-' + moreTab + '">' + content + '</div></section>';
 }
 
+function chatHistoryDayKey(value, timeZone = "UTC") {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {timeZone, year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(date);
+  return parts.filter(part => ["year","month","day"].includes(part.type)).map(part => part.value).join("-");
+}
+function chatHistoryDayOffset(value, now = Date.now(), timeZone = "UTC") {
+  const key = chatHistoryDayKey(value, timeZone);
+  const today = chatHistoryDayKey(now, timeZone);
+  if (!key || !today) return Infinity;
+  const [y,m,d] = key.split("-").map(Number);
+  const [ty,tm,td] = today.split("-").map(Number);
+  return Math.round((Date.UTC(ty,tm-1,td)-Date.UTC(y,m-1,d))/86400000);
+}
 function menuHistoryItems() {
   const sessions = [...(data?.conversation_sessions || [])]
-    .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
-  if (!sessions.length) return '<p class="chat-history-empty">Your conversations will appear here.</p>';
-  return sessions.map(session => {
-    const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
-    return '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" data-search="' + esc(String(session.title || "").toLocaleLowerCase()) + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>';
-  }).join("");
+    .sort((a, b) => Date.parse(b.updated_at || b.created_at || 0) - Date.parse(a.updated_at || a.created_at || 0));
+  const query = chatHistoryQuery.trim().toLocaleLowerCase();
+  const messageMatches = new Set(chatHistoryMessageSessionIds || []);
+  const filtered = sessions.filter(session => !query ||
+    String(session.title || "").toLocaleLowerCase().includes(query) ||
+    (session.mode || "tutor").toLocaleLowerCase().includes(query) ||
+    messageMatches.has(session.id));
+  if (!filtered.length) return '<p class="chat-history-empty">' + (query ? 'No conversations or messages match your search.' : 'Your conversations will appear here.') + '</p>';
+  const now = Date.now();
+  const timeZone = data?.profile?.timezone || "UTC";
+  const age = item => chatHistoryDayOffset(item.updated_at || item.created_at, now, timeZone);
+  const groups = [
+    ["Today", filtered.filter(item => age(item) === 0)],
+    ["Previous 7 days", filtered.filter(item => age(item) >= 1 && age(item) <= 7)],
+    ["Older", filtered.filter(item => age(item) > 7 || !Number.isFinite(age(item)))],
+  ];
+  return groups.filter(([,items])=>items.length).map(([label,items]) =>
+    '<section class="chat-history-group"><h3>' + label + '</h3>' + items.map(session => {
+      const modeLabel = session.mode === "checkin" ? "Daily check-in" : session.mode === "guided" ? "Guided practice" : "AI Tutor";
+      return '<div class="chat-history-row">' +
+        '<button type="button" class="chat-history-item" data-action="open-session" data-id="' + esc(session.id) + '" data-mode="' + esc(session.mode || "tutor") + '" ' + (selectedSession === session.id ? 'aria-current="true"' : '') + '><span class="chat-history-title">' + esc(session.title || "New conversation") + '</span><span class="chat-history-meta">' + modeLabel + '</span></button>' +
+        '<div class="chat-history-actions">' +
+          button("Rename", "rename-session", 'data-id="' + esc(session.id) + '" aria-label="Rename ' + esc(session.title || "conversation") + '"', "chat-history-action") +
+          button("Delete", "delete-session", 'data-id="' + esc(session.id) + '" aria-label="Delete ' + esc(session.title || "conversation") + '"', "chat-history-action is-danger") +
+        '</div></div>';
+    }).join("") + '</section>'
+  ).join("");
 }
 function menuDialog() {
   const sessions = data?.conversation_sessions || [];
@@ -991,6 +1037,7 @@ function menuDialog() {
       '<button type="button" class="chat-drawer-learning" data-action="menu-route" data-route="learn" ' + (currentRoute === "learn" ? 'aria-current="page"' : '') + '><span>' + navIcon("learn") + '</span><span>Learning space</span><span class="chat-drawer-arrow">›</span></button>' +
       '<div class="chat-drawer-modes"><p class="chat-drawer-section-label">Learning tools</p>' + modes + '</div>' +
       '<section class="chat-history" aria-label="Recent conversations"><div class="chat-history-heading"><strong>Chats</strong><span id="app-menu-chat-count">' + sessions.length + (sessions.length === 1 ? ' conversation' : ' conversations') + '</span></div>' +
+        '<label class="chat-history-search"><span class="sr-only">Search conversations</span><input id="chat-history-search" type="search" value="' + esc(chatHistoryQuery) + '" placeholder="Search chats" autocomplete="off"></label>' +
         '<div class="chat-history-list app-menu-history-list">' + menuHistoryItems() + '</div>' +
         '<label class="sr-only" for="session-select">Saved conversations</label><select id="session-select" data-change="session" aria-label="Saved conversations" class="sr-only"><option value="">New conversation</option>' + options + '</select>' +
       '</section></div>' +
@@ -1168,10 +1215,10 @@ function aiModelSettings() {
   const configured=Boolean(state.configured);
   return '<section class="page settings-page settings-security-page"><header class="settings-topbar">'+button(chatIcon("back"),"settings-back",'aria-label="Back"',"settings-round-button")+'<h1>AI Models & API Keys</h1>'+button("↻","ai-settings-refresh",'aria-label="Refresh AI settings"',"settings-round-button")+'</header>'+
   '<section class="settings-security-section"><div class="settings-security-heading"><div><p class="eyebrow">BRING YOUR OWN KEY</p><h2>Connect your AI provider</h2><p>Use your own API key with Asikon AI Tutor. Your key is encrypted on the server and never shown again.</p></div></div>'+
-  '<form class="security-form" data-form="ai-key"><label>AI Provider<select name="provider" required><option value="gemini" '+(state.provider==="gemini"?"selected":"")+'>Google Gemini</option><option value="openai" '+(state.provider==="openai"?"selected":"")+'>OpenAI</option><option value="groq" '+(state.provider==="groq"?"selected":"")+'>Groq</option></select></label>'+
+  '<form class="security-form" data-form="ai-key"><fieldset class="stack"'+(state.loading?' disabled':'')+'><label>AI Provider<select name="provider" required><option value="gemini" '+(state.provider==="gemini"?"selected":"")+'>Google Gemini</option><option value="openai" '+(state.provider==="openai"?"selected":"")+'>OpenAI</option><option value="groq" '+(state.provider==="groq"?"selected":"")+'>Groq</option></select></label>'+
   '<label>Model ID<input name="model" required maxlength="120" value="'+esc(state.model||"gemini-2.5-flash")+'" placeholder="e.g. gemini-2.5-flash"></label>'+
   '<label>API Key<input name="api_key" type="password" required minlength="12" maxlength="512" autocomplete="new-password" placeholder="'+(configured?"Enter a new key to replace the saved key":"Paste your provider API key")+'"></label>'+
-  '<p class="small">Suggested models: Gemini — gemini-2.5-flash; OpenAI — gpt-4o-mini; Groq — openai/gpt-oss-20b. Check your provider account for current model access.</p><button class="primary">Save encrypted API key</button></form>'+
+  '<p class="small">Suggested models: Gemini — gemini-2.5-flash; OpenAI — gpt-4o-mini; Groq — openai/gpt-oss-20b. Check your provider account for current model access.</p><button class="primary">Save encrypted API key</button></fieldset></form>'+
   '<div class="security-account-meta"><p><strong>Connection</strong><span>'+(state.loading?"Checking…":configured?"Key saved · "+esc(state.provider)+" · "+esc(state.model):"No personal API key saved")+'</span></p><p><strong>Key storage</strong><span>Encrypted with server-side AES-GCM</span></p></div>'+
   '<div class="profile-photo-actions">'+button("Test connection","ai-settings-test","", "quiet")+(configured?button("Remove API key","ai-settings-delete",'', "danger"):"")+'</div>'+
   '<p class="security-footer-note">Your provider may charge you for API usage. Asikon will use your personal provider first when configured; otherwise it uses the platform AI where available. Never share your key with anyone.</p></section></section>';
@@ -1193,6 +1240,7 @@ async function aiSettingsRequest(path,options={}) {
 }
 function settings() {
   if (settingsView === "security") return securitySettings();
+  if (settingsView === "ai-models") return aiModelSettings();
   const p = data.profile;
   const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
@@ -1217,6 +1265,7 @@ function settings() {
       settingsRow("AI tutor & chat history", "Continue conversations with Asikon", "chats-circle", "route:chat:tutor"),
       settingsRow("Daily check-in", "Reflect and plan your next learning step", "calendar-check", "route:chat:checkin"),
       settingsRow("Voice check-in", "Speak with Asikon AI about your study session", "phone", "voice"),
+      settingsRow("AI Models & API Keys", "Connect, test or change your personal AI provider", "key", "ai-models"),
       settingsRow("Teacher support", "Teacher links, shared reports and feedback", "users", "route:dashboard:teacher")
     ]) +
     group("Notifications & preferences", [
@@ -1682,6 +1731,31 @@ async function perform(action) {
 }
 
 let menuTouchStart = null;
+root.addEventListener("input", async event => {
+  if (event.target?.id !== "chat-history-search") return;
+  chatHistoryQuery = event.target.value || "";
+  const query = chatHistoryQuery.trim().slice(0, 80);
+  const version = ++chatHistorySearchVersion;
+  chatHistoryMessageSessionIds = [];
+  const list = root.querySelector(".app-menu-history-list");
+  if (list) list.innerHTML = menuHistoryItems();
+  if (query.length >= 2) {
+    try {
+      const matches = checked(await client.from("asikon_messages")
+        .select("session_id")
+        .ilike("content", "%" + query.replace(/[,%()]/g, "") + "%")
+        .limit(100));
+      if (version !== chatHistorySearchVersion || query !== chatHistoryQuery.trim().slice(0, 80)) return;
+      chatHistoryMessageSessionIds = [...new Set((matches || []).map(row => row.session_id).filter(Boolean))];
+    } catch {
+      if (version !== chatHistorySearchVersion) return;
+      chatHistoryMessageSessionIds = [];
+    }
+  }
+  if (version !== chatHistorySearchVersion) return;
+  const currentList = root.querySelector(".app-menu-history-list");
+  if (currentList) currentList.innerHTML = menuHistoryItems();
+});
 root.addEventListener("touchstart", (event) => {
   const touch = event.touches?.[0];
   if (!touch) return;
@@ -1822,7 +1896,7 @@ function handleFastNavigationAction(node) {
   if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
   if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
   if (action === "library-back") { libraryCourse = ""; render(); return true; }
-  if (action === "catalog-back") { if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; render(); return true; }
+  if (action === "catalog-back") { catalogCourse = ""; catalogCategory = ""; catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} }; navigate("learn"); return true; }
   return false;
 }
 
@@ -2051,6 +2125,7 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-course") {
       const courseId = node.dataset.id;
       catalogCourse = courseId;
+      catalogAssessment = { courseId, stage: "overview", questionIndex: 0, answers: {} };
       navigate("course/" + encodeURIComponent(courseId));
       client.from("asikon_course_engagement").insert({
         user_id: user.id,
@@ -2066,6 +2141,51 @@ root.addEventListener("click", (event) => {
         }
       }).catch(error => reportAdminDiagnostic(error, "Recording course engagement"));
       return;
+    }
+    if (action === "start-course-assessment") {
+      const courseId = catalogCourse || decodeURIComponent((location.hash.startsWith("#course/") ? location.hash.slice(8) : "").split("?")[0]);
+      catalogAssessment = { courseId, stage: "intro", questionIndex: 0, answers: {} };
+      render(); return;
+    }
+    if (action === "begin-course-assessment") {
+      catalogAssessment.stage = "questions";
+      catalogAssessment.questionIndex = 0;
+      render(); return;
+    }
+    if (action === "course-assessment-answer") {
+      const index = Number(node.dataset.index);
+      const value = Number(node.dataset.value);
+      if (!Number.isInteger(index) || index < 0 || !Number.isInteger(value) || value < 0 || value > 3) return;
+      catalogAssessment.answers = { ...(catalogAssessment.answers || {}), [index]: value };
+      render(); return;
+    }
+    if (action === "course-assessment-back") {
+      if (catalogAssessment.questionIndex > 0) catalogAssessment.questionIndex -= 1;
+      else catalogAssessment.stage = "intro";
+      render(); return;
+    }
+    if (action === "course-assessment-next") {
+      const courseId = catalogAssessment.courseId;
+      const course = (data.platform_courses || []).find((item) => item.id === courseId);
+      const questions = course ? getCourseDiagnosticQuestions(data, course, catalogLocale) : [];
+      if (!questions.length || catalogAssessment.answers?.[catalogAssessment.questionIndex] == null) return;
+      if (catalogAssessment.questionIndex < questions.length - 1) {
+        catalogAssessment.questionIndex += 1;
+        render(); return;
+      }
+      catalogAssessment.stage = "generating";
+      render();
+      window.setTimeout(() => {
+        if (catalogAssessment.courseId !== courseId || catalogAssessment.stage !== "generating") return;
+        catalogAssessment.stage = "roadmap";
+        render();
+      }, 1450);
+      return;
+    }
+    if (action === "course-roadmap-back") {
+      catalogAssessment.stage = "overview";
+      catalogAssessment.questionIndex = 0;
+      render(); return;
     }
     if (action === "library-back") {
       libraryCourse = "";
@@ -2106,6 +2226,7 @@ root.addEventListener("click", (event) => {
     if (action === "catalog-back") {
       catalogCourse = "";
       catalogCategory = "";
+      catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} };
       navigate("learn");
       return;
     }
@@ -2259,6 +2380,31 @@ root.addEventListener("click", (event) => {
       navigate(route);
       return;
     }
+    if (action === "rename-session") {
+      const session = (data.conversation_sessions || []).find(item => item.id === node.dataset.id);
+      if (!session) throw new Error("Conversation not found.");
+      const title = window.prompt("Rename conversation", session.title || "New conversation");
+      if (title === null) return;
+      const clean = title.trim().replace(/\s+/g, " ").slice(0, 80);
+      if (!clean) throw new Error("Enter a conversation name.");
+      checked(await client.from("asikon_conversation_sessions").update({title:clean}).eq("id",session.id).eq("user_id",user.id).select("id").single());
+      await reload(); render(); notify("Conversation renamed."); return;
+    }
+    if (action === "delete-session") {
+      const session = (data.conversation_sessions || []).find(item => item.id === node.dataset.id);
+      if (!session) throw new Error("Conversation not found.");
+      if (!window.confirm("Delete this conversation and its messages? This cannot be undone.")) return;
+      checked(await client.from("asikon_conversation_sessions").delete().eq("id",session.id).eq("user_id",user.id).select("id").single());
+      if (selectedSession === session.id) { selectedSession=""; messages=[]; chatFailure=null; }
+      await reload(); render(); notify("Conversation deleted."); return;
+    }
+    if (action === "copy-message") {
+      const message = messages.find(item => item.id === node.dataset.messageId);
+      if (!message) throw new Error("Message not found.");
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(message.content);
+      notify("Message copied."); return;
+    }
     if (action === "open-session") {
       chatMode = node.dataset.mode || "tutor";
       selectedSession = node.dataset.id;
@@ -2302,6 +2448,9 @@ root.addEventListener("click", (event) => {
     }
     if (action === "new-session") {
       chatMode = "tutor";
+      chatHistoryQuery = "";
+      chatHistoryMessageSessionIds = [];
+      chatHistorySearchVersion++;
       selectedSession = "";
       messages = [];
       chatFailure = null;

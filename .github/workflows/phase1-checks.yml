@@ -68,6 +68,9 @@ jobs:
       - name: Real Chromium student-app browser smoke tests
         run: python ../tests/student_app_browser_smoke.py
         working-directory: docs
+      - name: Authenticated AI Tutor chat workflow tests
+        run: python ../tests/chat_browser_smoke.py
+        working-directory: docs
       - name: Check browser source syntax
         run: node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs
         working-directory: docs

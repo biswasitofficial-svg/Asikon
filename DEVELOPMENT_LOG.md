@@ -1,9 +1,44 @@
+## 2026-12-19 06:07:54 UTC / 2026-12-19 12:07:54 Asia/Dhaka — Add personalized course overview and roadmap builder UI
+
+- **User-facing problem:** selecting a course from Explore opened a conventional details page without a guided explanation of the curriculum or a personalized learning path.
+- **Implemented:** the course overview remains curriculum-first; published course topics feed up to five bilingual confidence-based diagnostic MCQs; learners can review answers, see a loading transition, and receive a module-by-module roadmap that highlights topics for foundation work, revision or progression. The final screen presents an Enroll Now CTA.
+- **Navigation correction:** returning from the course overview now navigates back to Explore instead of leaving the user on a stale course route; the focused UI test asserts this return path.
+- **Scope boundary:** the Enroll Now CTA is intentionally disabled in this UI-only phase. No enrollment write, Library navigation, database migration, roadmap persistence, AI call or production change was added. Existing enrolled-course and Library flows remain unchanged.
+- **Design:** responsive navy/white/royal-blue academic styling aligned with the current Asikon visual system; question choices, progress, loading state and roadmap use accessible native buttons and bilingual labels.
+- **Files:** `docs/student-app/src/course-onboarding.js`, `docs/student-app/src/course-catalog.js`, `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/course_catalog_ui.test.mjs`.
+- **Verification:** the focused course-catalog browser regression test was updated to cover overview, bilingual UI, assessment, loading, roadmap and the disabled Enroll Now endpoint. Build and automated tests still need GitHub Actions verification; no local browser rendering, physical Android verification or deployment is claimed.
+- **Branch:** `work/course-personalized-roadmap-ui`, based on PR #68 head `d1f8de2`; PR #68 remains an unmerged dependency on PR #67.
+- **Safety:** no production deployment, merge, database migration, learner-record access, secrets or payment settings changed.
+
+## 2026-12-18 14:23 UTC / 2026-12-18 20:23 Asia/Dhaka — Align student app UI with the Asikon academic research poster
+
+- **User request:** restyle the Asikon application to follow the supplied academic poster reference.
+- **Design direction:** replace the dark green/charcoal and lime accent treatment with the poster's navy-blue and white identity, royal-blue accents, pale-blue content surfaces, clear academic typography, and calm high-contrast layouts. Apply consistently to the app shell, Home/Learning/Dashboard/Profile surfaces, navigation, AI Tutor conversation, history, composer and guided voice dialog.
+- **Implementation:** appended a scoped visual-system override to `docs/student-app/phase1.css`; updated `docs/student-app/index.html` theme-color and pre-render shell colors. Existing navigation, route structure, data flows, authentication, AI providers, voice behavior, and database schema are unchanged.
+- **Files:** `docs/student-app/phase1.css`, `docs/student-app/index.html`.
+- **Verification:** automated PR checks and a fresh production build have not yet run for this commit. Do not treat the style change as deployed or physically verified; inspect mobile and desktop screenshots after CI/preview is available.
+- **Safety:** no production deployment, database migration, learner-record access, secret change, or production configuration change.
+- **Branch:** `work/chatgpt-tutor-history-voice` (existing open PR #68); main remains unchanged.
+
+## 2026-12-18 13:42 UTC / 19:42 Asia/Dhaka — Let provider status finish before entering a key
+
+- The authenticated CI run reached Settings but timed out after clicking Save. The editor was interactive while its initial status request was replacing the form. Disable the fields and Save during that initial read, and explicitly test readiness before typing.
+- `node --check docs/student-app/src/main.js`, `git diff --check`, rebuild and the local authenticated Chromium flow passed. The browser uses fake credentials and mocked providers; CI retry remains required.
+
+## 2026-12-18 13:37 UTC / 19:37 Asia/Dhaka — Chat Settings browser failure
+
+- Chromium reproduced the Settings crash: an older or incomplete profile without a consent timestamp caused a date-format error. `docs/student-app/src/main.js` now shows “Not available” for missing/invalid dates; `tests/chat_browser_smoke.py` checks that Settings actually renders for that profile.
+- Preserved the free call-turn path from the learning-loop branch, avoiding a personal-credential read for guided turns. The Worker assertions verify the exact authenticated reservation calls and the existing provider behavior.
+- Rebuilt the bundle and the authenticated Chromium suite passed through message retry, persisted history, rename/delete, Settings, and provider switching using mocked Supabase and AI. This does not verify a real provider, a live microphone, or deployment. No production data changed.
+- The complete Node suite passed after replacing the navigation test’s fixed wait with a bounded wait for the target control.
+
 ## 2026-12-18 13:34 UTC / 19:34 Asia/Dhaka — Learning loop build and guided-call regression repair
 
 - Restored actual line breaks in `docs/student-app/src/main.js` where escaped line breaks prevented the student bundle from parsing.
 - Kept free guided turns independent of personal AI keys, and skipped personal-credential reads while paid voice is disabled or ending an existing session, in `docs/student-app/worker.mjs`. No credentials, migrations, or provider settings were changed.
 - Verified `node --check` on both files, `git diff --check`, `npm --prefix docs test` (all groups passed, including 36/36 Worker tests), `npm --prefix docs run build`, `npm --prefix docs run verify:build`, and `npm --prefix docs run test:production-startup` (8/8).
 - Tested locally only at this point. No real-device, real student journey, production publish or deployment verification is implied.
+
 
 ## 2026-12-15 23:04 Asia/Dhaka — Private call-turn least-privilege correction
 
