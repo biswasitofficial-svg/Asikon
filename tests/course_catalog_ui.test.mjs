@@ -202,6 +202,10 @@ test("Learning opens a Home-matched ecommerce marketplace and enrolls free cours
   assert.ok(window.document.querySelector(".course-detail-hero"));
   assert.match(window.document.body.textContent, /Build My Roadmap/);
   assert.equal(window.location.hash, "#course/python-course");
+  window.document.querySelector('[data-action="catalog-back"]').click();
+  await pause();
+  assert.equal(window.location.hash, "#learn");
+  assert.ok(window.document.querySelector(".course-catalog-heading"));
 });
 
 test("Library contains enrolled course details, personal learning paths, private documents and saved resources", async (t) => {
