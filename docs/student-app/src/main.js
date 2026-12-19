@@ -1896,7 +1896,7 @@ function handleFastNavigationAction(node) {
   if (action === "learn-tab") { learnTab = node.dataset.value; practiceResult = null; render(); return true; }
   if (action === "learn-ai") { chatMode = "tutor"; navigate("chat"); return true; }
   if (action === "library-back") { libraryCourse = ""; render(); return true; }
-  if (action === "catalog-back") { if (catalogCourse) catalogCourse = ""; else catalogCategory = ""; catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} }; render(); return true; }
+  if (action === "catalog-back") { catalogCourse = ""; catalogCategory = ""; catalogAssessment = { courseId: "", stage: "overview", questionIndex: 0, answers: {} }; navigate("learn"); return true; }
   return false;
 }
 
