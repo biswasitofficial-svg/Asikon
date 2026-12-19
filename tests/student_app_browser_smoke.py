@@ -187,6 +187,63 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert page.get_by_role("button", name="Personal details").evaluate("node => parseFloat(getComputedStyle(node).paddingLeft)") >= 12
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         print("PASS: Rounded Settings boxes use the mobile width without a second group background.")
+
+        signed_in_bundle = subprocess.run(
+            ["node", str(ROOT / "tests/fixtures/student_mobile_bundle.mjs")],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        phone = browser.new_page(viewport={"width":320,"height":720}, is_mobile=True, has_touch=True,
+                                 service_workers="block", device_scale_factor=1)
+        phone_errors = []
+        phone.on("pageerror", lambda error: phone_errors.append(str(error)))
+        phone.route("**/phase1.js*", lambda route: route.fulfill(
+            status=200, content_type="application/javascript", body=signed_in_bundle))
+        phone.route("**/api/ai-chat", lambda route: route.fulfill(
+            status=200, content_type="application/json",
+            body=json.dumps({"configured":True,"mode":"ai","remaining":20})))
+        phone.goto(base, wait_until="domcontentloaded")
+        expect(phone.locator("#app-root[data-view-route=home]")).to_be_visible()
+        def assert_mobile_width(name):
+            layout = phone.evaluate("""() => {
+              const viewport = document.documentElement.clientWidth;
+              const page = document.querySelector('main .page')?.getBoundingClientRect();
+              window.scrollBy(300,0);
+              return {viewport, doc:document.documentElement.scrollWidth,
+                body:document.body.scrollWidth, x:window.scrollX,
+                left:page?.left, right:page?.right};
+            }""")
+            assert layout["doc"] <= layout["viewport"] + 1, (name, layout)
+            assert layout["body"] <= layout["viewport"] + 1 and layout["x"] == 0, (name, layout)
+            assert layout["left"] >= -1 and layout["right"] <= layout["viewport"] + 1, (name, layout)
+        routes = ("home","learn","course/fixture-course","library","chat","calls","home/progress","more","profile","search","settings")
+        for width in (320,390):
+            phone.set_viewport_size({"width":width,"height":720})
+            for path in routes:
+                phone.evaluate("name => { location.hash = name; }", path)
+                expected = "dashboard" if path == "home/progress" else path.split("/")[0]
+                expect(phone.locator(f"#app-root[data-view-route={expected}]")).to_be_visible()
+                expect(phone.locator("main")).not_to_have_attribute("aria-busy", "true")
+                assert_mobile_width(path)
+            phone.evaluate("location.hash = 'learn'")
+            expect(phone.locator("#app-root[data-view-route=learn]")).to_be_visible()
+            phone.locator('[data-action=learn-tab][data-value=for-you]').click()
+            rail = phone.locator(".learn-resource-rail")
+            expect(rail).to_be_visible()
+            assert rail.evaluate("node => {node.scrollLeft = node.scrollWidth; return node.scrollLeft > 0;}")
+            assert_mobile_width("course/resource carousel")
+            phone.evaluate("location.hash = 'chat'")
+            expect(phone.locator("#app-root[data-view-route=chat]")).to_be_visible()
+            phone.locator('[data-action=chat-menu]').click()
+            expect(phone.locator("#asikon-menu[open]")).to_be_visible()
+            drawer = phone.locator(".chat-drawer").bounding_box()
+            assert drawer["x"] >= -1 and drawer["x"] + drawer["width"] <= width + 1
+            assert_mobile_width("Chat sidebar")
+            phone.locator('[data-action=open-session][data-id=fixture-chat]').click()
+            expect(phone.locator("#conversation .chat-code-card")).to_be_visible()
+            assert_mobile_width("Chat with long text and a scrollable code block")
+        assert not phone_errors, phone_errors
+        phone.close()
+        print("PASS: All signed-in student routes fit 320px and 390px; carousels and Chat drawer stay independent.")
         browser.close()
 finally:
     server.shutdown()

@@ -1,3 +1,8 @@
+## 2026-12-19 02:39 UTC / 2026-12-19 08:39 Asia/Dhaka — Contain horizontal scrolling within mobile sections
+- Prevent the student document from panning sideways at phone widths, constrain wide content, and keep long text and media within their columns. Remove the Profile cover's forced 100vw bleed.
+- Keep existing course/resource carousels, tabs, code/table scroll regions and the Chat side drawer independently usable. No global touch or zoom lock.
+- Changed `docs/student-app/phase1.css` and expanded `tests/student_app_browser_smoke.py` with a synthetic account fixture in `tests/fixtures/student_mobile_bundle.mjs`. The test visits all signed-in routes at 320px and 390px, with a long profile value and chat message, and checks the carousel/drawer separately. Fixture bundle and Python test syntax checked locally; full browser run is a CI gate.
+
 ## 2026-12-19 02:38 UTC / 2026-12-19 08:38 Asia/Dhaka — Keep rounded Settings boxes with smaller outer gutters
 - The previous mobile Settings layout flattened the cards. Restore the rounded, padded Settings boxes and row spacing, while retaining the narrow outside gutter and avoiding a second group surface behind each box.
 - Keep the tap-to-open Settings editors and all existing routes and controls. No app JavaScript, backend or APK changes.

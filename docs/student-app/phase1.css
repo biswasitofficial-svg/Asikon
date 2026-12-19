@@ -8407,3 +8407,21 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 #app-root .settings-page .settings-search-footer {padding-inline:clamp(12px,3.4vw,24px)!important}
 #app-root .shell:has(.settings-page) {padding-inline:0!important}
 #app-root .shell:has(.settings-page) main {padding-inline:0!important}
+
+/* Keep mobile pages inside the viewport while their own rails stay scrollable. */
+@media (max-width:760px) {
+  html:has(#app-root), body:has(#app-root), #app-root {overflow-x:clip}
+  #app-root :is(.shell,main,.page,.learn-panel,.more-content,.settings-editor-content) {min-inline-size:0;max-inline-size:100%}
+  #app-root .page :where(h1,h2,h3,p,li,summary,a,.settings-row-copy,.profile-info-row) {overflow-wrap:anywhere}
+  #app-root .page :where(img,video,iframe,canvas,select,input,textarea) {max-inline-size:100%}
+  #app-root .profile-reference .profile-social-card {
+    width:100%;max-inline-size:100%;margin-inline:0;
+  }
+  #app-root .profile-reference :is(.profile-info-row,.profile-social-link) > * {min-inline-size:0}
+  #app-root :is(.learn-course-rail,.learn-resource-rail,.learn-icon-rail,.course-category-chips,
+      .library-tabs,.profile-tabs,.chat-table-wrap,.chat-code-card pre,[role=tablist]) {
+    min-inline-size:0;max-inline-size:100%;overscroll-behavior-x:contain;
+  }
+  #app-root .learn-resource-rail > * {scroll-snap-align:start}
+  #app-root .chat-drawer {max-inline-size:100%}
+}
