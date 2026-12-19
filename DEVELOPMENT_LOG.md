@@ -1,3 +1,8 @@
+## 2026-12-19 02:33 UTC / 2026-12-19 08:33 Asia/Dhaka — Dock Chat just above Android keyboard
+- The user's Android screenshot showed the composer stranded high above the IME. Compare the visual viewport's bottom with a fixed reference next to the Chat composer so Android/WebView resize is not counted twice. React to viewport scroll, resize and focus changes, keep Plus/Send from making the dock jump while the IME is visible, and restore navigation when the IME closes.
+- Align input and placeholder start with the reference, retain existing Chat model and mic/send behavior. No native APK, account or backend changes.
+- Paths: `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/phase1-ui.test.mjs` and `tests/student_app_browser_smoke.py`. Locally verified `cd docs && npm run test:ui` (44), `npm run build`, `npm run verify:build`, and `npm run test:production-startup` (8). Chromium CI additionally verifies the 8px gap using both viewport geometries; a physical Android IME still needs user verification.
+
 ## 2026-12-19 02:28 UTC / 2026-12-19 08:28 Asia/Dhaka — Screenshot-matched Chat composer
 
 - Make the Chat input a single rounded charcoal pill with white plus and microphone controls, a centered placeholder, and a transparent field. Keep the blue focus/send accent, actual plus menu, model selection, keyboard handling and 44px targets. No GitHub indicator, Dot artwork or system call overlay is copied.

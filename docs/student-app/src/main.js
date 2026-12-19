@@ -225,22 +225,43 @@ const chatIcon = (name) => {
   return '<svg class="chat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || "") + '</svg>';
 };
 const dotMark = () => '<svg class="dot-mark-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M49.8 26.3c1.2-8.4-5.1-15.5-13.3-15.5-4 0-7.4 1.6-9.8 4.4-2.4-2-5.4-3.1-8.7-3.1-7.5 0-13.5 6.1-13.5 13.6 0 1.2.2 2.3.5 3.4C2.8 31.2 1.5 35 2.5 39c1.2 5.3 5.8 9 11.2 9h28.7c8 0 14.5-6.5 14.5-14.5 0-3-1-5.4-2.9-7.2Z" fill="#fff"/><ellipse cx="24" cy="31" rx="2.8" ry="5.2" fill="#191919"/><ellipse cx="39" cy="31" rx="2.8" ry="5.2" fill="#191919"/></svg>';
-// Detect a mobile software keyboard without hiding navigation for desktop typing.
-let chatViewportBaseline = window.innerHeight;
+// Anchor to the visible viewport, measuring the fixed-position bottom in the
+// same containing block as the composer. Android browsers and WebViews can
+// resize different viewports; subtracting the full IME height can lift it twice.
+let chatViewportBaseline = 0, chatViewportWidth = 0, chatKeyboardOpen = false;
 function syncChatKeyboard() {
-  const input = document.getElementById("ai-message");
+  const html = document.documentElement;
+  const anchor = document.querySelector(".chat-keyboard-anchor");
   const viewport = window.visualViewport;
   const height = viewport?.height ?? window.innerHeight;
-  if (document.activeElement !== input) chatViewportBaseline = window.innerHeight;
-  const keyboardOpen = Boolean(input && document.activeElement === input &&
-    window.matchMedia("(max-width: 760px)").matches &&
-    Math.max(window.innerHeight, chatViewportBaseline) - height > 140);
-  document.documentElement.classList.toggle("chat-keyboard-open", keyboardOpen);
-  const offset = keyboardOpen && viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-  document.documentElement.style.setProperty("--chat-keyboard-offset", offset + "px");
+  const width = html.clientWidth || window.innerWidth;
+  const mobile = window.matchMedia?.("(max-width: 760px), (pointer: coarse)").matches;
+  const input = document.getElementById("ai-message");
+  const focused = Boolean(input && document.activeElement === input);
+  if (width !== chatViewportWidth) {
+    chatViewportWidth = width;
+    chatViewportBaseline = height;
+    chatKeyboardOpen = false;
+  }
+  if (!anchor || !focused && !chatKeyboardOpen || height > chatViewportBaseline) {
+    chatViewportBaseline = height;
+  }
+  const visualBottom = height + (viewport?.offsetTop ?? 0);
+  const fixedBottom = anchor?.getBoundingClientRect().bottom ?? height;
+  const occluded = Math.max(0, fixedBottom - visualBottom);
+  const shrink = Math.max(occluded, chatViewportBaseline - height);
+  chatKeyboardOpen = Boolean(anchor && mobile && (viewport?.scale ?? 1) <= 1.05 &&
+    (focused || chatKeyboardOpen) && shrink >= 100);
+  html.classList.toggle("chat-keyboard-open", chatKeyboardOpen);
+  if (chatKeyboardOpen) {
+    html.style.setProperty("--chat-keyboard-offset", occluded + "px");
+  } else {
+    html.style.removeProperty("--chat-keyboard-offset");
+  }
 }
-window.addEventListener("resize", syncChatKeyboard);
-window.visualViewport?.addEventListener("resize", syncChatKeyboard);
+window.addEventListener("resize", syncChatKeyboard, {passive:true});
+window.visualViewport?.addEventListener("resize", syncChatKeyboard, {passive:true});
+window.visualViewport?.addEventListener("scroll", syncChatKeyboard, {passive:true});
 document.addEventListener("focusin", syncChatKeyboard);
 document.addEventListener("focusout", () => setTimeout(syncChatKeyboard, 0));
 
@@ -393,7 +414,7 @@ function shell(content, ready = true) {
   let storedModel = "auto";
   try { if (user) storedModel = localStorage.getItem("asikon-chat-model:"+user.id) || "auto"; } catch {}
   if (!modelOptions.some(item=>item.id===storedModel)) storedModel="auto";
-  const chatComposer = '<nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
+  const chatComposer = '<span class="chat-keyboard-anchor" aria-hidden="true"></span><nav class="bottom-nav chat-composer-nav" aria-label="Message Asikon AI">' +
     '<form class="composer bottom-chat-composer" data-form="ai">' +
     '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
     '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
@@ -437,6 +458,7 @@ function shell(content, ready = true) {
   root.innerHTML = '<div class="shell' + (isAiChat ? ' simple-chat-shell' : '') + (reducedMotion ? ' asikon-reduced-motion' : '') + '">' +
     header + chatComposerSlot + navigation + '<main id="main">' + content + '</main>' + (user && data?.profile && route === "chat" ? menuDialog() : "") + '</div>';
   syncThemeColor();
+  syncChatKeyboard();
   if (ready) document.dispatchEvent(new Event("asikon:ready"));
 }
 function authScreen() {
