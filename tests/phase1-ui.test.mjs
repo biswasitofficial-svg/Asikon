@@ -98,6 +98,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   const state={profile:{id:uid,name:'Alex',timezone:'UTC',daily_minutes:30,checkin_time:'19:00',reminder_enabled:false,consent_at:now,avatar_path:null},courses:[{id:'course-a',title:'Math',priority:1}],topics:[{id:'topic-a',course_id:'course-a',title:'Fractions',practice_key:'fractions'}],tasks:[],attempts:[],checkins:[],notes:[],activity_events:[],conversation_sessions:Array.from({length:65},(_,i)=>({id:'saved-session-'+i,title:'Saved conversation '+i,mode:'tutor',created_at:new Date(Date.now()-i*1000).toISOString()})),practice_questions:[{id:'question-a',practice_key:'fractions',prompt:'What is 1/2 + 1/3?',hint:'Use sixths.',explanation:'The answer is 5/6.'}]};
   const avatarUploads=[],avatarRemovals=[],mfaFactors=[],authUpdates=[],signOutScopes=[];
   let authAal2=false, signInCalls=0;
+  state.tasks.push({id:"home-task-fixture",title:"Review a sample",minutes:10,due_date:now.slice(0,10),status:"planned",reason:"Tip for today"});
   let authCallback, releaseSnapshot, routeGate = null;
   const snapshotLoads = [];
   const firstSnapshot = new Promise(resolve => { releaseSnapshot = resolve; });
@@ -190,6 +191,15 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(window.document.querySelector('#home-tasks'));
   assert.equal(window.document.querySelector('.home-call-hero [data-route="settings"]'),null);
   assert.equal(window.document.querySelector('.home-progress-highlight progress').max,100);
+  const todayCard=window.document.querySelector('#home-tasks .home-task-card');
+  assert.ok(todayCard);
+  assert.equal(todayCard.querySelectorAll('.home-task-quick-actions button').length,3);
+  assert.equal(todayCard.querySelector('.home-task-schedule').hidden,true);
+  await click('#home-tasks [data-action="home-task-calendar"]');
+  assert.equal(todayCard.querySelector('.home-task-schedule').hidden,false);
+  assert.equal(todayCard.querySelector('.home-task-schedule input').type,"date");
+  await click('#home-tasks [data-action="home-task-calendar"]');
+  assert.equal(todayCard.querySelector('.home-task-schedule').hidden,true);
   assert.ok(window.document.querySelector('.home-progress-footer [data-tab="progress"]'));
   await click('a.home-call-history-link');
   assert.equal(window.location.hash,'#calls');
@@ -381,7 +391,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="chat-mode"][data-value="guided"]');
   assert.match(window.document.body.textContent,/What is 1\/2/);
   await click('[data-action="chat-menu"]');
-  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/Hi! What are we learning today\?/);assert.match(window.document.body.textContent,/Server error — retry/);
+  await click('[data-action="chat-mode"][data-value="tutor"]');assert.match(window.document.body.textContent,/What are we learning today\?/);assert.match(window.document.body.textContent,/Server error — retry/);
   assert.equal(window.document.querySelector('.ai-chat-mode-switch'),null);
   assert.equal(window.document.querySelector('.chat-session-bar'),null);
   await click('[data-action="voice-checkin"]');
@@ -414,7 +424,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(aiBottomInput.placeholder,/Message Asikon/);
   assert.ok(aiComposer.querySelector('[data-action="new-session"]'),'Plus control should start a new conversation');
   assert.ok(aiComposer.querySelector('[data-action="voice-input"]'),'Microphone control should be available');
-  assert.ok(aiComposer.querySelector('select[name="model_preference"]'));
+  const plusMenu=aiComposer.querySelector('.chat-plus-menu');
+  assert.equal(plusMenu.open,false);
+  assert.ok(plusMenu.querySelector('select[name="model_preference"]'));
+  plusMenu.querySelector('summary').click();
+  assert.equal(plusMenu.open,true);
+  plusMenu.querySelector('summary').click();
   const aiSend=aiComposer.querySelector('button[type="submit"]');
   assert.ok(aiSend,'AI composer should include a send button');
   assert.equal(aiSend.hidden,true,'Send button should stay hidden until the student types');
@@ -601,6 +616,12 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
   await click("#nav-chat");
   assert.match(window.document.body.textContent,/Asikon AI is ready/);
   assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
+  assert.equal(window.document.querySelector(".chat-quota-warning"),null,"Only warn near the allowance");
+  await click('[data-action="chat-menu"]');
+  await click('[data-action="menu-settings"]');
+  assert.match(window.document.querySelector("#settings-chat-usage").textContent,/85% remaining/);
+  assert.match(window.document.querySelector("#settings-chat-usage").textContent,/3 used.*17 left/);
+  await click('[data-action="close-settings"]');
 });
 
 

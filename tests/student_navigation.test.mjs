@@ -32,6 +32,16 @@ assert.equal((app.match(/class="asikon-logo asikon-logo-transparent" src="\/asse
 const headerLogo=readFileSync(new URL("../docs/student-app/assets/asikon-header.png",import.meta.url));
 assert.equal(headerLogo[25],6);
 assert.match(css,/\.asikon-logo\.asikon-logo-transparent\s*\{[^}]*background:transparent;filter:brightness\(0\) invert\(1\)/);
+const basicStyle=readFileSync(new URL("../docs/student-app/style.css",import.meta.url),"utf8");
+const hasGreenCast = ([r,g,b]) => g >= r + 5 && g >= b + 5;
+for (const styles of [css,basicStyle]) {
+  const hexColors = [...styles.matchAll(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![\w-])/gi)].map(([,v])=>{
+    const digits=v.length<5?[...v].map(ch=>ch+ch).join(""):v;
+    return [0,2,4].map(i=>Number.parseInt(digits.slice(i,i+2),16));
+  });
+  const rgbColors = [...styles.matchAll(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?=[\s,/)])/gi)].map(color=>color.slice(1).map(Number));
+  assert.equal([...hexColors,...rgbColors].some(hasGreenCast),false,"Student app chrome must not reintroduce a green palette");
+}
 const manifest=JSON.parse(readFileSync(new URL("../docs/student-app/manifest.webmanifest",import.meta.url),"utf8"));
 assert.match(css,/background:#000 !important/);
 assert.match(css,/\.bottom-nav a\[aria-current="page"\] \.nav-icon/);
@@ -83,8 +93,8 @@ assert.doesNotMatch(app,/class="chat-drawer-nav-icon chat-drawer-dot"/);
 assert.match(css,/grid-template-columns:44px minmax\(0,1fr\) 44px !important/);
 assert.match(css,/backdrop-filter:blur\(26px\) saturate\(140%\)/);
 assert.match(css,/width:min\(88vw,390px\) !important/);
-assert.match(css,/color:#70dfa1 !important/);
-assert.match(css,/background:linear-gradient\(130deg,#0b4b30,#147d4c 62%,#15965b\)/);
+assert.match(css,/--brand-section:#252525/);
+assert.match(css,/background:linear-gradient\(145deg,var\(--brand-section-raised\),var\(--brand-section\)\)/);
 assert.match(css,/bottom: calc\(max\(10px, env\(safe-area-inset-bottom\)\) \+ 72px\)/);
 assert.match(app,/id="global-search-input"/);
 assert.match(app,/id="settings-search"/);
@@ -144,13 +154,15 @@ console.log("Asikon original four-icon navigation, More drawer, Search/Settings,
 
 
 assert.match(app,/class="chat-composer-input-row"/);
-assert.match(app,/class="chat-composer-toolbar"/);
+assert.match(app,/class="chat-composer-plus chat-plus-menu"/);
+assert.match(app,/class="chat-plus-panel"/);
+assert.doesNotMatch(app,/class="small ai-disclosure"/);
 assert.doesNotMatch(app,/class="chat-composer-caution"/);
 assert.match(css,/\.chat-composer-input-row \.chat-composer-plus \{grid-column:1;grid-row:1;justify-self:start\}/);
 assert.match(app,/class="chat-composer-model"/);
 assert.match(app,/id="chat-model-picker"/);
 assert.match(css,/background:#303030!important/);
-assert.match(css,/\.chat-composer-toolbar\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
+assert.match(css,/\.chat-composer-input-row\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
 assert.match(css,/\.chat-composer-input-row :is\(\.chat-composer-mic,\.chat-composer-send\) \{grid-column:3;grid-row:1/);
 assert.match(css,/background:#3b82f6!important/);
 assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
