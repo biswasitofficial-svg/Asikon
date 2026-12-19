@@ -564,6 +564,17 @@ function saveOnboardingStep() {
     onboardingDraft.research_consent = values.get("research_consent") === "on";
   }
 }
+function practiceOptions() {
+  return [
+    ["fractions", "Fraction addition"],
+    ["decimals", "Decimal multiplication"],
+    ["percentages", "Percentages"],
+    ["linear-equations", "Linear equations"],
+    ["ratios", "Ratios"],
+  ]
+    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+    .join("");
+}
 function taskMarkup(task) {
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
