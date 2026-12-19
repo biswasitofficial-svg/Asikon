@@ -45,6 +45,47 @@ test('startup remains visually quiet on cloud errors and sign-out clears a pendi
 });
 
 
+test('first-login onboarding is a five-step academic profile flow with back/next navigation',async(t)=>{
+  const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
+  t.after(()=>dom.window.close());
+  const window=dom.window;window.scrollTo=()=>{};
+  window.testCloud={
+    connect:async()=>true,
+    checked:result=>{if(result.error)throw result.error;return result.data;},
+    snapshot:async()=>({profile:null}),
+    client:{auth:{
+      getSession:async()=>({data:{session:{user:{id:'new-student',email:'new-student@example.test'}}}}),
+      onAuthStateChange:()=>{}
+    }}
+  };
+  window.eval(bundle.outputFiles[0].text);
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,35));
+  await pause();
+  assert.ok(window.document.querySelector('.onboarding-page'));
+  assert.equal(window.document.querySelectorAll('.onboarding-step-node').length,5);
+  assert.match(window.document.body.textContent,/What should we call you/);
+  window.document.querySelector('[name="name"]').value='Samira';
+  window.document.querySelector('[data-action="onboarding-next"]').click();await pause();
+  assert.match(window.document.body.textContent,/Which department do you study in/);
+  window.document.querySelector('[name="department"][value="Engineering & Technology"]').checked=true;
+  window.document.querySelector('[name="programme"]').value='BSc in CSE';
+  window.document.querySelector('[data-action="onboarding-next"]').click();await pause();
+  assert.match(window.document.body.textContent,/What subjects are you studying/);
+  window.document.querySelector('[name="subjects"][value="Mathematics"]').checked=true;
+  window.document.querySelector('[name="subjects"][value="Computer Science"]').checked=true;
+  window.document.querySelector('[data-action="onboarding-next"]').click();await pause();
+  assert.match(window.document.body.textContent,/Which subjects are challenging for you/);
+  window.document.querySelector('[name="challenges"][value="Mathematics"]').checked=true;
+  window.document.querySelector('[data-action="onboarding-next"]').click();await pause();
+  assert.match(window.document.body.textContent,/Make a study routine that works for you/);
+  assert.ok(window.document.querySelector('[data-form="onboard"] button[type="submit"]'));
+  window.document.querySelector('[data-action="onboarding-previous"]').click();await pause();
+  assert.equal(window.document.querySelector('[name="challenges"][value="Mathematics"]').checked,true,'Previous should preserve the selected difficulty subject.');
+  window.document.querySelector('[data-action="onboarding-previous"]').click();await pause();
+  assert.equal(window.document.querySelector('[name="subjects"][value="Mathematics"]').checked,true,'Previous should preserve selected study subjects.');
+  assert.match(window.document.body.textContent,/পূর্ববর্তী|Previous/);
+});
+
 test('restored sessions with MFA are challenged before private app data loads',async(t)=>{
   const dom=new JSDOM('<div id="app-root"></div><p id="notification" hidden></p>',{url:'https://asikon.test/',runScripts:'outside-only'});
   t.after(()=>dom.window.close());

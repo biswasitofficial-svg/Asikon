@@ -35,6 +35,8 @@ import {
 
 const root = document.getElementById("app-root");
 const notification = document.getElementById("notification");
+let onboardingStep = 0,
+  onboardingDraft = { name: "", department: "", departmentOther: "", programme: "", subjects: [], challenges: [], otherSubjects: "", otherChallenges: "", challengeNote: "", daily_minutes: 30, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka", checkin_time: "19:00", practice_key: "", consent: false, research_consent: false };
 let user = null,
   data = null,
   adminCheckUser = "",
@@ -460,10 +462,107 @@ function authScreen() {
     '</div><p class="subtitle small auth-footnote">Accounts use verified email. Research participation is a separate, optional choice.</p></div>';
   shell('<section class="page auth-page">' + intro + form + '</section>');
 }
+const onboardingSubjectOptions = [
+  ["Mathematics","গণিত"],["Physics","পদার্থবিজ্ঞান"],["Chemistry","রসায়ন"],["Biology","জীববিজ্ঞান"],
+  ["English","ইংরেজি"],["Bangla","বাংলা"],["Computer Science","কম্পিউটার বিজ্ঞান"],
+  ["Accounting","হিসাববিজ্ঞান"],["Economics","অর্থনীতি"],["Business Studies","ব্যবসায় শিক্ষা"],
+  ["History","ইতিহাস"],["Law","আইন"],["Statistics","পরিসংখ্যান"],["Anatomy","অ্যানাটমি"],
+  ["Physiology","ফিজিওলজি"],["Pharmacology","ফার্মাকোলজি"],["Other","অন্যান্য"],["No major difficulty","এখনো নির্দিষ্ট সমস্যা নেই"]
+];
+const onboardingDepartments = [
+  ["Science","বিজ্ঞান"],["Engineering & Technology","প্রকৌশল ও প্রযুক্তি"],["Medical & Health Sciences","মেডিকেল ও স্বাস্থ্যবিজ্ঞান"],
+  ["Business Studies","ব্যবসায় শিক্ষা"],["Arts & Humanities","কলা ও মানবিক"],["Social Sciences","সামাজিক বিজ্ঞান"],
+  ["Law","আইন"],["Agriculture","কৃষি"],["Other","অন্যান্য"]
+];
 function onboarding() {
-  shell(
-    `<section class="page"><p class="eyebrow">Make it yours</p><h1>Your learning <em>starts here.</em></h1><form class="card stack" data-form="onboard">${field("Your name", "name", "", "text", 'required maxlength="80" autocomplete="name"')}${field("First course", "course", "", "text", 'required maxlength="120" placeholder="e.g. Mathematics"')}${field("First topic", "topic", "", "text", 'required maxlength="120" placeholder="e.g. Fractions"')}<label>Practice content<select name="practice_key"><option value="">My own topic — notes and discussion</option>${practiceOptions()}</select></label>${field("Daily study minutes", "daily_minutes", 30, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", Intl.DateTimeFormat().resolvedOptions().timeZone, "text", "required")}${field("Daily check-in time", "checkin_time", "19:00", "time", "required")}<label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations for this app. AI messages are sent to the configured AI provider.</label><label class="check-label"><input name="research_consent" type="checkbox"> I would like to be contacted about research participation. This is optional and is not study enrollment.</label><button class="primary">Create my learning space</button></form></section>`,
-  );
+  const steps = [
+    ["About you","আপনার পরিচয়","Tell us what to call you."],
+    ["Your department","আপনার বিভাগ","Choose the academic department you study in."],
+    ["Your subjects","আপনার বিষয়সমূহ","Select the subjects you are currently studying."],
+    ["Where you need help","যেখানে সহায়তা চান","Choose the subjects or areas that feel difficult."],
+    ["Study preferences","পড়াশোনার পছন্দ","Set a comfortable daily study routine."]
+  ];
+  const step = Math.max(0, Math.min(4, onboardingStep));
+  const current = steps[step];
+  const selected = (key) => Array.isArray(onboardingDraft[key]) ? onboardingDraft[key] : [];
+  const subjectChoices = (key, selectedValues) => onboardingSubjectOptions.filter(([en]) => key !== "subjects" || en !== "No major difficulty").map(([en,bn]) =>
+    '<label class="onboarding-choice' + (selectedValues.includes(en) ? ' is-selected' : '') + '">' +
+    '<input type="checkbox" name="' + key + '" value="' + esc(en) + '" ' + (selectedValues.includes(en) ? 'checked' : '') + '>' +
+    '<span class="onboarding-choice-check" aria-hidden="true">✓</span><span><strong>' + esc(en) + '</strong><small>' + esc(bn) + '</small></span></label>'
+  ).join("");
+  const departmentChoices = onboardingDepartments.map(([en,bn]) =>
+    '<label class="onboarding-department-choice' + (onboardingDraft.department === en ? ' is-selected' : '') + '">' +
+    '<input type="radio" name="department" value="' + esc(en) + '" ' + (onboardingDraft.department === en ? 'checked' : '') + ' required>' +
+    '<span class="onboarding-choice-check" aria-hidden="true">✓</span><span><strong>' + esc(en) + '</strong><small>' + esc(bn) + '</small></span></label>'
+  ).join("");
+  let content = "";
+  if (step === 0) {
+    content = '<div class="onboarding-question-icon">01</div><label class="onboarding-field-label" for="onboard-name">What should we call you? <small>আপনাকে কী নামে ডাকব?</small></label>' +
+      '<input id="onboard-name" class="onboarding-text-input" name="name" type="text" value="' + esc(onboardingDraft.name) + '" placeholder="Enter your full name" maxlength="80" autocomplete="name" required autofocus>' +
+      '<p class="onboarding-hint">Your name will appear on your personal learning dashboard.</p>';
+  } else if (step === 1) {
+    content = '<div class="onboarding-question-icon">02</div><h2 class="onboarding-question-title">Which department do you study in?</h2><p class="onboarding-question-bn">আপনি কোন বিভাগে পড়াশোনা করছেন?</p>' +
+      '<div class="onboarding-department-grid">' + departmentChoices + '</div>' +
+      '<label class="onboarding-field-label" for="onboard-department-other">Department name (if you selected Other) <small>অন্যান্য হলে বিভাগের নাম লিখুন</small></label><input id="onboard-department-other" class="onboarding-text-input" name="departmentOther" value="' + esc(onboardingDraft.departmentOther || "") + '" maxlength="120" placeholder="Optional unless you selected Other">' +
+      '<label class="onboarding-field-label" for="onboard-programme">Degree / programme <small>ডিগ্রি বা প্রোগ্রাম</small></label>' +
+      '<input id="onboard-programme" class="onboarding-text-input" name="programme" value="' + esc(onboardingDraft.programme) + '" maxlength="120" placeholder="e.g. MBBS, BSc in CSE, BBA">';
+  } else if (step === 2) {
+    content = '<div class="onboarding-question-icon">03</div><h2 class="onboarding-question-title">What subjects are you studying?</h2><p class="onboarding-question-bn">আপনি বর্তমানে কোন কোন বিষয় পড়ছেন?</p>' +
+      '<div class="onboarding-subject-grid">' + subjectChoices("subjects", selected("subjects")) + '</div>' +
+      '<label class="onboarding-field-label" for="onboard-other-subjects">Other subjects <small>তালিকায় নেই এমন বিষয়</small></label>' +
+      '<input id="onboard-other-subjects" class="onboarding-text-input" name="otherSubjects" value="' + esc(onboardingDraft.otherSubjects) + '" maxlength="300" placeholder="Separate subjects with commas">';
+  } else if (step === 3) {
+    content = '<div class="onboarding-question-icon">04</div><h2 class="onboarding-question-title">Which subjects are challenging for you?</h2><p class="onboarding-question-bn">কোন কোন বিষয়ে আপনার বেশি সমস্যা হয়?</p>' +
+      '<div class="onboarding-subject-grid">' + subjectChoices("challenges", selected("challenges")) + '</div>' +
+      '<label class="onboarding-field-label" for="onboard-other-challenges">Other difficult subjects <small>অন্য কোনো সমস্যা থাকলে লিখুন</small></label>' +
+      '<input id="onboard-other-challenges" class="onboarding-text-input" name="otherChallenges" value="' + esc(onboardingDraft.otherChallenges) + '" maxlength="300" placeholder="e.g. Organic chemistry, grammar">' +
+      '<label class="onboarding-field-label" for="onboard-challenge-note">Tell us a little more <small>কোন অংশটি কঠিন লাগে?</small></label>' +
+      '<textarea id="onboard-challenge-note" class="onboarding-textarea" name="challengeNote" rows="3" maxlength="700" placeholder="e.g. I understand the theory but struggle with problem-solving.">' + esc(onboardingDraft.challengeNote) + '</textarea>';
+  } else {
+    content = '<div class="onboarding-question-icon">05</div><h2 class="onboarding-question-title">Make a study routine that works for you</h2><p class="onboarding-question-bn">আপনার জন্য উপযোগী পড়াশোনার রুটিন তৈরি করি।</p>' +
+      '<div class="onboarding-routine-grid"><label class="onboarding-field-label">Daily study goal <small>প্রতিদিন কত মিনিট পড়বেন?</small><select class="onboarding-text-input" name="daily_minutes"><option value="20" ' + (Number(onboardingDraft.daily_minutes)===20?'selected':'') + '>20 minutes</option><option value="30" ' + (Number(onboardingDraft.daily_minutes)===30?'selected':'') + '>30 minutes</option><option value="45" ' + (Number(onboardingDraft.daily_minutes)===45?'selected':'') + '>45 minutes</option><option value="60" ' + (Number(onboardingDraft.daily_minutes)===60?'selected':'') + '>60 minutes</option><option value="90" ' + (Number(onboardingDraft.daily_minutes)===90?'selected':'') + '>90 minutes</option></select></label>' +
+      '<label class="onboarding-field-label">Daily check-in <small>প্রতিদিন কখন মনে করিয়ে দেব?</small><input class="onboarding-text-input" type="time" name="checkin_time" value="' + esc(onboardingDraft.checkin_time) + '" required></label></div>' +
+      '<label class="onboarding-field-label" for="onboard-timezone">Timezone <small>সময় অঞ্চল</small></label><input id="onboard-timezone" class="onboarding-text-input" name="timezone" value="' + esc(onboardingDraft.timezone) + '" required>' +
+      '<label class="onboarding-consent"><input name="consent" type="checkbox" ' + (onboardingDraft.consent?'checked':'') + ' required><span><strong>I agree to create my learning profile.</strong><small>আমি আমার শেখার প্রোফাইল তৈরি ও পড়াশোনার কার্যক্রম সংরক্ষণে সম্মতি দিচ্ছি। AI messages are sent to the configured AI provider.</small></span></label>' +
+      '<label class="onboarding-consent"><input name="research_consent" type="checkbox" ' + (onboardingDraft.research_consent?'checked':'') + '><span><strong>Research participation (optional)</strong><small>গবেষণায় অংশগ্রহণ ঐচ্ছিক। এটি কোর্সে ভর্তি হওয়ার সম্মতি নয়।</small></span></label>';
+  }
+  const progress = steps.map((item,index) => '<div class="onboarding-step-node ' + (index===step?'is-current':index<step?'is-complete':'') + '"><span>' + (index<step?'✓':index+1) + '</span><small>' + esc(item[0]) + '</small></div>').join("");
+  shell('<section class="onboarding-page"><div class="onboarding-shell">' +
+    '<header class="onboarding-header"><div><p class="eyebrow">YOUR ASIKON PROFILE · আপনার শেখার যাত্রা</p><h1>Let’s build your learning profile.</h1><p>একটি প্রশ্নের উত্তর দিন, ধাপে ধাপে আপনার শেখার প্রোফাইল তৈরি হবে।</p></div><span class="onboarding-step-count">0' + (step+1) + ' <small>/ 05</small></span></header>' +
+    '<nav class="onboarding-stepper" aria-label="Onboarding progress">' + progress + '</nav>' +
+    '<form class="onboarding-frame" data-form="onboard" data-step="' + step + '"><div class="onboarding-frame-top"><span>STEP 0' + (step+1) + ' OF 05</span><span>' + Math.round((step+1)/5*100) + '% COMPLETE</span></div><div class="onboarding-progress-track"><i style="width:' + ((step+1)/5*100) + '%"></i></div>' +
+    '<div class="onboarding-frame-content">' + content + '</div><footer class="onboarding-footer">' +
+    (step>0?'<button type="button" class="onboarding-previous" data-action="onboarding-previous">← Previous <small>পূর্ববর্তী</small></button>':'<span class="onboarding-footer-note">About 2 minutes · প্রায় ২ মিনিট</span>') +
+    (step<4?'<button type="button" class="primary onboarding-next" data-action="onboarding-next">Next <span>→</span></button>':'<button type="submit" class="primary onboarding-next onboarding-continue">Continue <span>→</span></button>') +
+    '</footer></form><p class="onboarding-privacy-note">Your answers are used to personalize your study experience. You can update your profile later.</p></div></section>');
+}
+function saveOnboardingStep() {
+  const form = root.querySelector('form[data-form="onboard"]');
+  if (!form) return;
+  const values = new FormData(form);
+  const step = Number(form.dataset.step);
+  if (step === 0) onboardingDraft.name = String(values.get("name") || "").trim();
+  if (step === 1) {
+    onboardingDraft.department = String(values.get("department") || "");
+    onboardingDraft.departmentOther = String(values.get("departmentOther") || "").trim();
+    onboardingDraft.programme = String(values.get("programme") || "").trim();
+  }
+  if (step === 2) {
+    onboardingDraft.subjects = values.getAll("subjects").map(String);
+    onboardingDraft.otherSubjects = String(values.get("otherSubjects") || "").trim();
+  }
+  if (step === 3) {
+    onboardingDraft.challenges = values.getAll("challenges").map(String);
+    onboardingDraft.otherChallenges = String(values.get("otherChallenges") || "").trim();
+    onboardingDraft.challengeNote = String(values.get("challengeNote") || "").trim();
+  }
+  if (step === 4) {
+    onboardingDraft.daily_minutes = Number(values.get("daily_minutes") || 30);
+    onboardingDraft.timezone = String(values.get("timezone") || "Asia/Dhaka").trim();
+    onboardingDraft.checkin_time = String(values.get("checkin_time") || "19:00");
+    onboardingDraft.consent = values.get("consent") === "on";
+    onboardingDraft.research_consent = values.get("research_consent") === "on";
+  }
 }
 function practiceOptions() {
   return [
@@ -1913,6 +2012,27 @@ root.addEventListener("click", (event) => {
   const node = event.target.closest("[data-action]");
   if (!node) return;
   if (handleFastNavigationAction(node)) return;
+  if (node.dataset.action === "onboarding-next" || node.dataset.action === "onboarding-previous") {
+    const form = root.querySelector('form[data-form="onboard"]');
+    if (!form) return;
+    const step = Number(form.dataset.step);
+    if (node.dataset.action === "onboarding-next") {
+      if (!form.reportValidity()) return;
+      saveOnboardingStep();
+      if (step === 2 && !onboardingDraft.subjects.length && !onboardingDraft.otherSubjects) {
+        notify("Select at least one subject to continue."); return;
+      }
+      if (step === 3 && !onboardingDraft.challenges.length && !onboardingDraft.otherChallenges) {
+        notify("Choose a subject you need help with, or select No major difficulty."); return;
+      }
+      onboardingStep = Math.min(4, step + 1);
+    } else {
+      saveOnboardingStep();
+      onboardingStep = Math.max(0, step - 1);
+    }
+    render();
+    return;
+  }
   if(node.dataset.action==="start-realtime") {
     voiceDraft="";const field=document.getElementById("voice-summary");if(field)field.value="";
     voice.start(document.getElementById("voice-consent").checked).catch(error=>reportAdminDiagnostic(error, "Starting voice call"));return;
@@ -2927,20 +3047,49 @@ root.addEventListener("submit", (event) => {
       }
     }
     if (kind === "onboard") {
-      validateTimezone(values.timezone);
+      const profile = { ...onboardingDraft, ...values };
+      const splitSubjects = (value) => String(value || "").split(",").map(item => item.trim()).filter(Boolean);
+      const subjects = [...new Set([...(onboardingDraft.subjects || []), ...splitSubjects(onboardingDraft.otherSubjects)])].slice(0, 8);
+      const rawChallenges = [...new Set([...(onboardingDraft.challenges || []), ...splitSubjects(onboardingDraft.otherChallenges)])].slice(0, 8);
+      const challenges = rawChallenges.includes("No major difficulty") ? ["No major difficulty"] : rawChallenges;
+      if (!String(profile.name || "").trim()) throw new Error("Please enter your name.");
+      if (!profile.department) throw new Error("Please select your department.");
+      const department = profile.department === "Other" ? String(onboardingDraft.departmentOther || "").trim() : String(profile.department);
+      if (!department) throw new Error("Please enter your department name.");
+      if (!subjects.length) throw new Error("Please select at least one subject you study.");
+      if (!challenges.length) throw new Error("Please choose a subject where you need help, or select No major difficulty.");
+      validateTimezone(profile.timezone);
+      const firstChallenge = challenges[0] && challenges[0] !== "No major difficulty" ? challenges[0] : "Getting started";
+      const topicTitle = (firstChallenge + (onboardingDraft.challengeNote ? " — " + onboardingDraft.challengeNote : "")).slice(0, 120);
       await rpc("onboard_student", {
-        p_name: values.name,
-        p_course: values.course,
-        p_topic: values.topic,
-        p_practice: values.practice_key || null,
-        p_timezone: values.timezone,
-        p_minutes: Number(values.daily_minutes),
-        p_time: values.checkin_time,
-        p_research: values.research_consent === "on",
+        p_name: String(profile.name).trim(),
+        p_course: subjects[0],
+        p_topic: topicTitle,
+        p_practice: null,
+        p_timezone: profile.timezone,
+        p_minutes: Number(profile.daily_minutes || 30),
+        p_time: profile.checkin_time || "19:00",
+        p_research: profile.research_consent === true || profile.research_consent === "on",
       });
+      checked(await client.from("asikon_profiles").update({
+        department,
+        programme: String(profile.programme || "").trim(),
+      }).eq("id", user.id));
+      const firstCourse = checked(await client.from("asikon_courses").select("id").eq("user_id", user.id).eq("title", subjects[0]).order("created_at", { ascending: true }).limit(1).single());
+      const courseIds = new Map([[subjects[0].toLowerCase(), firstCourse.id]]);
+      for (const subject of subjects.slice(1)) {
+        const course = checked(await client.from("asikon_courses").insert({ user_id: user.id, title: subject, priority: 2 }).select("id").single());
+        courseIds.set(subject.toLowerCase(), course.id);
+      }
+      for (const challenge of challenges.filter(item => item !== "No major difficulty" && item.toLowerCase() !== firstChallenge.toLowerCase())) {
+        const parentId = courseIds.get(challenge.toLowerCase()) || firstCourse.id;
+        checked(await client.from("asikon_topics").insert({ user_id: user.id, course_id: parentId, title: challenge, practice_key: null }));
+      }
       await reload();
+      onboardingStep = 0;
+      onboardingDraft = { name: "", department: "", programme: "", subjects: [], challenges: [], otherSubjects: "", otherChallenges: "", challengeNote: "", daily_minutes: 30, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka", checkin_time: "19:00", practice_key: "", consent: false, research_consent: false };
       navigate("home");
-      notify("Your learning space is ready.");
+      notify("Your learning profile is ready.");
       return;
     }
     if(kind==="resource-upload"){

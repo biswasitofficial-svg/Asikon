@@ -1,3 +1,18 @@
+## 2026-12-19 — Replace first-login onboarding with a sectional academic profile flow
+
+- **User-facing issue:** the first-login onboarding screen presented a long, generic form rather than guiding a new learner through the information needed to personalize Asikon.
+- **Implemented UI:** a five-step, mobile-first framed flow with a connected progress diagram, one section at a time, Previous and Next controls, and a final Continue action:
+  1. Student name.
+  2. Academic department and degree/programme.
+  3. Current subjects (multi-select plus custom subjects).
+  4. Subjects needing support (multi-select, custom difficulty entries, and an explicit no-major-difficulty option).
+  5. Daily study goal, check-in time, timezone and required profile consent; optional research consent remains separate.
+- **Persistence:** uses the existing `asikon_onboard_student` RPC to create the profile and first subject/topic, updates the existing `asikon_profiles.department` and `programme` fields, and writes additional subjects/topics through the existing user-owned `asikon_courses` and `asikon_topics` tables. No schema change or migration was introduced.
+- **UX:** bilingual English/Bangla helper text, selected-state subject cards, connected stepper, framed form surface, mobile responsive layout and keyboard/browser validation.
+- **Verification added:** `tests/phase1-ui.test.mjs` covers the five-step flow, department selection, subject/difficulty selection and Previous preserving answers. CI has not yet run for this branch; do not claim test pass until Actions completes.
+- **Scope:** first-login onboarding only; no changes to existing profile editing, course marketplace, authentication policy, database schema, production or deployment settings.
+- **Branch:** `work/sectional-first-login-onboarding`, based on `work/chatgpt-tutor-history-voice` (PR #68), which contains the previously merged course-roadmap UI from PR #96.
+
 ## 2026-12-19 06:07:54 UTC / 2026-12-19 12:07:54 Asia/Dhaka — Add personalized course overview and roadmap builder UI
 
 - **User-facing problem:** selecting a course from Explore opened a conventional details page without a guided explanation of the curriculum or a personalized learning path.
