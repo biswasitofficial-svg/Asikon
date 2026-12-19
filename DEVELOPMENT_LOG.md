@@ -1,3 +1,8 @@
+## 2026-12-19 02:15 UTC / 08:15 Asia/Dhaka — Put Chat allowance details in Settings
+
+- Only at 20% remaining or below does Chat show a small percentage warning; the fixed counts and reset details are shown in Settings → Chat usage.
+- Use the existing account-scoped allowance and UTC reset. No change to quotas or provider behavior.
+
 ## 2026-12-19 02:14 UTC / 08:14 Asia/Dhaka — Put model selection in the Chat plus menu
 
 - The composer is one row over the Chat canvas, with transparent text entry and the existing blue action/focus colors. The plus opens New Chat and the actual model selector without changing provider behavior or clearing a draft.
