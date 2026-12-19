@@ -125,7 +125,7 @@ const routeRecords = {
 };
 export async function snapshot({ route = "home", limit = 200 } = {}) {
   // Generate a persisted task before the summary so its counters agree with the task list.
-  let dailyReading = null;
+  let dailyReading = [];
   if (route === "home" || route === "dashboard") {
     try { dailyReading = checked(await client.rpc("asikon_pilot_daily_reading")); } catch { /* Older deployments retain the existing Home flow. */ }
   }

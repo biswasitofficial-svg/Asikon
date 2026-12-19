@@ -104,9 +104,9 @@ async function openApp(state, hash = "#learn") {
     checked: (result) => { if (result.error) throw result.error; return result.data; },
     snapshot: async (options) => ({ ...structuredClone(state), _route: options?.route || "learn" }),
     rpc: async (name,args) => {
-      if (name === "change_task") {
+      if (name === "change_task" || name === "complete_pilot_reading") {
         const task=state.tasks.find(task=>task.id===args.p_id);
-        if (task) task.status=args.p_status;
+        if (task) task.status=args.p_status || "completed";
       }
       return null;
     },
@@ -397,8 +397,11 @@ test("Computer Fundamentals sample travels from Featured to Library and links to
   state.learning_resource_localizations[0].title = "OpenLearn — Introduction to Computers";
   state.learning_resource_localizations[1].title = "OpenLearn — কম্পিউটারের পরিচিতি";
   state.learning_resources.push({id:"general-handout",course_id:course.id,resource_type:"pdf",provider:"Asikon notes",source_url:"https://example.test/handout",status:"published"});
-  state.tasks.push({id:"reading-task",title:"Computer Introduction",minutes:10,due_date:new Date().toISOString().slice(0,10),status:"planned"});
-  state.home_daily_reading={task_id:"reading-task",url:state.learning_resources[0].source_url};
+  state.tasks.push(
+    {id:"reading-task",title:"Computer Introduction",minutes:10,due_date:new Date().toISOString().slice(0,10),status:"planned",course_reading_position:1},
+    {id:"reading-next",title:"Book pages 1–2",minutes:8,due_date:new Date().toISOString().slice(0,10),status:"planned",course_reading_position:2,expected_outcome:"Read pages 1–2"});
+  state.home_daily_reading=[{task_id:"reading-task",url:state.learning_resources[0].source_url},
+    {task_id:"reading-next",url:"https://example.test/handout.pdf",page_from:1,page_to:2}];
   const {dom,window} = await openApp(state);
   t.after(()=>dom.window.close());
   const until=async(selector)=>{
@@ -427,8 +430,11 @@ test("Computer Fundamentals sample travels from Featured to Library and links to
   assert.equal(reading.href,state.learning_resources[0].source_url);
   assert.equal(reading.target,"_blank");
   assert.equal(state.tasks[0].status,"planned","opening a link must not mark the item done");
-  window.document.querySelector('[data-action="task"][data-status="completed"][data-id="reading-task"]').click();
-  await until('.home-task-state');
+  assert.equal(window.document.querySelector('[data-id="reading-next"][data-action="complete-pilot-reading"]'),null);
+  assert.equal(window.document.querySelector('[data-reading-task="reading-next"] a').href,"https://example.test/handout.pdf#page=1");
+  (await until('[data-id="reading-task"][data-action="complete-pilot-reading"]')).click();
+  await until('[data-id="reading-next"][data-action="complete-pilot-reading"]');
   assert.equal(state.tasks[0].status,"completed");
-  assert.match(window.document.querySelector(".home-task-card").textContent,/Completed/);
+  assert.match(window.document.querySelector('[data-reading-task="reading-task"]').textContent,/Completed/);
+  assert.equal(window.document.querySelector(".home-reading-plan progress").value,1);
 });

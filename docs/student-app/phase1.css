@@ -8507,3 +8507,14 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 #app-root .course-detail-view :is(.course-topic-block,.course-lesson-row,.course-resource-link) {
   min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;
 }
+
+#app-root .home-reading-plan {display:grid;gap:9px;min-width:0}
+#app-root .home-reading-plan-heading {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:.86rem}
+#app-root .home-reading-plan progress {width:100%;height:8px;accent-color:var(--brand-tint)}
+#app-root .home-reading-next {border-inline-start:2px solid var(--brand-tint)!important}
+#app-root .home-reading-task .home-task-state {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#app-root .home-reading-task .home-task-state svg {width:15px;height:15px}
+@media (prefers-reduced-motion:no-preference) {
+  #app-root .shell:not(.asikon-reduced-motion) .home-reading-reveal {animation:asikon-next-reading .26s ease-out both}
+  @keyframes asikon-next-reading {from {opacity:.74;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
+}
