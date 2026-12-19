@@ -396,16 +396,19 @@ function shell(content, ready = true) {
     '<label class="sr-only" for="ai-message">Message Asikon AI</label>' +
     '<p id="chat-answer-note" class="sr-only">AI responses may be inaccurate. Check important study information.</p>' +
     '<div class="chat-composer-input-row">' +
-      '<button type="button" class="chat-composer-icon chat-composer-plus" data-action="new-session" aria-label="Start a new chat">' + chatIcon("plus") + '</button>' +
-      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
-      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
-      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
-    '</div>' +
-    '<div class="chat-composer-toolbar">' +
+      '<details class="chat-composer-plus chat-plus-menu">' +
+        '<summary class="chat-composer-icon chat-plus-trigger" aria-label="Chat options">' + chatIcon("plus") + '</summary>' +
+    '<div class="chat-plus-panel" aria-label="Chat options">' +
+      '<button type="button" class="quiet chat-plus-new" data-action="new-session">' + chatIcon("plus") + ' New chat</button>' +
       '<label class="chat-composer-model" for="chat-model-picker"><span>Model</span><select id="chat-model-picker" name="model_preference" data-change="chat-model" aria-label="Chat model"' +
       (modelOptions.length<2 ? ' disabled title="Only Auto is available right now"' : '') + '>' +
       modelOptions.map(item=>'<option value="'+esc(item.id)+'"'+(storedModel===item.id?' selected':'')+'>'+esc(item.label)+'</option>').join("") +
       '</select></label>' +
+    '</div>' +
+      '</details>' +
+      '<textarea id="ai-message" name="content" rows="1" maxlength="1500" required autocomplete="off" enterkeyhint="send" placeholder="Message Asikon" aria-label="Message Asikon" aria-describedby="chat-answer-note"></textarea>' +
+      '<button type="button" class="chat-composer-icon chat-composer-mic" data-action="voice-input" aria-label="Use voice input">' + chatIcon("microphone") + '</button>' +
+      '<button class="chat-composer-icon chat-composer-send" type="submit" aria-label="Send message" hidden>' + icon("paper-plane-tilt") + '</button>' +
     '</div>' +
     '</form></nav>';
   const hideNavigation = ["search", "settings"].includes(route);
@@ -778,7 +781,7 @@ function aiChatPanel() {
   if (user && aiStatusUser !== user.id) refreshAiStatus();
   const conversation = messages.length
     ? messages.map(renderChatMessage).join("")
-    : '<div class="conversation-empty"><span>' + icon("chats-circle") + '</span><strong>Hi! What are we learning today?</strong><p>Ask a question, share a problem, or request a step-by-step explanation.</p></div>';
+    : '<div class="conversation-empty"><strong>What are we learning today?</strong></div>';
   const practiceLink = aiStatus !== "ready" && aiStatus !== "checking" || chatRemaining === 0
     ? button("Open guided practice","chat-mode",'data-value="guided"') : "";
   const statusText = {
@@ -790,7 +793,9 @@ function aiChatPanel() {
     "server-error": "Server error — retry",
   }[aiStatus] || "Server error — retry";
   const statusMarkup = aiStatus === "ready"
-    ? '<p class="small" role="status">Asikon AI is ready · '+(chatRemaining ?? "—")+' of 20 messages left · resets at 00:00 UTC</p>'
+    ? (chatRemaining === 0
+      ? '<p class="chat-service-status" role="status">Daily chat limit reached. Guided practice is still available.</p>'
+      : '<p class="sr-only" role="status">Asikon AI is ready</p>')
     : '<p class="chat-service-status" role="status">' + esc(statusText) + '</p>' +
       (["verify-email","sign-in","server-error"].includes(aiStatus)
         ? button("Retry","retry-ai-status",'aria-label="Retry AI status check"',"quiet")
@@ -798,7 +803,7 @@ function aiChatPanel() {
   return '<div class="ai-tutor-panel"><article class="chat-room ai-chat-room">' +
     '<div class="conversation" id="conversation" role="log" aria-live="polite">' + conversation + '</div>' +
     statusMarkup + '</article>' +
-    practiceLink + '<p class="small ai-disclosure">AI responses may be imperfect. Check important study information with your teacher.</p></div>';
+    practiceLink + '</div>';
 }
 function focusClock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -1796,6 +1801,14 @@ function handleFastNavigationAction(node) {
   return false;
 }
 
+document.addEventListener("pointerdown", event => {
+  const menu = root.querySelector(".chat-plus-menu[open]");
+  if (menu && !menu.contains(event.target)) menu.open=false;
+});
+root.addEventListener("keydown", event => {
+  const menu = root.querySelector(".chat-plus-menu[open]");
+  if (event.key==="Escape" && menu) {menu.open=false;menu.querySelector("summary")?.focus();}
+});
 root.addEventListener("click", (event) => {
   if (event.target.matches("dialog[open]")) {
     const panel = event.target.querySelector(".chat-drawer") || event.target;
@@ -2549,6 +2562,8 @@ root.addEventListener("change", (event) => {
   if (type === "chat-model") {
     if (user && chatModelOwner===user.id && chatModelOptions.some(item=>item.id===event.target.value)) {
       try { localStorage.setItem("asikon-chat-model:"+user.id,event.target.value); } catch {}
+      const menu = event.target.closest(".chat-plus-menu");
+      if (menu) { menu.open=false;menu.querySelector("summary")?.focus(); }
     }
     return;
   }
