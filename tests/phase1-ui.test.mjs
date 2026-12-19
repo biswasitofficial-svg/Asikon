@@ -414,7 +414,12 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.match(aiBottomInput.placeholder,/Message Asikon/);
   assert.ok(aiComposer.querySelector('[data-action="new-session"]'),'Plus control should start a new conversation');
   assert.ok(aiComposer.querySelector('[data-action="voice-input"]'),'Microphone control should be available');
-  assert.ok(aiComposer.querySelector('select[name="model_preference"]'));
+  const plusMenu=aiComposer.querySelector('.chat-plus-menu');
+  assert.equal(plusMenu.open,false);
+  assert.ok(plusMenu.querySelector('select[name="model_preference"]'));
+  plusMenu.querySelector('summary').click();
+  assert.equal(plusMenu.open,true);
+  plusMenu.querySelector('summary').click();
   const aiSend=aiComposer.querySelector('button[type="submit"]');
   assert.ok(aiSend,'AI composer should include a send button');
   assert.equal(aiSend.hidden,true,'Send button should stay hidden until the student types');
