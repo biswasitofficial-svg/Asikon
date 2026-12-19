@@ -8078,3 +8078,35 @@ html:root, html body, body:has(.simple-chat-shell), body #app-root,
   background:#202c49!important;color:var(--app-text)!important;border:1px solid #536892!important;border-radius:11px;
 }
 #app-root .bottom-chat-composer .chat-composer-model select:focus-visible {outline:2px solid var(--brand-tint);outline-offset:1px}
+
+/* One Chat canvas, with the model and New Chat actions in the left plus menu. */
+#app-root .simple-chat-shell :is(.ai-tutor-panel,.ai-chat-room,.conversation,.bottom-chat-composer) {
+  background:var(--app-canvas)!important;border:0!important;box-shadow:none!important
+}
+#app-root .simple-chat-shell .bottom-chat-composer,
+#app-root .simple-chat-shell .bottom-chat-composer:focus-within {
+  background:var(--app-canvas)!important;border:0!important;border-top:1px solid var(--app-border)!important;
+  border-radius:0!important;box-shadow:none!important;padding:7px 0!important;overflow:visible!important
+}
+#app-root .simple-chat-shell .bottom-nav.chat-composer-nav {overflow:visible!important}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea {
+  background:transparent!important;border:0!important;border-radius:12px!important
+}
+#app-root .simple-chat-shell .bottom-chat-composer .chat-composer-input-row textarea:focus-visible {
+  outline:2px solid var(--brand-tint)!important;outline-offset:-2px!important
+}
+#app-root .chat-plus-menu {position:relative;min-width:44px}
+#app-root .chat-plus-trigger {list-style:none;cursor:pointer}
+#app-root .chat-plus-trigger::-webkit-details-marker {display:none}
+#app-root .bottom-chat-composer .chat-plus-trigger {color:var(--brand-tint)!important}
+#app-root .bottom-chat-composer .chat-plus-menu[open] .chat-plus-trigger {background:var(--app-surface)!important}
+#app-root .chat-plus-panel {
+  position:absolute;z-index:40;inset-inline-start:0;bottom:calc(100% + 8px);width:min(250px,calc(100vw - 40px));
+  padding:10px;background:var(--app-surface)!important;border:1px solid var(--brand-line);border-radius:14px;
+  box-shadow:0 12px 28px #0006;display:grid;gap:8px
+}
+#app-root .chat-plus-menu:not([open]) .chat-plus-panel {display:none}
+#app-root .chat-plus-new {width:100%;min-height:44px;justify-content:flex-start}
+#app-root .bottom-chat-composer .chat-plus-panel .chat-composer-model {display:grid;gap:4px;justify-content:stretch;min-height:0}
+#app-root .bottom-chat-composer .chat-plus-panel .chat-composer-model select {width:100%;max-width:100%}
+#app-root .simple-chat-shell .conversation-empty strong {color:var(--brand-paper)}
