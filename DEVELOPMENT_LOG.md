@@ -1,3 +1,8 @@
+## 2026-12-19 02:38 UTC / 2026-12-19 08:38 Asia/Dhaka — Keep rounded Settings boxes with smaller outer gutters
+- The previous mobile Settings layout flattened the cards. Restore the rounded, padded Settings boxes and row spacing, while retaining the narrow outside gutter and avoiding a second group surface behind each box.
+- Keep the tap-to-open Settings editors and all existing routes and controls. No app JavaScript, backend or APK changes.
+- Changed `docs/student-app/phase1.css` and `tests/student_app_browser_smoke.py`. Local navigation tests, production build and output checks passed. Chromium CI checks roundness, inside padding and phone width at 320px and 390px.
+
 ## 2026-12-19 02:35 UTC / 2026-12-19 08:35 Asia/Dhaka — Full-width, menu-first Settings
 - Remove the extra category panels and duplicate side gutters. Keep the Settings index as a flat, nearly full-width list on mobile.
 - Personal details, profile/cover photos, social links, Daily Call, data controls and Chat usage are separate on-demand editors. Email, password and other sessions start collapsed in Account security. Existing saving, sign-out, backup, MFA and confirmations remain unchanged.

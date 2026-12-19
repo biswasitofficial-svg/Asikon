@@ -180,9 +180,13 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             page.set_viewport_size({"width":width,"height":720})
             row = page.get_by_role("button", name="Personal details").bounding_box()
             assert width - 30 <= row["width"] <= width
-            assert page.locator(".settings-list").evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
+            box = page.locator(".settings-list")
+            assert box.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "19px"
+            assert box.evaluate("node => getComputedStyle(node).backgroundColor") != "rgba(0, 0, 0, 0)"
+            assert page.locator(".settings-group").evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
+            assert page.get_by_role("button", name="Personal details").evaluate("node => parseFloat(getComputedStyle(node).paddingLeft)") >= 12
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        print("PASS: Settings uses the mobile width without a second group background.")
+        print("PASS: Rounded Settings boxes use the mobile width without a second group background.")
         browser.close()
 finally:
     server.shutdown()

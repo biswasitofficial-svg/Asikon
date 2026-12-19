@@ -8361,7 +8361,7 @@ html.chat-keyboard-open #app-root .simple-chat-shell .bottom-nav:not(.chat-compo
 html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!important}
 #app-root .simple-chat-shell .bottom-chat-composer textarea {caret-color:var(--brand-tint)!important}
 
-/* Settings is a flat menu; open one editor instead of showing all forms. */
+/* Settings keeps its rounded groups; only the outer phone gutters are reduced. */
 #app-root .settings-page {
   width:100%!important;background:var(--app-canvas)!important;
   padding-inline:clamp(12px,3.4vw,24px)!important;
@@ -8371,15 +8371,12 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
   padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 #app-root .settings-page .settings-group .settings-list {
-  width:100%;min-width:0;
-  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  width:100%;min-width:0;box-sizing:border-box;
+  border:1px solid #393939!important;border-radius:19px!important;
+  background:var(--app-surface,#252525)!important;
 }
-#app-root .settings-page :is(.settings-row,.settings-preference-row) {
-  box-sizing:border-box;width:100%;min-height:56px!important;
-  padding:8px 4px!important;
-  border:0!important;border-bottom:1px solid #343434!important;border-radius:0!important;
-  background:transparent!important;box-shadow:none!important;
-}
+#app-root .settings-page .settings-list .settings-row {border-bottom:1px solid #ffffff13!important}
+#app-root .settings-page .settings-list .settings-row:last-of-type {border-bottom:0!important}
 #app-root .settings-page :is(.settings-row,.settings-preference-row):focus-visible {
   outline:2px solid var(--brand-tint)!important;outline-offset:-2px;
 }
@@ -8389,16 +8386,22 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 #app-root .settings-page .settings-security-section,
 #app-root .settings-page .security-account-card,
 #app-root .settings-editor-page .settings-editor-content > :is(.card,.chat-usage-card) {
-  width:100%;min-width:0;
-  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
-  padding-inline:0!important;
+  width:100%;min-width:0;box-sizing:border-box;
 }
+#app-root .settings-page .security-disclosure,
+#app-root .settings-editor-page .settings-editor-content > :is(.card,.chat-usage-card) {
+  border:1px solid #393939!important;border-radius:19px!important;
+  background:var(--app-surface,#252525)!important;
+}
+#app-root .settings-editor-page .settings-editor-content > :is(.card,.chat-usage-card) {padding:14px!important}
 #app-root .settings-editor-content {width:100%;min-width:0}
 #app-root .settings-page .settings-section :is(input,select),
 #app-root .settings-editor-content :is(input,select) {max-width:100%}
 #app-root .settings-page .security-disclosure > summary {cursor:pointer;list-style:none}
 #app-root .settings-page .security-disclosure > summary::-webkit-details-marker {display:none}
 #app-root .settings-page .security-disclosure:not([open]) {padding-block:0!important}
+#app-root .settings-page .security-disclosure > summary {padding-inline:0!important;margin:0!important}
+#app-root .settings-page .security-disclosure[open] > summary {border-bottom:1px solid #ffffff13!important}
 #app-root .settings-page .security-disclosure[open] > summary .settings-row-arrow {rotate:90deg}
 #app-root .settings-page .security-disclosure .settings-security-heading {margin-block:12px}
 #app-root .settings-page .settings-search-footer {padding-inline:clamp(12px,3.4vw,24px)!important}
