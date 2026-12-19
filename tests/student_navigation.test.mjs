@@ -144,14 +144,14 @@ console.log("Asikon original four-icon navigation, More drawer, Search/Settings,
 
 
 assert.match(app,/class="chat-composer-input-row"/);
-assert.match(app,/class="chat-composer-toolbar"/);
+assert.doesNotMatch(app,/class="chat-composer-toolbar"/);
 assert.doesNotMatch(app,/class="chat-composer-caution"/);
-assert.match(css,/\.chat-composer-input-row \.chat-composer-plus \{grid-column:1;grid-row:1;justify-self:start\}/);
+assert.match(app,/data-action="toggle-chat-tools" aria-controls="chat-model-popover" aria-expanded="false"/);
+assert.match(app,/class="chat-model-popover" id="chat-model-popover" hidden/);
 assert.match(app,/class="chat-composer-model"/);
-assert.match(app,/id="chat-model-picker"/);
-assert.match(css,/background:#303030!important/);
-assert.match(css,/\.chat-composer-toolbar\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px;/);
-assert.match(css,/\.chat-composer-input-row :is\(\.chat-composer-mic,\.chat-composer-send\) \{grid-column:3;grid-row:1/);
-assert.match(css,/background:#3b82f6!important/);
-assert.match(css,/textarea:focus-visible\s*\{[\s\S]*outline:0!important/);
+assert.match(app,/id="chat-model-picker" name="model_preference" data-change="chat-model"/);
+assert.match(app,/action === "toggle-chat-tools"/);
+assert.match(css,/chat-model-popover\s*\{[\s\S]*position:absolute/);
+assert.match(css,/chat-model-popover\[hidden\]\s*\{\s*display:none!important/);
+assert.match(css,/background:var\(--brand-blue\)!important/);
 assert.match(css,/bottom:calc\(82px \+ env\(safe-area-inset-bottom\)\)!important/);
