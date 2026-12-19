@@ -124,6 +124,11 @@ const routeRecords = {
   settings: ["activity_events","call_preferences"],
 };
 export async function snapshot({ route = "home", limit = 200 } = {}) {
+  // Generate a persisted task before the summary so its counters agree with the task list.
+  let dailyReading = [];
+  if (route === "home" || route === "dashboard") {
+    try { dailyReading = checked(await client.rpc("asikon_pilot_daily_reading")); } catch { /* Older deployments retain the existing Home flow. */ }
+  }
   const summary = checked(await client.rpc("asikon_home_summary"));
   const base = Object.fromEntries(recordNames.map(name => [name, []]));
   if (!summary.profile) return { ...base, profile: null, _route: route };
@@ -142,7 +147,7 @@ export async function snapshot({ route = "home", limit = 200 } = {}) {
       route === "calls" ? null : quiet(() => client.from("asikon_tasks").select("*").eq("user_id",uid).eq("due_date",today)
         .order("created_at",{ascending:true}).range(0,todayLimit-1)),
     ]);
-    homeSections = { home_call_reports: reports ?? [], home_reports_unavailable: reports === null,
+    homeSections = { home_daily_reading: dailyReading, home_call_reports: reports ?? [], home_reports_unavailable: reports === null,
       home_today_tasks: todayTasks ?? (summary.home_summary.next_tasks || []).filter(task => task.due_date === today) };
   }
   if (route === "calls") return { ...base, ...summary, ...homeSections, _route: route,

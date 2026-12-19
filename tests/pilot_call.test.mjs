@@ -406,3 +406,34 @@ test("selected live voice asks for the actual Bangla question, then starts the m
     for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }
 });
+
+test("pilot call asks each completed reading in order and saves responses for review", async () => {
+  const dom=new JSDOM(pilotDialog(),{url:"https://asikon.test"});
+  const original={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage});
+  try {
+    const dialog=document.querySelector("dialog");
+    bindPilot(dialog,{id:"pilot-reading-review",zone:"Asia/Dhaka",topic:"Fractions",topicId:null,
+      attempts:[],notes:[],questions:[],client:{rpc:async name=>{
+        assert.equal(name,"asikon_start_guided_call");return {data:new Date().toISOString()};
+      }},
+      loadStudyQuestions:async()=>[{title:"Input and output"},{title:"Computer components",page_from:3,page_to:4}],
+      askTutor:async()=>{throw new Error("not needed for grounded reading prompts");},
+      onClose(){}});
+    const body=dialog.querySelector("[data-pilot-body]");
+    await body.querySelector("[data-start]").onclick();
+    assert.match(body.querySelector("[data-question]").textContent,/Input and output/);
+    body.querySelector("textarea").value="The keyboard sends input.";
+    await body.querySelector("[data-answer]").onclick();
+    assert.match(body.querySelector("[data-question]").textContent,/Computer components.*3.*4/);
+    body.querySelector("textarea").value="The CPU processes instructions.";
+    await body.querySelector("[data-answer]").onclick();
+    assert.match(body.querySelector("[data-field=learned]").value,/The keyboard sends input\..*The CPU processes instructions\./s);
+    assert.match(body.textContent,/Approve and save/);
+  } finally {
+    stopPilot();dom.window.close();
+    for(const [key,value] of Object.entries(original)){
+      if(value===undefined)delete globalThis[key];else globalThis[key]=value;
+    }
+  }
+});

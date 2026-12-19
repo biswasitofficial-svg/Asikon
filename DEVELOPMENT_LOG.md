@@ -1,3 +1,16 @@
+## 2026-12-19 03:08 UTC / 2026-12-19 09:08 Asia/Dhaka — Time-bounded pilot reading and follow-up call
+- Add up to six readings to the learner's day within the saved study minutes (after accounting for existing tasks). Optional pilot duration begins on enrollment. An unfinished reading carries forward, and a second Home visit cannot duplicate work.
+- Staff can assign exact PDF page segments with their own minute estimates. Unsplit PDFs are not scheduled. Home shows each resource link, range and the current Done action; completing one unlocks the next and updates the progress bar with reduced-motion support.
+- The existing guided call asks only the learner's confirmed same-day pilot readings when there are any. Questions mention the assigned pages and collect typed or spoken explanations for review. Loading reading prompts does not start microphone capture or schedule any new calls.
+- Targeted tests cover minute budget, no unreviewed/unsplit assignment, page ranges, repeated Home visits, learner isolation, sequential Done, progression and typed guided-call prompts.
+- No production migration, publication, Drive permission change, Drive auto-sync or physical Android voice verification performed.
+
+## 2026-12-19 03:03 UTC / 2026-12-19 09:03 Asia/Dhaka — Pilot outline, Library resources, and daily reading
+- Prepare the 10 bilingual Computer Fundamentals roadmap titles for the existing planned pilot without publishing the course. Explore and Library use the same rounded charcoal module cards as Home/More. Enrollment for a published free course still opens that course directly in Library. Library now also shows published course-wide resources outside individual lessons.
+- Add an additive daily-reading function for active pilot enrollments: one published HTTPS resource per learner and local date, carried forward if unread. Home links directly to the resource. Explicit Done uses the existing task completion path; no link-click completion, no replays of earlier migrations, and no AI assessment inferred.
+- Checked with isolated database and UI fixtures: planned outline and blocked enrollment, no assignments for non-enrolled learners, no same-day duplicates, carry-forward and next resource after completion, plus Featured → Enroll → Library → Home reading → Done. No live course records, sharing, or production migration changed. No unverified Drive resources were imported; pilot content publication, Drive auto-sync and course quiz wiring are separate.
+- Paths: `supabase/migrations/20261219090200_asikon_pilot_daily_reading.sql`, `docs/student-app/src/cloud.js`, `main.js`, `course-catalog.js`, `phase1.css`, and the course and Home regression tests under `tests/`.
+
 ## 2026-12-19 02:47 UTC / 2026-12-19 08:47 Asia/Dhaka — Reference-style Settings and quiet Chat typing focus
 - Settings uses compact rounded groups with short rows and a floating pill search. Account opens separately with the current learner's own avatar, name, email and profile actions; editors remain on demand and return to Account. No reference account data or unsupported options were copied.
 - Focusing Chat text leaves its resting gray border unchanged and draws no typing outline. Center the “Message Asikon” placeholder when empty while keeping typed text start-aligned. The caret, control focus, Send, composer and model selection remain unchanged.

@@ -103,7 +103,13 @@ async function openApp(state, hash = "#learn") {
     connect: async () => true,
     checked: (result) => { if (result.error) throw result.error; return result.data; },
     snapshot: async (options) => ({ ...structuredClone(state), _route: options?.route || "learn" }),
-    rpc: async () => null,
+    rpc: async (name,args) => {
+      if (name === "change_task" || name === "complete_pilot_reading") {
+        const task=state.tasks.find(task=>task.id===args.p_id);
+        if (task) task.status=args.p_status || "completed";
+      }
+      return null;
+    },
     server: async () => ({}),
     insert: async (table, row) => {
       if (table === "courses") { state.courses ||= []; state.courses.push({...row,id:"private-explore-course"}); }
@@ -372,4 +378,63 @@ test("Explore searches and deduplicates the catalog; personal additions are not 
   assert.equal(state.platform_courses.length,publicCount);
   assert.ok(state.courses.some(row=>row.user_id==="student-a" && row.title==="My revision"));
   assert.equal(window.document.querySelector("#catalog-add-dialog[open]"),null);
+});
+
+test("Computer Fundamentals sample travels from Featured to Library and links today’s resource from Home", async (t) => {
+  const state = structuredClone(catalogState);
+  state.course_enrollments = [];
+  const course = state.platform_courses[0];
+  course.slug = "fundamentals-of-computer-engineering";
+  state.course_localizations[0].title = "Computer Fundamentals";
+  state.course_localizations[1].title = "কম্পিউটার ফান্ডামেন্টালস";
+  state.course_module_localizations[0].title = "Unit 01 — Introduction to computers";
+  state.course_module_localizations[1].title = "ইউনিট ০১ — কম্পিউটারের পরিচিতি";
+  state.course_topic_localizations[0].title = "Input, process and output";
+  state.course_topic_localizations[1].title = "ইনপুট, প্রসেস ও আউটপুট";
+  state.course_lesson_localizations[0].title = "The input–process–output cycle";
+  state.course_lesson_localizations[1].title = "ইনপুট–প্রসেস–আউটপুট চক্র";
+  state.learning_resources[0].source_url = "https://www.open.edu/openlearn/digital-computing/an-introduction-computers-and-computer-systems/";
+  state.learning_resource_localizations[0].title = "OpenLearn — Introduction to Computers";
+  state.learning_resource_localizations[1].title = "OpenLearn — কম্পিউটারের পরিচিতি";
+  state.learning_resources.push({id:"general-handout",course_id:course.id,resource_type:"pdf",provider:"Asikon notes",source_url:"https://example.test/handout",status:"published"});
+  state.tasks.push(
+    {id:"reading-task",title:"Computer Introduction",minutes:10,due_date:new Date().toISOString().slice(0,10),status:"planned",course_reading_position:1},
+    {id:"reading-next",title:"Book pages 1–2",minutes:8,due_date:new Date().toISOString().slice(0,10),status:"planned",course_reading_position:2,expected_outcome:"Read pages 1–2"});
+  state.home_daily_reading=[{task_id:"reading-task",url:state.learning_resources[0].source_url},
+    {task_id:"reading-next",url:"https://example.test/handout.pdf",page_from:1,page_to:2}];
+  const {dom,window} = await openApp(state);
+  t.after(()=>dom.window.close());
+  const until=async(selector)=>{
+    for(let attempt=0;attempt<75;attempt++){
+      const el=window.document.querySelector(selector);
+      if(el) return el;
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    assert.fail("Missing "+selector);
+  };
+  const featured=await until(".catalog-featured [data-action=catalog-course]");
+  assert.ok(featured);
+  featured.click();await until(".course-detail-page .course-module");
+  (await until('[data-action="catalog-locale"][data-value="bn"]')).click();await until('.course-module');
+  assert.match(window.document.querySelector(".course-module").textContent,/ইউনিট ০১/);
+  (await until('[data-action="enroll-course"]')).click();await until('.library-page .course-lesson-row');
+  assert.equal(window.location.hash,"#library");
+  assert.equal(state.course_enrollments.length,1);
+  assert.match(window.document.querySelector(".course-lesson-row").textContent,/ইনপুট–প্রসেস–আউটপুট চক্র/);
+  assert.equal(window.document.querySelector(".course-lesson-row a").href,state.learning_resources[0].source_url);
+  assert.equal(window.document.querySelector(".course-detail-progress strong").textContent,"0%");
+  assert.ok(window.document.querySelector("#course-shared-resources"));
+  assert.equal(window.document.querySelector('a[href="https://example.test/handout"]').closest("section").querySelector("h3").id,"course-shared-resources");
+  window.location.hash="#home";
+  const reading=await until(".home-task-resource");
+  assert.equal(reading.href,state.learning_resources[0].source_url);
+  assert.equal(reading.target,"_blank");
+  assert.equal(state.tasks[0].status,"planned","opening a link must not mark the item done");
+  assert.equal(window.document.querySelector('[data-id="reading-next"][data-action="complete-pilot-reading"]'),null);
+  assert.equal(window.document.querySelector('[data-reading-task="reading-next"] a').href,"https://example.test/handout.pdf#page=1");
+  (await until('[data-id="reading-task"][data-action="complete-pilot-reading"]')).click();
+  await until('[data-id="reading-next"][data-action="complete-pilot-reading"]');
+  assert.equal(state.tasks[0].status,"completed");
+  assert.match(window.document.querySelector('[data-reading-task="reading-task"]').textContent,/Completed/);
+  assert.equal(window.document.querySelector(".home-reading-plan progress").value,1);
 });

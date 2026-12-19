@@ -8492,3 +8492,29 @@ html.chat-keyboard-open #app-root:has(.simple-chat-shell)::after {display:none!i
 }
 #app-root .settings-account-page .settings-signout-row {color:#ff8585!important}
 #app-root .settings-account-page .settings-signout-row :is(.settings-row-icon,strong) {color:#ff8585!important}
+
+#app-root .home-task-resource {display:inline-flex;max-width:100%;min-height:44px;align-items:center;gap:7px;color:var(--brand-tint);font-weight:650;overflow-wrap:anywhere}
+#app-root .home-task-resource svg {width:17px;height:17px;flex:none}
+#app-root .home-task-resource:focus-visible {outline:2px solid var(--brand-tint);outline-offset:3px;border-radius:4px}
+
+/* Curriculum stays in the same charcoal card family as Home and More. */
+#app-root .course-detail-view .course-module {
+  min-inline-size:0;max-inline-size:100%;border:1px solid var(--app-border)!important;
+  border-radius:18px!important;background:var(--brand-section,var(--app-surface))!important;
+}
+#app-root .course-detail-view .course-module summary {min-height:52px;overflow-wrap:anywhere}
+#app-root .course-detail-view .course-module-index {color:var(--brand-tint)!important}
+#app-root .course-detail-view :is(.course-topic-block,.course-lesson-row,.course-resource-link) {
+  min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;
+}
+
+#app-root .home-reading-plan {display:grid;gap:9px;min-width:0}
+#app-root .home-reading-plan-heading {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:.86rem}
+#app-root .home-reading-plan progress {width:100%;height:8px;accent-color:var(--brand-tint)}
+#app-root .home-reading-next {border-inline-start:2px solid var(--brand-tint)!important}
+#app-root .home-reading-task .home-task-state {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#app-root .home-reading-task .home-task-state svg {width:15px;height:15px}
+@media (prefers-reduced-motion:no-preference) {
+  #app-root .shell:not(.asikon-reduced-motion) .home-reading-reveal {animation:asikon-next-reading .26s ease-out both}
+  @keyframes asikon-next-reading {from {opacity:.74;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
+}

@@ -313,3 +313,70 @@ test("marketplace metadata and enrollment RLS allow only free published public c
   assert.equal((await q("select * from public.asikon_course_enrollments")).rows.length, 0);
   await db.close();
 });
+
+test("pilot outline, time budget, PDF pages, sequential Done and completed-call topics", async (t) => {
+  const db = await fixture();
+  t.after(()=>db.close());
+  await db.exec(`
+    create table public.asikon_profiles(id uuid primary key references auth.users(id),timezone text not null,
+      daily_minutes integer not null default 30);
+    create table public.asikon_tasks (
+      id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users,
+      title text not null,reason text not null,expected_outcome text not null,minutes integer not null,
+      due_date date not null,status text not null default 'planned',source_key text,completed_at timestamptz,
+      created_at timestamptz not null default now(),unique(user_id,source_key)
+    );
+    create function public.asikon_change_task(p_id uuid,p_status text,p_date date default null) returns public.asikon_tasks
+      language sql security definer set search_path='' as $$
+        update public.asikon_tasks set status=p_status,completed_at=now() where id=p_id and user_id=auth.uid() returning *
+      $$;
+    insert into public.asikon_profiles(id,timezone) values ('${ids.student}','Asia/Dhaka'),('${ids.otherInstructor}','UTC');
+    insert into public.asikon_course_categories(id,slug,is_active) values ('${ids.category}','academic-computer-science',true);
+    insert into public.asikon_platform_courses(id,slug,category_id,owner_id,status,visibility,regular_price_paisa)
+      values ('${ids.course}','fundamentals-of-computer-engineering','${ids.category}','${ids.admin}','planned','public',0);
+  `);
+  const readingMigration=await readFile(new URL("../supabase/migrations/20261219090200_asikon_pilot_daily_reading.sql",import.meta.url),"utf8");
+  await db.exec(readingMigration);await db.exec(readingMigration);
+  const q=(sql,args=[])=>db.query(sql,args);
+  const get=async(name="daily_reading")=>(await q("select public.asikon_pilot_"+name+"() as r")).rows[0].r;
+  await asUser(db,ids.student);
+  assert.equal((await q("select count(*)::int as n from public.asikon_course_modules")).rows[0].n,10);
+  assert.equal((await q("select count(*)::int as n from public.asikon_course_module_localizations")).rows[0].n,20);
+  assert.deepEqual(await get(),[]);
+  await assert.rejects(q("insert into public.asikon_course_enrollments(course_id) values ($1)",[ids.course]),/row-level security/);
+  await db.exec("reset role");
+  await q("update public.asikon_platform_courses set status='published',published_at=now() where id=$1",[ids.course]);
+  const pdf="cccccccc-3333-4333-8333-333333333334", next="cccccccc-3333-4333-8333-333333333335";
+  await q(`insert into public.asikon_learning_resources(id,course_id,resource_type,source_url,status,added_by,estimated_minutes,created_at) values
+    ($1,$2,'article','https://example.test/first','published',$3,10,now()),
+    ($4,$2,'pdf','https://example.test/book.pdf','published',$3,90,now()+interval '1 second'),
+    ($5,$2,'article','https://example.test/next','published',$3,15,now()+interval '2 seconds'),
+    ('cccccccc-3333-4333-8333-333333333336',$2,'pdf','https://example.test/unsplit.pdf','published',$3,12,now()-interval '1 second'),
+    ('cccccccc-3333-4333-8333-333333333337',$2,'article','https://example.test/draft','draft',$3,5,now()-interval '1 second')`,
+    [ids.resource,ids.course,ids.admin,pdf,next]);
+  await q("insert into public.asikon_pilot_reading_parts(resource_id,sort_order,title,minutes,page_from,page_to) values ($1,1,'Book introduction',8,1,2),($1,2,'The next pages',9,3,4)",[pdf]);
+  await asUser(db,ids.student);
+  assert.deepEqual(await get(),[],"published is not enough without enrollment");
+  await q("insert into public.asikon_course_enrollments(course_id) values ($1)",[ids.course]);
+  const today=await get();
+  assert.deepEqual(today.map(r=>r.url),["https://example.test/first","https://example.test/book.pdf","https://example.test/book.pdf"]);
+  assert.deepEqual(today.map(r=>[r.page_from,r.page_to]),[[null,null],[1,2],[3,4]]);
+  assert.deepEqual(await get(),today,"do not create a second batch on reload");
+  await assert.rejects(q("select public.asikon_complete_pilot_reading($1)",[today[1].task_id]),/Finish the current reading first/);
+  assert.deepEqual(await get("completed_readings"),[]);
+  await q("select public.asikon_complete_pilot_reading($1)",[today[0].task_id]);
+  await q("select public.asikon_complete_pilot_reading($1)",[today[1].task_id]);
+  const review=await get("completed_readings");
+  assert.equal(review.length,2);
+  assert.deepEqual(review[1],{title:"Book introduction",page_from:1,page_to:2});
+  await asUser(db,ids.otherInstructor);
+  assert.deepEqual(await get(),[]);
+  assert.deepEqual(await get("completed_readings"),[]);
+  await assert.rejects(q("select public.asikon_complete_pilot_reading($1)",[today[2].task_id]),/Reading task unavailable/);
+  await db.exec("reset role");
+  await q("update public.asikon_tasks set due_date=due_date-1,source_key=replace(source_key,due_date::text,(due_date-1)::text) where user_id=$1",[ids.student]);
+  await asUser(db,ids.student);
+  const tomorrow=await get();
+  assert.deepEqual(tomorrow.map(r=>r.url),["https://example.test/book.pdf","https://example.test/next"]);
+  assert.equal(tomorrow[0].task_id,today[2].task_id,"unfinished chunk carries forward without duplication");
+});

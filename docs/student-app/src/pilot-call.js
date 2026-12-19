@@ -49,7 +49,7 @@ export async function flushPilot(client,id) {
 }
 let dispose=()=>{};
 export function stopPilot(){dispose();dispose=()=>{};}
-export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,askTutor,canPreview,canSpeak,askSpeech,onClose,startTimeoutMs=12000}) {
+export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes,client,loadStudyQuestions,askTutor,canPreview,canSpeak,askSpeech,onClose,startTimeoutMs=12000}) {
   stopPilot();
   dialog.classList.remove('pilot-call-fullscreen','pilot-call-starting');
   let timer,recognition,deadline,day,closed=false,providerConsent=false,speechTurn=0,startController,playbackTimer,diagnosticAudio,diagnosticSample,speechRequest;
@@ -217,6 +217,9 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     remember(Date.now()+900000);
     const controller=startController=new AbortController();
     const timeout='ASIKON_CALL_START_TIMEOUT';
+    const readingRequest=loadStudyQuestions
+      ? withTimeout(Promise.resolve().then(loadStudyQuestions),'Study questions unavailable',2000).catch(()=>[])
+      : Promise.resolve([]);
     try {
       let request=client.rpc('asikon_start_guided_call',{p_request:callId});
       if(typeof request.abortSignal==='function')request=request.abortSignal(controller.signal);
@@ -249,7 +252,17 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     } finally {
       if(startController===controller)startController=undefined;
     }
+    const readingRows=await readingRequest;
     if(closed||!start.isConnected)return;
+    const finishedReadings=(Array.isArray(readingRows)?readingRows:[]).filter(r=>typeof r?.title==='string' && r.title.trim()).slice(0,6);
+    const readingPrompt=row=>{
+      const title=row.title.trim().slice(0,150);
+      const a=Number(row.page_from),b=Number(row.page_to);
+      const hasPages=Number.isInteger(a)&&Number.isInteger(b)&&a>0&&b>=a;
+      const pageLabel=hasPages?(a===b?say(' (page '+a+')',' ('+a+' নম্বর পৃষ্ঠা)'):say(' (pages '+a+' to '+b+')',' ('+a+' থেকে '+b+' পৃষ্ঠা)')):'';
+      return say('From '+title+pageLabel+', explain one idea you learned and give an example.','“'+title+'”'+pageLabel+' থেকে কী শিখেছেন? নিজের ভাষায় একটি উদাহরণ দিন।');
+    };
+    let readingIndex=0;
     dialog.classList.remove('pilot-call-starting');
     const intro={Teacher:say('Explain one idea from','একটি ধারণা বুঝিয়ে বলো'),Friend:say('What felt interesting in','কোন বিষয়টি ভালো লাগল'),Supervisor:say('What did you complete in','কোন কাজটি শেষ করলে')}[tone];
     const prompt=previous ? say('How did the next step from your last check-in go?','গত চেক-ইনের পরের কাজটি কেমন হলো?')+' '+previous.split('Next practice task: ').pop().slice(0,240) : intro+' '+topic+'?';
@@ -405,9 +418,18 @@ export function bindPilot(dialog,{id,zone,topic,topicId,questions,attempts,notes
     const ask=(text,wrapAnswer=false)=>{q.textContent=text;field.value='';sayQuestion(wrapAnswer);};
     const questionText=()=>bn && questionBn[practice()?.id] || practice()?.prompt;
     if(Date.now()>=deadline){review();return;}
-    ask(prompt);
+    ask(finishedReadings.length ? readingPrompt(finishedReadings[0]) : prompt);
     submit.onclick=async()=>{
       const answer=field.value.trim();if(!answer||closed||wrap||submit.disabled||Date.now()>=deadline)return;
+      if(finishedReadings.length){
+        const label=finishedReadings[readingIndex]?.title?.trim().slice(0,100)||"Daily reading";
+        draft.learned=[draft.learned,label+": "+answer].filter(Boolean).join("\n").slice(0,900);
+        write(draftKey,draft);
+        readingIndex++;
+        if(readingIndex<finishedReadings.length)ask(readingPrompt(finishedReadings[readingIndex]));
+        else review();
+        return;
+      }
       let next;
       if(scored && practice()){
         if(pendingAnswer!==answer){requestId=crypto.randomUUID();pendingAnswer=answer;}

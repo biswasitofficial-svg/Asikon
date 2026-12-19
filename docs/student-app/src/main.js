@@ -125,7 +125,7 @@ window.showIncomingCheckIn=()=>{voiceModalOpen=true;chatMode="tutor";navigate("c
 function openPilotDialog() {
  const dialog=document.getElementById("voice-checkin-dialog");
  if (!dialog || !user || dialog.open) return;
- bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),canSpeak:()=>server("question-speech",undefined,"GET"),askSpeech:(body,signal)=>server("question-speech",body,"POST",signal),onClose:()=>{voiceModalOpen=false;const returnHome=voiceReturnHome;voiceReturnHome=false;if(returnHome && user){routeCache.clear();navigate("home");}else if(user)reload().then(render).catch(notify);}});
+ bindPilot(dialog,{id:user.id,zone:data.profile.timezone,topic:currentTopic()?.title || data.courses?.[0]?.title || "today’s topic",topicId:currentTopic()?.id,questions:(data.practice_questions || []).filter(q=>q.practice_key===currentTopic()?.practice_key),attempts:data.attempts || [],notes:data.notes,client,loadStudyQuestions:()=>rpc("pilot_completed_readings"),askTutor:body=>server("voice-turn",body),canPreview:()=>mayShowVoicePreview(user,{getRemote:()=>server("voice-preview",undefined,"GET")}),canSpeak:()=>server("question-speech",undefined,"GET"),askSpeech:(body,signal)=>server("question-speech",body,"POST",signal),onClose:()=>{voiceModalOpen=false;const returnHome=voiceReturnHome;voiceReturnHome=false;if(returnHome && user){routeCache.clear();navigate("home");}else if(user)reload().then(render).catch(notify);}});
  dialog.showModal();
 }
 window.addEventListener("online",()=>{if(user) flushPilot(client,user.id).catch(()=>{});});
@@ -133,6 +133,7 @@ let questionId = "",
   practiceResult = null,
   busy = false,
   revision = 0;
+let animateReadingNext = false;
 let activeCheckin = null,
   checkinStep = 0,
   reminderTimer;
@@ -490,7 +491,7 @@ function authScreen() {
 }
 function onboarding() {
   shell(
-    `<section class="page"><p class="eyebrow">Make it yours</p><h1>Your learning <em>starts here.</em></h1><form class="card stack" data-form="onboard">${field("Your name", "name", "", "text", 'required maxlength="80" autocomplete="name"')}${field("First course", "course", "", "text", 'required maxlength="120" placeholder="e.g. Mathematics"')}${field("First topic", "topic", "", "text", 'required maxlength="120" placeholder="e.g. Fractions"')}<label>Practice content<select name="practice_key"><option value="">My own topic — notes and discussion</option>${practiceOptions()}</select></label>${field("Daily study minutes", "daily_minutes", 30, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", Intl.DateTimeFormat().resolvedOptions().timeZone, "text", "required")}${field("Daily check-in time", "checkin_time", "19:00", "time", "required")}<label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations for this app. AI messages are sent to the configured AI provider.</label><label class="check-label"><input name="research_consent" type="checkbox"> I would like to be contacted about research participation. This is optional and is not study enrollment.</label><button class="primary">Create my learning space</button></form></section>`,
+    `<section class="page"><p class="eyebrow">Make it yours</p><h1>Your learning <em>starts here.</em></h1><form class="card stack" data-form="onboard">${field("Your name", "name", "", "text", 'required maxlength="80" autocomplete="name"')}${field("First course", "course", "", "text", 'required maxlength="120" placeholder="e.g. Mathematics"')}${field("First topic", "topic", "", "text", 'required maxlength="120" placeholder="e.g. Fractions"')}<label>Practice content<select name="practice_key"><option value="">My own topic — notes and discussion</option>${practiceOptions()}</select></label>${field("Daily study minutes", "daily_minutes", 30, "number", 'required min="10" max="180"')}${field("Pilot study days (optional)", "pilot_study_days", "", "number", 'min="1" max="365"')}${field("Timezone", "timezone", Intl.DateTimeFormat().resolvedOptions().timeZone, "text", "required")}${field("Daily check-in time", "checkin_time", "19:00", "time", "required")}<label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations for this app. AI messages are sent to the configured AI provider.</label><label class="check-label"><input name="research_consent" type="checkbox"> I would like to be contacted about research participation. This is optional and is not study enrollment.</label><button class="primary">Create my learning space</button></form></section>`,
   );
 }
 function practiceOptions() {
@@ -504,10 +505,41 @@ function practiceOptions() {
     .map(([key, label]) => `<option value="${key}">${label}</option>`)
     .join("");
 }
+function activePilotReading() {
+  const rows=Array.isArray(data.home_daily_reading) ? data.home_daily_reading : [];
+  return (data.home_today_tasks || data.tasks || []).filter(t=>t.course_reading_position && t.status!=="completed")
+    .filter(t=>rows.some(item=>item.task_id===t.id)).sort((a,b)=>a.course_reading_position-b.course_reading_position)[0];
+}
+function pilotReadingTask(task) {
+  const items=Array.isArray(data.home_daily_reading) ? data.home_daily_reading : [];
+  const reading=items.find(item=>item.task_id===task.id);
+  const next=activePilotReading()?.id===task.id;
+  const complete=task.status==="completed";
+  let source="";
+  try {
+    const url=new URL(reading?.url || "");
+    if (url.protocol==="https:") {
+      if (Number.isInteger(reading.page_from) && reading.page_from>0 && /\.pdf$/i.test(url.pathname)) {
+        url.hash="page="+reading.page_from;
+      }
+      source=url.href;
+    }
+  } catch {}
+  return '<article class="card home-task-card home-reading-task'+(next?' home-reading-next'+(animateReadingNext?' home-reading-reveal':''):'')+'" data-reading-task="'+esc(task.id)+'">'+
+    '<div class="home-task-row"><div class="home-task-copy"><p class="eyebrow">Reading '+esc(task.course_reading_position)+'</p><h3>'+esc(task.title)+'</h3><p class="small">'+esc(task.minutes)+' min</p></div>'+
+    (complete?'<span class="home-task-state">'+icon("check-circle")+' Completed</span>':
+      next?button("Done","complete-pilot-reading",'data-id="'+esc(task.id)+'" aria-label="Mark '+esc(task.title)+' done"',"primary home-task-done"):
+      '<span class="home-task-state">'+(source?'Up next':'Resource unavailable')+'</span>')+'</div>'+
+    '<p class="home-task-reason">'+esc(task.expected_outcome||"Read the resource, then mark this task done.")+'</p>'+
+    (source?'<a class="home-task-resource" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">'+icon("book-open")+
+      ' Open resource <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>':'')+'</article>';
+}
 function taskMarkup(task) {
+  if (task.course_reading_position) return pilotReadingTask(task);
   return `<article class="card task-item"><div class="section-head"><h3>${esc(task.title)}</h3><span class="tag">${task.minutes} min</span></div><p>${esc(task.reason)}</p><p class="small">Aim · ${esc(task.expected_outcome)}</p><p class="small">${task.due_date} · ${esc(task.status)}</p><div class="task-actions">${task.status !== "completed" ? `${button("Start", "task", `data-id="${task.id}" data-status="started"`)}${button("Done", "task", `data-id="${task.id}" data-status="completed"`, "primary")}<label class="sr-only" for="due-${task.id}">Reschedule date</label><input id="due-${task.id}" type="date" value="${task.due_date}" aria-label="Reschedule ${esc(task.title)}">${button("Reschedule", "reschedule", `data-id="${task.id}"`)}` : '<span class="tag">Completed</span>'}</div></article>`;
 }
 function compactHomeTask(task) {
+  if (task.course_reading_position) return pilotReadingTask(task);
   const id=esc(task.id), name=esc(task.title), complete=task.status==="completed";
   const calendar='home-calendar-'+id, due='home-due-'+id;
   const actions=complete ? '<span class="home-task-state">Completed</span>' :
@@ -558,6 +590,9 @@ function home(showDetails = false) {
   const reports = approvedCallReports();
   const approvedToday = reports.some(note => note.source_key.slice(7,17) === today);
   const due = !approvedToday && reminderDue(p, null, 0);
+  const reading= todayTasks.filter(t=>t.course_reading_position).sort((a,b)=>a.course_reading_position-b.course_reading_position);
+  const readingDone=reading.filter(t=>t.status==="completed").length;
+  const otherTasks=todayTasks.filter(t=>!t.course_reading_position);
   const upcoming = summary.upcoming || data.tasks.filter(task => task.status !== "completed" && task.due_date > today).slice(0,3);
   const feedback = data.teacher_reviews?.[0];
   const visibleUpdates = (data.announcements || []).filter(n => {
@@ -570,7 +605,10 @@ function home(showDetails = false) {
     '<section class="card home-progress home-progress-highlight" aria-labelledby="home-progress-title"><div class="section-head"><div><p class="eyebrow">YOUR STUDY TODAY</p><h2 id="home-progress-title">Today’s progress</h2></div><strong class="home-progress-value">' + percentage + '%</strong></div><div class="home-progress-body"><p>' + (total ? done + ' of ' + total + ' tasks complete' : 'No tasks planned today') + '</p><progress value="' + percentage + '" max="100" aria-label="Today’s task progress"></progress><p class="small">' + (summary.weekly_active_days ?? activeDays()) + ' active days this week · ' + (summary.today_focus_minutes ?? 0) + ' focus minutes today</p></div>' +
     '<div class="home-progress-footer">' + button('See learning progress <span aria-hidden="true">→</span>',"open-dashboard",'data-tab="progress"',"quiet home-progress-link") + '</div></section>' +
     '<section class="home-section" id="home-tasks" aria-labelledby="home-tasks-title"><div class="section-head"><h2 id="home-tasks-title">Today’s tasks</h2><span class="tag">' + done + '/' + total + ' done</span></div>' +
-      (todayTasks.length ? todayTasks.map(compactHomeTask).join("") : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
+      (reading.length?'<div class="home-reading-plan"><div class="home-reading-plan-heading"><strong>Daily reading</strong><span>'+readingDone+'/'+reading.length+' complete</span></div>'+
+        '<progress value="'+readingDone+'" max="'+reading.length+'" aria-label="Daily reading progress"></progress>'+
+        reading.map(compactHomeTask).join("")+'</div>':'')+
+      (otherTasks.length ? otherTasks.map(compactHomeTask).join("") : reading.length ? '' : empty(total ? 'Today’s tasks are currently unavailable.' : 'No tasks scheduled for today. Build a plan to get started.')) +
       (todayTasks.length < total ? button("See full study plan","open-dashboard",'data-tab="planning"') : button("Build today’s plan","plan")) + '</section>' +
     '<section class="card" aria-label="Upcoming tasks"><div class="section-head"><h2>Upcoming tasks</h2>' + button("Study plan","open-dashboard",'data-tab="planning"') + '</div>' + (upcoming.length ? upcoming.map(task => '<div class="home-upcoming"><div><strong>' + esc(task.title) + '</strong><p class="small">' + esc(task.due_date) + ' · ' + task.minutes + ' min</p></div></div>').join("") : empty('No upcoming tasks yet.')) + '</section>' +
     '<section class="card home-teacher" id="teacher-feedback" tabindex="-1"><div class="section-head"><h2><span class="custom-svg-icon like-svg-icon" aria-hidden="true"></span>Teacher feedback</h2>' + button("Manage sharing","open-dashboard",'data-tab="teacher"') + '</div>' + (feedback ? '<p>' + esc(feedback.feedback) + '</p>' : '<p class="small">No teacher review yet.</p>') + '</section>' +
@@ -1346,6 +1384,7 @@ function settingsPersonalControls(section) {
     ["institution", "department", "programme", "semester"].map((key) => field(key[0].toUpperCase() + key.slice(1), key, p[key], "text", 'maxlength="120"')).join("") + '</div>' +
     '<div class="form-divider"></div><div><p class="eyebrow">Study routine</p><h2>Study routine</h2></div>' +
     '<div class="form-grid">' + field("Daily study minutes", "daily_minutes", p.daily_minutes, "number", 'required min="10" max="180"') +
+    field("Pilot study days (optional)", "pilot_study_days", p.pilot_study_days ?? "", "number", 'min="1" max="365"') +
     field("Timezone", "timezone", p.timezone, "text", "required") + field("Check-in time", "checkin_time", p.checkin_time.slice(0, 5), "time", "required") + '</div>' +
     '<label class="check-label"><input name="reminder_enabled" type="checkbox" ' + (p.reminder_enabled ? "checked" : "") + '> Show in-app reminders</label>' +
     '<p class="small">Reminders appear while the app is open. Snooze pauses them for 30 minutes on this device.</p>' +
@@ -1630,6 +1669,7 @@ function render() {
     details?.focus({preventScroll:true});
   } else if (previousView !== route) window.scrollTo(0, 0);
   syncFocusTimer();
+  if (route==="home" || route==="dashboard") animateReadingNext=false;
   if (document.getElementById("practice-topic"))
     document.getElementById("practice-topic").value = currentTopic()?.id || "";
   if (document.getElementById("session-select"))
@@ -2380,6 +2420,17 @@ root.addEventListener("click", (event) => {
       notify("Your plan is saved.");
       return;
     }
+    if (action === "complete-pilot-reading") {
+      const owner=user.id;
+      if (activePilotReading()?.id!==node.dataset.id) return;
+      await rpc("complete_pilot_reading",{p_id:node.dataset.id});
+      if(user?.id!==owner)return;
+      await reload();
+      if(user?.id!==owner)return;
+      animateReadingNext=true;render();notify("Reading marked done.");
+      root.querySelector(".home-reading-next .home-task-resource")?.focus({preventScroll:true});
+      return;
+    }
     if (action === "task" || action === "reschedule") {
       const date =
         action === "reschedule"
@@ -2954,6 +3005,9 @@ root.addEventListener("submit", (event) => {
         p_time: values.checkin_time,
         p_research: values.research_consent === "on",
       });
+      if (values.pilot_study_days) {
+        checked(await client.from("asikon_profiles").update({pilot_study_days:Number(values.pilot_study_days)}).eq("id",user.id));
+      }
       await reload();
       navigate("home");
       notify("Your learning space is ready.");
@@ -3111,6 +3165,8 @@ root.addEventListener("submit", (event) => {
             programme: values.programme,
             semester: values.semester,
             daily_minutes: Number(values.daily_minutes),
+            ...(Object.hasOwn(data.profile,"pilot_study_days") || values.pilot_study_days
+              ? {pilot_study_days:values.pilot_study_days ? Number(values.pilot_study_days) : null} : {}),
             timezone: values.timezone,
             checkin_time: values.checkin_time,
             reminder_enabled: values.reminder_enabled === "on",
