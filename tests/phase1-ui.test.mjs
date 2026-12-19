@@ -606,6 +606,12 @@ test("AI chat shows ready, guided-only, auth and server-error states with a work
   await click("#nav-chat");
   assert.match(window.document.body.textContent,/Asikon AI is ready/);
   assert.equal(window.document.querySelector('[data-action="retry-ai-status"]'),null);
+  assert.equal(window.document.querySelector(".chat-quota-warning"),null,"Only warn near the allowance");
+  await click('[data-action="chat-menu"]');
+  await click('[data-action="menu-settings"]');
+  assert.match(window.document.querySelector("#settings-chat-usage").textContent,/85% remaining/);
+  assert.match(window.document.querySelector("#settings-chat-usage").textContent,/3 used.*17 left/);
+  await click('[data-action="close-settings"]');
 });
 
 
