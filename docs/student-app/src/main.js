@@ -489,9 +489,58 @@ function authScreen() {
   shell('<section class="page auth-page">' + intro + form + '</section>');
 }
 function onboarding() {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka";
+  const steps = [
+    ["What department are you in?", '<label><span class="sr-only">Department</span><input name="department" maxlength="120" placeholder="e.g. Computer Science"></label>', "Optional. Leave it blank if it doesn’t apply."],
+    ["How far along are you?", '<label><span class="sr-only">Current study progress</span><textarea name="study_progress" rows="3" maxlength="360" placeholder="e.g. In my second semester; I understand the basics"></textarea></label>', "Optional. A short sentence is enough."],
+    ["Why do you want to use Asikon?", '<label><span class="sr-only">Your goal</span><textarea name="study_goal" rows="3" maxlength="360" placeholder="e.g. Build a study routine and prepare for exams"></textarea></label>', "Optional. Tell us what you want to get better at."],
+    ["How long can you study each day?", field("Minutes per day", "daily_minutes", 30, "number", 'required min="10" max="180" step="1" inputmode="numeric"'), "Choose between 10 and 180 minutes."],
+    ["When are you usually free?", field("Local time", "checkin_time", "19:00", "time", 'required aria-describedby="onboarding-timezone"'), "Local time: "+timezone+". You can change this later in Settings."],
+    ["Review and save",'<dl class="onboarding-review" data-onboarding-review></dl><label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations in Asikon. AI messages are sent to the configured AI provider.</label>', "No course is chosen during setup. You can explore courses afterward."],
+  ];
   shell(
-    `<section class="page"><p class="eyebrow">Make it yours</p><h1>Your learning <em>starts here.</em></h1><form class="card stack" data-form="onboard">${field("Your name", "name", "", "text", 'required maxlength="80" autocomplete="name"')}${field("First course", "course", "", "text", 'required maxlength="120" placeholder="e.g. Mathematics"')}${field("First topic", "topic", "", "text", 'required maxlength="120" placeholder="e.g. Fractions"')}<label>Practice content<select name="practice_key"><option value="">My own topic — notes and discussion</option>${practiceOptions()}</select></label>${field("Daily study minutes", "daily_minutes", 30, "number", 'required min="10" max="180"')}${field("Timezone", "timezone", Intl.DateTimeFormat().resolvedOptions().timeZone, "text", "required")}${field("Daily check-in time", "checkin_time", "19:00", "time", "required")}<label class="check-label"><input name="consent" type="checkbox" required> I agree to save my profile, study activity and conversations for this app. AI messages are sent to the configured AI provider.</label><label class="check-label"><input name="research_consent" type="checkbox"> I would like to be contacted about research participation. This is optional and is not study enrollment.</label><button class="primary">Create my learning space</button></form></section>`,
+    '<section class="page onboarding-page" aria-labelledby="onboarding-title">' +
+    '<header class="onboarding-top"><p class="eyebrow">GET STARTED</p><h1 id="onboarding-title">Your study routine</h1>' +
+    '<p class="small" data-onboarding-position role="status"></p><progress data-onboarding-progress value="1" max="'+steps.length+'" aria-label="Setup progress"></progress></header>' +
+    '<form class="stack onboarding-form" data-form="onboard" novalidate>' +
+    steps.map(([question,body,hint],i)=>'<section class="onboarding-step" data-onboarding-step'+(i?' hidden':'')+'>' +
+      '<div class="card onboarding-prompt"><h2 tabindex="-1">'+esc(question)+'</h2><p class="small"'+(i===4?' id="onboarding-timezone"':'')+'>'+esc(hint)+'</p></div>'+
+      '<div class="onboarding-response'+(i===steps.length-1?' onboarding-review-response':' onboarding-input-bar')+'">'+body+'</div></section>').join("") +
+    '<p data-onboarding-error class="small" role="alert" hidden></p><div class="onboarding-actions"><button type="button" class="quiet" data-onboarding-back hidden>Back</button>' +
+    '<button class="primary" type="submit" data-onboarding-next>Continue</button></div></form></section>'
   );
+  const form = root.querySelector('[data-form="onboard"]');
+  const panels = [...form.querySelectorAll("[data-onboarding-step]")];
+  const next = form.querySelector("[data-onboarding-next]"), back = form.querySelector("[data-onboarding-back]");
+  const reviewRows = [
+    ["Department","department"], ["Study progress","study_progress"], ["Goal","study_goal"],
+    ["Daily study time","daily_minutes"], ["Usually free at","checkin_time"],
+  ];
+  let index = 0;
+  function showStep(shift, focus = true) {
+    index = Math.max(0, Math.min(steps.length-1,index+shift));
+    panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+    root.querySelector("[data-onboarding-position]").textContent = "Step "+(index+1)+" of "+steps.length;
+    root.querySelector("[data-onboarding-progress]").value = index+1;
+    back.hidden = index===0;
+    next.textContent = index===steps.length-1 ? "Save and continue" : "Continue";
+    if (index===steps.length-1) {
+      form.querySelector("[data-onboarding-review]").innerHTML = reviewRows.map(([label,key])=>{
+        const value = form.elements[key].value.trim();
+        return "<div><dt>"+label+"</dt><dd>"+esc(value ? value+(key==="daily_minutes"?" min":"") : "Not provided")+"</dd></div>";
+      }).join("");
+    }
+    if (focus) panels[index].querySelector("h2").focus({preventScroll:true});
+  }
+  back.onclick=()=>showStep(-1);
+  form.addEventListener("submit", event => {
+    const invalid=[...panels[index].querySelectorAll("input,textarea")].find(field=>!field.checkValidity());
+    if (invalid || index!==steps.length-1) {
+      event.preventDefault();event.stopPropagation();
+      if (invalid) invalid.reportValidity(); else showStep(1);
+    }
+  });
+  showStep(0,false);
 }
 function practiceOptions() {
   return [
@@ -2943,20 +2992,36 @@ root.addEventListener("submit", (event) => {
       }
     }
     if (kind === "onboard") {
-      validateTimezone(values.timezone);
-      await rpc("onboard_student", {
-        p_name: values.name,
-        p_course: values.course,
-        p_topic: values.topic,
-        p_practice: values.practice_key || null,
-        p_timezone: values.timezone,
-        p_minutes: Number(values.daily_minutes),
-        p_time: values.checkin_time,
-        p_research: values.research_consent === "on",
-      });
-      await reload();
-      navigate("home");
-      notify("Your learning space is ready.");
+      if (!user || values.consent !== "on") return;
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka";
+      validateTimezone(timezone);
+      const minutes = Number(values.daily_minutes);
+      if (!Number.isInteger(minutes) || minutes < 10 || minutes > 180) throw Error("Choose 10 to 180 study minutes.");
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(values.checkin_time || "")) throw Error("Choose a valid local time.");
+      const metadata = user.user_metadata || {};
+      const name = Array.from(String(metadata.full_name || metadata.name || "").trim()).slice(0,80).join("") || "Learner";
+      const errorLine = form.querySelector("[data-onboarding-error]");
+      if (errorLine) errorLine.hidden = true;
+      try {
+        checked(await withTimeout(client.from("asikon_profiles").upsert({
+          id:user.id, name, timezone, daily_minutes:minutes, checkin_time:values.checkin_time,
+          department:String(values.department || "").trim(),
+          onboarding_progress:String(values.study_progress || "").trim(),
+          onboarding_goal:String(values.study_goal || "").trim(),
+          consent_version:"asikon-schedule-1",
+        }, {onConflict:"id", ignoreDuplicates:true}), "Could not save the study routine."));
+        await reload();
+        if (!data?.profile) throw Error("The profile could not be loaded after setup.");
+      } catch (error) {
+        if (errorLine) {
+          errorLine.textContent = "Setup could not finish. Your answers are still here. Try again.";
+          errorLine.hidden = false;
+        }
+        reportAdminDiagnostic(error,"Saving first-run study routine");
+        return;
+      }
+      navigate(routeName(location.hash) === "chat" ? "chat" : "home");
+      notify("Your study routine is saved.");
       return;
     }
     if(kind==="resource-upload"){

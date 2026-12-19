@@ -87,7 +87,7 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     ),
   );
   await db.exec(await readFile(new URL('../supabase/migrations/202612070002_asikon_access_refinements.sql',import.meta.url),'utf8'));
-  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery","20261218163500_asikon_call_reports_per_call"]) {
+  for (const migration of ["20261213090000_asikon_free_tutor","20261213100000_asikon_guided_chat","20261213110000_asikon_guided_call_turns","20261213120000_asikon_save_guided_review","20261214010000_asikon_ai_request_recovery","20261218163500_asikon_call_reports_per_call","20261219054640_asikon_student_schedule_onboarding"]) {
     await db.exec(await readFile(new URL("../supabase/migrations/"+migration+".sql",import.meta.url),"utf8"));
   }
   const first = "11111111-1111-4111-8111-111111111111",
@@ -98,6 +98,17 @@ test("PostgreSQL ownership, transactions, retries and cloud learning cycle", asy
     );
   }
   const query = (sql, args = []) => db.query(sql, args);
+  const scheduleOnly = "77777777-7777-4777-8777-777777777777";
+  await db.exec("insert into auth.users values('"+scheduleOnly+"')");
+  await asUser(scheduleOnly);
+  await query("insert into public.asikon_profiles(id,name,daily_minutes,checkin_time,department,onboarding_progress,onboarding_goal) values($1,'Schedule only',60,'20:30','Computing','Second semester','Study consistently')",[scheduleOnly]);
+  assert.equal((await query("select onboarding_goal from public.asikon_profiles")).rows[0].onboarding_goal,"Study consistently");
+  assert.equal((await query("select count(*)::int as n from public.asikon_courses")).rows[0].n,0);
+  assert.equal((await query("select count(*)::int as n from public.asikon_topics")).rows[0].n,0);
+  assert.equal((await query("select count(*)::int as n from public.asikon_tasks")).rows[0].n,0);
+  await assert.rejects(query("update public.asikon_profiles set onboarding_progress=repeat('x',361)"));
+  await asUser(first);
+  assert.equal((await query("select id from public.asikon_profiles where id=$1",[scheduleOnly])).rows.length,0);
   await asUser(first);
   await query(
     `select public.asikon_onboard_student('Student One','Math','Fractions','fractions','Asia/Dhaka',30,'19:00',false)`,

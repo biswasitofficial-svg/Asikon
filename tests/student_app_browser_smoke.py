@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import os
 import subprocess
 import threading
 
@@ -27,7 +28,7 @@ browser = None
 
 try:
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(headless=True, executable_path=os.getenv("ASIKON_CHROMIUM_PATH"))
         page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=1)
         page_errors = []
         failed_local_requests = []
@@ -195,6 +196,43 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             assert page.get_by_role("button", name="Personal details").evaluate("node => parseFloat(getComputedStyle(node).paddingLeft)") >= 12
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         print("PASS: Rounded Settings boxes use the mobile width without a second group background.")
+
+        onboarding_bundle = subprocess.run(
+            ["node", str(ROOT / "tests/fixtures/student_mobile_bundle.mjs"), "--onboarding"],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        ).stdout
+        first_run = browser.new_page(viewport={"width":320,"height":680}, is_mobile=True, has_touch=True,
+                                     service_workers="block", device_scale_factor=1)
+        first_run.route("**/phase1.js*", lambda route: route.fulfill(
+            status=200, content_type="application/javascript", body=onboarding_bundle))
+        first_run.goto(base + "#chat", wait_until="domcontentloaded")
+        expect(first_run.get_by_role("heading", name="What department are you in?")).to_be_visible()
+        assert first_run.locator("[name=course], [name=topic], [name=practice_key]").count() == 0
+        for width in (320,390):
+            first_run.set_viewport_size({"width":width,"height":680})
+            for step in range(1,7):
+                expect(first_run.locator("[data-onboarding-position]")).to_have_text(f"Step {step} of 6")
+                expect(first_run.locator("[data-onboarding-step]:visible")).to_have_count(1)
+                assert first_run.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                if step < 6:
+                    answer = first_run.locator(".onboarding-input-bar:visible")
+                    prompt = first_run.locator(".onboarding-prompt:visible")
+                    expect(answer).to_be_visible()
+                    assert answer.bounding_box()["width"] >= width - 48
+                    assert answer.bounding_box()["y"] > prompt.bounding_box()["y"]
+                    assert answer.bounding_box()["y"] > 680/2
+                    next_step=first_run.get_by_role("button",name="Continue",exact=True)
+                    bounds = next_step.bounding_box()
+                    assert bounds["height"] >= 44
+                    if step == 1:
+                        assert 680 - (bounds["y"] + bounds["height"]) <= 40
+                    next_step.click()
+            expect(first_run.get_by_role("heading",name="Review and save")).to_be_visible()
+            assert not first_run.get_by_role("checkbox").is_checked()
+            for _ in range(5):
+                first_run.get_by_role("button",name="Back",exact=True).click()
+        first_run.close()
+        print("PASS: New-student setup fits mobile, asks one question at a time and leaves consent unchecked.")
 
         signed_in_bundle = subprocess.run(
             ["node", str(ROOT / "tests/fixtures/student_mobile_bundle.mjs")],
