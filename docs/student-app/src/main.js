@@ -70,6 +70,7 @@ let learnTab = "courses",
   searchQuery = "",
   settingsQuery = "",
   settingsView = "home",
+  settingsReturnView = "home",
   securityFactors = [],
   securityLoadError = "",
   securityLoading = false,
@@ -1224,47 +1225,67 @@ function settingsEditor(key) {
     '<h1 tabindex="-1">'+esc(settingsEditors[key])+'</h1><span></span></header>' +
     '<div class="settings-editor-content">'+content+'</div></section>';
 }
+function settingsGroup(label, rows) {
+  return '<section class="settings-group" data-settings-group aria-label="'+esc(label)+'"><div class="settings-list">' + rows.join("") + '</div></section>';
+}
+function settingsAccount() {
+  const p=data.profile;
+  return '<section class="page settings-page settings-reference-page settings-account-page">' +
+    '<header class="settings-topbar">'+button(chatIcon("back"),"settings-back",'aria-label="Back to settings"',"settings-round-button")+
+    '<h1 class="sr-only" tabindex="-1">Account</h1><span aria-hidden="true"></span></header>'+
+    '<div class="settings-account-identity"><div class="settings-avatar-edit">'+profileAvatarMarkup(p,"settings-account-photo")+
+    button(icon("pencil-simple"),"settings-open",'data-target="photo" aria-label="Edit profile picture"',"settings-photo-edit")+'</div>'+
+    '<strong>'+esc(p.name || "Account")+'</strong></div>'+
+    settingsGroup("Account details",[
+      '<div class="settings-row settings-account-email"><span class="settings-row-icon">'+icon("user-circle")+
+      '</span><span class="settings-row-copy"><strong>Email</strong><small>'+esc(user.email || "Not available")+'</small></span></div>',
+      settingsRow("Personal details","Full name, institution and study routine","pencil-simple","personal"),
+      settingsRow("Profile picture","Upload or remove your photo","user-circle","photo"),
+      settingsRow("Cover photo","Upload or remove your cover image","file-text","cover"),
+      settingsRow("Social links","Manage the links shown on your profile","paper-plane-tilt","links"),
+      settingsRow("View profile","See your Asikon learning profile","user-circle","profile")
+    ])+
+    settingsGroup("Sign out",[
+      button('<span class="settings-row-icon">'+icon("sign-out")+'</span><span class="settings-row-copy"><strong>Sign out</strong></span>',"signout",'aria-label="Sign out"',"settings-row settings-signout-row")
+    ])+'</section>';
+}
 function settings() {
   if (settingsView === "security") return securitySettings();
+  if (settingsView === "account") return settingsAccount();
   if (Object.hasOwn(settingsEditors, settingsView)) return settingsEditor(settingsView);
   const p = data.profile;
-  const initials = p.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
-  const group = (heading, rows) => '<section class="settings-group" data-settings-group><h2>' + esc(heading) + '</h2><div class="settings-list">' + rows.join("") + '</div></section>';
+  const initials = String(p.name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "A";
   const motion = reducedMotionPreference();
-  return '<section class="page settings-page">' +
+  return '<section class="page settings-page settings-reference-page settings-hub-page">' +
     '<header class="settings-topbar">' + button(chatIcon("back"), "close-settings", 'aria-label="Back"', "settings-round-button") + '<h1 tabindex="-1">Settings</h1>' + button(chatIcon("info"), "settings-info", 'aria-label="About Asikon"', "settings-round-button") + '</header>' +
-    '<button type="button" class="settings-account-card" data-action="settings-open" data-target="profile" data-settings-item="true" data-search="account profile ' + esc(p.name + " " + user.email).toLocaleLowerCase() + '"><span class="settings-account-avatar">' + esc(initials) + '</span><span class="settings-account-copy"><strong>' + esc(p.name || "Account") + '</strong><small>' + esc(user.email || "") + '</small></span><span class="settings-row-arrow">›</span></button>' +
-    group("Account & security", [
+    settingsGroup("Account", [
+      '<button type="button" class="settings-row settings-account-row" data-action="settings-open" data-target="account" data-settings-item="true" data-search="account profile personal details name institution email picture avatar cover photo social links"><span class="settings-account-avatar" aria-hidden="true">'+esc(initials)+'</span><span class="settings-row-copy"><strong>Account</strong></span><span class="settings-account-value">'+esc(p.name || "")+'</span><span class="settings-row-arrow" aria-hidden="true">›</span></button>',
       settingsRow("Account security", "Email, password, authenticator and signed-in sessions", "shield-check", "security")
     ]) +
-    group("Personal information & preferences", [
-      settingsRow("Personal details", "Full name, institution and study routine", "user-circle", "personal"),
-      settingsRow("Profile picture", "Upload or remove your photo", "user-circle", "photo"),
-      settingsRow("Cover photo", "Upload or remove your cover image", "file-text", "cover"),
-      settingsRow("Social links", "Manage the links shown on your profile", "paper-plane-tilt", "links")
-    ]) +
-    group("Chat", [
-      settingsRow("Chat usage", "Allowance, daily limit and reset time", "chart-bar", "usage")
-    ]) +
-    group("Notifications & preferences", [
-      settingsRow("Daily call", "Check-in voice, language and time", "phone", "call"),
+    settingsGroup("Preferences and activity", [
+      settingsRow("Chat usage", "Allowance, daily limit and reset time", "chart-bar", "usage"),
       settingsRow("Study reminders", p.reminder_enabled ? "Daily in-app reminders are enabled" : "Daily in-app reminders are paused", "bell", "personal"),
-      settingsRow("Voice invitation preferences", "Manage optional voice check-in invitations", "phone", "personal")
+      settingsRow("Daily call", "Check-in voice, language and time", "phone", "call"),
+      settingsRow("Voice invitations", "Manage optional voice check-in invitations", "microphone", "personal"),
+      '<label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-row-icon">'+icon("sparkles")+'</span><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label>'
     ]) +
-    group("Privacy & data", [
-      settingsRow("Research contact preferences", "Review or change optional research consent", "shield-check", "personal"),
-      settingsRow("Export or delete learning records", "Download or remove your Asikon learning data", "file-text", "data"),
-      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "data")
-    ]) +
-    '<section class="settings-group" data-settings-group><h2>Accessibility</h2><div class="settings-list"><label class="settings-preference-row" data-settings-item="true" data-search="accessibility reduce motion animations"><span class="settings-preference-copy"><strong>Reduce motion</strong><small>Limit interface animations on this device.</small></span><input type="checkbox" data-change="settings-motion" ' + (motion ? "checked" : "") + ' aria-label="Reduce motion"></label></div></section>' +
-    group("Help & about", [
-      settingsRow("Report a problem", "Open the Asikon project feedback page", "info", "support"),
-      settingsRow("About Asikon", "Explore the Asikon project and research", "info", "about")
+    settingsGroup("Privacy, records and help", [
+      settingsRow("Research privacy", "Review or change optional research contact preferences and consent", "shield-check", "personal"),
+      settingsRow("Your data & account", "Export or delete learning records and sign out", "file-text", "data"),
+      settingsRow("Backup & restore", "Open an older Asikon browser backup", "database", "data"),
+      settingsRow("Report a problem", "Open the Asikon project feedback page", "lifebuoy", "support")
     ]) +
     '<footer class="settings-search-footer"><label class="settings-search-shell" for="settings-search"><span>' + chatIcon("search") + '</span><input id="settings-search" type="search" value="' + esc(settingsQuery) + '" placeholder="Search settings" autocomplete="off"></label></footer>' +
     '<p class="settings-search-empty" hidden>No matching settings.</p>' +
     '</section>';
 }
+function backToSettings() {
+  settingsView=settingsReturnView;
+  settingsReturnView="home";settingsQuery="";securityLoadError="";
+  render();window.scrollTo(0,0);
+  root.querySelector(".settings-topbar h1")?.focus({preventScroll:true});
+}
+
 function profileActivityEntries() {
   const labels = {
     practice: ["Practice completed", "A practice answer was saved.", "notebook"],
@@ -1722,7 +1743,7 @@ async function changeUser(session) {
   const previousUserId = user?.id;
   user = session?.user || null;
   if (previousUserId !== user?.id) {
-    settingsView = "home"; securityFactors = []; securityLoadError = ""; securityLoading = false;
+    settingsView = "home"; settingsReturnView = "home"; securityFactors = []; securityLoadError = ""; securityLoading = false;
     pendingMfaEnrollment = null; pendingMfaRemoval = null; pendingLoginMfa = null;
     adminCheckUser = "";
     adminCheckPromise = null;
@@ -1826,9 +1847,9 @@ function handleFastNavigationAction(node) {
   }
   if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return true; }
   if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return true; }
-  if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return true; }
+  if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; settingsReturnView = "home"; navigate("settings"); return true; }
   if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return true; }
-  if (action === "settings-back") { settingsView = "home"; settingsQuery = ""; securityLoadError = ""; render(); window.scrollTo(0,0); root.querySelector(".settings-topbar h1")?.focus({preventScroll:true}); return true; }
+  if (action === "settings-back") { backToSettings(); return true; }
   if (action === "settings-section") {
     const target = document.getElementById(node.dataset.target || "");
     if (target && root.contains(target)) target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
@@ -1969,9 +1990,9 @@ root.addEventListener("click", (event) => {
     }
     if (action === "close-menu") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); return; }
     if (action === "menu-search") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); searchQuery = ""; navigate("search"); return; }
-    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; navigate("settings"); return; }
+    if (action === "menu-settings") { document.getElementById("asikon-menu")?.close(); setChatMenuExpanded(false); settingsQuery = ""; settingsView = "home"; settingsReturnView = "home"; navigate("settings"); return; }
     if (action === "close-search" || action === "close-settings") { settingsView = "home"; navigate(menuReturnRoute || "home"); return; }
-    if (action === "settings-back") { settingsView = "home"; securityLoadError = ""; render(); return; }
+    if (action === "settings-back") { backToSettings(); return; }
     if (action === "settings-info" || action === "settings-about") { window.location.assign("/about"); return; }
     if (action === "settings-section") {
       const target = document.getElementById(node.dataset.target || "");
@@ -1980,13 +2001,14 @@ root.addEventListener("click", (event) => {
     }
     if (action === "settings-open") {
       const target = node.dataset.target;
-      if (target === "security") { settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); }
-      else if (Object.hasOwn(settingsEditors, target)) {
+      if (target === "security") { settingsReturnView = settingsView === "account" ? "account" : "home"; settingsView = "security"; pendingMfaEnrollment = null; pendingMfaRemoval = null; await loadSecurityFactors(); render(); window.scrollTo(0,0); }
+      else if (target === "account" || Object.hasOwn(settingsEditors, target)) {
+        settingsReturnView = settingsView === "account" ? "account" : "home";
         settingsView = target; render(); window.scrollTo(0,0);
         if (target === "usage" && chatRemaining === null) void refreshAiStatus();
-        root.querySelector(".settings-editor-page h1")?.focus({preventScroll:true});
+        root.querySelector(".settings-page h1")?.focus({preventScroll:true});
       }
-      else if (target === "profile") { profileTab = "overview"; navigate("profile"); }
+      else if (target === "profile") { settingsView="home"; settingsReturnView="home"; profileTab = "overview"; navigate("profile"); }
       else if (target === "voice") { chatMode = "tutor"; voiceModalOpen = true; navigate("chat"); }
       else if (target === "about") { window.location.assign("/about"); }
       else if (target === "support") { window.open("https://github.com/biswasitofficial-svg/Asikon/issues/new", "_blank", "noopener,noreferrer"); }
@@ -3191,7 +3213,7 @@ async function start() {
     if (event === "INITIAL_SESSION" || (authBootstrapPending && event !== "SIGNED_OUT")) return;
     if (authSignInFlow && event !== "SIGNED_OUT") return;
     if (event === "SIGNED_OUT") {
-      authSignInFlow = false; authBootstrapPending = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; securityFactors = []; securityLoadError = "";
+      authSignInFlow = false; authBootstrapPending = false; pendingLoginMfa = null; pendingMfaEnrollment = null; pendingMfaRemoval = null; settingsView = "home"; settingsReturnView = "home"; securityFactors = []; securityLoadError = "";
       loading = false;
       routeCache.clear();routeLoading="";
       voice.end();voiceModalOpen=false;voiceDraft="";window.AsikonAndroid?.pause();

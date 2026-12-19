@@ -146,9 +146,17 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
             page.set_viewport_size({"width": width, "height": 720})
             field = page.locator("#ai-message")
             assert field.evaluate("node => getComputedStyle(node).backgroundColor") == "rgba(0, 0, 0, 0)"
-            assert field.evaluate("node => getComputedStyle(node).textAlign") in ("left", "start")
+            assert field.evaluate("node => getComputedStyle(node).textAlign") == "center"
             box = page.locator(".bottom-chat-composer")
             assert box.evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "999px"
+            border = box.evaluate("node => getComputedStyle(node).borderColor")
+            field.focus()
+            assert box.evaluate("node => getComputedStyle(node).borderColor") == border
+            assert field.evaluate("node => getComputedStyle(node).outlineStyle") == "none"
+            field.fill("Draft message")
+            assert field.evaluate("node => getComputedStyle(node).textAlign") in ("left", "start")
+            field.fill("")
+            field.blur()
             plus = page.locator(".chat-plus-trigger").bounding_box()
             mic = page.locator(".chat-composer-mic").bounding_box()
             center = field.bounding_box()
@@ -231,6 +239,20 @@ console.log(renderCatalogPage({platform_courses:[c]}, {locale:'en'}, esc));
                         bounds = control.bounding_box()
                         assert bounds["x"] >= 8 and bounds["x"] + bounds["width"] <= width - 8, (width, bounds)
                         assert bounds["width"] >= 44 and bounds["height"] >= 44
+                    expect(phone.locator(".settings-hub-page .settings-list")).to_have_count(3)
+                    expect(phone.locator(".settings-hub-page form")).to_have_count(0)
+                    expect(phone.locator(".settings-search-shell")).to_have_css("border-top-left-radius","999px")
+                    phone.locator('[data-action=settings-open][data-target=account]').click()
+                    expect(phone.locator(".settings-account-page")).to_be_visible()
+                    expect(phone.locator(".settings-account-email")).to_contain_text("mobile@example.test")
+                    expect(phone.locator(".settings-account-page form")).to_have_count(0)
+                    assert_mobile_width("Settings account")
+                    phone.get_by_role("button",name="Edit profile picture").click()
+                    expect(phone.locator('[data-change=profile-avatar]')).to_be_visible()
+                    phone.get_by_role("button",name="Back to settings").click()
+                    expect(phone.locator(".settings-account-page")).to_be_visible()
+                    phone.get_by_role("button",name="Back to settings").click()
+                    expect(phone.locator(".settings-hub-page")).to_be_visible()
             phone.evaluate("location.hash = 'learn'")
             expect(phone.locator("#app-root[data-view-route=learn]")).to_be_visible()
             phone.locator('[data-action=learn-tab][data-value=for-you]').click()

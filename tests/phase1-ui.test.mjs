@@ -349,13 +349,19 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await click('[data-action="menu-settings"]');
   assert.ok(window.document.querySelector('.settings-page'));
   assert.ok(window.document.querySelector('#settings-search'));
-  for(const label of ['Account security','Privacy & data','Study reminders','Research contact preferences','Export or delete learning records','Backup & restore','Reduce motion','Personal information & preferences','Full name','institution','study routine','Profile picture','Chat usage']) {
+  for(const label of ['Account','Account security','Study reminders','Research privacy','Your data & account','Backup & restore','Reduce motion','Chat usage']) {
     assert.ok(window.document.querySelector('.settings-page').textContent.includes(label),'Settings should expose '+label);
   }
-  assert.equal(window.document.querySelector(".settings-page form"),null,"Settings starts as a simple menu, not a page of forms");
+  assert.equal(window.document.querySelector(".settings-page form"),null,"Settings starts as a simple menu");
+  await click('[data-action="settings-open"][data-target="account"]');
+  assert.match(window.document.querySelector('.settings-account-page').textContent,/student@example.test/);
+  assert.ok(window.document.querySelector('[aria-label="Edit profile picture"]'));
+  assert.equal(window.document.querySelector('.settings-account-page form'),null);
   await click('[data-action="settings-open"][data-target="personal"]');
   assert.ok(window.document.querySelector('[data-form="profile"]'));
   assert.equal(window.document.querySelector('[data-change="profile-avatar"]'),null,"Open only the requested editor");
+  await click('[data-action="settings-back"]');
+  assert.ok(window.document.querySelector('.settings-account-page'),"Editor Back should return to Account");
   await click('[data-action="settings-back"]');
   await click('[data-action="settings-open"][data-target="security"]');
   assert.ok(window.document.querySelector('.settings-security-page'));
@@ -493,7 +499,8 @@ test('student can navigate, practise, resume check-in and sign out without priva
   await go('more');
   await click('[aria-label="Open settings"]');
   assert.equal(window.document.querySelector('[data-change="profile-avatar"]'),null);
-  await click('[data-action="settings-open"][data-target="photo"]');
+  await click('[data-action="settings-open"][data-target="account"]');
+  await click('[aria-label="Edit profile picture"]');
   const photoInput=window.document.querySelector('[data-change="profile-avatar"]');
   const photoFile=new window.File(['image-bytes'],'profile.png',{type:'image/png'});
   Object.defineProperty(photoInput,'files',{configurable:true,value:[photoFile]});
@@ -508,6 +515,7 @@ test('student can navigate, practise, resume check-in and sign out without priva
   assert.ok(avatarRemovals.includes(uploadedPath),'Removing the photo should delete the private storage object');
   assert.equal(window.document.querySelector('.profile-avatar-image'),null,'The avatar should return to initials after removal');
   window.localStorage.setItem('asikon.student.preview.v1', JSON.stringify({version:1,profile:{name:'Old student'},attempts:[],tasks:[{title:'Old task',id:'old-1',createdAt:1}]}));
+  await click('[data-action="settings-back"]');
   await click('[data-action="settings-back"]');
   await click('[data-action="close-settings"]');
   await go('home');

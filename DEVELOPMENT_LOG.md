@@ -1,3 +1,8 @@
+## 2026-12-19 02:47 UTC / 2026-12-19 08:47 Asia/Dhaka — Reference-style Settings and quiet Chat typing focus
+- Settings uses compact rounded groups with short rows and a floating pill search. Account opens separately with the current learner's own avatar, name, email and profile actions; editors remain on demand and return to Account. No reference account data or unsupported options were copied.
+- Focusing Chat text leaves its resting gray border unchanged and draws no typing outline. Center the “Message Asikon” placeholder when empty while keeping typed text start-aligned. The caret, control focus, Send, composer and model selection remain unchanged.
+- Changed `docs/student-app/src/main.js`, `docs/student-app/phase1.css`, `tests/phase1-ui.test.mjs`, and `tests/student_app_browser_smoke.py`. Local 44 UI tests, navigation, production build and output verification passed. Browser CI covers both mobile widths, Account → editor → Back, and composer focus. No native APK, auth or backend changes.
+
 ## 2026-12-19 02:39 UTC / 2026-12-19 08:39 Asia/Dhaka — Contain horizontal scrolling within mobile sections
 - Prevent the student document from panning sideways at phone widths, constrain wide content, and keep long text and media within their columns. Remove the Profile cover's forced 100vw bleed.
 - Keep existing course/resource carousels, tabs, code/table scroll regions and the Chat side drawer independently usable. No global touch or zoom lock.
