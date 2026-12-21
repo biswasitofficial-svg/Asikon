@@ -1,3 +1,7 @@
+## 2026-12-21 05:54 UTC / 2026-12-21 11:54 Asia/Dhaka — Make research tabs fully visible on desktop
+- Verified PR #99 merge 43b6eb4b932f62197443437bf80d0025e5b29341: Vercel production success, HTTP 200, correct revision, actual logo and 6 tabs rendered in Chrome; live KT and risk tabs displayed canonical metrics. Screenshot showed final tab partly clipped on desktop.
+- Expand only the tab bar max-width to 740px and show a thin horizontal scrollbar when needed on narrow screens. Original hero, header, logo, theme, and panels unchanged. Local npm run test:vercel (10 passed; 49 files) and npm run test:research-workspace passed. Physical mobile check outstanding. No new scientific validation.
+
 ## 2026-12-21 05:52 UTC / 2026-12-21 11:52 Asia/Dhaka — Restore original landing with research tabs
 - Owner requested the original presentation and actual Asikon brand, not a replacement dashboard. The Vercel root now augments the original bilingual landing template with six research tabs using its existing theme and logo assets. The original section markup is preserved apart from removing obsolete MathDial wording. Original /project.html remains unchanged. No student app, backend, datasets or benchmark results changed.
 - Additive tab generator in research/public/landing-tabs.mjs uses approved aggregate research snapshot; research/public/build.mjs now reads the original source instead of the replaced dashboard. Tabs support keyboard navigation, language toggle and report links. Updated research/README.md and tests/research_hub.test.mjs.
