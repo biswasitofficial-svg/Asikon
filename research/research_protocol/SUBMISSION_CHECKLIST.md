@@ -13,7 +13,8 @@ Audit date: 2026-12-08. The repository contains draft Markdown/DOCX/PDF and slid
 
 - [x] StudyChat linkage, deterministic student partitions, shared features, three training sources and frozen historical evaluation including clustered intervals.
 - [x] Updated canonical Markdown thesis with negative and positive findings; prior DOCX/PDF/slides exports require synchronization before submission.
-- [ ] Validate live input response correctness and concept labels on newly collected consented records; obtain independent test data after further tuning.
+- [x] Built and functionally tested controlled CS short-answer response evidence and fixed BKT prototype (8 synthetic tests, 12 authored questions).
+- [ ] Validate open-ended live input response correctness and concept labels on newly collected consented records; obtain independent test data after further tuning.
 
 ## Required before submission
 - [ ] Confirm the target venue/university template, approved title, author identifiers and supervisor requirements.

@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-22",
+  "status": "synthetic functional tests only",
+  "questions": 12,
+  "concept_categories": 6,
+  "tests_passed": 8,
+  "tests_total": 8,
+  "parameters": {
+    "prior": 0.3,
+    "learn": 0.1,
+    "guess": 0.2,
+    "slip": 0.1
+  },
+  "scenario": [
+    {
+      "concept": "Stack",
+      "verdict": "correct",
+      "prior_correct_probability": 0.41,
+      "mastery_after": 0.6926829268292684
+    },
+    {
+      "concept": "Stack",
+      "verdict": "correct",
+      "prior_correct_probability": 0.6848780487804879,
+      "mastery_after": 0.9192307692307693
+    },
+    {
+      "concept": "Queue",
+      "verdict": "incorrect",
+      "prior_correct_probability": 0.41,
+      "mastery_after": 0.14576271186440679
+    },
+    {
+      "concept": "Queue",
+      "verdict": "correct",
+      "prior_correct_probability": 0.30203389830508476,
+      "mastery_after": 0.49090909090909096
+    }
+  ],
+  "new_training": false,
+  "student_validation": false,
+  "production_deployment": false
+}
