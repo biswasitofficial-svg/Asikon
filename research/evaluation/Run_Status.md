@@ -18,3 +18,27 @@
 - Browser automation opened all eight views, confirmed an incorrect answer was retained for follow-up, confirmed a correct answer removed it, and added a mapped CoMTA concept to the synthetic profile.
 - Four automated research checks passed. The teacher rubric persistence check uses a temporary database.
 - Primary publisher metadata was checked for the five DOI references and the arXiv DKT reference.
+
+## 48-hour research release · 21 December 2026
+
+**What would a teacher see after two weeks?** In a historical test, 4,049 of 9,233 course enrollments would trigger an alert. Of those, 2,184 ended in failure or withdrawal and 1,865 ended in a pass or distinction. Another 1,666 adverse outcomes were missed. An alert alone cannot establish a need for help. Keep support available without an alert.
+
+| Checkpoint | Enrollments | ROC-AUC (95% interval) | Recall | Precision | Missed | False alerts |
+|---|---:|---|---:|---:|---:|---:|
+| Day 14 | 9,233 | 0.660 (0.649–0.671) | 56.7% | 53.9% | 1,666 | 1,865 |
+| Day 28 | 9,095 | 0.674 (0.663–0.685) | 57.7% | 54.3% | 1,571 | 1,802 |
+
+These are separate eligible cohorts, so the difference does not isolate the effect of waiting. Each includes registrations by day zero without a recorded withdrawal before its cutoff. Only earlier activity and submissions are used. The same five features as the original benchmark feed standardized logistic regression, fitted on 2013B/J after excluding every 2014J test student at that cutoff. Threshold 0.50 was fixed. Intervals resample test students with replacement 1,000 times, keeping each student's enrollments together and the fitted model fixed. The historical sample overlaps the earlier benchmark dataset. This is an exploratory temporal check, not external validation.
+
+Reproduce from research/ with python -m src.datasets then python -m src.impact_audit. Compare evaluation/temporal_audit.json with the temporal section in snapshot.json. Source: Kuzilek, Hlosta & Zdrahal, OULAD, https://doi.org/10.24432/C5KK69. Existing common-cohort benchmarks remain separate.
+
+### Work sequence and evidence boundaries
+
+1. Hours 0–12. Verify source hashes and reproduce the existing metrics. Both aggregate metrics CSVs matched in an isolated rerun. No CoMTA fitting.
+2. Hours 12–24. Evaluate cutoff-specific eligibility, student separation, missed cases and false alerts. Results above.
+3. Hours 24–36. Review bilingual explanations, test the public report and prepare an optional support workflow. Example invitation in Bangla — “এই সপ্তাহের কোন টপিকটা কঠিন লেগেছে? চাইলে আমরা একসঙ্গে একটা উদাহরণ করতে পারি।” A learner may decline or request help without an alert. Never use the score for grading or restricting access.
+4. Hours 36–48. Publish aggregate results, limitations and draft study design. No identified records, demographic fairness claim or learning-gain estimate.
+
+### Proposed local study, pending institutional approval
+
+Before recruitment, document consent, provider disclosure, retention, deletion and withdrawal procedures. Obtain independent teacher reviews of 50 distinct feedback reports with two ratings per report, preserving disagreements and reporting safety failures separately. Do not count demonstrations. Use a single course, baseline assessment, random allocation and equivalent materials and practice time. Compare personalized follow-up against standard feedback. Predefine the smallest worthwhile difference and calculate sample size before recruitment. Primary outcome is the six-week post-test adjusted for baseline, analyzed by assigned group with a confidence interval. Check retention two weeks later, missing outcomes, teacher workload and unwanted contacts. Local support effectiveness remains unknown.

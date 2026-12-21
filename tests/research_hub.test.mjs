@@ -44,6 +44,10 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
   assert.equal(doc.querySelectorAll('[role=tabpanel]').length,1);
   if(id==='kt')assert(doc.querySelector('#research-panel-kt').textContent.includes(d.kt[0].roc_auc.toFixed(3)));
   if(id==='risk')assert.equal(doc.querySelectorAll('#research-panel-risk tbody tr').length,d.risk.length);
+  if(id==='validation')for(const row of d.temporal.results){
+    const panel=doc.querySelector('#research-panel-validation').textContent;
+    for(const key of ['missed','caught','false_alerts'])assert(panel.includes(row[key].toLocaleString('en-US')));
+  }
   if(id==='validation')assert(doc.querySelector('#research-panel-validation').textContent.includes(d.status.teacherAudits.verified+' / '+d.status.teacherAudits.target));
   if(id==='reports')assert(doc.querySelector('#research-panel-reports a[href^="/research-data/Thesis_Draft.pdf"]'));
  }
