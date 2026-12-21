@@ -9,7 +9,7 @@
     "test:navigation": "node ../tests/student_navigation.test.mjs && npm run test:landing-header",
     "test:models": "node ../tests/web_models.test.mjs",
     "test:legacy-demo": "node ../tests/original_web_demo.test.mjs",
-    "test:research-workspace": "node ../tests/research_workspace.test.mjs",
+    "test:research-workspace": "node ../tests/research_workspace.test.mjs && node --test ../tests/research_hub.test.mjs",
     "test:cloudflare": "node --test ../tests/cloudflare_worker.test.mjs ../tests/voice_turn.test.mjs",
     "test:app": "npm run test:database && npm run test:llm && npm run test:ui && npm run test:navigation",
     "test:research": "npm run test:models && npm run test:legacy-demo && npm run test:research-workspace",

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const local=new Map();
 const context=vm.createContext({localStorage:{getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)},crypto:globalThis.crypto});
-for(const file of ['parameters.js','demo.js']) vm.runInContext(fs.readFileSync(new URL('../docs/'+file,import.meta.url),'utf8'),context);
+for(const file of ['parameters.js','demo.js']) vm.runInContext(fs.readFileSync(new URL('../research/web-demo/'+file,import.meta.url),'utf8'),context);
 const predict=vm.runInContext('predictRisk',context);
 const fixtures=JSON.parse(fs.readFileSync(new URL('./web_model_fixtures.json',import.meta.url)));
 let max=0;

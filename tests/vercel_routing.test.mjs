@@ -6,11 +6,12 @@ import {fileURLToPath} from "node:url";
 import vm from "node:vm";
 const root=path.dirname(fileURLToPath(import.meta.url)),docs=path.join(root,"../docs"),dist=path.join(docs,"dist");
 const [landing,student,workerSource,manifestText,research,vercelText,cloudflareConfigText,cloudflareWorker]=await Promise.all([
- readFile(path.join(dist,"index.html"),"utf8"),readFile(path.join(dist,"student.html"),"utf8"),readFile(path.join(dist,"sw.js"),"utf8"),readFile(path.join(dist,"manifest.webmanifest"),"utf8"),
+ readFile(path.join(dist,"project.html"),"utf8"),readFile(path.join(dist,"student.html"),"utf8"),readFile(path.join(dist,"sw.js"),"utf8"),readFile(path.join(dist,"manifest.webmanifest"),"utf8"),
  readFile(path.join(dist,"research.html"),"utf8"),readFile(path.join(docs,"vercel.json"),"utf8"),readFile(path.join(docs,"wrangler.jsonc"),"utf8"),readFile(path.join(docs,"student-app/worker.mjs"),"utf8")
 ]);
 const manifest=JSON.parse(manifestText),vercel=JSON.parse(vercelText),cloudflareConfig=JSON.parse(cloudflareConfigText);
-test("the original interactive landing page is served at root, with the app on its own route",()=>{
+test("the research overview is served at root; original interactive page and app have separate routes",async()=>{
+ const hub=await readFile(path.join(dist,"index.html"),"utf8");assert.match(hub,/role="tablist"/);assert.match(hub,/id="research-data"/);
  assert.match(landing,/Academic risk prediction/);assert.match(landing,/id="how"/);assert.match(landing,/id="demo"/);
  assert.match(landing,/class="research-flow-stack rv"/);assert.match(landing,/id="next-study"/);
  assert.match(student,/id="app-root"/);assert.match(student,/type="module" src="\/phase1\.js\?v=[a-f0-9]{12}"/);assert.equal(manifest.start_url,"/student.html#home");

@@ -1,6 +1,6 @@
 # Research features for the student app
 
-The conference abstract asks whether early activity and dialogue evidence can guide timely feedback on a specific weak topic. The current app already records practice, lists unresolved questions, schedules check-ins and supports teacher sharing. The next product question is whether a learner can follow one difficulty from first attempt to next-day review. [Current app](../docs/src/main.js) · [Implementation checklist](../docs/IMPLEMENTATION_CHECKLIST.md)
+The conference abstract asks whether early activity and dialogue evidence can guide timely feedback on a specific weak topic. The current app already records practice, lists unresolved questions, schedules check-ins and supports teacher sharing. The next product question is whether a learner can follow one difficulty from first attempt to next-day review. [Current app](../../docs/student-app/src/main.js) · [Implementation checklist](../../docs/IMPLEMENTATION_CHECKLIST.md)
 
 | Priority and location | Proposed addition | Evidence required before display |
 |---|---|---|
@@ -10,7 +10,7 @@ The conference abstract asks whether early activity and dialogue evidence can gu
 | 4 · Teacher report | Show original difficulty, recommendation, resource version, next-day outcome and teacher correction together. Preserve the reviewed report version and real reviewer timestamp. | Extend existing consented sharing and the five-part rubric. Count only verified independent reviews. |
 | 5 · Research view | Give researchers a separate aggregate view of dataset, evaluation unit, model, window and metric, with limitations and links to the experiment artifacts. | Keep CoMTA dialogue evaluations and OULAD enrollments separate. Check subgroup coverage before displaying any fairness comparison. |
 
-The stored OULAD Random Forest results have ROC-AUC 0.647 at day 14 and 0.684 at day 28 on 5,457 test enrollments. The fixed CoMTA BKT baseline has pooled ROC-AUC 0.615 on 624 evaluated observations. These figures support an offline benchmark view. They do not establish a probability for a current app user or a learning gain. CoMTA training/production rights, local cohort evaluation and real teacher audits remain open. The abstract's dataset list should be reconciled with the adopted CoMTA-only Track A scope before submission. [Risk metrics](../evaluation/risk_metrics.csv) · [KT metrics](../evaluation/kt_metrics.csv) · [Run status](../evaluation/Run_Status.md) · [Teacher protocol](teacher_review_protocol.md)
+The stored OULAD Random Forest results have ROC-AUC 0.647 at day 14 and 0.684 at day 28 on 5,457 test enrollments. The fixed CoMTA BKT baseline has pooled ROC-AUC 0.615 on 624 evaluated observations. These figures support an offline benchmark view. They do not establish a probability for a current app user or a learning gain. CoMTA training/production rights, local cohort evaluation and real teacher audits remain open. Owner confirmed Track A is CoMTA-only on 2026-12-21; MathDial is excluded. [Risk metrics](../evaluation/risk_metrics.csv) · [KT metrics](../evaluation/kt_metrics.csv) · [Run status](../evaluation/Run_Status.md) · [Teacher protocol](teacher_review_protocol.md)
 
 ## Optional features after the More redesign
 
@@ -22,4 +22,4 @@ The stored OULAD Random Forest results have ROC-AUC 0.647 at day 14 and 0.684 at
 | 4 | Weekly recap | In Activity, group retries and unresolved questions by topic and week, with links to the underlying attempts. |
 | 5 | Device check | In Help, test microphone and notification permissions before the first scheduled voice session. |
 
-These are proposed additions. Release gates for a real pilot include provider configuration, a physical Android call and next-day follow-up, participant consent, and verified teacher recruitment. Research submission also requires actual audit evidence, reconciliation of the abstract with the adopted dataset scope and supervisor review. [Implementation checklist](../docs/IMPLEMENTATION_CHECKLIST.md) · [Submission checklist](SUBMISSION_CHECKLIST.md)
+These are proposed additions. Release gates for a real pilot include provider configuration, a physical Android call and next-day follow-up, participant consent, and verified teacher recruitment. Research submission also requires actual audit evidence, updating the submitted abstract to the adopted dataset scope and supervisor review. [Implementation checklist](../../docs/IMPLEMENTATION_CHECKLIST.md) · [Submission checklist](SUBMISSION_CHECKLIST.md)

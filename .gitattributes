@@ -3,4 +3,4 @@
 *.pptx binary
 *.apk binary
 *.joblib binary
-data/COMTA_LICENSE.txt -whitespace
+research/data/COMTA_LICENSE.txt -whitespace

@@ -5,6 +5,7 @@ import os
 import secrets
 import sqlite3
 import time
+import sys
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -17,12 +18,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+_research = Path(__file__).resolve().parent.parent / "research"
+if _research.is_dir():
+    sys.path.insert(0, str(_research))
 from src.common import ROOT
 from src.feedback import MATERIALS, answer_topic
 from src.kt import FIXED_BKT, trace
 
 app = FastAPI(title="Study Check-in Pilot")
-DB = Path(os.getenv("STUDY_PILOT_DB", ROOT / "pilot" / "pilot.sqlite3"))
+DB = Path(os.getenv("STUDY_PILOT_DB", Path(__file__).resolve().parent / "pilot.sqlite3"))
 FEATURES = ["clicks", "active_days", "sites", "submitted", "last_submission_day"]
 MODELS = {"logistic": "Logistic_Regression", "forest": "Random_Forest", "boost": "XGBoost"}
 

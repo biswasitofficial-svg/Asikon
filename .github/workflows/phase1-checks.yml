@@ -6,6 +6,7 @@ on:
     paths:
       - "README.md"
       - "docs/**"
+      - "research/**"
       - "android/**"
       - "supabase/migrations/**"
       - "tests/**"
@@ -16,6 +17,7 @@ on:
     paths:
       - "README.md"
       - "docs/**"
+      - "research/**"
       - "android/**"
       - "supabase/migrations/**"
       - "tests/**"
@@ -69,7 +71,7 @@ jobs:
         run: python ../tests/student_app_browser_smoke.py
         working-directory: docs
       - name: Check browser source syntax
-        run: node --check student-app/src/main.js && node --check student-app/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs
+        run: node --check student-app/src/main.js && node --check ../research/web-demo/research.mjs && node --check student-app/sw.js && node --check student-app/worker.mjs && node --check student-app/src/server/llm.mjs
         working-directory: docs
       - name: Check serverless API syntax
         run: node --check api/voice-session.js && node --check api/config.js && node --check api/student.js && node --check api/ai-chat.js && node --check student-app/api/voice-session.js && node --check student-app/api/config.js && node --check student-app/api/student.js && node --check student-app/api/ai-chat.js && node --check student-app/lib/cloud.cjs

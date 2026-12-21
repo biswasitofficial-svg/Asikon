@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
+import { buildResearch } from "../research/public/build.mjs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.join(root, "student-app");
+const researchDemo = path.join(root, "../research/web-demo");
 const landingRoot = path.join(root, "landing-page");
 const output = path.join(root, "dist");
 const isLanding = process.argv.includes("--landing");
@@ -17,16 +19,9 @@ await mkdir(path.join(output, "assets"), { recursive: true });
 const runtimeFiles = [
   "index.html",
   "recover.html",
-  "research.html",
   "bootstrap.js",
   "style.css",
   "phase1.css",
-  "research.css",
-  "research.mjs",
-  "research-data.mjs",
-  "research-core.mjs",
-  "risk.mjs",
-  "learning.mjs",
   "sw.js",
   "manifest.webmanifest",
   "icon.svg",
@@ -43,6 +38,12 @@ const runtimeAssets = [
 for (const file of runtimeFiles) {
   await cp(path.join(appRoot, file), path.join(output, file));
 }
+for (const file of ["research.html", "research.css", "research.mjs", "research-data.mjs", "research-core.mjs", "risk.mjs", "learning.mjs"]) {
+  await cp(path.join(researchDemo,file),path.join(output,file));
+}
+for (const file of ["risk-14.json.gz","risk-28.json.gz"]) {
+  await cp(path.join(researchDemo,"assets",file),path.join(output,"assets",file));
+}
 for (const file of runtimeAssets) {
   await cp(path.join(appRoot, "assets", file), path.join(output, "assets", file));
 }
@@ -58,7 +59,8 @@ await cp(
 // the same student-app bundle, exposing the app at /student.html.
 if (isLanding) {
   await cp(path.join(output, "index.html"), path.join(output, "student.html"));
-  await cp(path.join(landingRoot, "index.html"), path.join(output, "index.html"));
+  await cp(path.join(landingRoot, "index.html"), path.join(output, "project.html"));
+  await buildResearch(output);
   await cp(
     path.join(landingRoot, "about-static"),
     path.join(output, "about-static"),

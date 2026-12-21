@@ -47,7 +47,7 @@ for (const name of forbidden) assert.ok(!topLevel.includes(name), `Unexpected so
 assert.equal(topLevel.includes("about.html"), false, "legacy landing filename must not ship");
 
 const appHtml = await readFile(path.join(dist, hasStudentEntry ? "student.html" : "index.html"), "utf8");
-const landingHtml = hasStudentEntry ? await readFile(path.join(dist, "index.html"), "utf8") : "";
+const landingHtml = hasStudentEntry ? await readFile(path.join(dist, "project.html"), "utf8") : "";
 const research = await readFile(path.join(dist, "research.html"), "utf8");
 const manifest = JSON.parse(await readFile(path.join(dist, "manifest.webmanifest"), "utf8"));
 const appBundle = appHtml.match(/\/phase1\.js\?v=([a-f0-9]{12})/);
@@ -70,6 +70,10 @@ assert.ok(worker.includes('const APP_ENTRY = IS_LANDING_DEPLOYMENT ? "/student.h
 assert.ok(worker.includes('"/download/android", "/about-static/Asikon.apk", "/release.json"'), "service worker must bypass APK and release pointers");
 
 if (hasStudentEntry) {
+  const hub = await readFile(path.join(dist,"index.html"),"utf8");
+  assert.match(hub,/id="research-data"/);
+  assert.match(hub,/role="tablist"/);
+  await access(path.join(dist,"research-data","snapshot.json"));
   assert.equal(landingHtml, await readFile(path.join(landingRoot, "index.html"), "utf8"));
   for (const asset of ["assets/check-in.webp", "assets/study-plan.webp", "assets/learning.webp"]) {
     assert.ok(landingHtml.includes("/about-static/" + asset));

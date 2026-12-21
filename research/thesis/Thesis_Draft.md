@@ -127,6 +127,6 @@ Chen and Guestrin (2016). XGBoost: A Scalable Tree Boosting System. https://doi.
 
 ## Appendix · Reproduction
 
-See README.md for setup and run commands. Evaluation manifests record dataset provenance and sample counts. Prediction files, split manifests, figures and model files document the completed runs.
+See ../README.md for setup and run commands. Evaluation manifests record dataset provenance and sample counts. Prediction files, split manifests, figures and model files document the completed runs.
 
 [NEEDS AUTHOR INPUT] Confirm university thesis template, author identifiers, ethics statement, and acknowledgement wording.
