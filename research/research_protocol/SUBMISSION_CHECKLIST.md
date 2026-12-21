@@ -17,6 +17,7 @@ Audit date: 2026-12-08. The repository contains draft Markdown/DOCX/PDF and slid
 - [ ] Validate open-ended live input response correctness and concept labels on newly collected consented records; obtain independent test data after further tuning.
 
 - [x] Development-only grouped probability calibration and recall-target threshold comparison for shared-score models and early OULAD risk; four regression tests passed.
+- [x] Exploratory course-specific risk sensitivity and 2,000 paired student-cluster bootstrap resamples; improvement relative to the global threshold remains uncertain.
 - [ ] Freeze candidate risk policy and validate on a newly collected external cohort with feedback workload and calibration error.
 
 ## Required before submission

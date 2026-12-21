@@ -6,6 +6,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {buildResearch} from '../research/public/build.mjs';
+import {latestReports,parseSensitivity,codeGroups} from '../research/public/latest-evidence.mjs';
 const require=createRequire(new URL('../docs/package.json',import.meta.url));
 const {JSDOM,ResourceLoader,VirtualConsole}=require('jsdom');
 const landingRoot=fileURLToPath(new URL('../docs/landing-page/',import.meta.url));
@@ -34,9 +35,9 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
  const doc=dom.window.document;
  try {await until(()=>doc.querySelector('#research-tab-overview'));} catch(e) {console.log(errors);console.log(doc.body.innerHTML.slice(0,3500));throw e;}
  assert.deepEqual(errors,[]);
- assert.equal(doc.querySelectorAll('[role=tab]').length,6);
+ assert.equal(doc.querySelectorAll('[role=tab]').length,8);
  assert(doc.querySelector('main[lang=en] .landing-title'));
- const ids=['methods','kt','risk','validation','reports','overview'];
+ const ids=['methods','kt','risk','validation','reports','code','statistic','overview'];
  for(const id of ids){
   doc.getElementById('research-tab-'+id).click();
   await until(()=>doc.getElementById('research-panel-'+id));
@@ -49,6 +50,28 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
     for(const key of ['missed','caught','false_alerts'])assert(panel.includes(row[key].toLocaleString('en-US')));
   }
   if(id==='validation')assert(doc.querySelector('#research-panel-validation').textContent.includes(d.status.teacherAudits.verified+' / '+d.status.teacherAudits.target));
+  if(id==='code'){
+   const panel=doc.getElementById('research-panel-code');
+   assert.equal(doc.querySelector('#research-tab-code').textContent,'Code');
+   assert(panel.querySelector('details pre code').textContent.includes('eligible=np.flatnonzero(rec>=.75)'));
+   for(const group of codeGroups)for(const [file] of group.files){
+     assert([...panel.querySelectorAll('a')].some(a=>a.href.endsWith('/research/'+file)),file);
+   }
+  }
+  if(id==='statistic'){
+   const panel=doc.getElementById('research-panel-statistic');
+   assert.equal(doc.querySelector('#research-tab-statistic').textContent,'Statistic');
+   for(const h of d.latest.sensitivity){
+    assert(panel.textContent.includes((100*h.policies[3].recall).toFixed(2)+'%'));
+    assert(panel.textContent.includes(h.policies[3].false_alerts.toLocaleString('en-US')));
+   }
+   assert(panel.textContent.includes('95% paired bootstrap interval'));
+   assert(panel.textContent.includes('No')||panel.textContent.includes('pending'));
+   assert(panel.textContent.includes('historical holdout'));
+   assert(panel.textContent.includes('CoMTA'));
+   assert(panel.textContent.includes('Combined'));
+   for(const h of d.latest.shared.historical)for(const r of h.rows)assert(panel.textContent.includes(r.auc.toFixed(3)));
+  }
   if(id==='reports')assert(doc.querySelector('#research-panel-reports a[href^="/research-data/Thesis_Draft.pdf"]'));
  }
  assert(doc.querySelector('main[lang=en] .landing-title'));
@@ -57,7 +80,19 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
  assert.equal(doc.querySelector('#research-tab-methods').getAttribute('aria-selected'),'true');
  doc.querySelector('[aria-label="Asikon home"]').click();
  await until(()=>doc.querySelector('#research-panel-overview'));
- const bn=[...doc.querySelectorAll('button')].find(x=>x.textContent==='বাং'); if(bn){bn.click();await until(()=>doc.querySelector('#research-tab-overview')?.textContent==='ওভারভিউ');}
- assert.deepEqual((await readdir(path.join(tmp,'research-data'))).sort(),['Run_Status.md','Submission_Checklist.md','Thesis_Draft.md','Thesis_Draft.pdf','kt_metrics.csv','risk_metrics.csv','snapshot.json'].sort());
+ const bn=[...doc.querySelectorAll('button')].find(x=>x.textContent==='বাং'); if(bn){bn.click();await until(()=>doc.querySelector('#research-tab-overview')?.textContent==='ওভারভিউ');doc.querySelector('#research-tab-code').click();await until(()=>doc.querySelector('#research-panel-code'));assert.equal(doc.querySelector('#research-tab-code').textContent,'কোড');doc.querySelector('#research-tab-statistic').click();await until(()=>doc.querySelector('#research-panel-statistic'));assert.equal(doc.querySelector('#research-tab-statistic').textContent,'পরিসংখ্যান');}
+ assert.deepEqual((await readdir(path.join(tmp,'research-data'))).sort(),['Run_Status.md','Submission_Checklist.md','Thesis_Draft.md','Thesis_Draft.pdf','kt_metrics.csv','risk_metrics.csv','snapshot.json',...latestReports.map(([,file])=>file)].sort());
  } finally {dom?.window.close();await rm(tmp,{recursive:true,force:true});}
+});
+
+test('course statistics use validated counts and paired intervals, not rounded display values',async()=>{
+ const base=new URL('../research/evaluation/',import.meta.url);
+ const report=await readFile(new URL('risk_sensitivity.md',base),'utf8');
+ const temporal=JSON.parse(await readFile(new URL('temporal_calibration_results.json',base),'utf8'));
+ const d=parseSensitivity(report,temporal);
+ assert.equal(d[0].policies[3].caught,3828);
+ assert.equal(d[1].policies[3].false_alerts,2911);
+ assert.equal(d[1].policies[3].recall,3606/4797);
+ assert(d.every(x=>x.courseVersusGlobalCI95.recall[0]<0&&x.courseVersusGlobalCI95.recall[1]>0));
+ assert.throws(()=>parseSensitivity(report.replace('28 [4797','28 [1'),temporal));
 });

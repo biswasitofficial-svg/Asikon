@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {enhanceOriginalLanding} from './landing-tabs.mjs';
+import {loadLatestEvidence,latestReports} from './latest-evidence.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=(p)=>readFile(path.join(root,p),'utf8');
 const parse=(csv)=>{const [header,...rows]=csv.trim().split(/\r?\n/).map(r=>r.split(','));return rows.map(row=>{assert.equal(row.length,header.length);return Object.fromEntries(header.map((k,i)=>[k,['model','fold'].includes(k)?row[i]:Number(row[i])]));});};
@@ -23,12 +24,14 @@ export async function buildResearch(output) {
    assert(r.positives+r.false_alerts<=r.n && Math.abs(r.caught/r.positives-r.recall)<1e-8);
    assert(r.auc_ci95[0]<=r.roc_auc && r.roc_auc<=r.auc_ci95[1]);
  }
- const snapshot={temporal,kt,risk,ktRun:a,riskRun:b,status:s,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
+ const latest=await loadLatestEvidence(read);
+ assert.equal(latest.shared.manifest.sha256.OULAD,b.archive_sha256);
+ const snapshot={temporal,kt,risk,ktRun:a,riskRun:b,status:s,latest,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
  await mkdir(output,{recursive:true});await writeFile(path.join(output,'index.html'),enhanceOriginalLanding(html,snapshot));
  const report=path.join(output,'research-data');await mkdir(report,{recursive:true});
  await writeFile(path.join(report,'snapshot.json'),JSON.stringify(snapshot,null,2)+'\n');
  // Explicit public allowlist: aggregate metrics and draft only; no raw data, model files, or student records.
- for(const [src,dest] of [['evaluation/kt_metrics.csv','kt_metrics.csv'],['evaluation/risk_metrics.csv','risk_metrics.csv'],['evaluation/Run_Status.md','Run_Status.md'],['thesis/Thesis_Draft.md','Thesis_Draft.md'],['thesis/Thesis_Draft.pdf','Thesis_Draft.pdf'],['research_protocol/SUBMISSION_CHECKLIST.md','Submission_Checklist.md']])await cp(path.join(root,src),path.join(report,dest));
+ for(const [src,dest] of [['evaluation/kt_metrics.csv','kt_metrics.csv'],['evaluation/risk_metrics.csv','risk_metrics.csv'],['evaluation/Run_Status.md','Run_Status.md'],['thesis/Thesis_Draft.md','Thesis_Draft.md'],['thesis/Thesis_Draft.pdf','Thesis_Draft.pdf'],['research_protocol/SUBMISSION_CHECKLIST.md','Submission_Checklist.md'],...latestReports.map(([src,dest])=>[src,dest])])await cp(path.join(root,src),path.join(report,dest));
  return snapshot;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await buildResearch(path.resolve(process.argv[2]||'public-dist'));

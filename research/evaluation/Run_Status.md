@@ -1,6 +1,6 @@
 # Experiment and validation status
 
-**Scope confirmed 2026-12-21:** CoMTA only for Track A; MathDial has been removed. This scope change does not add experimental evidence.
+**Scope confirmed 2026-12-22:** StudyChat, OULAD and their pooled common assessment features; separate fixed CoMTA correctness evaluation. MathDial remains excluded. Original historical experiments below are preserved.
 
 | Component | Status |
 |---|---|
@@ -11,6 +11,14 @@
 | Teacher audit | Local save tested against a temporary database. No real audit has been recorded. |
 | Real calls and quantitative learning impact | Future study. |
 | Institutional report format | Standard draft used pending the university template. |
+
+## Latest research update · 22 December 2026
+
+- StudyChat audit matched 175 learners; historical student split 88/26/26/35. Three training sources (StudyChat, OULAD and pooled common features) were assessed on both previously evaluated historical holdouts. The endpoint is the next observed assignment score below 80%, not final failure or withdrawal. See [shared results](shared_results.json).
+- Controlled computer-science short-answer prototype: 12 authored questions and 8/8 synthetic tests; no new learner validation or CoMTA training. See [prototype](conversational_prototype.json).
+- Development-only probability calibration: five student-grouped folds and four functional regression tests. For StudyChat, high false-alert rates remain unresolved. See [calibration summary](calibration_summary.md).
+- OULAD course sensitivity used 2,000 paired student-cluster bootstrap resamples. Course-specific day-14/day-28 recall was 75.64%/75.17%; differences relative to the optimized global threshold remain uncertain. See [sensitivity report](risk_sensitivity.md).
+- No new independent external test, verified teacher review, actual student outcome trial or production risk API has been completed. Markdown is newer than the existing thesis PDF/DOCX exports.
 
 ## Reproducibility checks
 
