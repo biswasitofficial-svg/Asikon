@@ -12,6 +12,8 @@ The CoMTA experiment evaluated 624 annotated turns. The OULAD experiment used a 
 
 Fixed BKT achieved a CoMTA ROC-AUC of 0.615. The strongest OULAD ROC-AUC was 0.684, obtained by Random Forest at day 28.
 
+A subsequent shared assessment-score study compares StudyChat-only, OULAD-only and equal-domain pooled training on separate student-disjoint historical holdouts. The local OULAD model achieves ROC-AUC 0.855; pooled training does not improve ROC-AUC on OULAD and all three models miss all six low-score StudyChat cases at their primary thresholds. These results concern observed assignment-score prediction and do not establish live bilingual knowledge tracing or learning improvement.
+
 Keywords: academic risk prediction, knowledge tracing, proactive feedback, learning analytics, responsible AI, higher education.
 
 ## Acknowledgement
@@ -28,7 +30,7 @@ Figures: system architecture, prototype, ROC curves, precision-recall curves, an
 
 Early warning systems use course activity to flag academic risk. Concept-level tutoring evidence can inform a different decision, namely which skills to revisit.
 
-RQ1 evaluates next-turn correctness prediction from concept annotations. RQ2 compares the 14-day and 28-day OULAD windows. RQ3 concerns the quality and usefulness of targeted feedback.
+RQ1 evaluates next-turn correctness prediction from concept annotations. RQ2 compares the 14-day and 28-day OULAD windows. RQ3 concerns the quality and usefulness of targeted feedback. RQ4 tests generalization of aligned assessment features across StudyChat and OULAD.
 
 The contribution is two reproducible experiments and an interface demonstrating how their separate outputs could inform follow-up.
 
@@ -52,7 +54,7 @@ OULAD includes 27,322 common-cohort enrollments from 24,660 students. The cohort
 
 Track B uses exclusive cutoffs [0,14) and [0,28). Its features are clicks, active days, distinct sites, number of unbanked assessments submitted, and last submission day. Grade release timestamps are unavailable, so scores are omitted. Final outcomes define the binary target only. Models use fixed settings, a fixed split seed, and a 0.5 reporting threshold.
 
-Metrics quantify ranking, classification at the chosen threshold, and probability error. Precision-recall AUC is reported as average precision. No confidence intervals or fairness subgroup estimates were calculated for this draft.
+Metrics quantify ranking, classification at the chosen threshold, and probability error. Precision-recall AUC is reported as average precision. The original common-cohort run did not calculate confidence intervals. The later shared-feature experiment reports student-cluster bootstrap intervals. Fairness subgroup validation remains pending.
 
 ## 4. System Design and Implementation
 
@@ -105,9 +107,45 @@ Teacher validation is pending. There are no completed teacher audits or observed
 
 ![Risk Confusion](../figures/risk_confusion.png)
 
+### Shared assessment-score experiment (StudyChat, OULAD and pooled training)
+
+Research question RQ4 asks whether a common feature representation improves prediction across distinct educational settings. StudyChat v1.1 records student–AI interactions during a university-level artificial-intelligence course [7]. The archive contains 16,851 interactions, 203 dialogue users and 181 consented score records. Matching by semester and pseudonymous ID yields 175 students. OULAD is a separate cohort; identifiers are not linked across datasets.
+
+The common endpoint is the next observed non-exam assignment score below 80% of maximum. This is an exploratory support flag, distinct from terminal failure/withdrawal and from concept-level correctness. We use the previous two normalized scores, their mean and difference, and the assignment position divided by seven. The first two assignments establish history. StudyChat uses the documented assignment order. OULAD uses eligible scheduled assessments, excluding missing/tied schedules, banked attempts, and records where earlier submissions do not precede the target submission. All extra credit is clipped at 100% for this experiment. Neither dataset establishes the exact time grades were released; real-time deployment and performance on students with missing assignments cannot be inferred. Chat intent, future conversation totals, exam aggregates and final outcomes are excluded from the shared features.
+
+Student-level partitions use deterministic SHA-256 ordering. The StudyChat partition retains the established 88/26/26/35 people. OULAD's eligible students after filtering number 4,530/1,335/1,346/1,798; more than one course enrollment or prediction per person may remain, but a person is in one partition only. For each training source, compare three logistic regression and two histogram gradient boosting configurations using validation ROC-AUC. The pooled training uses equal dataset weights. Thresholds are selected on a separate calibration partition, with maximum F1 as the primary policy and a minimum-75%-validation-recall policy as a sensitivity analysis. This partition selects thresholds without fitting a probability calibrator. The selections and thresholds are frozen before the historical holdout run. The held-out StudyChat labels have not been used for model training or selection; pre-existing dataset aggregate inspection and previous OULAD analyses mean these are historical held-out results, not a newly collected external test.
+
+| Dataset | Train rows | Validation rows | Threshold rows | Holdout rows | Holdout low-score labels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| StudyChat | 440 | 130 | 130 | 175 | 6 |
+| OULAD | 14871 | 4440 | 4324 | 6064 | 3413 |
+
+The best validation configuration is LR (C=10) for StudyChat, HGB (7 leaves) for OULAD, and HGB (15 leaves) for combined training. Full configuration scores, thresholds and split counts are retained in [development manifest](../evaluation/shared_development.json). Aggregate outcome evidence is in [shared results](../evaluation/shared_results.json); the [protocol](../research_protocol/shared_assessment_protocol.md) specifies the endpoint and comparison rules.
+
+| Training source | Held-out dataset | Accuracy | ROC-AUC | Precision | Recall | F1 | AP | Brier |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| StudyChat | OULAD | 0.661 | 0.717 | 0.692 | 0.716 | 0.704 | 0.763 | 0.360 |
+| StudyChat | StudyChat | 0.949 | 0.385 | 0.000 | 0.000 | 0.000 | 0.031 | 0.035 |
+| OULAD | OULAD | 0.773 | 0.855 | 0.769 | 0.853 | 0.809 | 0.881 | 0.154 |
+| OULAD | StudyChat | 0.937 | 0.410 | 0.000 | 0.000 | 0.000 | 0.032 | 0.057 |
+| Combined | OULAD | 0.764 | 0.850 | 0.755 | 0.860 | 0.804 | 0.879 | 0.157 |
+| Combined | StudyChat | 0.937 | 0.411 | 0.000 | 0.000 | 0.000 | 0.033 | 0.042 |
+
+Results use the frozen maximum-F1 threshold. The local OULAD model achieves ROC-AUC 0.855 (student-cluster bootstrap 95% CI 0.842–0.866), 0.853 recall and 0.809 F1. It exceeds the previous-score baseline ROC-AUC 0.828. The combined model achieves OULAD ROC-AUC 0.850 (0.838–0.861); the paired bootstrap interval for combined minus OULAD-only AUC is −0.0071 to −0.0021, providing no benefit in discrimination in this comparison. Combined recall is 0.860 with 951 false alerts and 478 missed cases, compared with 874 false alerts and 503 missed cases for OULAD-only. All intervals condition on frozen models and group resampling by student, so they do not quantify uncertainty across potential training populations.
+
+StudyChat has only six low-score examples among 175 test rows. A constant training-prevalence baseline predicts no low-score cases and achieves 96.6% accuracy with zero recall. At the primary threshold all three fitted models miss all six cases. The StudyChat-only AUC is 0.385 (0.150–0.658), and the combined AUC is 0.411 (0.208–0.657). The intervals are wide, and the paired delta interval (−0.209 to 0.369) does not establish a benefit. A degenerate recall interval is not assurance of population recall. At the recall-targeting threshold, StudyChat-only catches two of six with 100 false alerts, while OULAD-only and pooled models catch none. These negative results establish important domain mismatch and severe label imbalance. No model should be selected solely by accuracy or deployed as a validated risk detector for local university students on this evidence. No post-holdout tuning was performed.
+
+The fourth planned comparison is the existing fixed BKT evaluation on CoMTA (624 annotated turns, 0.542 accuracy, 0.615 ROC-AUC, 0.425 recall, 0.517 F1). It is a different prediction endpoint and therefore appears separately, rather than being ranked using the assignment-risk outcomes. CoMTA is licensed for internal evaluation; no training or new CoMTA run was performed in this experiment.
+
+### Deployment and prospective validation protocol
+
+ASIKON's intended system should evaluate a learner's response against a concept-specific reference and rubric, then update the learner's mastery history using verified correctness evidence. An early risk model should use time-stamped historical evidence actually available when a prediction is made. It should return a support invitation and an explanation of available evidence; no prediction should determine grading, restrict access, or substitute for teacher review. For missing evidence, report insufficient information. StudyChat's intent labels are not correctness labels and the shared score benchmark does not validate this response-evaluation interface. A future prospective data collection should obtain consent, preserve the order of questions and feedback, record when scores become available, and store teacher ratings independently of predicted outputs. Before fitting any additional model, preregister the target, exclusion rules, threshold policy and new student-level holdout. Compare against simple historical baselines, quantify calibration and error burden, and validate English/Bangla and course-domain differences. The previously evaluated holdouts cannot be reused as untouched tests after optimization.
+
+The planned controlled study uses equivalent course materials and comparable practice time, with optional personalized follow-up compared with standard feedback. Define the smallest meaningful difference and calculate sample size before recruitment. Obtain ethics and institutional approval; preserve consent and withdrawal records and restrict access. The primary outcome is the post-test group difference adjusted for baseline; include a later retention test and reports of missed cases, unwanted alerts, student engagement and teacher workload. Fifty feedback reports should receive two independent qualified teacher ratings with retained disagreements and an inter-rater reliability analysis. There are no verified teacher evaluations or learning-gain observations yet.
+
 ## 6. Conclusion and Future Work
 
-The experiments establish benchmark performance for concept-aware next-response prediction and early academic risk classification. The prototype demonstrates a repeatable daily workflow.
+The experiments establish benchmark performance for concept-aware next-response prediction and early academic risk classification. The prototype demonstrates a repeatable daily workflow. The additional comparative experiment shows limitations of transferring assessment features across settings, including a highly imbalanced StudyChat holdout. Further progress requires new time-stamped and concept-annotated educational evidence.
 
 Next research steps include authentic teacher rubric evaluation, estimating uncertainty and subgroup performance, evaluating a full AKT implementation and LLMKT, and testing integration with consented matched records. Real scheduled calls and learning-outcomes evaluation require a separate deployment study.
 
@@ -124,6 +162,8 @@ Piech et al. (2015). Deep Knowledge Tracing. https://arxiv.org/abs/1506.05908
 Ghosh, Heffernan, and Lan (2020). Context-Aware Attentive Knowledge Tracing. https://doi.org/10.1145/3394486.3403282
 
 Chen and Guestrin (2016). XGBoost: A Scalable Tree Boosting System. https://doi.org/10.1145/2939672.2939785
+
+McNichols, Ikram, and Lan (2026). The StudyChat Dataset: Analyzing Student Dialogues With ChatGPT in an Artificial Intelligence Course. LAK 2026, 53–63. https://arxiv.org/abs/2503.07928v4
 
 ## Appendix · Reproduction
 

@@ -1,0 +1,98 @@
+{
+  "seed": 42,
+  "sklearn": "1.8.0",
+  "features": [
+    "previous",
+    "latest",
+    "mean",
+    "change",
+    "position"
+  ],
+  "endpoint": "observed next assignment score < 0.80",
+  "stage": "development",
+  "counts": {
+    "OULAD": {
+      "calibration": {
+        "students": 1346,
+        "rows": 4324
+      },
+      "holdout": {
+        "students": 1798,
+        "rows": 6064
+      },
+      "train": {
+        "students": 4530,
+        "rows": 14871
+      },
+      "validation": {
+        "students": 1335,
+        "rows": 4440
+      }
+    },
+    "StudyChat": {
+      "calibration": {
+        "students": 26,
+        "rows": 130
+      },
+      "holdout": {
+        "students": 35,
+        "rows": 175
+      },
+      "train": {
+        "students": 88,
+        "rows": 440
+      },
+      "validation": {
+        "students": 26,
+        "rows": 130
+      }
+    }
+  },
+  "models": {
+    "StudyChat": {
+      "winner": "LR_C10",
+      "validation_auc": {
+        "LR_C0.1": 0.7064000000000001,
+        "LR_C1": 0.7095999999999999,
+        "LR_C10": 0.7112,
+        "HGB_leaf7": 0.5376,
+        "HGB_leaf15": 0.6344
+      },
+      "thresholds": {
+        "fixed": 0.5,
+        "max_f1": 0.09712027572480388,
+        "recall75": 0.017097615019486367
+      }
+    },
+    "OULAD": {
+      "winner": "HGB_leaf7",
+      "validation_auc": {
+        "LR_C0.1": 0.8444476760806716,
+        "LR_C1": 0.8444516120478713,
+        "LR_C10": 0.8444495404861871,
+        "HGB_leaf7": 0.8586482314249279,
+        "HGB_leaf15": 0.8575898705605398
+      },
+      "thresholds": {
+        "fixed": 0.5,
+        "max_f1": 0.428336093161873,
+        "recall75": 0.5988297535034716
+      }
+    },
+    "Combined": {
+      "winner": "HGB_leaf15",
+      "validation_auc": {
+        "LR_C0.1": 0.7583998201884459,
+        "LR_C1": 0.7583569388615857,
+        "LR_C10": 0.7583574567520068,
+        "HGB_leaf7": 0.7715225039546113,
+        "HGB_leaf15": 0.7806285254043897
+      },
+      "thresholds": {
+        "fixed": 0.5,
+        "max_f1": 0.3758762707756698,
+        "recall75": 0.4945786029367785
+      }
+    }
+  }
+}

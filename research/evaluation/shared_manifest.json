@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-22",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "scikit_learn": "1.8.0",
+  "sha256": {
+    "StudyChat": "0f74f60c475df8c72cf653a5182c94909d8be53c15dd7f34f01391fb206f3d73",
+    "OULAD": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+    "protocol": "75d5e7291f1adfa186166400ef7d33cd801362d1f7e096d52ae389bc7b7aff5a",
+    "code": "a95ca66fcab245ccfee9ddb73abef8745af1009166fb093a8c28fbd3d8cddc11",
+    "development": "1f678bb71ff016f7e68125143f834232dc6cd68a32685c37e763f78640d65ce4"
+  },
+  "notes": "Development selection frozen before historical holdout metrics. No raw rows exported."
+}
