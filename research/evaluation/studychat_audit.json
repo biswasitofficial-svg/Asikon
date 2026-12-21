@@ -1,0 +1,40 @@
+{
+  "source": "https://huggingface.co/datasets/wmcnicho/StudyChat",
+  "citation": "McNichols, Ikram and Lan, StudyChat, LAK 2026, pp. 53\u201363",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "zip_sha256": "0f74f60c475df8c72cf653a5182c94909d8be53c15dd7f34f01391fb206f3d73",
+  "files": 78,
+  "bytes": 1298050081,
+  "f24": {
+    "users": 84,
+    "chats": 937,
+    "interactions": 6864,
+    "grade_rows": 70,
+    "matched": 65,
+    "grade_only": 5,
+    "chat_only": 19,
+    "repeated_turn_keys": 0,
+    "matched_interactions": 5004,
+    "missing_scores": 0
+  },
+  "s25": {
+    "users": 119,
+    "chats": 1277,
+    "interactions": 9987,
+    "grade_rows": 111,
+    "matched": 110,
+    "grade_only": 1,
+    "chat_only": 9,
+    "repeated_turn_keys": 0,
+    "matched_interactions": 9709,
+    "missing_scores": 0
+  },
+  "shared_grade_ids": 0,
+  "student_split": {
+    "train": 88,
+    "validation": 26,
+    "calibration": 26,
+    "reserved": 35
+  },
+  "timestamp_reversals_by_turn": 0
+}

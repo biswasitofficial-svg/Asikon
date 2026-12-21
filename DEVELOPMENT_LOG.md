@@ -1,3 +1,7 @@
+## 2026-12-21 17:43 UTC / 2026-12-21 23:43 Asia/Dhaka — StudyChat linkage
+- Resolved apparent truncation with the full private archive. Added [audit](research/scripts/studychat.py), [aggregate output](research/evaluation/studychat_audit.json) and [protocol](research/data/studychat/README.md).
+- Local verification: `python studychat.py StudyChat.zip > audit.json` passed both ZIP CRC checks and split disjointness. Linked 175 of 181 score records. Reserved 35 IDs. No model, deployment or exam timing validation.
+
 ## 2026-12-21 08:28 UTC / 2026-12-21 14:28 Asia/Dhaka — Two-day evidence release
 - Address future enrollment selection in the original day-14 comparison with a separate cutoff-specific temporal test. Added research/src/impact_audit.py, research/evaluation/temporal_audit.json and Run_Status.md study plan. Display aggregate missed cases, false alerts and uncertainty in the existing Validation tab via research/public/build.mjs and landing-tabs.mjs. Student app and original metrics unchanged.
 - From research, python -m src.datasets verified both hashes. In isolated copy python -m src.kt and python -m src.risk reproduced both metrics CSVs and run manifests byte for byte (diff -q). python -m src.impact_audit produced AUC 0.660 and 0.674. python -m unittest discover -s tests -p test_impact_audit.py passed 2 cutoff tests. From docs, npm run test:vercel passed 10 and npm run test:research-workspace passed including tests/research_hub.test.mjs. No prospective trial, teacher reviews or physical device verification. Local checks before publication.
