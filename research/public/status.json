@@ -1,0 +1,15 @@
+{
+  "scopeConfirmed": "2026-12-21",
+  "scope": "CoMTA and OULAD only. MathDial removed by the research owner.",
+  "teacherAudits": {"verified": 0, "target": 50, "status": "No verified audits recorded"},
+  "milestones": [
+    {"title":"CoMTA advanced-model evaluation","status":"pending","detail":"DKT, full AKT and LLM-based KT; obtain authorization or evaluate a permitted pretrained model."},
+    {"title":"Unified student profile","status":"prototype","detail":"Synthetic illustration; the benchmark datasets describe different populations."},
+    {"title":"Evidence-linked feedback","status":"prototype","detail":"Deterministic decision layer; approved-material LLM feedback requires validation."},
+    {"title":"Scheduled check-ins","status":"prototype","detail":"Text/voice prototype; real device and longitudinal validation remain pending."},
+    {"title":"Independent teacher audit","status":"pending","detail":"50 verified reports planned; test fixtures are excluded."},
+    {"title":"Ethics, privacy and consent","status":"prototype","detail":"Protocol drafted; institutional approval and study records not established."},
+    {"title":"Fairness and uncertainty","status":"pending","detail":"Subgroup evaluation, grouped confidence intervals and calibration remain open."},
+    {"title":"Learning impact","status":"pending","detail":"No controlled student outcome study has been completed."}
+  ]
+}

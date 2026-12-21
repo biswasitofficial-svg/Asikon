@@ -1,7 +1,7 @@
 # Asikon
 
 **Student web app:** https://asikon.asikon.workers.dev  
-**Landing page:** https://asikon.vercel.app/  
+**Research paper overview:** https://asikon.vercel.app/
 **GitHub:** https://github.com/biswasitofficial-svg/Asikon
 
 Asikon is a web-first student learning application with a separate research workspace and preserved academic research assets. The Man Pro project is only a visual reference; it is not part of Asikon.
@@ -24,7 +24,7 @@ The primary navigation has Home, Learning, Chat and More. Account, privacy and s
 
 ### Landing page
 
-The public landing page source is separate in `docs/landing-page/` and remains on Vercel. The Cloudflare production workflow deploys only the student app. Vercel's project root remains `docs/`; `docs/vercel.json` selects the optional landing build.
+The public research overview is built from `research/public/` and verified aggregate metrics in `research/evaluation/`. It is served at the root of Vercel. The original project presentation remains accessible at `/project.html` from `docs/landing-page/`. The Cloudflare production workflow deploys only the student app. Vercel's project root remains `docs/`; `docs/vercel.json` selects the optional landing build.
 
 ### Research workspace
 
@@ -39,21 +39,22 @@ The Python research pipeline, model artifacts, evaluation evidence, figures, the
 | Path | Purpose |
 |---|---|
 | `docs/student-app/` | Production student app source, Cloudflare Worker, API adapters and browser assets |
-| `docs/landing-page/` | Separate Vercel landing page source and media |
+| `research/public/` | Public research paper overview and aggregate snapshot build |
+| `docs/landing-page/` | Original project presentation and media |
 | `docs/` | Shared npm tooling, build scripts, tests configuration and deployment configs |
 | `supabase/migrations/` | Asikon-prefixed database schema, policies and RPCs |
-| `src/` | Python research and model pipeline |
-| `data/` | Dataset license and local dataset location; raw data is not committed |
-| `models/` | Exported research model artifacts |
-| `evaluation/` | Aggregate metrics, run manifests and experiment status |
-| `figures/` | Research plots, architecture and screenshots |
-| `app/` | Private Streamlit research prototype |
-| `thesis/` | Thesis draft in Markdown, DOCX and PDF |
-| `presentation/` | Defense slides, PDF and speaking notes |
-| `research_protocol/` | Teacher-review protocol and blank review template |
+| `research/src/` | Python research and model pipeline |
+| `research/data/` | Dataset license and local dataset location; raw data is not committed |
+| `research/models/` | Exported research model artifacts |
+| `research/evaluation/` | Aggregate metrics, run manifests and experiment status |
+| `research/figures/` | Research plots, architecture and screenshots |
+| `research/app/` | Private Streamlit research prototype |
+| `research/thesis/` | Thesis draft in Markdown, DOCX and PDF |
+| `research/presentation/` | Defense slides, PDF and speaking notes |
+| `research/research_protocol/` | Teacher-review protocol and blank review template |
 | `pilot/` | Separate Android university study pilot and backend |
 | `tests/` | Web, database-isolation and research regression tests |
-| `scripts/` | Research export and review-analysis utilities |
+| `research/scripts/` | Research export and review-analysis utilities |
 
 See [Project structure and build boundaries](docs/README.md), [deployment guide](docs/DEPLOYMENT.md), [Phase 1 notes](docs/PHASE1.md), and [research workspace guide](docs/RESEARCH_WORKSPACE.md).
 
@@ -80,9 +81,10 @@ For a static shell preview only, run `python -m http.server 8000 --directory dis
 
 ## Run the Python research pipeline
 
-Use Python 3.12 from the repository root:
+Use Python 3.12 from the research directory:
 
 ```bash
+cd research
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -94,7 +96,7 @@ python -m unittest discover -s tests -v
 python -m streamlit run app/dashboard.py --server.port 3000
 ```
 
-CoMTA's supplied license permits internal non-commercial evaluation but prohibits training, redistribution and production use. The committed CoMTA result is a fixed-parameter BKT evaluation; do not train on or redistribute the restricted data. DKT, full AKT and LLMKT results remain pending. See [the license](data/COMTA_LICENSE.txt) and [experiment status](evaluation/Run_Status.md).
+CoMTA's supplied license permits internal non-commercial evaluation but prohibits training, redistribution and production use. The committed CoMTA result is a fixed-parameter BKT evaluation; do not train on or redistribute the restricted data. DKT, full AKT and LLMKT results remain pending. See [the license](research/data/COMTA_LICENSE.txt) and [experiment status](research/evaluation/Run_Status.md).
 
 The OULAD experiments use first-14-day and first-28-day features, student-disjoint evaluation, and the committed Logistic Regression, Random Forest and XGBoost artifacts. The two datasets represent different populations; do not present them as records from the same students.
 
@@ -117,7 +119,7 @@ Home provides a compact daily overview with bounded cloud loading. Dashboard →
 
 The new [Asikon Android application](android/README.md) uses the current web app and Supabase account, with opt-in daily invitations and foreground AI voice check-ins. It is separate from the older research pilot. Physical-device/provider validation remains pending.
 
-The paper/thesis is still a draft. See the [submission checklist](research_protocol/SUBMISSION_CHECKLIST.md); no new model training, teacher audit or learning-outcome study is claimed.
+The paper/thesis is still a draft. See the [submission checklist](research/research_protocol/SUBMISSION_CHECKLIST.md); no new model training, teacher audit or learning-outcome study is claimed.
 
 ## Timestamped development history
 

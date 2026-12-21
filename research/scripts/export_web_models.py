@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = ['clicks','active_days','sites','submitted','last_submission_day']
-OUT = ROOT / 'docs' / 'assets'
+OUT = ROOT / 'web-demo' / 'assets'
 OUT.mkdir(parents=True, exist_ok=True)
 
 def load(window, name):
@@ -53,4 +53,4 @@ for window in (14,28):
     probs = [m.predict_proba(inputs)[:,1] for m in (lr,rf,xgb)]
     fixtures.extend({'window':window,'input':x,'expected':{key:float(p[i]) for key,p in zip(('logistic','forest','boost'),probs)}} for i,x in enumerate(examples))
     print(window, len(payload),(OUT / f'risk-{window}.json.gz').stat().st_size)
-(ROOT / 'tests' / 'web_model_fixtures.json').write_text(json.dumps(fixtures,indent=2)+'\n')
+(ROOT.parent / 'tests' / 'web_model_fixtures.json').write_text(json.dumps(fixtures,indent=2)+'\n')

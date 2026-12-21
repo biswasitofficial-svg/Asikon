@@ -2,6 +2,9 @@
 
 Audit date: 2026-12-08. The repository contains draft Markdown/DOCX/PDF and slides. Creating these files does not complete research validation.
 
+## Current scope (owner confirmed 2026-12-21)
+- Track A: CoMTA only; MathDial is excluded. Reconcile the conference abstract before submission.
+
 ## Existing evidence
 - [x] OULAD LR, RF and XGBoost aggregate results at day 14 and 28, with run manifests.
 - [x] CoMTA fixed-parameter BKT evaluation and provenance; fitted=false.

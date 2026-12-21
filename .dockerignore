@@ -1,21 +1,21 @@
-# The pilot image only needs src/, models/ and pilot/.
+# The pilot image only needs research/src/, research/models/ and pilot/.
 .git/
 .github/
-.streamlit/
+research/.streamlit/
 docs/
-app/
-data/
-evaluation/
-figures/
-notebooks/
-thesis/
-presentation/
+research/app/
+research/data/
+research/evaluation/
+research/figures/
+research/notebooks/
+research/thesis/
+research/presentation/
 tests/
 supabase/
-research_protocol/
-scripts/
+research/research_protocol/
+research/scripts/
 README.md
-requirements.txt
+research/requirements.txt
 .venv/
 .private/
 **/__pycache__/
@@ -23,3 +23,7 @@ pilot/tests/
 pilot/android/
 pilot/.env
 pilot/*.sqlite3*
+
+research/public/
+research/web-demo/
+research/tests/

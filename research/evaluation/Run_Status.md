@@ -1,5 +1,7 @@
 # Experiment and validation status
 
+**Scope confirmed 2026-12-21:** CoMTA only for Track A; MathDial has been removed. This scope change does not add experimental evidence.
+
 | Component | Status |
 |---|---|
 | OULAD Logistic Regression, Random Forest, XGBoost at 14 and 28 days | Completed on official data. |

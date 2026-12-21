@@ -18,16 +18,16 @@ playwright-report/
 test-results/
 
 # Local datasets, derived row-level data and model training outputs
-data/*.zip
-data/*.csv
-data/kc_dict*.json
-models/*.joblib
-models/*.pt
-evaluation/kt_predictions.csv
-evaluation/kt_split.csv
-evaluation/risk_predictions.csv
-evaluation/risk_split.csv
-evaluation/reviews.sqlite3
+research/data/*.zip
+research/data/*.csv
+research/data/kc_dict*.json
+research/models/*.joblib
+research/models/*.pt
+research/evaluation/kt_predictions.csv
+research/evaluation/kt_split.csv
+research/evaluation/risk_predictions.csv
+research/evaluation/risk_split.csv
+research/evaluation/reviews.sqlite3
 
 # Credentials and local state
 .private/
