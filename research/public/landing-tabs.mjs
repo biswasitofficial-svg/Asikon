@@ -6,8 +6,8 @@ const labels=[
 ];
 const css=`
 /* Additive research tab styles; all original landing layout/theme rules remain untouched. */
-.research-tabs{max-width:560px;margin:auto;padding:0 16px 9px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;font-family:Inter,'Hind Siliguri',sans-serif}
-.research-tabs::-webkit-scrollbar{display:none}
+.research-tabs{max-width:740px;margin:auto;padding:0 16px 9px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;font-family:Inter,'Hind Siliguri',sans-serif}
+.research-tabs::-webkit-scrollbar{height:4px}.research-tabs::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
 .research-tab{flex:0 0 auto;white-space:nowrap;padding:9px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--body);font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:38px}
 .research-tab[aria-selected="true"]{background:var(--brand-blue);color:#fff;border-color:var(--brand-blue)}
 .research-tab:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
@@ -63,7 +63,7 @@ export function enhanceOriginalLanding(original,snapshot){
  let html=once(original,"MathDial and DKT, AKT and LLMKT","DKT, AKT and LLMKT");
  html=once(html,"MathDial এবং DKT, AKT ও LLMKT","DKT, AKT ও LLMKT");
  html=once(html,'</style>\n</helmet>',css+'\n</style>\n</helmet>');
- const nav='<nav class="research-tabs strip" role="tablist" aria-label="Research sections"><sc-for list="{{ researchTabs }}" as="tab" hint-placeholder-count="6"><button class="research-tab" type="button" role="tab" id="{{ tab.id }}" aria-controls="{{ tab.panel }}" aria-selected="{{ tab.selected }}" tabindex="{{ tab.tabIndex }}" onClick="{{ tab.go }}" onKeyDown="{{ tab.key }}">{{ tab.label }}</button></sc-for></nav>';
+ const nav='<nav class="research-tabs" role="tablist" aria-label="Research sections"><sc-for list="{{ researchTabs }}" as="tab" hint-placeholder-count="6"><button class="research-tab" type="button" role="tab" id="{{ tab.id }}" aria-controls="{{ tab.panel }}" aria-selected="{{ tab.selected }}" tabindex="{{ tab.tabIndex }}" onClick="{{ tab.go }}" onKeyDown="{{ tab.key }}">{{ tab.label }}</button></sc-for></nav>';
  html=once(html,'<a href="#" aria-label="Asikon home"','<a href="#" aria-label="Asikon home" onClick="{{ returnOverview }}"');
  html=once(html,'</header>\n<sc-if value="{{ isEn }}"',nav+'</header>\n<sc-if value="{{ tab_overview }}"><div role="tabpanel" id="research-panel-overview" aria-labelledby="research-tab-overview"><sc-if value="{{ isEn }}"');
  html=once(html,'</sc-if>\n</div>\n</x-dc>','</sc-if>\n</div></sc-if>\n'+panels(snapshot)+'\n</div>\n</x-dc>');
