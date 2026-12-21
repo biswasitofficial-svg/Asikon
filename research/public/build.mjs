@@ -14,7 +14,16 @@ export async function buildResearch(output) {
  assert(kt.length>0&&risk.length>0);assert(kt.every(r=>r.n===a.usable_turns));assert(risk.every(r=>r.n===b.test_enrollments));assert.equal(b.train_enrollments+b.test_enrollments,b.enrollments);
  assert.equal(new Set(risk.map(r=>r.model+':'+r.window)).size,risk.length);
  assert(Number.isInteger(s.teacherAudits.verified)&&s.teacherAudits.verified>=0);
- const snapshot={kt,risk,ktRun:a,riskRun:b,status:s,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
+ const temporal=JSON.parse(await read('evaluation/temporal_audit.json'));
+ assert.equal(temporal.archive_sha256,b.archive_sha256);
+ assert.deepEqual(temporal.results.map(x=>x.day),[14,28]);
+ for(const r of temporal.results){
+   assert.equal(r.caught+r.missed,r.positives);
+   assert.equal(r.caught+r.false_alerts,r.flagged);
+   assert(r.positives+r.false_alerts<=r.n && Math.abs(r.caught/r.positives-r.recall)<1e-8);
+   assert(r.auc_ci95[0]<=r.roc_auc && r.roc_auc<=r.auc_ci95[1]);
+ }
+ const snapshot={temporal,kt,risk,ktRun:a,riskRun:b,status:s,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
  await mkdir(output,{recursive:true});await writeFile(path.join(output,'index.html'),enhanceOriginalLanding(html,snapshot));
  const report=path.join(output,'research-data');await mkdir(report,{recursive:true});
  await writeFile(path.join(report,'snapshot.json'),JSON.stringify(snapshot,null,2)+'\n');
