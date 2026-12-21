@@ -69,6 +69,11 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
    assert(panel.textContent.includes('No')||panel.textContent.includes('pending'));
    assert(panel.textContent.includes('historical holdout'));
    assert(panel.textContent.includes('CoMTA'));
+   assert(!panel.textContent.includes('NaN'));
+   for(const h of d.latest.shared.historical){
+    assert.equal(h.assessmentRows,d.latest.shared.counts[h.domain].holdout.rows);
+    assert(panel.textContent.includes(h.assessmentRows.toLocaleString('en-US')+' assessment rows'));
+   }
    assert(panel.textContent.includes('Combined'));
    for(const h of d.latest.shared.historical)for(const r of h.rows)assert(panel.textContent.includes(r.auc.toFixed(3)));
   }

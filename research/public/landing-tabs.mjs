@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {codeGroups,latestReports} from './latest-evidence.mjs';
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=x=>Number(x).toFixed(3), num=x=>Number(x).toLocaleString('en-US');
+const fmt=x=>Number(x).toFixed(3), num=x=>{assert(Number.isFinite(x),'Expected numeric aggregate');return x.toLocaleString('en-US');};
 const labels=[
  ['overview','Overview','ওভারভিউ'],['methods','Methodology','পদ্ধতি'],['kt','Knowledge Tracing','নলেজ ট্রেসিং'],['risk','Risk Prediction','ঝুঁকি পূর্বাভাস'],['validation','Validation','যাচাই'],['reports','Reports & Data','রিপোর্ট ও ডেটা'],['code','Code','কোড'],['statistic','Statistic','পরিসংখ্যান']
 ];
@@ -86,7 +86,7 @@ function statisticPanel(d){
  const policies={fixed:'Default (0.5)',global:'Optimized global',extended:'Extended training',course:'Course-specific'};
  const perfHeads=['Training source','Algorithm','ROC-AUC','Accuracy','Recall','Precision','F1','False alerts'];
  const historic=s.historical.map(h=>card(h.domain+' · historical holdout',
-  p(num(h.students)+' students · '+num(h.rows)+' assessment rows · '+num(h.positives)+' low-score outcomes')+
+  p(num(h.students)+' students · '+num(h.assessmentRows)+' assessment rows · '+num(h.positives)+' low-score outcomes')+
   gridTable(h.domain+' · max-F1 threshold',perfHeads,h.rows.map(r=>[r.source,r.model,fmt(r.auc),pct(r.accuracy),pct(r.recall),pct(r.precision),pct(r.f1),num(r.false_alerts)]))+
   p('ROC-AUC 95% CI: '+h.rows.map(r=>r.source+' '+r.uncertainty.auc_ci95.map(fmt).join('–')).join(' · '))+
   p('Prevalence baseline accuracy '+pct(h.baselines.find(b=>b.source==='train_prevalence').accuracy)+' · recall '+pct(h.baselines.find(b=>b.source==='train_prevalence').recall))

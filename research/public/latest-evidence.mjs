@@ -116,7 +116,7 @@ export async function loadLatestEvidence(read){
    return {source,model:shared.models[source].winner,...m,uncertainty:test.uncertainty_max_f1};
   });
   const baselines=Object.entries(shared.baselines[domain]).map(([source,values])=>({source,...metric(values)}));
-  return {domain,...count,rows,baselines};
+  return {domain,students:count.students,assessmentRows:count.rows,positives:count.positives,prevalence:count.prevalence,rows,baselines};
  });
  // Both the development and already evaluated historical test counts are shown explicitly.
  for(const domain of domains){
