@@ -16,6 +16,9 @@ Audit date: 2026-12-08. The repository contains draft Markdown/DOCX/PDF and slid
 - [x] Built and functionally tested controlled CS short-answer response evidence and fixed BKT prototype (8 synthetic tests, 12 authored questions).
 - [ ] Validate open-ended live input response correctness and concept labels on newly collected consented records; obtain independent test data after further tuning.
 
+- [x] Development-only grouped probability calibration and recall-target threshold comparison for shared-score models and early OULAD risk; four regression tests passed.
+- [ ] Freeze candidate risk policy and validate on a newly collected external cohort with feedback workload and calibration error.
+
 ## Required before submission
 - [ ] Confirm the target venue/university template, approved title, author identifiers and supervisor requirements.
 - [ ] Expand the brief existing draft to the required methodology, related work, error analysis and discussion depth.
