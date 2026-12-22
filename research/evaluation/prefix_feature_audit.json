@@ -1,0 +1,221 @@
+{
+  "stage": "development only; retrospective topic-anchor ablation",
+  "source_sha256": {
+    "StudyChat": "0f74f60c475df8c72cf653a5182c94909d8be53c15dd7f34f01391fb206f3d73",
+    "OULAD": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4"
+  },
+  "seed": 42,
+  "python": "3.12.16",
+  "sklearn": "1.8.0",
+  "pandas": "2.2.3",
+  "numpy": "2.3.5",
+  "studychat": {
+    "matched_students": 175,
+    "partition_students": {
+      "train": 88,
+      "validation": 26,
+      "calibration": 26,
+      "holdout": 35
+    },
+    "development_turns": 11836,
+    "development_duplicate_turns": 0,
+    "missing_topic_anchor_rows": {
+      "train": 123,
+      "validation": 38,
+      "calibration": 29
+    },
+    "missing_score_rows": {},
+    "holdout_scored": false,
+    "development_rows": {
+      "calibration": {
+        "students": 24,
+        "rows": 101,
+        "positives": 2,
+        "no_prior_history": 3
+      },
+      "train": {
+        "students": 85,
+        "rows": 317,
+        "positives": 12,
+        "no_prior_history": 12
+      },
+      "validation": {
+        "students": 24,
+        "rows": 92,
+        "positives": 3,
+        "no_prior_history": 2
+      }
+    }
+  },
+  "oulad": {
+    "global_students": 28785,
+    "enrollments": 32593,
+    "partition_students": {
+      "train": 14392,
+      "validation": 4318,
+      "calibration": 4318,
+      "holdout": 5757
+    },
+    "overlap_between_partitions": 0,
+    "historical_2014J_identity_overlap_by_partition": {
+      "train": 5349,
+      "validation": 1601,
+      "calibration": 1589,
+      "holdout": 2131
+    },
+    "day_specific_eligible_counts": {
+      "14": {
+        "enrollments": 27890,
+        "students": 25078
+      },
+      "28": {
+        "enrollments": 27322,
+        "students": 24660
+      }
+    },
+    "note": "Historical 2014J and shared holdouts are already reported. Neither is untouched; distinct endpoints and protocols must not be conflated."
+  },
+  "models": {
+    "position": {
+      "features": [
+        "position"
+      ],
+      "validation": {
+        "roc_auc": 0.6666666666666666,
+        "average_precision": 0.06837606837606837,
+        "brier": 0.031104509379782576
+      },
+      "calibration_in_sample_threshold": {
+        "roc_auc": 0.5858585858585859,
+        "average_precision": 0.033028455284552845,
+        "brier": 0.020068535927915854,
+        "threshold": 0.013969987893013722,
+        "true_alerts": 2,
+        "false_alerts": 80,
+        "missed": 0,
+        "precision": 0.024390243902439025,
+        "recall": 1.0,
+        "flagged": 82,
+        "rows": 101,
+        "positives": 2
+      }
+    },
+    "prefix_only": {
+      "features": [
+        "position",
+        "prior_turns",
+        "prior_chats",
+        "prior_topics",
+        "prior_active_days",
+        "recent_7d_turns",
+        "days_since_last",
+        "mean_prompt_words",
+        "question_fraction",
+        "debug_fraction",
+        "code_fraction",
+        "no_history"
+      ],
+      "validation": {
+        "roc_auc": 0.2846441947565543,
+        "average_precision": 0.029136957813428403,
+        "brier": 0.035933658011673385
+      },
+      "calibration_in_sample_threshold": {
+        "roc_auc": 0.6868686868686869,
+        "average_precision": 0.09999999999999999,
+        "brier": 0.021413659471674906,
+        "threshold": 0.01650281919823277,
+        "true_alerts": 2,
+        "false_alerts": 58,
+        "missed": 0,
+        "precision": 0.03333333333333333,
+        "recall": 1.0,
+        "flagged": 60,
+        "rows": 101,
+        "positives": 2
+      }
+    },
+    "score_only_retrospective": {
+      "features": [
+        "previous",
+        "latest",
+        "mean",
+        "change",
+        "position"
+      ],
+      "validation": {
+        "roc_auc": 0.7059925093632959,
+        "average_precision": 0.11832611832611832,
+        "brier": 0.03117103744512105
+      },
+      "calibration_in_sample_threshold": {
+        "roc_auc": 0.6060606060606062,
+        "average_precision": 0.0761986301369863,
+        "brier": 0.01991493210770887,
+        "threshold": 0.009239060390902587,
+        "true_alerts": 2,
+        "false_alerts": 71,
+        "missed": 0,
+        "precision": 0.0273972602739726,
+        "recall": 1.0,
+        "flagged": 73,
+        "rows": 101,
+        "positives": 2
+      }
+    },
+    "score_plus_prefix_retrospective": {
+      "features": [
+        "previous",
+        "latest",
+        "mean",
+        "change",
+        "position",
+        "prior_turns",
+        "prior_chats",
+        "prior_topics",
+        "prior_active_days",
+        "recent_7d_turns",
+        "days_since_last",
+        "mean_prompt_words",
+        "question_fraction",
+        "debug_fraction",
+        "code_fraction",
+        "no_history"
+      ],
+      "validation": {
+        "roc_auc": 0.3220973782771535,
+        "average_precision": 0.03069885361552028,
+        "brier": 0.03507146445651592
+      },
+      "calibration_in_sample_threshold": {
+        "roc_auc": 0.6717171717171717,
+        "average_precision": 0.140625,
+        "brier": 0.020208884572062037,
+        "threshold": 0.012089954715917154,
+        "true_alerts": 2,
+        "false_alerts": 62,
+        "missed": 0,
+        "precision": 0.03125,
+        "recall": 1.0,
+        "flagged": 64,
+        "rows": 101,
+        "positives": 2
+      }
+    },
+    "prevalence_baseline": {
+      "validation": {
+        "roc_auc": 0.5,
+        "average_precision": 0.03260869565217391,
+        "brier": 0.0315728911708701
+      }
+    }
+  },
+  "limitations": [
+    "Topic first observed prompt is not a verified pre-submission or due-date cutoff.",
+    "Grade release timestamps unavailable; score features are retrospective only.",
+    "Prompt indicators are behavioral proxies, not correctness or mastery.",
+    "StudyChat target is assignment score below 80%, not final failure/dropout.",
+    "Holdouts already evaluated historically; no new holdout predictions or tuning.",
+    "CoMTA evaluation-only; no raw records, IDs, model training or new output from CoMTA."
+  ]
+}
