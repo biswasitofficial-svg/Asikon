@@ -113,11 +113,24 @@ function statisticPanel(d){
  }).join('');
  const temporal=l.temporalCalibration.map(h=>card('Day '+h.day+' · probability calibration',
   gridTable('Development HGB results',['Policy','ROC-AUC','Brier','Recall','Precision','False alerts'],h.rows.map(m=>[m.method==='isotonic'?'Isotonic · recall target':m.policy==='fixed'?'Raw · 0.5':'Raw · recall target',fmt(m.auc),m.brier.toFixed(4),pct(m.recall),pct(m.precision),num(m.false_alerts)])))).join('');
+ const ra=l.realAudit,cv=ra.studychat_cv,st=ra.synthetic_response_stress;
+ const auditCard=card('Real-world readiness audit',
+   langBlock(note('Research prototype only — no proven learning improvement or production authorization.'),note('শুধু গবেষণার প্রোটোটাইপ — শেখার উন্নতি বা প্রোডাকশনে ব্যবহারের প্রমাণ নেই।'))+
+   paragraph('Replayed StudyChat nested CV and OULAD historical temporal LR. Numerical reproducibility is not a real student outcome.','StudyChat নেস্টেড CV এবং OULAD-এর ঐতিহাসিক LR পরীক্ষা পুনরায় চালানো হয়েছে। সংখ্যার পুনরুৎপাদন বাস্তব শিক্ষার্থীর শেখার প্রমাণ নয়।')+
+   gridTable('StudyChat nested grouped CV · development only',['Model','Mean OOF AUC','Mean fold AP'],cv.rows.map(r=>[r.model,fmt(r.mean_pooled_auc),r.mean_fold_ap.toFixed(4)]))+
+   p(num(cv.cohort.students)+' students · '+num(cv.cohort.rows)+' rows · '+num(cv.cohort.positives)+' positives · '+cv.repeats+' repeats × '+cv.outer_folds+' outer folds; calibration and historical holdout excluded.')+
+   gridTable('OULAD optional support workload per 100 enrollments',['Window / evidence','Recall','Precision','Alerts / 100','False / 100','Missed / 100'],[...ra.risk_historical,...ra.risk_development].map(r=>['Day '+r.day+' · '+(r.stage.startsWith('historical')?'historical LR':'development HGB'),pct(r.recall),pct(r.precision),r.alerts_per_100.toFixed(1),r.false_alerts_per_100.toFixed(1),r.missed_per_100.toFixed(1)]))+
+   gridTable('StudyChat historical low-score prediction',['Training source','Accuracy','Recall','Missed','False alerts'],ra.shared_historical.filter(r=>r.domain==='StudyChat').map(r=>[r.model,pct(r.accuracy),pct(r.recall),num(r.fn),num(r.fp)]))+
+   paragraph('Flag nobody: '+pct(ra.shared_historical.find(r=>r.domain==='StudyChat').no_alert_accuracy)+' accuracy and zero recall. Accuracy alone is misleading.','কাউকে সতর্ক না করলেও '+pct(ra.shared_historical.find(r=>r.domain==='StudyChat').no_alert_accuracy)+' accuracy, কিন্তু recall শূন্য। শুধু accuracy বিভ্রান্তিকর।')+
+   paragraph('CoMTA fixed BKT accuracy '+pct(ra.kt_historical.accuracy)+'; majority-correct baseline '+pct(ra.kt_historical.majority_correct_accuracy)+'. No training on CoMTA.','CoMTA fixed BKT accuracy '+pct(ra.kt_historical.accuracy)+'; সব উত্তর সঠিক ধরে baseline '+pct(ra.kt_historical.majority_correct_accuracy)+'। CoMTA-তে ট্রেনিং নেই।')+
+   gridTable('Synthetic CS scorer stress test (not student data)',['Case type','Cases','Scored','Abstained'],Object.entries(st).map(([name,r])=>[name,num(r.cases),num(r.scored),num(r.abstained)]))+
+   paragraph('All 24 paraphrases were unscored. The scorer safely abstains but cannot evaluate unrestricted answers. No teacher or real student validation.','২৪টি স্বাভাবিক ভাষার বিকল্প উত্তরই অমূল্যায়িত। অনুমান এড়ালেও খোলা উত্তর যাচাই করতে পারে না। শিক্ষক বা বাস্তব শিক্ষার্থী যাচাই নেই।')+
+   link('/research-data/real_world_audit.md'+v,'Read full audit / সম্পূর্ণ অডিট'));
  const prototype=l.prototype,au=d.status.teacherAudits;
  return title('Research statistics','গবেষণার পরিসংখ্যান')+
  paragraph('Evidence updated '+l.updated+'. Historical test results and development experiments are presented separately. A new independent external test remains pending.','গবেষণার প্রমাণ আপডেট '+l.updated+'। আগে ব্যবহৃত টেস্ট ও ডেভেলপমেন্ট পরীক্ষার ফল আলাদা করে দেখানো হয়েছে। নতুন স্বাধীন বাহ্যিক টেস্ট বাকি।')+
  stats([[pct(l.sensitivity[0].policies[3].recall),'Day 14 recall · development'],[pct(l.sensitivity[1].policies[3].recall),'Day 28 recall · development'],[num(l.studychat.matched),'Matched StudyChat learners'],[prototype.tests_passed+' / '+prototype.tests_total,'CS prototype tests']])+
- title('Shared assessment benchmark','কমন অ্যাসাইনমেন্ট বেঞ্চমার্ক')+
+ auditCard+title('Shared assessment benchmark','কমন অ্যাসাইনমেন্ট বেঞ্চমার্ক')+
  paragraph('StudyChat-only, OULAD-only and combined training sources. Same endpoint: next observed assignment score below 80%. Each model is evaluated on both historical holdouts with its previously selected max-F1 threshold. The holdouts were already used in the earlier benchmark.','StudyChat, OULAD ও দুইটির সমন্বয়ে তিনটি ট্রেনিং উৎস। একই লক্ষ্য: পরের পর্যবেক্ষিত অ্যাসাইনমেন্টে ৮০%-এর কম স্কোর। আগের নির্ধারিত max-F1 থ্রেশহোল্ডে দুই ডেটাসেটের হোল্ডআউটের ফল দেখানো হয়েছে। হোল্ডআউট আগে একবার ব্যবহৃত হয়েছে।')+
  splits+historic+link('/research-data/shared_results.json'+v,'Full historical results (JSON)')+studychat+
  title('Early academic risk · OULAD','আগাম একাডেমিক ঝুঁকি · OULAD')+

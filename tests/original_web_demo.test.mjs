@@ -28,4 +28,6 @@ assert.equal(profile.summaries[0].summary,'Practice fractions.');
 assert.equal(profile.topics[0].attempts,2);
 assert.equal(Object.keys(profile.risks).length,2);
 await assert.rejects(api('risk','POST',{...sample,window:14,active_days:15},token));
+await assert.rejects(api('risk','POST',{...sample,window:14,clicks:0},token));
+await assert.rejects(api('risk','POST',{...sample,window:14,clicks:5},token));
 console.log('Passed '+fixtures.length+' Logistic Regression parity cases (max error '+max+'), follow-up, notes, both risk windows, and input validation.');

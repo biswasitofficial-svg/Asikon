@@ -18,7 +18,10 @@ export function evaluateRisk(model, x) {
 }
 export function validateRisk(fields) {
   const {window,clicks,active_days,sites,submitted,last_submission_day}=fields;
-  return [14,28].includes(window) && features.every(k=>Number.isInteger(fields[k])) && clicks>=0 && clicks<=10000000 && active_days>=0 && active_days<=window && sites>=0 && sites<=10000 && submitted>=0 && submitted<=1000 && last_submission_day>=-1 && last_submission_day<window && (submitted===0)===(last_submission_day===-1);
+  // OULAD VLE records have positive click counts. Observed active days and
+  // distinct sites cannot exceed clicks; zero activity implies all three zero.
+  const consistent = clicks===0 ? active_days===0&&sites===0 : active_days>0&&sites>0&&active_days<=clicks&&sites<=clicks;
+  return consistent && [14,28].includes(window) && features.every(k=>Number.isInteger(fields[k])) && clicks>=0 && clicks<=10000000 && active_days>=0 && active_days<=window && sites>=0 && sites<=10000 && submitted>=0 && submitted<=1000 && last_submission_day>=-1 && last_submission_day<window && (submitted===0)===(last_submission_day===-1);
 }
 const loaded = new Map();
 export async function getModel(window) {

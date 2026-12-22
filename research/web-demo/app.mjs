@@ -131,7 +131,7 @@ riskForm.elements.window.addEventListener('change',()=>{const w=+riskForm.elemen
 riskForm.addEventListener('submit',async e=>{
   e.preventDefault();
   const fields=Object.fromEntries([...new FormData(riskForm)].map(([k,v])=>[k,Number(v)]));
-  if(!validateRisk(fields)){$('risk-status').textContent='Inputs must match the observation window. Enter −1 only when no assignments were submitted.';return;}
+  if(!validateRisk(fields)){$('risk-status').textContent='Clicks, active days and sites must be consistent and within the observation window. Enter −1 only when no assignments were submitted.';return;}
   $('run-risk').disabled=true;$('risk-status').textContent='Loading trained model assets…';
   try{
     const m=await getModel(fields.window);

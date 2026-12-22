@@ -50,6 +50,10 @@ async function browserDemoApi(path, method, data, token) {
         }
         result = {correct, guidance: exercise.practice};
     } else if (path === "risk") {
+        const {clicks, active_days, sites} = data;
+        const consistent = clicks === 0 ? active_days === 0 && sites === 0 :
+            active_days > 0 && sites > 0 && active_days <= clicks && sites <= clicks;
+        if (!consistent) throw new Error("Click count, active days and sites must describe the same activity.");
         profile.risks[data.window] = {logistic: predictRisk(data)};
         result = {saved: true};
     } else if (path === "summary") {

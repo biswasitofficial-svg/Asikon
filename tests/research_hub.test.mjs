@@ -75,6 +75,13 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
     assert(panel.textContent.includes(h.assessmentRows.toLocaleString('en-US')+' assessment rows'));
    }
    assert(panel.textContent.includes('Combined'));
+   assert(panel.textContent.includes('Real-world readiness audit'));
+   assert(panel.textContent.includes('96.57% accuracy and zero recall'));
+   assert(panel.textContent.includes('All 24 paraphrases were unscored'));
+   assert(panel.textContent.includes('409 rows'));
+   for(const r of d.latest.realAudit.studychat_cv.rows) assert(panel.textContent.includes(r.mean_fold_ap.toFixed(4)));
+   assert(panel.querySelector('a[href^="/research-data/real_world_audit.md"]'));
+
    for(const h of d.latest.shared.historical)for(const r of h.rows)assert(panel.textContent.includes(r.auc.toFixed(3)));
   }
   if(id==='reports')assert(doc.querySelector('#research-panel-reports a[href^="/research-data/Thesis_Draft.pdf"]'));

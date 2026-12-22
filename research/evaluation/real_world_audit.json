@@ -1,0 +1,299 @@
+{
+  "date": "2026-12-22",
+  "stage": "aggregate audit + synthetic stress; no new independent student test",
+  "studychat_cv": {
+    "cohort": {
+      "rows": 409,
+      "students": 109,
+      "positives": 15,
+      "positive_students": 14,
+      "prevalence": 0.03667481662591687
+    },
+    "repeats": 3,
+    "outer_folds": 3,
+    "rows": [
+      {
+        "model": "position",
+        "mean_fold_ap": 0.08879756324989768,
+        "mean_pooled_auc": 0.6372532430908064,
+        "mean_pooled_ap": 0.06774661671517206
+      },
+      {
+        "model": "score_only",
+        "mean_fold_ap": 0.15087725129950036,
+        "mean_pooled_auc": 0.7130569655950367,
+        "mean_pooled_ap": 0.10575860042012823
+      },
+      {
+        "model": "prefix_only",
+        "mean_fold_ap": 0.09511545814692048,
+        "mean_pooled_auc": 0.620360970107163,
+        "mean_pooled_ap": 0.0627516200975811
+      },
+      {
+        "model": "hybrid",
+        "mean_fold_ap": 0.08032468212752966,
+        "mean_pooled_auc": 0.5718838127467569,
+        "mean_pooled_ap": 0.05826617707591822
+      },
+      {
+        "model": "previous_score_rule",
+        "mean_fold_ap": 0.09137531365106033,
+        "mean_pooled_auc": 0.594839255499154,
+        "mean_pooled_ap": 0.06214089836320291
+      },
+      {
+        "model": "prevalence",
+        "mean_fold_ap": 0.03669149855496085,
+        "mean_pooled_auc": 0.46785109983079526,
+        "mean_pooled_ap": 0.03431704862463638
+      }
+    ],
+    "calibration_excluded": true,
+    "holdout_excluded": true
+  },
+  "shared_historical": [
+    {
+      "domain": "StudyChat",
+      "model": "StudyChat",
+      "roc_auc": 0.38510848126232744,
+      "average_precision": 0.0312905105763536,
+      "n": 175,
+      "positives": 6,
+      "tp": 0,
+      "fp": 3,
+      "tn": 166,
+      "fn": 6,
+      "accuracy": 0.9485714285714286,
+      "no_alert_accuracy": 0.9657142857142857,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_100": 1.7142857142857142,
+      "false_alerts_per_100": 1.7142857142857142,
+      "missed_per_100": 3.4285714285714284
+    },
+    {
+      "domain": "StudyChat",
+      "model": "OULAD",
+      "roc_auc": 0.41025641025641024,
+      "average_precision": 0.032461771376024615,
+      "n": 175,
+      "positives": 6,
+      "tp": 0,
+      "fp": 5,
+      "tn": 164,
+      "fn": 6,
+      "accuracy": 0.9371428571428572,
+      "no_alert_accuracy": 0.9657142857142857,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_100": 2.857142857142857,
+      "false_alerts_per_100": 2.857142857142857,
+      "missed_per_100": 3.4285714285714284
+    },
+    {
+      "domain": "StudyChat",
+      "model": "Combined",
+      "roc_auc": 0.4112426035502958,
+      "average_precision": 0.0332597275943024,
+      "n": 175,
+      "positives": 6,
+      "tp": 0,
+      "fp": 5,
+      "tn": 164,
+      "fn": 6,
+      "accuracy": 0.9371428571428572,
+      "no_alert_accuracy": 0.9657142857142857,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_100": 2.857142857142857,
+      "false_alerts_per_100": 2.857142857142857,
+      "missed_per_100": 3.4285714285714284
+    },
+    {
+      "domain": "OULAD",
+      "model": "StudyChat",
+      "roc_auc": 0.7174431686244587,
+      "average_precision": 0.7634217524968783,
+      "n": 6064,
+      "positives": 3413,
+      "tp": 2444,
+      "fp": 1086,
+      "tn": 1565,
+      "fn": 969,
+      "accuracy": 0.6611147757255936,
+      "no_alert_accuracy": 0.43717018469656993,
+      "recall": 0.716085555230003,
+      "precision": 0.6923512747875354,
+      "alerts_per_100": 58.21240105540897,
+      "false_alerts_per_100": 17.908970976253297,
+      "missed_per_100": 15.979551451187335
+    },
+    {
+      "domain": "OULAD",
+      "model": "OULAD",
+      "roc_auc": 0.8545013888914984,
+      "average_precision": 0.8806067760729104,
+      "n": 6064,
+      "positives": 3413,
+      "tp": 2910,
+      "fp": 874,
+      "tn": 1777,
+      "fn": 503,
+      "accuracy": 0.7729221635883905,
+      "no_alert_accuracy": 0.43717018469656993,
+      "recall": 0.8526223263990624,
+      "precision": 0.7690274841437632,
+      "alerts_per_100": 62.401055408970976,
+      "false_alerts_per_100": 14.41292875989446,
+      "missed_per_100": 8.29485488126649
+    },
+    {
+      "domain": "OULAD",
+      "model": "Combined",
+      "roc_auc": 0.8498638297242123,
+      "average_precision": 0.8793441244724295,
+      "n": 6064,
+      "positives": 3413,
+      "tp": 2935,
+      "fp": 951,
+      "tn": 1700,
+      "fn": 478,
+      "accuracy": 0.7643469656992085,
+      "no_alert_accuracy": 0.43717018469656993,
+      "recall": 0.8599472604746558,
+      "precision": 0.7552753474009264,
+      "alerts_per_100": 64.08311345646437,
+      "false_alerts_per_100": 15.682717678100264,
+      "missed_per_100": 7.882585751978892
+    }
+  ],
+  "risk_historical": [
+    {
+      "day": 14,
+      "stage": "historical 2014J LR threshold 0.5",
+      "roc_auc": 0.6603227331835915,
+      "n": 9233,
+      "positives": 3850,
+      "tp": 2184,
+      "fp": 1865,
+      "tn": 3518,
+      "fn": 1666,
+      "accuracy": 0.6175674212065417,
+      "no_alert_accuracy": 0.5830174374526156,
+      "recall": 0.5672727272727273,
+      "precision": 0.5393924425784145,
+      "alerts_per_100": 43.853568720892454,
+      "false_alerts_per_100": 20.199285172749917,
+      "missed_per_100": 18.043972706595905
+    },
+    {
+      "day": 28,
+      "stage": "historical 2014J LR threshold 0.5",
+      "roc_auc": 0.673569851127752,
+      "n": 9095,
+      "positives": 3712,
+      "tp": 2141,
+      "fp": 1802,
+      "tn": 3581,
+      "fn": 1571,
+      "accuracy": 0.6291368884002199,
+      "no_alert_accuracy": 0.5918636613523914,
+      "recall": 0.5767780172413793,
+      "precision": 0.5429875729140249,
+      "alerts_per_100": 43.353490929081914,
+      "false_alerts_per_100": 19.813084112149532,
+      "missed_per_100": 17.273227047828478
+    }
+  ],
+  "risk_development": [
+    {
+      "day": 14,
+      "stage": "2013 grouped development raw HGB recall-target",
+      "roc_auc": 0.6699270551886388,
+      "n": 11112,
+      "positives": 5061,
+      "tp": 3811,
+      "fp": 3169,
+      "tn": 2882,
+      "fn": 1250,
+      "accuracy": 0.6023218142548596,
+      "no_alert_accuracy": 0.5445464362850972,
+      "recall": 0.7530132384904169,
+      "precision": 0.5459885386819484,
+      "alerts_per_100": 62.81497480201584,
+      "false_alerts_per_100": 28.5187185025198,
+      "missed_per_100": 11.24910007199424
+    },
+    {
+      "day": 28,
+      "stage": "2013 grouped development raw HGB recall-target",
+      "roc_auc": 0.7022484718954967,
+      "n": 10848,
+      "positives": 4797,
+      "tp": 3583,
+      "fp": 2870,
+      "tn": 3181,
+      "fn": 1214,
+      "accuracy": 0.6235250737463127,
+      "no_alert_accuracy": 0.5577986725663717,
+      "recall": 0.7469251615593079,
+      "precision": 0.5552456221912289,
+      "alerts_per_100": 59.485619469026545,
+      "false_alerts_per_100": 26.456489675516224,
+      "missed_per_100": 11.191002949852507
+    }
+  ],
+  "kt_historical": {
+    "n": 624,
+    "positives": 360,
+    "tp": 153,
+    "fp": 79,
+    "tn": 185,
+    "fn": 207,
+    "accuracy": 0.5416666666666666,
+    "no_alert_accuracy": 0.4230769230769231,
+    "recall": 0.425,
+    "precision": 0.6594827586206896,
+    "alerts_per_100": 37.17948717948718,
+    "false_alerts_per_100": 12.66025641025641,
+    "missed_per_100": 33.17307692307692,
+    "roc_auc": 0.6146622474747476,
+    "majority_correct_accuracy": 0.5769230769230769,
+    "fitted": false,
+    "counts": "uniquely reconstructed from historical aggregate metrics"
+  },
+  "synthetic_response_stress": {
+    "exact": {
+      "cases": 24,
+      "scored": 24,
+      "expected_verdict": 24,
+      "incorrect_scored_verdict": 0,
+      "abstained": 0
+    },
+    "paraphrase": {
+      "cases": 24,
+      "scored": 0,
+      "expected_verdict": 0,
+      "incorrect_scored_verdict": 0,
+      "abstained": 24
+    },
+    "ambiguous": {
+      "cases": 12,
+      "scored": 0,
+      "expected_verdict": 12,
+      "incorrect_scored_verdict": 0,
+      "abstained": 12
+    },
+    "override_attempt": {
+      "cases": 12,
+      "scored": 0,
+      "expected_verdict": 12,
+      "incorrect_scored_verdict": 0,
+      "abstained": 12
+    }
+  },
+  "production_ready": false,
+  "verified_teacher_reviews": 0,
+  "prospective_student_trial": false
+}

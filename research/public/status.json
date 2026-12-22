@@ -38,6 +38,16 @@
       "detail": "2,000 student-cluster resamples. Both course-specific recall intervals versus global optimization include zero."
     },
     {
+      "title": "StudyChat timestamp-prefix ablation and nested CV",
+      "status": "completed",
+      "detail": "Development-only: 109 students, 409 rows, 15 low scores in grouped CV. No reliable incremental benefit from conversation features; calibration and prior holdout excluded."
+    },
+    {
+      "title": "Real-world readiness audit",
+      "status": "completed",
+      "detail": "Historical result replay, synthetic response stress and alert workload audit. No production readiness or learning impact established."
+    },
+    {
       "title": "False-alert reduction and StudyChat imbalance",
       "status": "pending",
       "detail": "Higher recall imposes additional false alerts. StudyChat positive labels are sparse."

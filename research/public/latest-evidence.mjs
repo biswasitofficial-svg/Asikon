@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 
 // Only aggregate research evidence enters the public snapshot.
 export const latestReports = [
+ ['evaluation/real_world_audit.md','real_world_audit.md','Real-world model audit','বাস্তব ব্যবহারের মডেল অডিট'],
+ ['evaluation/real_world_audit.json','real_world_audit.json','Real-world audit aggregates (JSON)','বাস্তব ব্যবহারের অডিট (JSON)'],
+ ['evaluation/studychat_grouped_cv.md','studychat_grouped_cv.md','StudyChat nested grouped CV report','StudyChat নেস্টেড CV রিপোর্ট'],
+ ['evaluation/studychat_grouped_cv.json','studychat_grouped_cv.json','StudyChat nested grouped CV (JSON)','StudyChat নেস্টেড CV (JSON)'],
+ ['evaluation/prefix_feature_audit.md','prefix_feature_audit.md','Timestamp-prefix feature audit','টাইমস্ট্যাম্প ফিচার অডিট'],
+ ['evaluation/prefix_feature_audit.json','prefix_feature_audit.json','Timestamp-prefix audit (JSON)','টাইমস্ট্যাম্প অডিট (JSON)'],
  ['evaluation/shared_results.json','shared_results.json','Shared historical holdout (JSON)','কমন ফিচারের আগের হোল্ডআউট (JSON)'],
  ['evaluation/calibration_summary.md','calibration_summary.md','Calibration summary','ক্যালিব্রেশন সারাংশ'],
  ['evaluation/calibration_results.json','calibration_results.json','Shared development calibration (JSON)','কমন ফিচার ক্যালিব্রেশন (JSON)'],
@@ -16,6 +22,9 @@ export const latestReports = [
 
 export const codeGroups = [
  {en:'Data and feature engineering',bn:'ডেটা ও ফিচার ইঞ্জিনিয়ারিং',files:[
+  ['scripts/prefix_feature_audit.py','Timestamp-safe prefix feature extraction','টাইমস্ট্যাম্প অনুযায়ী ফিচার তৈরি'],
+  ['scripts/studychat_grouped_cv.py','Nested grouped feature and regularization selection','শিক্ষার্থীভিত্তিক নেস্টেড ফিচার নির্বাচন'],
+  ['scripts/real_world_audit.py','Aggregate workload analysis and synthetic response stress test','সতর্কতার কাজের চাপ ও নিয়ন্ত্রিত উত্তর পরীক্ষা'],
   ['scripts/studychat.py','StudyChat linkage, quality audit and student partitions','StudyChat ডেটা যাচাই, লিঙ্কেজ ও শিক্ষার্থীভিত্তিক ভাগ'],
   ['scripts/shared_experiment.py','Common score features, three training sources, held-out evaluation','কমন স্কোর ফিচার, তিনটি ট্রেনিং উৎস ও হোল্ডআউট মূল্যায়ন'],
   ['src/datasets.py','Dataset preparation and provenance','ডেটাসেট প্রস্তুতি ও উৎস']
@@ -32,6 +41,9 @@ export const codeGroups = [
   ['scripts/risk_sensitivity.py','Course-specific thresholds and paired bootstrap','কোর্সভিত্তিক থ্রেশহোল্ড ও পেয়ার্ড বুটস্ট্র্যাপ']
  ]},
  {en:'Reproducibility and tests',bn:'পুনরুৎপাদন ও টেস্ট',files:[
+  ['tests/test_real_world_audit.py','Confusion-matrix and response stress regression tests','কনফিউশন ম্যাট্রিক্স ও উত্তর স্ট্রেস টেস্ট'],
+  ['tests/test_studychat_grouped_cv.py','Nested grouped CV regression tests','নেস্টেড CV টেস্ট'],
+  ['tests/test_prefix_feature_audit.py','Future event exclusion tests','ভবিষ্যৎ ইভেন্ট বাদ দেওয়ার টেস্ট'],
   ['tests/test_conversational_kt.py','Controlled response and BKT regression tests','নিয়ন্ত্রিত উত্তর ও BKT টেস্ট'],
   ['tests/test_calibration_experiment.py','Student separation and calibration regression tests','শিক্ষার্থী আলাদা রাখা ও ক্যালিব্রেশন টেস্ট'],
   ['requirements.txt','Python dependencies','Python ডিপেন্ডেন্সি'],
@@ -146,13 +158,33 @@ export async function loadLatestEvidence(read){
   return {day,enrollments:t.enrollments,students:t.students,positives:t.positives,rows};
  });
  const sensitivity=parseSensitivity(sensitivityReport,temporal);
+ const [prefix,cv,realAudit]=await Promise.all([readJson('prefix_feature_audit'),readJson('studychat_grouped_cv'),readJson('real_world_audit')]);
+ assert.deepEqual(prefix.studychat.partition_students,{train:audit.student_split.train,validation:audit.student_split.validation,calibration:audit.student_split.calibration,holdout:audit.student_split.reserved});
+ assert.equal(cv.source_sha256,manifest.sha256.StudyChat);
+ assert.deepEqual(cv.audit.loaded_partitions,['train','validation']);
+ assert.equal(cv.audit.holdout_scored,false);
+ assert.equal(realAudit.production_ready,false);
+ assert.equal(realAudit.prospective_student_trial,false);
+ assert.deepEqual(realAudit.studychat_cv.cohort,cv.cohort);
+ for(const row of realAudit.studychat_cv.rows){
+   const avg=fn=>cv.repeats.reduce((sum,r)=>sum+fn(r.results[row.model]),0)/cv.repeats.length;
+   assert(Math.abs(row.mean_fold_ap-avg(r=>r.fold_mean.average_precision))<1e-10);
+   assert(Math.abs(row.mean_pooled_auc-avg(r=>r.pooled_oof.roc_auc))<1e-10);
+ }
+ for(const row of [...realAudit.risk_historical,...realAudit.risk_development,...realAudit.shared_historical]){
+   assert.equal(row.tp+row.fn,row.positives);
+   assert.equal(row.tp+row.fp+row.tn+row.fn,row.n);
+   assert(Math.abs(row.false_alerts_per_100-100*row.fp/row.n)<1e-10);
+ }
+ for(const row of Object.values(realAudit.synthetic_response_stress))assert.equal(row.scored+row.abstained,row.cases);
+ 
  // Verify all source links target existing committed files; excerpt is literal source.
  await Promise.all(codeGroups.flatMap(group=>group.files.map(([path])=>read(path))));
  const script=await read('scripts/shared_experiment.py');
  const snippet=script.match(/^def thresholds\(.*?\n(?=\ndef )/ms)?.[0].trimEnd();
  assert(snippet&&snippet.includes('eligible=np.flatnonzero(rec>=.75)'),'Threshold excerpt changed');
  return {
-  updated:manifest.date,shared:{endpoint:shared.endpoint,features:shared.features,counts:shared.counts,historical,manifest,developmentCounts:calibration.counts,studychatCalibration},
+  updated:realAudit.date,realAudit,prefix:{studychat:prefix.studychat,oulad:prefix.oulad,models:Object.fromEntries(Object.entries(prefix.models).map(([k,v])=>[k,v.validation]))},shared:{endpoint:shared.endpoint,features:shared.features,counts:shared.counts,historical,manifest,developmentCounts:calibration.counts,studychatCalibration},
   temporalCalibration,sensitivity,studychat:{matched:audit.f24.matched+audit.s25.matched,chats:audit.f24.chats+audit.s25.chats,interactions:audit.f24.interactions+audit.s25.interactions,source:audit.source},
   prototype:{questions:prototype.questions,concept_categories:prototype.concept_categories,tests_passed:prototype.tests_passed,tests_total:prototype.tests_total,status:prototype.status},thresholdExcerpt:snippet
  };

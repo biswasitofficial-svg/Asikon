@@ -108,7 +108,7 @@ el('risk-window').onchange=riskBounds;
 el('risk-sample').onclick=()=>{const sample={clicks:42,active_days:6,sites:8,submitted:1,last_submission_day:12};for(const [k,v] of Object.entries(sample))el('research-risk-form').elements[k].value=v;};
 el('research-risk-form').onsubmit=async e=>{
  e.preventDefault();const data=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,Number(v)])),status=el('risk-status');
- if(!validateRisk(data)){status.textContent='Enter valid values within the chosen observation window.';return;}
+ if(!validateRisk(data)){status.textContent='Enter consistent clicks, active days and sites within the chosen observation window.';return;}
  el('run-risk').disabled=true;el('risk-select').hidden=true;lastRisk=null;status.textContent='Loading trained model parameters…';
  try{const model=await getModel(data.window),scores=evaluateRisk(model,features.map(k=>data[k]));lastRisk={window:data.window,input:data,scores};renderRiskOutput();status.textContent='All three trained estimates are ready.';}
  catch(error){status.textContent=error.message;el('risk-outputs').replaceChildren(node('p','No estimate available.'));}
