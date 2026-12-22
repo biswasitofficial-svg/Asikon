@@ -68,7 +68,10 @@ def prefix_features(events, cutoff, position):
                 no_history=int(n == 0))
 
 
-def studychat(archive):
+def studychat(archive, allowed_parts=tuple(PARTS[:3])):
+    allowed_parts = tuple(allowed_parts)
+    if not allowed_parts or not set(allowed_parts).issubset(PARTS[:3]):
+        raise ValueError("Only development partitions may be loaded")
     with ZipFile(archive) as z:
         # First pass reads identifiers only for coverage and deterministic split.
         chat_keys = set()
@@ -85,7 +88,7 @@ def studychat(archive):
         counts = dict(Counter(split.values()))
         assert counts == dict(train=88, validation=26, calibration=26, holdout=35)
         eligible = {(r.semester, r.userId) for r in matched.itertuples()
-                    if split[r.userId] != "holdout"}
+                    if split[r.userId] in allowed_parts}
         events = defaultdict(list)
         seen = set()
         turns = 0
@@ -108,7 +111,7 @@ def studychat(archive):
         for s in ("f24", "s25"):
             scores = pd.read_csv(z.open(f"scores/{s}_grades_released_normalized.csv"),
                                  usecols=["userId", *TOPICS])
-            scores = scores[scores.userId.map(split).isin(PARTS[:3])]
+            scores = scores[scores.userId.map(split).isin(allowed_parts)]
             for r in scores.itertuples():
                 k = s, r.userId
                 assert k in eligible
@@ -131,10 +134,11 @@ def studychat(archive):
                     rows.append(dict(student=r.userId, part=part, y=int(c < .8),
                                      previous=a, latest=b, mean=(a+b)/2, change=b-a, **f))
     d = pd.DataFrame(rows)
-    assert set(d.part).issubset(PARTS[:3])
+    assert set(d.part).issubset(allowed_parts)
     assert d.groupby("student").part.nunique().max() == 1
     assert set(d.student).isdisjoint({u for u, p in split.items() if p == "holdout"})
     audit = {"matched_students": len(matched), "partition_students": counts,
+             "loaded_partitions": list(allowed_parts),
              "development_turns": turns, "development_duplicate_turns": 0,
              "missing_topic_anchor_rows": dict(missing_anchors),
              "missing_score_rows": dict(missing_scores), "holdout_scored": False}

@@ -1,0 +1,986 @@
+{
+  "stage": "exploratory nested student-grouped development CV; calibration/holdout excluded",
+  "source_sha256": "0f74f60c475df8c72cf653a5182c94909d8be53c15dd7f34f01391fb206f3d73",
+  "python": "3.12.16",
+  "sklearn": "1.8.0",
+  "pandas": "2.2.3",
+  "numpy": "2.3.5",
+  "audit": {
+    "matched_students": 175,
+    "partition_students": {
+      "train": 88,
+      "validation": 26,
+      "calibration": 26,
+      "holdout": 35
+    },
+    "loaded_partitions": [
+      "train",
+      "validation"
+    ],
+    "development_turns": 9251,
+    "development_duplicate_turns": 0,
+    "missing_topic_anchor_rows": {
+      "train": 123,
+      "validation": 38
+    },
+    "missing_score_rows": {},
+    "holdout_scored": false
+  },
+  "cohort": {
+    "rows": 409,
+    "students": 109,
+    "positives": 15,
+    "positive_students": 14,
+    "prevalence": 0.03667481662591687
+  },
+  "features": {
+    "position": [
+      "position"
+    ],
+    "scores": [
+      "previous",
+      "latest",
+      "mean",
+      "change",
+      "position"
+    ],
+    "engagement": [
+      "position",
+      "prior_turns",
+      "prior_active_days",
+      "recent_7d_turns",
+      "days_since_last",
+      "no_history"
+    ],
+    "prompt_style": [
+      "position",
+      "mean_prompt_words",
+      "question_fraction",
+      "debug_fraction",
+      "code_fraction",
+      "no_history"
+    ],
+    "all_prefix": [
+      "position",
+      "prior_turns",
+      "prior_chats",
+      "prior_topics",
+      "prior_active_days",
+      "recent_7d_turns",
+      "days_since_last",
+      "mean_prompt_words",
+      "question_fraction",
+      "debug_fraction",
+      "code_fraction",
+      "no_history"
+    ],
+    "scores_plus_engagement": [
+      "previous",
+      "latest",
+      "mean",
+      "change",
+      "position",
+      "prior_turns",
+      "prior_active_days",
+      "recent_7d_turns",
+      "days_since_last",
+      "no_history"
+    ],
+    "scores_plus_prompt_style": [
+      "previous",
+      "latest",
+      "mean",
+      "change",
+      "position",
+      "mean_prompt_words",
+      "question_fraction",
+      "debug_fraction",
+      "code_fraction",
+      "no_history"
+    ],
+    "scores_plus_all_prefix": [
+      "previous",
+      "latest",
+      "mean",
+      "change",
+      "position",
+      "prior_turns",
+      "prior_chats",
+      "prior_topics",
+      "prior_active_days",
+      "recent_7d_turns",
+      "days_since_last",
+      "mean_prompt_words",
+      "question_fraction",
+      "debug_fraction",
+      "code_fraction",
+      "no_history"
+    ]
+  },
+  "families": {
+    "position": [
+      "position"
+    ],
+    "score_only": [
+      "scores"
+    ],
+    "prefix_only": [
+      "engagement",
+      "prompt_style",
+      "all_prefix"
+    ],
+    "hybrid": [
+      "scores_plus_engagement",
+      "scores_plus_prompt_style",
+      "scores_plus_all_prefix"
+    ]
+  },
+  "regularization_C": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "outer_folds": 3,
+  "inner_folds": 2,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "repeats": [
+    {
+      "seed": 42,
+      "results": {
+        "position": {
+          "pooled_oof": {
+            "roc_auc": 0.6197969543147207,
+            "average_precision": 0.07521146646433446,
+            "brier": 0.035245731227202697
+          },
+          "fold_mean": {
+            "roc_auc": 0.7422006019286286,
+            "average_precision": 0.09395015958860133,
+            "brier": 0.03509245449673954
+          }
+        },
+        "score_only": {
+          "pooled_oof": {
+            "roc_auc": 0.633756345177665,
+            "average_precision": 0.06630683195989749,
+            "brier": 0.037184988536488564
+          },
+          "fold_mean": {
+            "roc_auc": 0.6880564461642406,
+            "average_precision": 0.09137761682818003,
+            "brier": 0.036945174481131174
+          }
+        },
+        "prefix_only": {
+          "pooled_oof": {
+            "roc_auc": 0.6673434856175973,
+            "average_precision": 0.0685921635021455,
+            "brier": 0.035158672801717104
+          },
+          "fold_mean": {
+            "roc_auc": 0.7173045881702599,
+            "average_precision": 0.0913638090771255,
+            "brier": 0.035007404573726586
+          }
+        },
+        "hybrid": {
+          "pooled_oof": {
+            "roc_auc": 0.5102368866328257,
+            "average_precision": 0.04202432979864153,
+            "brier": 0.03671927164449867
+          },
+          "fold_mean": {
+            "roc_auc": 0.5167628524046434,
+            "average_precision": 0.05168260939219979,
+            "brier": 0.03654055457164195
+          }
+        },
+        "previous_score_rule": {
+          "pooled_oof": {
+            "roc_auc": 0.594839255499154,
+            "average_precision": 0.06214089836320291,
+            "brier": 0.04365418890139631
+          },
+          "fold_mean": {
+            "roc_auc": 0.5921184816657453,
+            "average_precision": 0.09451214926137942,
+            "brier": 0.04343195037139885
+          }
+        },
+        "prevalence": {
+          "pooled_oof": {
+            "roc_auc": 0.4637901861252115,
+            "average_precision": 0.034132690351242216,
+            "brier": 0.035357308269592186
+          },
+          "fold_mean": {
+            "roc_auc": 0.5,
+            "average_precision": 0.03651072214964298,
+            "brier": 0.03520537468906495
+          }
+        }
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "train_students": 72,
+          "eval_students": 37,
+          "eval_rows": 139,
+          "eval_positives": 5,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.07708399929926837
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.12591540805945886
+            },
+            "prefix_only": {
+              "features": "all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.11544889369266015
+            },
+            "hybrid": {
+              "features": "scores_plus_prompt_style",
+              "C": 10.0,
+              "inner_mean_ap": 0.1563656331471011
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.7679104477611941,
+              "average_precision": 0.1055903866248694,
+              "brier": 0.034547697190549266
+            },
+            "score_only": {
+              "roc_auc": 0.7611940298507462,
+              "average_precision": 0.10035515758920015,
+              "brier": 0.035180407256769866
+            },
+            "prefix_only": {
+              "roc_auc": 0.7283582089552239,
+              "average_precision": 0.10125127453329763,
+              "brier": 0.03438306375462409
+            },
+            "hybrid": {
+              "roc_auc": 0.35895522388059703,
+              "average_precision": 0.03847003330874299,
+              "brier": 0.038523911414078744
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.5029850746268657,
+              "average_precision": 0.0431440328680794,
+              "brier": 0.04553916548382331
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.03597122302158273,
+              "brier": 0.03467843009542982
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 129,
+          "eval_positives": 4,
+          "eval_positive_students": 4,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.07224296153355181
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.07812284778034706
+            },
+            "prefix_only": {
+              "features": "all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.1601816316407712
+            },
+            "hybrid": {
+              "features": "scores_plus_all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.13749513183810141
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.884,
+              "average_precision": 0.12121212121212122,
+              "brier": 0.029959065484485452
+            },
+            "score_only": {
+              "roc_auc": 0.861,
+              "average_precision": 0.12301587301587302,
+              "brier": 0.029065639965093547
+            },
+            "prefix_only": {
+              "roc_auc": 0.768,
+              "average_precision": 0.0974561455493659,
+              "brier": 0.029955735939566675
+            },
+            "hybrid": {
+              "roc_auc": 0.658,
+              "average_precision": 0.06059675910539985,
+              "brier": 0.030118721531369422
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.603,
+              "average_precision": 0.11874331729484094,
+              "brier": 0.035506117955248065
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.031007751937984496,
+              "brier": 0.030114795918367354
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 141,
+          "eval_positives": 6,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.11336441336441337
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.11430026091476991
+            },
+            "prefix_only": {
+              "features": "engagement",
+              "C": 0.01,
+              "inner_mean_ap": 0.1113474025974026
+            },
+            "hybrid": {
+              "features": "scores_plus_all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.07943648521375249
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.5746913580246913,
+              "average_precision": 0.05504797092881336,
+              "brier": 0.04077060081518391
+            },
+            "score_only": {
+              "roc_auc": 0.4419753086419754,
+              "average_precision": 0.050761819879466936,
+              "brier": 0.046589476221530104
+            },
+            "prefix_only": {
+              "roc_auc": 0.6555555555555556,
+              "average_precision": 0.07538400714871303,
+              "brier": 0.040683414026988995
+            },
+            "hybrid": {
+              "roc_auc": 0.5333333333333333,
+              "average_precision": 0.05598103576245653,
+              "brier": 0.04097903076947769
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.6703703703703705,
+              "average_precision": 0.12164909762121795,
+              "brier": 0.04925056767512518
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.0425531914893617,
+              "brier": 0.040822898053397665
+            }
+          }
+        }
+      ],
+      "paired_fixed_oof_cluster_bootstrap": {
+        "prefix_minus_position_ap": {
+          "draws": 1000,
+          "ci95": [
+            -0.0563395654015519,
+            0.03369722625921626
+          ]
+        },
+        "hybrid_minus_scores_ap": {
+          "draws": 1000,
+          "ci95": [
+            -0.08141973558616745,
+            0.006320735841961247
+          ]
+        },
+        "prefix_minus_position_auc": {
+          "draws": 1000,
+          "ci95": [
+            -0.038846116221304655,
+            0.1257524273020778
+          ]
+        },
+        "hybrid_minus_scores_auc": {
+          "draws": 1000,
+          "ci95": [
+            -0.3284325248817259,
+            0.04632517738146608
+          ]
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "results": {
+        "position": {
+          "pooled_oof": {
+            "roc_auc": 0.6489847715736039,
+            "average_precision": 0.06246408710429657,
+            "brier": 0.03522939029718097
+          },
+          "fold_mean": {
+            "roc_auc": 0.7219581114431223,
+            "average_precision": 0.08560920674581896,
+            "brier": 0.035600357283988894
+          }
+        },
+        "score_only": {
+          "pooled_oof": {
+            "roc_auc": 0.7638747884940779,
+            "average_precision": 0.13344585895269195,
+            "brier": 0.034438134627855915
+          },
+          "fold_mean": {
+            "roc_auc": 0.7703435118163653,
+            "average_precision": 0.1711501474457974,
+            "brier": 0.03479270720448747
+          }
+        },
+        "prefix_only": {
+          "pooled_oof": {
+            "roc_auc": 0.5756345177664974,
+            "average_precision": 0.05650479118916601,
+            "brier": 0.035799554299240706
+          },
+          "fold_mean": {
+            "roc_auc": 0.6083272804200842,
+            "average_precision": 0.09418840647489764,
+            "brier": 0.03618387049824448
+          }
+        },
+        "hybrid": {
+          "pooled_oof": {
+            "roc_auc": 0.6112521150592217,
+            "average_precision": 0.0679124254097388,
+            "brier": 0.0354241501575414
+          },
+          "fold_mean": {
+            "roc_auc": 0.609736620364877,
+            "average_precision": 0.0836395646412692,
+            "brier": 0.035767357794284
+          }
+        },
+        "previous_score_rule": {
+          "pooled_oof": {
+            "roc_auc": 0.594839255499154,
+            "average_precision": 0.06214089836320291,
+            "brier": 0.04365418890139631
+          },
+          "fold_mean": {
+            "roc_auc": 0.5894353740640459,
+            "average_precision": 0.09654290469757397,
+            "brier": 0.04440263309308057
+          }
+        },
+        "prevalence": {
+          "pooled_oof": {
+            "roc_auc": 0.47208121827411165,
+            "average_precision": 0.03453655656070809,
+            "brier": 0.03535066441540779
+          },
+          "fold_mean": {
+            "roc_auc": 0.5,
+            "average_precision": 0.03707740480104102,
+            "brier": 0.03572235340231907
+          }
+        }
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "train_students": 72,
+          "eval_students": 37,
+          "eval_rows": 157,
+          "eval_positives": 5,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.1050897020783359
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.0537895764198955
+            },
+            "prefix_only": {
+              "features": "prompt_style",
+              "C": 1.0,
+              "inner_mean_ap": 0.1471737321128127
+            },
+            "hybrid": {
+              "features": "scores_plus_prompt_style",
+              "C": 10.0,
+              "inner_mean_ap": 0.04412095933451948
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.7289473684210527,
+              "average_precision": 0.07106117762834181,
+              "brier": 0.030779990454811904
+            },
+            "score_only": {
+              "roc_auc": 0.7434210526315789,
+              "average_precision": 0.08500155617802677,
+              "brier": 0.030219430285569004
+            },
+            "prefix_only": {
+              "roc_auc": 0.6013157894736842,
+              "average_precision": 0.0914474244359302,
+              "brier": 0.031066679338315032
+            },
+            "hybrid": {
+              "roc_auc": 0.5921052631578948,
+              "average_precision": 0.09237398836089414,
+              "brier": 0.03129769831167629
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.48881578947368426,
+              "average_precision": 0.13176452828922816,
+              "brier": 0.034719537215883695
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.03184713375796178,
+              "brier": 0.030894287415367174
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 128,
+          "eval_positives": 5,
+          "eval_positive_students": 4,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.08975306968332203
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 1.0,
+              "inner_mean_ap": 0.21916490041305894
+            },
+            "prefix_only": {
+              "features": "prompt_style",
+              "C": 1.0,
+              "inner_mean_ap": 0.24546513555888555
+            },
+            "hybrid": {
+              "features": "scores_plus_prompt_style",
+              "C": 0.01,
+              "inner_mean_ap": 0.2299569174502622
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.6764227642276421,
+              "average_precision": 0.07615105799373041,
+              "brier": 0.03743700922358865
+            },
+            "score_only": {
+              "roc_auc": 0.7886178861788617,
+              "average_precision": 0.25220461495690855,
+              "brier": 0.036267195824988656
+            },
+            "prefix_only": {
+              "roc_auc": 0.49593495934959353,
+              "average_precision": 0.05797871184967959,
+              "brier": 0.0391043662195259
+            },
+            "hybrid": {
+              "roc_auc": 0.5211382113821139,
+              "average_precision": 0.04734773586594379,
+              "brier": 0.037549067668866856
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.7601626016260162,
+              "average_precision": 0.10477841891550582,
+              "brier": 0.047759755480238635
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.0390625,
+              "brier": 0.03754869888299285
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 124,
+          "eval_positives": 5,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.0915112336297298
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.05183298392345091
+            },
+            "prefix_only": {
+              "features": "all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.10137523529746431
+            },
+            "hybrid": {
+              "features": "scores_plus_all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.05643214465162494
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.7605042016806722,
+              "average_precision": 0.10961538461538461,
+              "brier": 0.03858407217356614
+            },
+            "score_only": {
+              "roc_auc": 0.7789915966386555,
+              "average_precision": 0.1762442712024569,
+              "brier": 0.03789149550290475
+            },
+            "prefix_only": {
+              "roc_auc": 0.7277310924369749,
+              "average_precision": 0.13313908313908313,
+              "brier": 0.038380565936892506
+            },
+            "hybrid": {
+              "roc_auc": 0.7159663865546219,
+              "average_precision": 0.11119696969696971,
+              "brier": 0.03845530740230884
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.519327731092437,
+              "average_precision": 0.05308576688798793,
+              "brier": 0.050728606583119375
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.04032258064516129,
+              "brier": 0.03872407390859718
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "results": {
+        "position": {
+          "pooled_oof": {
+            "roc_auc": 0.6429780033840947,
+            "average_precision": 0.06556429657688513,
+            "brier": 0.03523493739466416
+          },
+          "fold_mean": {
+            "roc_auc": 0.7362929894179895,
+            "average_precision": 0.08683332341527278,
+            "brier": 0.03505883310860798
+          }
+        },
+        "score_only": {
+          "pooled_oof": {
+            "roc_auc": 0.7415397631133672,
+            "average_precision": 0.11752311034779524,
+            "brier": 0.035748175653870354
+          },
+          "fold_mean": {
+            "roc_auc": 0.782370205026455,
+            "average_precision": 0.19010398962452366,
+            "brier": 0.03554702495386262
+          }
+        },
+        "prefix_only": {
+          "pooled_oof": {
+            "roc_auc": 0.6181049069373943,
+            "average_precision": 0.06315790560143181,
+            "brier": 0.035270115329052755
+          },
+          "fold_mean": {
+            "roc_auc": 0.6400462962962963,
+            "average_precision": 0.09979415888873827,
+            "brier": 0.035094746156616
+          }
+        },
+        "hybrid": {
+          "pooled_oof": {
+            "roc_auc": 0.5941624365482234,
+            "average_precision": 0.06486177601937433,
+            "brier": 0.03871916592029785
+          },
+          "fold_mean": {
+            "roc_auc": 0.6254464285714286,
+            "average_precision": 0.10565187234912,
+            "brier": 0.03842025746488265
+          }
+        },
+        "previous_score_rule": {
+          "pooled_oof": {
+            "roc_auc": 0.594839255499154,
+            "average_precision": 0.06214089836320291,
+            "brier": 0.04365418890139631
+          },
+          "fold_mean": {
+            "roc_auc": 0.6040013227513229,
+            "average_precision": 0.08307088699422761,
+            "brier": 0.04316508935860388
+          }
+        },
+        "prevalence": {
+          "pooled_oof": {
+            "roc_auc": 0.46768189509306257,
+            "average_precision": 0.03428189896195884,
+            "brier": 0.035352736919321864
+          },
+          "fold_mean": {
+            "roc_auc": 0.5,
+            "average_precision": 0.03648636871419856,
+            "brier": 0.03517808508270779
+          }
+        }
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "train_students": 72,
+          "eval_students": 37,
+          "eval_rows": 133,
+          "eval_positives": 5,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.08000833481624876
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 1.0,
+              "inner_mean_ap": 0.058392820400464
+            },
+            "prefix_only": {
+              "features": "prompt_style",
+              "C": 0.1,
+              "inner_mean_ap": 0.07027161846251745
+            },
+            "hybrid": {
+              "features": "scores_plus_engagement",
+              "C": 10.0,
+              "inner_mean_ap": 0.04717633897814844
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.7656250000000001,
+              "average_precision": 0.10892857142857143,
+              "brier": 0.03604995231578899
+            },
+            "score_only": {
+              "roc_auc": 0.83203125,
+              "average_precision": 0.2911448450347881,
+              "brier": 0.03473312791861029
+            },
+            "prefix_only": {
+              "roc_auc": 0.60625,
+              "average_precision": 0.16476874371974054,
+              "brier": 0.03603841639542423
+            },
+            "hybrid": {
+              "roc_auc": 0.753125,
+              "average_precision": 0.1468517472865299,
+              "brier": 0.035380937885937366
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.5437500000000001,
+              "average_precision": 0.12230955699463034,
+              "brier": 0.0409593625758242
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.03759398496240601,
+              "brier": 0.03618253257592627
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 130,
+          "eval_positives": 4,
+          "eval_positive_students": 4,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.08945519165633017
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.058513389125910004
+            },
+            "prefix_only": {
+              "features": "all_prefix",
+              "C": 0.01,
+              "inner_mean_ap": 0.13444441961403614
+            },
+            "hybrid": {
+              "features": "scores_plus_all_prefix",
+              "C": 10.0,
+              "inner_mean_ap": 0.139971708358002
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.822420634920635,
+              "average_precision": 0.08312562313060817,
+              "brier": 0.029751882940462045
+            },
+            "score_only": {
+              "roc_auc": 0.8293650793650794,
+              "average_precision": 0.1046626984126984,
+              "brier": 0.031066401526057268
+            },
+            "prefix_only": {
+              "roc_auc": 0.7043650793650794,
+              "average_precision": 0.06506568384177493,
+              "brier": 0.029845139617169707
+            },
+            "hybrid": {
+              "roc_auc": 0.5892857142857143,
+              "average_precision": 0.11441040411975212,
+              "brier": 0.03324885723122469
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.685515873015873,
+              "average_precision": 0.06600179572140188,
+              "brier": 0.03245463530698099
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.03076923076923077,
+              "brier": 0.02989743392102046
+            }
+          }
+        },
+        {
+          "fold": 3,
+          "train_students": 73,
+          "eval_students": 36,
+          "eval_rows": 146,
+          "eval_positives": 6,
+          "eval_positive_students": 5,
+          "selections": {
+            "position": {
+              "features": "position",
+              "C": 0.01,
+              "inner_mean_ap": 0.09860390505551796
+            },
+            "score_only": {
+              "features": "scores",
+              "C": 10.0,
+              "inner_mean_ap": 0.09935192315983443
+            },
+            "prefix_only": {
+              "features": "engagement",
+              "C": 0.1,
+              "inner_mean_ap": 0.1012005949334785
+            },
+            "hybrid": {
+              "features": "scores_plus_engagement",
+              "C": 1.0,
+              "inner_mean_ap": 0.09070662336295968
+            }
+          },
+          "metrics": {
+            "position": {
+              "roc_auc": 0.6208333333333333,
+              "average_precision": 0.06844577568663872,
+              "brier": 0.03937466406957291
+            },
+            "score_only": {
+              "roc_auc": 0.6857142857142856,
+              "average_precision": 0.1745044254260844,
+              "brier": 0.0408415454169203
+            },
+            "prefix_only": {
+              "roc_auc": 0.6095238095238095,
+              "average_precision": 0.06954804910469935,
+              "brier": 0.03940068245725406
+            },
+            "hybrid": {
+              "roc_auc": 0.5339285714285714,
+              "average_precision": 0.05569346564107801,
+              "brier": 0.0466309772774859
+            },
+            "previous_score_rule": {
+              "roc_auc": 0.5827380952380954,
+              "average_precision": 0.060901308266650626,
+              "brier": 0.05608127019300645
+            },
+            "prevalence": {
+              "roc_auc": 0.5,
+              "average_precision": 0.0410958904109589,
+              "brier": 0.03945428875117664
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Small number of positive students; nested CV is exploratory after previous data inspection, not independent confirmation.",
+    "Target is assignment score below 80%; not correctness/mastery, course failure or dropout.",
+    "The first target-topic prompt is not verified before submission; prior grade release chronology absent.",
+    "Calibration and historical holdout excluded from new modeling; no threshold or deployment selected.",
+    "Bootstrap intervals condition on fixed OOF predictions and do not capture full tuning or fold instability.",
+    "No new CoMTA or OULAD scoring; no student-level records exported."
+  ]
+}
