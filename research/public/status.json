@@ -1,12 +1,22 @@
 {
   "scopeConfirmed": "2026-12-22",
-  "scope": "StudyChat, OULAD and pooled shared-score features; separate fixed CoMTA evaluation. MathDial remains excluded.",
+  "scope": "Conference headline: OULAD 60/20/20 early risk and assessment-score proxies; CoMTA exploratory external evaluation only. StudyChat supplementary; MathDial excluded.",
   "teacherAudits": {
     "verified": 0,
     "target": 50,
     "status": "No verified audits recorded"
   },
   "milestones": [
+    {
+      "title": "Conference results: OULAD 60/20/20 risk optimization",
+      "status": "completed",
+      "detail": "Day 14 ROC-AUC 70.2%, Day 28 74.7%; historical holdout reused, exploratory."
+    },
+    {
+      "title": "Assessment-performance proxies and external transfer",
+      "status": "completed",
+      "detail": "OULAD HGB ROC-AUC 84.5%, accuracy 76.4%; OULAD-trained BKT proxy CoMTA external accuracy 63.8%; concept validation pending."
+    },
     {
       "title": "StudyChat data audit and four-part student split",
       "status": "completed",

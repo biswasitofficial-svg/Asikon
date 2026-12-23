@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-22",
+  "scope": "OULAD early risk and assessment score sequence; CoMTA exploratory external evaluation only; earlier StudyChat experiments supplementary",
+  "historical_holdout_reused": true,
+  "teacher_audits_verified": 0,
+  "real_student_validation": "pending",
+  "risk": [
+    {
+      "day": 14,
+      "n": 5582,
+      "students": 5002,
+      "baseline": {
+        "n": 5582,
+        "low_score_cases": 2429,
+        "auc": 0.6667668150351034,
+        "ap": 0.5928416754486863,
+        "accuracy": 0.6311357936223576,
+        "balanced_accuracy": 0.6152054863025889,
+        "precision": 0.5914935707220573,
+        "recall": 0.492383696994648,
+        "f1": 0.5374073241968097,
+        "brier": 0.2254853731556515,
+        "flagged": 2022,
+        "missed": 1233,
+        "false_alerts": 826
+      },
+      "optimized": {
+        "n": 5582,
+        "low_score_cases": 2429,
+        "auc": 0.7018598740219703,
+        "ap": 0.6328958501147337,
+        "accuracy": 0.6562164098889287,
+        "balanced_accuracy": 0.6420859873630256,
+        "precision": 0.6225961538461539,
+        "recall": 0.5331412103746398,
+        "f1": 0.5744067420714127,
+        "brier": 0.21612297472846942,
+        "flagged": 2080,
+        "missed": 1134,
+        "false_alerts": 785
+      },
+      "members": [
+        "XGB_3",
+        "XGB_5",
+        "LGBM_15"
+      ],
+      "delta_auc_ci95": [
+        0.02657854358626124,
+        0.04419206855953242
+      ]
+    },
+    {
+      "day": 28,
+      "n": 5483,
+      "students": 4927,
+      "baseline": {
+        "n": 5483,
+        "low_score_cases": 2330,
+        "auc": 0.6969285332179042,
+        "ap": 0.6294100477810993,
+        "accuracy": 0.647638154295094,
+        "balanced_accuracy": 0.6266333990790159,
+        "precision": 0.6064171122994653,
+        "recall": 0.48669527896995707,
+        "f1": 0.54,
+        "brier": 0.21581663363681033,
+        "flagged": 1870,
+        "missed": 1196,
+        "false_alerts": 736
+      },
+      "optimized": {
+        "n": 5483,
+        "low_score_cases": 2330,
+        "auc": 0.7471962120686205,
+        "ap": 0.7076384952198539,
+        "accuracy": 0.6954222141163596,
+        "balanced_accuracy": 0.6747906823530694,
+        "precision": 0.6789587852494577,
+        "recall": 0.5373390557939914,
+        "f1": 0.5999041686631529,
+        "brier": 0.19774827351353438,
+        "flagged": 1844,
+        "missed": 1078,
+        "false_alerts": 592
+      },
+      "members": [
+        "XGB_5",
+        "LGBM_15",
+        "LGBM_31"
+      ],
+      "delta_auc_ci95": [
+        0.0411186083940255,
+        0.05962175404423375
+      ]
+    }
+  ],
+  "assessment": {
+    "endpoint": "next observed assessment score below 80%; retrospective score proxy",
+    "score_sequence_models": {
+      "BKT fitted single-state proxy": {
+        "n": 7498,
+        "positive": 3320,
+        "auc": 0.7764429787123603,
+        "ap": 0.6923384691370384,
+        "accuracy": 0.7324619898639637,
+        "precision": 0.6838276440962507,
+        "recall": 0.736144578313253,
+        "f1": 0.7090223382651581,
+        "low_score_recall": 0.7295356629966491,
+        "low_score_ap": 0.8070940942425568,
+        "brier": 0.18819540950854532
+      },
+      "DKT-LSTM proxy": {
+        "n": 7498,
+        "positive": 3320,
+        "auc": 0.8049863527830806,
+        "ap": 0.7203602267564879,
+        "accuracy": 0.7492664710589491,
+        "precision": 0.7057142857142857,
+        "recall": 0.7439759036144579,
+        "f1": 0.7243401759530792,
+        "low_score_recall": 0.7534705600765916,
+        "low_score_ap": 0.8274196267385598,
+        "brier": 0.17639212310314178
+      },
+      "dynamic-memory proxy": {
+        "n": 7498,
+        "positive": 3320,
+        "auc": 0.8043509245214462,
+        "ap": 0.72028933476769,
+        "accuracy": 0.7444651907175247,
+        "precision": 0.7178770949720671,
+        "recall": 0.6966867469879519,
+        "f1": 0.7071232039131764,
+        "low_score_recall": 0.7824317855433222,
+        "low_score_ap": 0.826964073640149,
+        "brier": 0.17672643065452576
+      },
+      "distance-attention proxy": {
+        "n": 7498,
+        "positive": 3320,
+        "auc": 0.7748821999342512,
+        "ap": 0.6853957012818224,
+        "accuracy": 0.7524673246198986,
+        "precision": 0.7146627565982405,
+        "recall": 0.7340361445783132,
+        "f1": 0.7242199108469539,
+        "low_score_recall": 0.7671134514121589,
+        "low_score_ap": 0.7698516715012147,
+        "brier": 0.18097195029258728
+      }
+    },
+    "hgb": {
+      "n": 7498,
+      "low_score_cases": 4178,
+      "auc": 0.844864162249765,
+      "ap": 0.8733043800295763,
+      "accuracy": 0.7638036809815951,
+      "balanced_accuracy": 0.762819300178214,
+      "precision": 0.79796979450359,
+      "recall": 0.7714217328865486,
+      "f1": 0.784471218206158,
+      "brier": 0.15971659217229595,
+      "flagged": 4039,
+      "missed": 955,
+      "false_alerts": 816
+    }
+  },
+  "comta": {
+    "endpoint": "next labeled response correctness, evaluation only; different target from OULAD",
+    "fixed_baseline": {
+      "n": 473,
+      "positive": 263,
+      "auc": 0.6480807532138331,
+      "ap": 0.6827214291029109,
+      "accuracy": 0.6004228329809725,
+      "precision": 0.6594827586206896,
+      "recall": 0.5817490494296578,
+      "f1": 0.6181818181818182,
+      "low_score_recall": 0.6238095238095238,
+      "low_score_ap": 0.5640932348893365,
+      "brier": 0.23877059906827686
+    },
+    "oulad_bkt_proxy": {
+      "n": 473,
+      "positive": 263,
+      "auc": 0.6605286981712837,
+      "ap": 0.6822196132887861,
+      "accuracy": 0.638477801268499,
+      "precision": 0.684,
+      "recall": 0.6501901140684411,
+      "f1": 0.6666666666666666,
+      "low_score_recall": 0.6238095238095238,
+      "low_score_ap": 0.5809737390671299,
+      "brier": 0.24091731984817272
+    },
+    "oulad_lr": {
+      "n": 473,
+      "positive": 263,
+      "auc": 0.663154082925946,
+      "ap": 0.6833820485951217,
+      "accuracy": 0.6109936575052854,
+      "precision": 0.6724890829694323,
+      "recall": 0.5855513307984791,
+      "f1": 0.6260162601626016,
+      "low_score_recall": 0.6428571428571429,
+      "low_score_ap": 0.5866359741832904,
+      "brier": 0.25270910504898947
+    }
+  }
+}

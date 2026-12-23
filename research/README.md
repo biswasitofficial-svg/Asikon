@@ -1,5 +1,7 @@
 # ASIKON research (independent from student application)
 
+**Conference update (22 December 2026):** [Latest results, methodology, and reproduction code](conference-2026/README.md). OULAD 60/20/20 historical experiments and exploratory CoMTA evaluation; real-student validation pending. Older sections below describe historical benchmarks.
+
 **Current scope, confirmed 21 December 2026:** CoMTA (Track A), OULAD (Track B). MathDial removed. No changes to original benchmark numbers; the thesis is a draft, not a finished study.
 
 | Folder | Content |

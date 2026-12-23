@@ -26,12 +26,24 @@ export async function buildResearch(output) {
  }
  const latest=await loadLatestEvidence(read);
  assert.equal(latest.shared.manifest.sha256.OULAD,b.archive_sha256);
- const snapshot={temporal,kt,risk,ktRun:a,riskRun:b,status:s,latest,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
+ const conference=JSON.parse(await read('conference-2026/headline_results.json'));
+ assert.equal(conference.historical_holdout_reused,true);
+ assert.deepEqual(conference.risk.map(r=>r.day),[14,28]);
+ assert(conference.comta.oulad_bkt_proxy.n===conference.comta.fixed_baseline.n);
+ const snapshot={temporal,kt,risk,ktRun:a,riskRun:b,status:s,latest,conference,revision:process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'local'};
  await mkdir(output,{recursive:true});await writeFile(path.join(output,'index.html'),enhanceOriginalLanding(html,snapshot));
  const report=path.join(output,'research-data');await mkdir(report,{recursive:true});
  await writeFile(path.join(report,'snapshot.json'),JSON.stringify(snapshot,null,2)+'\n');
  // Explicit public allowlist: aggregate metrics and draft only; no raw data, model files, or student records.
  for(const [src,dest] of [['evaluation/kt_metrics.csv','kt_metrics.csv'],['evaluation/risk_metrics.csv','risk_metrics.csv'],['evaluation/Run_Status.md','Run_Status.md'],['thesis/Thesis_Draft.md','Thesis_Draft.md'],['thesis/Thesis_Draft.pdf','Thesis_Draft.pdf'],['research_protocol/SUBMISSION_CHECKLIST.md','Submission_Checklist.md'],...latestReports.map(([src,dest])=>[src,dest])])await cp(path.join(root,src),path.join(report,dest));
+ for(const [src,dest] of [
+  ['headline_results.json','conference_results.json'],
+  ['README.md','conference_report.md'],
+  ['risk-feature-optimization/ASIKON_Risk_Optimization_Report.md','conference_risk_report.md'],
+  ['risk-feature-optimization/ASIKON_FINAL_PPT_Matched_Data_Analysis.webp','conference_graph.webp'],
+  ['risk-feature-optimization/ASIKON_Methodology_01_Final_Original_Style.webp','conference_methodology_01.webp'],
+  ['risk-feature-optimization/ASIKON_Methodology_02_Final.webp','conference_methodology_02.webp']
+ ])await cp(path.join(root,'conference-2026',src),path.join(report,dest));
  return snapshot;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await buildResearch(path.resolve(process.argv[2]||'public-dist'));
