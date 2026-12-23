@@ -44,7 +44,7 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
   assert.equal(doc.getElementById('research-tab-'+id).getAttribute('aria-selected'),'true');
   assert.equal(doc.querySelectorAll('[role=tabpanel]').length,1);
   if(id==='kt')assert(doc.querySelector('#research-panel-kt').textContent.includes(d.kt[0].roc_auc.toFixed(3)));
-  if(id==='risk')assert.equal(doc.querySelectorAll('#research-panel-risk tbody tr').length,d.risk.length);
+  if(id==='risk'){assert.equal(doc.querySelectorAll('#research-panel-risk tbody tr').length,d.risk.length+d.conference.risk.length);assert(doc.getElementById('research-panel-risk').textContent.includes('74.72%'));}
   if(id==='validation')for(const row of d.temporal.results){
     const panel=doc.querySelector('#research-panel-validation').textContent;
     for(const key of ['missed','caught','false_alerts'])assert(panel.includes(row[key].toLocaleString('en-US')));
@@ -93,7 +93,7 @@ test('original logo, hero, bilingual UI and research navigation are preserved; m
  doc.querySelector('[aria-label="Asikon home"]').click();
  await until(()=>doc.querySelector('#research-panel-overview'));
  const bn=[...doc.querySelectorAll('button')].find(x=>x.textContent==='বাং'); if(bn){bn.click();await until(()=>doc.querySelector('#research-tab-overview')?.textContent==='ওভারভিউ');doc.querySelector('#research-tab-code').click();await until(()=>doc.querySelector('#research-panel-code'));assert.equal(doc.querySelector('#research-tab-code').textContent,'কোড');doc.querySelector('#research-tab-statistic').click();await until(()=>doc.querySelector('#research-panel-statistic'));assert.equal(doc.querySelector('#research-tab-statistic').textContent,'পরিসংখ্যান');}
- assert.deepEqual((await readdir(path.join(tmp,'research-data'))).sort(),['Run_Status.md','Submission_Checklist.md','Thesis_Draft.md','Thesis_Draft.pdf','kt_metrics.csv','risk_metrics.csv','snapshot.json',...latestReports.map(([,file])=>file)].sort());
+ assert.deepEqual((await readdir(path.join(tmp,'research-data'))).sort(),['Run_Status.md','Submission_Checklist.md','Thesis_Draft.md','Thesis_Draft.pdf','kt_metrics.csv','risk_metrics.csv','snapshot.json','conference_results.json','conference_report.md','conference_risk_report.md','conference_graph.webp','conference_methodology_01.webp','conference_methodology_02.webp','early-access.html','research-home-qr.svg',...latestReports.map(([,file])=>file)].sort());
  } finally {dom?.window.close();await rm(tmp,{recursive:true,force:true});}
 });
 

@@ -10,10 +10,6 @@
     {
       "source": "/student/:path*",
       "destination": "/student.html"
-    },
-    {
-      "source": "/download/android",
-      "destination": "/about-static/Asikon.apk"
     }
   ],
   "headers": [
@@ -90,32 +86,6 @@
       ]
     },
     {
-      "source": "/download/android",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store, max-age=0"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"Asikon.apk\""
-        }
-      ]
-    },
-    {
-      "source": "/about-static/Asikon.apk",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store, max-age=0"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"Asikon.apk\""
-        }
-      ]
-    },
-    {
       "source": "/release.json",
       "headers": [
         {
@@ -144,6 +114,16 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/about-static/Asikon.apk",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/download/android",
+      "destination": "/research-data/early-access.html",
+      "permanent": false
+    },
     {
       "source": "/about",
       "destination": "/",

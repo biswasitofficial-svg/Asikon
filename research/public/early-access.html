@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ASIKON | Early access</title><style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#171a23;background:#f4f6fb;margin:0;padding:20px}main{max-width:460px;margin:24px auto;padding:26px;background:white;border:1px solid #dfe5f0;border-radius:20px;box-shadow:0 8px 26px #172c5810}a{color:#2456e0}h1{font-size:27px;line-height:1.2;margin:.6em 0}.brand{font-weight:bold;color:#1234aa;letter-spacing:.04em}p{color:#47516a}label{font-weight:600;display:block;margin-top:14px}input:not([type=checkbox]){display:block;width:100%;font:inherit;border:1px solid #adb7cc;border-radius:10px;padding:12px;margin-top:4px}input[type=checkbox]{margin-right:8px;vertical-align:top}button{font:inherit;font-weight:700;width:100%;background:#1234aa;color:white;border:0;border-radius:12px;padding:14px;cursor:pointer;margin-top:24px}button:disabled{opacity:.65}small{color:#47516a}#message{padding:10px;border-radius:10px}#message:empty{display:none}.success{background:#dcfce7;color:#175c31}.error{background:#fee2e2;color:#991b1b}.trap{position:absolute;left:-10000px;height:0;overflow:hidden}
+</style></head><body><main><a href="/">← Research website</a><p class="brand">ASIKON</p><h1>Request early access</h1><p>ASIKON is not yet available for public download. Submit your contact details for the team to review your request. Access is not automatically granted.</p>
+<form id="request" method="post" autocomplete="on">
+<label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" maxlength="254" required>
+<label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="25" placeholder="+880…" required>
+<label for="whatsapp">WhatsApp number (optional)</label><input id="whatsapp" name="whatsapp" type="tel" maxlength="25" placeholder="+880…">
+<label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+<label style="font-weight:normal"><input id="consent" type="checkbox" required> I agree that the ASIKON team can store these contact details and contact me about this early-access request.</label>
+<p><small>Contact details are not public and are not used as research data. To withdraw your request, email <a href="mailto:asikon.edu@gmail.com">asikon.edu@gmail.com</a>.</small></p>
+<button type="submit">Submit request</button><p id="message" role="status" aria-live="polite"></p>
+</form></main><script>
+const form=document.getElementById('request');
+const status=document.getElementById('message'),btn=form.querySelector('button');
+function tell(text,ok){status.textContent=text;status.className=ok?'success':'error'}
+function number(value){return value.trim().replace(/[\s().-]/g,'')}
+form.addEventListener('submit',async(e)=>{
+ e.preventDefault();const fields=new FormData(form);
+ if(fields.get('website'))return;
+ const email=String(fields.get('email')).trim().toLowerCase(),mobile=number(String(fields.get('mobile'))),whatsapp=number(String(fields.get('whatsapp')));
+ if(!/^\+?\d{8,15}$/.test(mobile)||(whatsapp&&!/^\+?\d{8,15}$/.test(whatsapp))){tell('Please enter a valid mobile number and, if provided, a valid WhatsApp number.',false);return}
+ if(!document.getElementById('consent').checked)return;
+ btn.disabled=true;tell('Submitting…',true);
+ try{
+  const response=await fetch('https://howlgoylhbuorzlojpaj.supabase.co/rest/v1/asikon_early_access_requests',{method:'POST',headers:{'content-type':'application/json','apikey':'sb_publishable_Gb8Lskp1A1b3V9GEJxWneQ_s9_CidWu','Prefer':'return=minimal'},credentials:'omit',body:JSON.stringify({email,mobile,whatsapp:whatsapp||null,consent:true}),signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error('submission not accepted');
+  form.reset();tell('Your request has been submitted. The ASIKON team will review your request and contact you.',true);
+ }catch{tell('We could not submit your request. Please try again. No access has been granted.',false)}
+ finally{btn.disabled=false;}
+});
+</script></body></html>

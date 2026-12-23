@@ -21,12 +21,13 @@ test("the restored interactive runtime and prototype images ship",async()=>{
  assert.ok(landing.includes('src="/about-static/vendor/react.js"'));assert.ok(landing.includes('src="/about-static/vendor/react-dom.js"'));
  assert.ok(landing.includes('src="/about-static/support.js"'));assert.ok(landing.includes('src="/about-static/assets/check-in.webp"'));
 });
-test("there is one canonical landing URL and stable latest app/APK routes",()=>{
+test("canonical landing and invitation-only Vercel routes preserve the student app",async()=>{
  assert.ok(vercel.redirects.some(r=>r.source==="/about"&&r.destination==="/"));assert.ok(vercel.redirects.some(r=>r.source==="/about.html"&&r.destination==="/"));
- assert.ok(vercel.rewrites.some(r=>r.source==="/student"&&r.destination==="/student.html"));assert.ok(vercel.rewrites.some(r=>r.source==="/download/android"&&r.destination==="/about-static/Asikon.apk"));
+ assert.ok(vercel.rewrites.some(r=>r.source==="/student"&&r.destination==="/student.html"));assert.ok(vercel.redirects.some(r=>r.source==="/download/android"&&r.destination==="/research-data/early-access.html"&&r.permanent===false));
+ assert.ok(vercel.redirects.some(r=>r.source==="/about-static/Asikon.apk"&&r.destination==="/"&&r.permanent===false));
  assert.ok(landing.includes('href="/student"'));assert.ok(landing.includes('href="/download/android"'));
- assert.ok(vercel.headers.some(r=>r.source==="/download/android"&&r.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("no-store"))));
- assert.ok(vercel.headers.some(r=>r.source==="/about-static/Asikon.apk"&&r.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("no-store"))));
+ const hub=await readFile(path.join(dist,"index.html"),"utf8");assert.match(hub,/href="\/research-data\/early-access.html"/);assert.doesNotMatch(hub,/href="\/download\/android"/);
+ await access(path.join(dist,"research-data/early-access.html"));await access(path.join(dist,"research-data/research-home-qr.svg"));
  assert.match(landing,/rel="canonical" href="https:\/\/asikon\.vercel\.app\/"/);
 });
 test("the student app uses current content-hashed stylesheets",()=>{
