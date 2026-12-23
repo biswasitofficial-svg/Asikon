@@ -1,0 +1,110 @@
+{
+  "model": "frozen LR_C0.01_balanced",
+  "scope": "60/20/20, threshold determined from validation scores and labels only; historical holdout reused",
+  "validation_cases": 11,
+  "historic_holdout_cases": 6,
+  "policies": {
+    "0.05": {
+      "threshold": 0.6928175711678176,
+      "validation": {
+        "n": 210,
+        "low_score_cases": 11,
+        "auc": 0.7332115121059846,
+        "ap": 0.3899030521412172,
+        "accuracy": 0.9333333333333333,
+        "balanced_accuracy": 0.6642302421196893,
+        "precision": 0.36363636363636365,
+        "recall": 0.36363636363636365,
+        "f1": 0.36363636363636365,
+        "brier": 0.16045626164932686,
+        "flagged": 11,
+        "missed": 7,
+        "false_alerts": 7
+      },
+      "historical_holdout": {
+        "n": 210,
+        "low_score_cases": 6,
+        "auc": 0.43014705882352944,
+        "ap": 0.027743417611391364,
+        "accuracy": 0.9571428571428572,
+        "balanced_accuracy": 0.49264705882352944,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.1533134910483155,
+        "flagged": 3,
+        "missed": 6,
+        "false_alerts": 3
+      }
+    },
+    "0.1": {
+      "threshold": 0.5631058925282357,
+      "validation": {
+        "n": 210,
+        "low_score_cases": 11,
+        "auc": 0.7332115121059846,
+        "ap": 0.3899030521412172,
+        "accuracy": 0.8857142857142857,
+        "balanced_accuracy": 0.682046596619461,
+        "precision": 0.21739130434782608,
+        "recall": 0.45454545454545453,
+        "f1": 0.29411764705882354,
+        "brier": 0.16045626164932686,
+        "flagged": 23,
+        "missed": 6,
+        "false_alerts": 18
+      },
+      "historical_holdout": {
+        "n": 210,
+        "low_score_cases": 6,
+        "auc": 0.43014705882352944,
+        "ap": 0.027743417611391364,
+        "accuracy": 0.919047619047619,
+        "balanced_accuracy": 0.4730392156862745,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.1533134910483155,
+        "flagged": 11,
+        "missed": 6,
+        "false_alerts": 11
+      }
+    },
+    "0.2": {
+      "threshold": 0.49530610029840577,
+      "validation": {
+        "n": 210,
+        "low_score_cases": 11,
+        "auc": 0.7332115121059846,
+        "ap": 0.3899030521412172,
+        "accuracy": 0.7619047619047619,
+        "balanced_accuracy": 0.702603928734582,
+        "precision": 0.1320754716981132,
+        "recall": 0.6363636363636364,
+        "f1": 0.21875,
+        "brier": 0.16045626164932686,
+        "flagged": 53,
+        "missed": 4,
+        "false_alerts": 46
+      },
+      "historical_holdout": {
+        "n": 210,
+        "low_score_cases": 6,
+        "auc": 0.43014705882352944,
+        "ap": 0.027743417611391364,
+        "accuracy": 0.7761904761904762,
+        "balanced_accuracy": 0.48039215686274506,
+        "precision": 0.023255813953488372,
+        "recall": 0.16666666666666666,
+        "f1": 0.04081632653061224,
+        "brier": 0.1533134910483155,
+        "flagged": 43,
+        "missed": 5,
+        "false_alerts": 42
+      }
+    }
+  },
+  "proposed_gate": {
+    "status": "no validation threshold meets example precision >=30%, recall >=50%, <=20% alerts; abstain from automatic risk labels"
+  }
+}

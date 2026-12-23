@@ -1,0 +1,87 @@
+{
+  "scope": "60/20/20 same student partitions; recovered rows have observed target and at least one earlier observed score; no label imputation; historic holdout reused",
+  "tied_schedule_groups_excluded": 10,
+  "ineligible_banked_or_missing_score_or_date_rows": 854,
+  "counts": {
+    "train": {
+      "strict": 22007,
+      "expanded": 25881,
+      "recovered": 3874,
+      "insufficient_previous_score": 818
+    },
+    "validation": {
+      "strict": 7246,
+      "expanded": 8489,
+      "recovered": 1243,
+      "insufficient_previous_score": 260
+    },
+    "holdout": {
+      "strict": 7498,
+      "expanded": 8733,
+      "recovered": 1235,
+      "insufficient_previous_score": 248
+    }
+  },
+  "expanded_model": {
+    "validation": {
+      "n": 8489,
+      "low_score_cases": 4748,
+      "auc": 0.8436462336904273,
+      "ap": 0.8753825429771607,
+      "accuracy": 0.7609848038638237,
+      "balanced_accuracy": 0.759260078724181,
+      "precision": 0.7936919421041262,
+      "recall": 0.7737994945240101,
+      "f1": 0.7836194945078383,
+      "brier": 0.1600802758776882,
+      "flagged": 4629,
+      "missed": 1074,
+      "false_alerts": 955
+    },
+    "all_historical_holdout": {
+      "n": 8733,
+      "low_score_cases": 4772,
+      "auc": 0.8463193261288341,
+      "ap": 0.8679392278721825,
+      "accuracy": 0.7656017405244475,
+      "balanced_accuracy": 0.7643886125261958,
+      "precision": 0.7902023429179978,
+      "recall": 0.7774518021793797,
+      "f1": 0.7837752191824231,
+      "brier": 0.15926834290190633,
+      "flagged": 4695,
+      "missed": 1062,
+      "false_alerts": 985
+    },
+    "original_common_subset": {
+      "n": 7498,
+      "low_score_cases": 4178,
+      "auc": 0.8462462583700047,
+      "ap": 0.8743444526106298,
+      "accuracy": 0.7638036809815951,
+      "balanced_accuracy": 0.7631595073448413,
+      "precision": 0.7996016928055762,
+      "recall": 0.7687888942077549,
+      "f1": 0.7838926174496644,
+      "brier": 0.15902720256420483,
+      "flagged": 4017,
+      "missed": 966,
+      "false_alerts": 805
+    },
+    "newly_recovered_subset": {
+      "n": 1235,
+      "low_score_cases": 594,
+      "auc": 0.85336332645225,
+      "ap": 0.8338580166878757,
+      "accuracy": 0.7765182186234818,
+      "balanced_accuracy": 0.7787863029672701,
+      "precision": 0.7345132743362832,
+      "recall": 0.8383838383838383,
+      "f1": 0.7830188679245284,
+      "brier": 0.1607323673975224,
+      "flagged": 678,
+      "missed": 96,
+      "false_alerts": 180
+    }
+  }
+}
